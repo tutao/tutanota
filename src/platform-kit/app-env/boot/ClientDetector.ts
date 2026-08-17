@@ -1,8 +1,8 @@
 import { EnvProvider, PlatformId } from "../Env"
 import { BrowserData, BrowserType, DeviceType } from "./ClientConstants"
-import { BotKind, load } from "@fingerprintjs/botd"
 import { AppType } from "../AppType"
-import { console, hasTouchEvent, indexedDbIsSupported, TypeChecks } from "@tutao/lang-api"
+import { console, RuntimeInfo, TutanotaError, TypeChecks } from "@tutao/lang-api"
+import { BotdResult, BotKind, FingerprintJs } from "@tutao/lang-api/fingerprintJs"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -16,9 +16,10 @@ export class ClientDetector {
 	device: DeviceType = DeviceType.DESKTOP
 
 	private static singeleton: ClientDetector | null = null
+
 	public static get(): ClientDetector {
 		if (ClientDetector.singeleton != null) {
-			return ClientDetector.singeleton.appType as any
+			return ClientDetector.singeleton
 		}
 
 		ClientDetector.singeleton = new ClientDetector()
@@ -33,12 +34,11 @@ export class ClientDetector {
 		this._setBrowserAndVersion()
 		this._setDeviceInfo()
 
-		load({ monitoring: false })
-			.then((botd) => botd.detect())
-			.then((result) => {
+		FingerprintJs.detect(false)
+			.then((result: BotdResult) => {
 				this.isAutomatedBrowser = result.bot && result.botKind !== BotKind.Electron
 			})
-			.catch((error) => console.error(error))
+			.catch((error: TutanotaError) => console.error(error))
 
 		this.isMacOS = platform.indexOf("Mac") !== -1
 
@@ -136,7 +136,7 @@ export class ClientDetector {
 
 			if (mainVersionEndIndex !== -1) {
 				try {
-					this.browserVersion = Number(userAgent.substring(versionIndex, mainVersionEndIndex + 2)) // we recognize one digit after the '.'
+					this.browserVersion = Number.parseFloat(userAgent.substring(versionIndex, mainVersionEndIndex + 2)) // we recognize one digit after the '.'
 				} catch (e) {
 					/* empty */
 				}
@@ -190,7 +190,9 @@ export class ClientDetector {
 		if (
 			userAgent.match(/iPad.*AppleWebKit/) != null || // iPadOS does not differ in UserAgent from Safari on macOS. Use hack with TouchEvent to detect iPad
 			// Desktop Chrome has TouchEvent but it also has Chrome in it. Mobile iOS has CriOS in it and not Chrome.
-			(/Macintosh; Intel Mac OS X.*AppleWebKit/.test(userAgent) && hasTouchEvent() && /.*Chrome.*/.test(userAgent) === false)
+			(/Macintosh; Intel Mac OS X.*AppleWebKit/.test(userAgent) &&
+				RuntimeInfo.hasTouchEvent() &&
+				/.*Chrome.*/.test(userAgent) === false)
 		) {
 			this.device = DeviceType.IPAD
 		} else if (userAgent.match(/iPhone.*AppleWebKit/) != null) {
@@ -251,7 +253,7 @@ export class ClientDetector {
 		return {
 			needsMicrotaskHack: this.needsMicrotaskHack(),
 			needsExplicitIDBIds: this.needsExplicitIDBIds(),
-			indexedDbSupported: indexedDbIsSupported(),
+			indexedDbSupported: RuntimeInfo.indexedDbIsSupported(),
 			clientPlatform: this.getClientPlatform(),
 		}
 	}
