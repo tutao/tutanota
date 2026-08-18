@@ -1,7 +1,20 @@
 export const TsMath = Math
 export type TsRegex = RegExp
+
+export abstract class TsBrand {
+	protected abstract readonly __brand: Nullable<never>
+}
+
+export type BrandedType<T, B extends TsBrand> = { __brand: B } & T
+
+export type TsArray<T> = {
+	find(predicate: (value: T, index: TsNumber, obj: T[]) => unknown, thisArg?: any): Nullable<T>
+	map<U>(callbackfn: (value: T, index: TsNumber, array: T[]) => U, thisArg?: any): TsArray<U>
+}
+export const TsArray = Array
+
 export const TsObject = {
-	keys(obj: any): string[] {
+	keys(obj: any): Array<string> {
 		return Object.keys(obj)
 	},
 
