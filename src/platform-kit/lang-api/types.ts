@@ -23,6 +23,8 @@ export const TsObject = {
 	},
 }
 
+export type TsRecord<K extends string | number, V> = Record<K, V>
+
 export const console = {
 	log(...msg: any): void {
 		return console.log(...msg)
