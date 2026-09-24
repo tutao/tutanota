@@ -22,6 +22,7 @@ class ProxyController extends Controller
 			'app.tuta.com',
 			'app.test.tuta.com',
 			'app.local.tuta.com',
+			'assets.tutanota.com',
 	];
 	public static array $ALLOWED_PROXIES = [
 			'GET' => [
