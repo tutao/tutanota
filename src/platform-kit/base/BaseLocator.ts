@@ -137,12 +137,14 @@ export type BaseLocator = {
 
 export interface BaseLocatorWorker {
 	sendError(e: Error): Promise<void>
+
 	getMainInterface(): BaseLocatorMainInterface
 }
 
 export type BaseLocatorMainInterface = {
 	infoMessageHandler: OnInfoMessage
 }
+
 export interface OnInfoMessage {
 	onInfoMessage(msg: InfoMessageArgs): void
 }
@@ -164,7 +166,7 @@ export type BaseLocatorConfig = {
 	argon2idFacade: Nullable<Argon2idFacade>
 	domainConfig: DomainConfig
 	rsa: RsaImplementation
-	fileFacade: SimpleFileFacade
+	fileFacade: Nullable<SimpleFileFacade>
 	nativeCryptoFacade: Nullable<NativeCryptoFacade>
 	entityMigratorFactory: (params: EntityMigratorFactoryParams) => EntityMigrator
 	entityRestCache: (
@@ -246,15 +248,19 @@ export async function createBaseLocator({
 		() => instanceKeyProviderMaker,
 		random,
 	)
-	const restClient = new RestClient(suspensionHandler, domainConfig, String(browserData.clientPlatform), new HttpClientJavascript()).addMiddleware(
-		new UpdateAppTypesHashMiddleware(serverModelInfo),
-	)
+	const restClient = new RestClient(
+		suspensionHandler,
+		domainConfig,
+		String(browserData.clientPlatform),
+		new HttpClientJavascript(EnvProvider.get().getTimeOutValue()),
+	).addMiddleware(new UpdateAppTypesHashMiddleware(serverModelInfo))
 
 	// Declared before serviceExecutor and entityRestClient because it's captured via lazyCrypto
 	let crypto: CryptoFacade
 	const lazyCrypto: lazy<CryptoFacade> = () => crypto
 	const serviceExecutor = new ServiceExecutor(restClient, user, instancePipeline, lazyCrypto, typeModelResolver)
-	applicationTypesFacade = new ApplicationTypesFacade(restClient, fileFacade, serverModelInfo)
+	applicationTypesFacade = new ApplicationTypesFacade(restClient, serverModelInfo, fileFacade)
+
 	const entropyFacade = new EntropyFacade(user, serviceExecutor, random, () => keyLoader, aes)
 	const blobAccessToken = new BlobAccessTokenFacade(serviceExecutor, user, dateProvider, typeModelResolver)
 
@@ -372,7 +378,6 @@ export async function createBaseLocator({
 		serviceExecutor,
 		symmetricCipherUtils,
 	)
-
 	// Declared before recoverCode because it's captured inside the lazy callback
 	let login: LoginFacade
 	const recoverCode = lazyMemoized(async () => {
@@ -452,9 +457,6 @@ export async function createBaseLocator({
 		argon2idFacade = new WASMArgon2idFacade()
 	}
 
-	const deviceEncryptionFacade = new DeviceEncryptionFacade(symmetricCipherUtils, aes)
-	const { DatabaseKeyFactory } = await import("./base-crypto/DatabaseKeyFactory.js")
-
 	entityMigrator = entityMigratorFactory({
 		cryptoWrapper,
 		user,
@@ -469,6 +471,11 @@ export async function createBaseLocator({
 		keyEncryption,
 	})
 
+	const deviceEncryptionFacade = new DeviceEncryptionFacade(symmetricCipherUtils, aes)
+	const { DatabaseKeyFactory } = await import("./base-crypto/DatabaseKeyFactory.js")
+	const databaseKeyFactory =
+		EnvProvider.get().isBrowser() || EnvProvider.get().isAdminClient() ? new DatabaseKeyFactory(null) : new DatabaseKeyFactory(deviceEncryptionFacade)
+
 	login = new LoginFacade(
 		restClient,
 		new EntityClient(cache, typeModelResolver),
@@ -482,7 +489,7 @@ export async function createBaseLocator({
 		user,
 		blobAccessToken,
 		entropyFacade,
-		new DatabaseKeyFactory(deviceEncryptionFacade),
+		databaseKeyFactory,
 		argon2idFacade,
 		nonCachingEntityClient,
 		async (error: Error) => {
@@ -499,6 +506,12 @@ export async function createBaseLocator({
 		random,
 		bcrypt,
 	)
+
+	if (EnvProvider.get().networkDebuggingEnabled()) {
+		crypto.enableNetworkDebugging()
+		patchMerger.enableNetworkDebugging()
+		instancePipeline.enableNetworkDebugging()
+	}
 
 	return {
 		random,
