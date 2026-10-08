@@ -611,15 +611,3 @@ export enum CredentialEncryptionMode {
 	 */
 	APP_PASSWORD = "APP_PASSWORD",
 }
-
-export function getClientType(): ClientType {
-	if (EnvProvider.get().isApp()) {
-		return ClientType.App
-	} else {
-		if (EnvProvider.get().isDesktop() || EnvProvider.get().isAdminClient()) {
-			return ClientType.Desktop
-		} else {
-			return ClientType.Browser
-		}
-	}
-}

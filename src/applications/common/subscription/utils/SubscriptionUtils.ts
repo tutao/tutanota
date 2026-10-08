@@ -1,7 +1,7 @@
 import { InfoLink, lang, Translation, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { defer, downcast, isEmpty, LazyLoaded } from "@tutao/utils"
 import { locator } from "../../api/main/CommonLocator"
-import { ApprovalStatus, CertificateType, EnvProvider, getClientType, PaymentSetup, ProgrammingError, UpgradePromptType } from "@tutao/app-env"
+import { ApprovalStatus, CertificateType, EnvProvider, PaymentSetup, ProgrammingError, UpgradePromptType } from "@tutao/app-env"
 import { IServiceExecutor } from "../../../../platform-kit/network/ServiceRequest.js"
 import { MobilePaymentResultType, MobilePaymentSubscriptionOwnership } from "@tutao/native-bridge/generatedIpc/enums"
 import type { MobilePaymentResult } from "@tutao/native-bridge/generatedIpc/types"
@@ -190,7 +190,7 @@ export enum SubscriptionApp {
 
 export function getLazyLoadedPayPalUrl(): LazyLoaded<string> {
 	return new LazyLoaded(async () => {
-		const clientType = getClientType()
+		const clientType = EnvProvider.get().getClientType()
 		const subscriptionApp = ClientDetector.get().isCalendarApp() ? SubscriptionApp.Calendar : SubscriptionApp.Mail
 		const result = await locator.serviceExecutor.execute(
 			PaymentDataService_GET,
