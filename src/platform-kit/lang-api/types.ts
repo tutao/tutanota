@@ -8,10 +8,14 @@ export abstract class TsBrand {
 export type BrandedType<T, B extends TsBrand> = { __brand: B } & T
 
 export type TsArray<T> = {
-	find(predicate: (value: T, index: TsNumber, obj: T[]) => unknown, thisArg?: any): Nullable<T>
-	map<U>(callbackfn: (value: T, index: TsNumber, array: T[]) => U, thisArg?: any): TsArray<U>
+	find(predicate: (value: T, index: TsInt, obj: T[]) => unknown, thisArg?: any): Nullable<T>
+	map<U>(callbackfn: (value: T, index: TsInt, array: T[]) => U, thisArg?: any): TsArray<U>
 }
+
 export const TsArray = Array
+
+export type TsList<T> = TsArray<T>
+export const TsList = TsArray
 
 export const TsObject = {
 	keys(obj: any): Array<string> {
@@ -76,9 +80,5 @@ export class TypeChecks {
 
 	public static getTypeOf(a: any): string {
 		return typeof a
-	}
-
-	static isNaN(number: number): boolean {
-		return isNaN(number)
 	}
 }

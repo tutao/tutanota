@@ -176,7 +176,7 @@ export class ClientDetector {
 				}
 
 				const numberString = userAgent.substring(versionIndex + 4, pos)
-				this.browserVersion = Number(numberString.replace(/_/g, "."))
+				this.browserVersion = Number.parseFloat(numberString.replace(/_/g, "."))
 			} catch (e) {
 				/* empty */
 			}
@@ -224,7 +224,7 @@ export class ClientDetector {
 			const appType: string = this.appType === AppType.Mail ? "Mail" : "Calendar"
 			return `${ClientDetector.get().device} ${appType} App`
 		} else if (EnvProvider.get().isBrowser()) {
-			return ClientDetector.get().browser + " Browser"
+			return getStringEnumValue(ClientDetector.get().browser) + " Browser"
 		} else if (platformId === PlatformId.Linux) {
 			return "Linux Desktop"
 		} else if (platformId === PlatformId.Darwin) {
