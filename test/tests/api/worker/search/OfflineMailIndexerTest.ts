@@ -424,7 +424,7 @@ o.spec("OfflineMailIndexer", () => {
 			{
 				groupId: mailGroupId,
 				type: GroupType.Mail,
-				indexedTimestamp: FULL_INDEXED_TIMESTAMP,
+				indexedTimestamp: TutanotaConstants.FULL_INDEXED_TIMESTAMP,
 				lastIndexedEntityListId: GENERATED_MIN_ID,
 				lastIndexedEntityElementId: GENERATED_MIN_ID,
 			},
@@ -455,7 +455,7 @@ o.spec("OfflineMailIndexer", () => {
 			{
 				groupId: mailGroupId,
 				type: GroupType.Mail,
-				indexedTimestamp: NOTHING_INDEXED_TIMESTAMP,
+				indexedTimestamp: TutanotaConstants.NOTHING_INDEXED_TIMESTAMP,
 				lastIndexedEntityListId: GENERATED_MIN_ID,
 				lastIndexedEntityElementId: GENERATED_MIN_ID,
 			},

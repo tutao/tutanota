@@ -234,7 +234,6 @@ export class ClientDetector {
 				return "Mac Desktop"
 			case Mode.Win32:
 				return "Windows Desktop"
-
 			case Mode.Test:
 				return "Unknown"
 			case Mode.Admin:
