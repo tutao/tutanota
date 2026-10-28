@@ -11,6 +11,6 @@ export class CancelledError extends TutanotaError {
 		message: string,
 		readonly reason: string = "unknown",
 	) {
-		super("CancelledError", message, null)
+		super("CancelledError", message)
 	}
 }
