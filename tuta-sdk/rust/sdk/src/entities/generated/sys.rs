@@ -672,16 +672,10 @@ pub struct AccountingInfo {
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "2690")]
 	pub lastUsedOffer: Option<String>,
-	#[serde(rename = "2712")]
-	#[serde(with = "serde_bytes")]
-	pub _kdfNonce: Option<Vec<u8>>,
 	#[serde(rename = "771")]
 	pub invoiceInfo: Option<GeneratedId>,
 	#[serde(rename = "2424")]
 	pub appStoreSubscription: Option<IdTupleGenerated>,
-
-	#[serde(default)]
-	pub _errors: Errors,
 }
 
 impl Entity for AccountingInfo {
@@ -2135,25 +2129,27 @@ pub struct PaymentDataServicePutData {
 	#[serde(rename = "794")]
 	pub _format: i64,
 	#[serde(rename = "796")]
-	pub invoiceName: String,
+	pub invoiceName: Option<String>,
 	#[serde(rename = "797")]
-	pub invoiceAddress: String,
+	pub invoiceAddress: Option<String>,
 	#[serde(rename = "798")]
 	pub invoiceCountry: Option<String>,
 	#[serde(rename = "799")]
-	pub invoiceVatIdNo: String,
+	pub invoiceVatIdNo: Option<String>,
 	#[serde(rename = "800")]
-	pub paymentMethod: i64,
+	pub paymentMethod: Option<i64>,
 	#[serde(rename = "801")]
 	pub paymentMethodInfo: Option<String>,
 	#[serde(rename = "802")]
-	pub paymentInterval: i64,
+	pub paymentInterval: Option<i64>,
 	#[serde(rename = "803")]
 	pub paymentToken: Option<String>,
 	#[serde(rename = "804")]
 	pub confirmedCountry: Option<String>,
 	#[serde(rename = "1320")]
 	pub creditCard: Option<CreditCard>,
+	#[serde(rename = "3044")]
+	pub unencrypted: Option<Unencrypted>,
 
 	#[serde(default)]
 	pub _errors: Errors,
@@ -7563,6 +7559,68 @@ impl Entity for CustomerGroupRoot {
 		TypeRef {
 			app: AppName::Sys,
 			type_id: TypeId::from(3018),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct CreditCardUnencrypted {
+	#[serde(rename = "3026")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "3027")]
+	pub cardHolderName: String,
+	#[serde(rename = "3028")]
+	pub number: String,
+	#[serde(rename = "3029")]
+	pub cvv: String,
+	#[serde(rename = "3030")]
+	pub expirationMonth: String,
+	#[serde(rename = "3031")]
+	pub expirationYear: String,
+}
+
+impl Entity for CreditCardUnencrypted {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3025),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct Unencrypted {
+	#[serde(rename = "3033")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "3034")]
+	pub invoiceName: String,
+	#[serde(rename = "3035")]
+	pub invoiceAddress: String,
+	#[serde(rename = "3036")]
+	pub invoiceCountry: Option<String>,
+	#[serde(rename = "3037")]
+	pub invoiceVatIdNo: String,
+	#[serde(rename = "3038")]
+	pub paymentMethod: i64,
+	#[serde(rename = "3039")]
+	pub paymentMethodInfo: Option<String>,
+	#[serde(rename = "3040")]
+	pub paymentInterval: i64,
+	#[serde(rename = "3041")]
+	pub paymentToken: Option<String>,
+	#[serde(rename = "3042")]
+	pub confirmedCountry: Option<String>,
+	#[serde(rename = "3043")]
+	pub creditCard: Option<CreditCardUnencrypted>,
+}
+
+impl Entity for Unencrypted {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3032),
 		}
 	}
 }
