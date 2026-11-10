@@ -826,7 +826,7 @@ class CalendarLocator implements CommonLocator {
 				? new NativeThemeFacade(new LazyLoaded<ThemeFacade>(async () => calendarLocator.themeFacade))
 				: new WebThemeFacade(deviceConfig)
 		const lazySanitizer =
-			env.mode === Mode.Test
+			EnvProvider.get().getMode() === Mode.Test
 				? () => Promise.resolve(sanitizerStub as HtmlSanitizer)
 				: () => import("../common/misc/HtmlSanitizer").then(({ getHtmlSanitizer }) => getHtmlSanitizer())
 
