@@ -2716,3 +2716,4 @@ export type TranslationKeyType =
 	| "driveOpenBetaEnroll_label"
 	| "driveUpgradeForOpenBeta_action"
 	| "emptyString_msg"
+	| "editSpamRule_action"
