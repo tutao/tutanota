@@ -2685,3 +2685,4 @@ export type TranslationKeyType =
 	| "editAsHtml_action"
 	| "here_label"
 	| "emptyString_msg"
+	| "editSpamRule_action"
