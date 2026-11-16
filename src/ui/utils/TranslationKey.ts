@@ -2712,3 +2712,4 @@ export type TranslationKeyType =
 	| "showGooglePrice_action"
 	| "showAppStorePrice_action"
 	| "emptyString_msg"
+	| "editSpamRule_action"
