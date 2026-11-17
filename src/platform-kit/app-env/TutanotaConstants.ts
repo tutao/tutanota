@@ -65,6 +65,7 @@ export class TutanotaConstants {
 	public static readonly TUTA_MAIL_APP_STORE_URL: string = "https://apps.apple.com/app/secure-mail-client-tuta/id922429609"
 	public static readonly TUTA_CALENDAR_GOOGLE_PLAY_URL: string = "https://play.google.com/store/apps/details?id=de.tutao.calendar"
 	public static readonly TUTA_CALENDAR_APP_STORE_URL: string = "https://apps.apple.com/app/tuta-calendar-planner-app/id6657977811"
+	public static readonly TRUST_PILOT_LINK: string = "https://www.trustpilot.com/evaluate/tuta.com"
 
 	public static readonly PLAN_SELECTOR_SELECTED_BOX_SCALE: string = "1.03"
 	public static readonly DEFAULT_CALENDAR_COLOR: string = "2196f3"

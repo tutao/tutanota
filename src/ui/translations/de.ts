@@ -2691,8 +2691,8 @@ export default {
 		"switchToGooglePayment_msg": "Wenn du Google Play Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
 		"switchToApplePayment_msg": "Wenn du den App Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
 		"applePaymentMethod_msg": "Du kannst beim Bezahlen den App Store als Zahlungsmethode verwenden.",
+		"rateOnTrustPilot_action": "Bewerte auf TrustPilot",
 		"showAppStorePrice_action": "App Store Preise anzeigen",
 		"showGooglePrice_action": "Google Play Store Preise anzeigen",
-		"rateOnTrustPilot_action": "Bewerte auf TrustPilot",
 	}
 }

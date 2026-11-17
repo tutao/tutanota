@@ -41,7 +41,7 @@ export class RateUsPage implements Component<RateUsPageAttrs> {
 				Singletons.clientDetector.isCalendarApp() ? TutanotaConstants.TUTA_CALENDAR_GOOGLE_PLAY_URL : TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
 			)
 		} else {
-			windowFacade.openLink("https://www.trustpilot.com/evaluate/tuta.com")
+			windowFacade.openLink(TutanotaConstants.TRUST_PILOT_LINK)
 		}
 	}
 }
