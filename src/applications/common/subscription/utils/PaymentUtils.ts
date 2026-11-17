@@ -356,8 +356,8 @@ export function getVisiblePaymentMethods({
 		})
 	}
 	if (
-		(upgradeType !== "Signup" && !currentPaymentMethod && !Singletons.envProvider.isExternalPaymentSetup()) ||
-		!isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType)
+		upgradeType !== "Signup" &&
+		((!currentPaymentMethod && !Singletons.envProvider.isExternalPaymentSetup()) || !isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType))
 	) {
 		// ** Other Payment Methods **
 		availablePaymentMethods.push({
