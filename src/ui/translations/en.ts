@@ -2686,6 +2686,13 @@ export default {
 		"yourFolders_action": "YOUR FOLDERS",
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
-		"zoomOut_action": "Zoom Out"
+		"zoomOut_action": "Zoom Out",
+		"switchToGooglePayment_msg": "If you select Google Play Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
+		"switchToApplePayment_msg": "If you select App Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
+		"googlePaymentMethod_msg": "You can checkout with using Google Play Store as your payment method. Your prices will change if you select this.",
+		"applePaymentMethod_msg": "You can checkout with using the Apple App Store as your payment method. Your prices will change if you select this.",
+		"showAppStorePrice_action": "Show App Store prices",
+		"showGooglePrice_action": "Show Google Play Store prices",
+		"rateOnTrustPilot_action": "Rate on TrustPilot",
 	}
 }
