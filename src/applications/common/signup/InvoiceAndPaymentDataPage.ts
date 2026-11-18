@@ -71,7 +71,7 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 			renderChild: () => this.renderPaymentMethodForm(ctx, value.form, value.paymentMethod),
 		}))
 
-		return m(`.flex.flex-column.full-width${Styles.get().isMobileLayout() ? ".pt-16" : ""}`, [
+		return m(`.flex.flex-column.full-width${Styles.get().isMobileLayout() ? ".pt-16.pb-16" : ""}`, [
 			ctx.viewModel.upgradeType !== UpgradeType.Switch && [
 				m(
 					`h1.font-mdio${Styles.get().isMobileLayout() ? ".h2" : ".h1"}`,
@@ -126,7 +126,10 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 			case PaymentDataInput.CreditCard:
 				return this.renderCreditCardForm(ctx)
 			case PaymentDataInput.Other:
-				return this.renderOtherPaymentForm(ctx)
+				return this.renderOtherPaymentForm()
+			case PaymentDataInput.AppStore:
+			case PaymentDataInput.GooglePlay:
+				return this.renderExternalPaymentForm(ctx)
 			default:
 				throw new ProgrammingError(`unknown payment method: ${method}`)
 		}
@@ -227,7 +230,7 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 		void showProgressDialog("updatePaymentDataBusy_msg", progress)
 	}
 
-	private renderOtherPaymentForm(ctx: WizardStepContext<PaymentDetailsModel>): Children {
+	private renderOtherPaymentForm(): Children {
 		return m(`.flex.col${this.formGap}`, [
 			m(
 				`.flex-shrink${Styles.get().isMobileLayout() ? ".align-self-center" : ".align-self-end"}`,
@@ -243,6 +246,46 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 							if (choice) {
 								windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta")
 							}
+						},
+					}),
+				]),
+			),
+		])
+	}
+
+	private renderExternalPaymentForm(ctx: WizardStepContext<PaymentDetailsModel>): Children {
+		const paymentMethod = ctx.viewModel.paymentData.paymentMethod
+		return m(`.flex.col${this.formGap}`, [
+			m(
+				`.flex-shrink${Styles.get().isMobileLayout() ? ".align-self-center" : ".align-self-end"}`,
+				m(".flex.col.gap-8", [
+					m(".h4.pb-8", "Google"),
+					m(
+						".small.pb-8",
+						paymentMethod === PaymentMethodType.GooglePlay
+							? lang.getTranslationText("googlePaymentMethod_msg")
+							: lang.getTranslationText("applePaymentMethod_msg"),
+					),
+					m(SecondaryButton, {
+						size: "md",
+						label: paymentMethod === PaymentMethodType.GooglePlay ? "showGooglePrice_action" : "showAppStorePrice_action",
+						width: Styles.get().isMobileLayout() ? "full" : "flex",
+						onclick: () => {
+							ctx.goPrev()
+						},
+						style: {
+							"margin-left": "auto",
+						},
+					}),
+					m(PrimaryButton, {
+						size: "md",
+						label: "continue_action",
+						width: Styles.get().isMobileLayout() ? "full" : "flex",
+						onclick: () => {
+							ctx.goNext()
+						},
+						style: {
+							"margin-left": "auto",
 						},
 					}),
 				]),

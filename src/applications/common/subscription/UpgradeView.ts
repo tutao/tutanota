@@ -7,14 +7,13 @@ import { Dialog, DialogType } from "../../../ui/base/Dialog"
 import { UpgradeViewModel } from "./UpgradeViewModel"
 import { UpgradeConfirmSubscriptionPage } from "./UpgradeConfirmSubscriptionPage"
 import { upgrade } from "./SubscriptionConfirmationUtils"
-import { EnvProvider, PaymentSetup } from "@tutao/app-env"
 import { px } from "../../../ui/size"
 import { DialogHeaderBar } from "../../../ui/base/DialogHeaderBar"
 import { ButtonType } from "../../../ui/base/Button"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { Styles } from "../../../ui/styles"
 import { DefaultAnimationTime } from "../../../ui/animation/Animations"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { getVisiblePaymentMethods } from "./utils/PaymentUtils"
 
 export interface UpgradeViewAttrs {
 	viewModel: UpgradeViewModel
@@ -99,6 +98,15 @@ const SettingsPlanSelectorPage: m.Component<WizardStepComponentAttrs<UpgradeView
 		m(PlanSelectorPage, {
 			...attrs,
 			forceMobileBusinessLayout: true,
+			selectedPaymentMethod: attrs.ctx.viewModel.paymentData.paymentMethod,
+		}),
+}
+
+const SignupPlanSelector: m.Component<WizardStepComponentAttrs<UpgradeViewModel>> = {
+	view: ({ attrs }) =>
+		m(PlanSelectorPage, {
+			...attrs,
+			selectedPaymentMethod: attrs.ctx.viewModel.paymentData.paymentMethod,
 		}),
 }
 
@@ -120,6 +128,12 @@ export class UpgradeView implements ClassComponent<UpgradeViewAttrs> {
 					ctx.viewModel.updatePrice()
 				},
 				onConfirm: async () => (ctx.viewModel.upgradeSuccessful = await upgrade(ctx.viewModel)),
+				visiblePaymentMethods: getVisiblePaymentMethods({
+					isBusiness: ctx.viewModel.options.businessUse(),
+					isBankTransferAllowed: !ctx.viewModel.firstMonthForFreeOfferActive,
+					accountingInfo: ctx.viewModel.accountingInfo,
+					upgradeType: ctx.viewModel.upgradeType,
+				}).length,
 			}),
 	}
 
@@ -132,7 +146,7 @@ export class UpgradeView implements ClassComponent<UpgradeViewAttrs> {
 				steps: [
 					{
 						title: "Select Plan",
-						content: layout === UpgradeWizardLayout ? SettingsPlanSelectorPage : PlanSelectorPage,
+						content: layout === UpgradeWizardLayout ? SettingsPlanSelectorPage : SignupPlanSelector,
 						onNext: () => viewModel.updatePrice(),
 						onPrev: () => {
 							if (viewModel.options.businessUse() && viewModel.personalPlansAvailable) {
@@ -146,7 +160,16 @@ export class UpgradeView implements ClassComponent<UpgradeViewAttrs> {
 					{
 						title: "Payment",
 						content: InvoiceAndPaymentDataPage,
-						isEnabled: () => Singletons.envProvider.getPaymentSetup() === PaymentSetup.Default,
+						onNext: () => viewModel.updatePrice(),
+						isEnabled: () => {
+							const visiblePaymentMethods = getVisiblePaymentMethods({
+								isBusiness: viewModel.options.businessUse(),
+								isBankTransferAllowed: !viewModel.firstMonthForFreeOfferActive,
+								accountingInfo: viewModel.accountingInfo,
+								upgradeType: viewModel.upgradeType,
+							})
+							return visiblePaymentMethods.length > 1
+						},
 					},
 					{ title: "Order Confirmation", content: this.ConfirmationPage },
 				],
