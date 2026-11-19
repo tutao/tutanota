@@ -13,6 +13,7 @@ import { writeMail } from "../../../../mail-app/contacts/view/ContactView.js"
 import { getContactTitle } from "../../../../common/contactsFunctionality/ContactUtils"
 import { CalendarEvent, Contact } from "@tutao/entities/tutanota"
 import { formatEventDuration } from "../DateTimeTextFormatterUtils"
+import { ParsingError } from "../../../../common/api/common/error/ParsingError"
 import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type ContactPreviewViewAttrs = {
@@ -26,19 +27,25 @@ export class ContactPreviewView implements Component<ContactPreviewViewAttrs> {
 		const eventTitle = getContactTitle(contact)
 
 		let ageRow: Children | null = null
-		const birthYearString = contact.birthdayIso && isoDateToBirthday(contact.birthdayIso).year
-		if (birthYearString) {
-			const birthYear = parseInt(birthYearString)
-			if (isNaN(birthYear)) {
-				console.warn(`Invalid contact birth year string "${birthYearString}"!`)
-				ageRow = null
-			} else {
-				const age = event.startTime.getUTCFullYear() - birthYear
-				if (age > 0) {
-					ageRow = this.renderRow(Icons.GiftFilled, lang.get("birthdayEventAge_title", { "{age}": age }))
+		if (contact.birthdayIso) {
+			try {
+				const birthYear = isoDateToBirthday(contact.birthdayIso).year
+				if (birthYear != null) {
+					const age = event.startTime.getUTCFullYear() - birthYear
+					if (age > 0) {
+						ageRow = this.renderRow(Icons.GiftFilled, lang.get("birthdayEventAge_title", { "{age}": age }))
+					}
+				}
+			} catch (e) {
+				if (e instanceof ParsingError) {
+					console.warn(`Invalid contact birthday ISO "${contact.birthdayIso}"!`)
+					ageRow = null
+				} else {
+					throw e
 				}
 			}
 		}
+
 		return m(".flex.col.smaller.scroll.visible-scrollbar", [
 			this.renderRow(Icons.CalendarFilled, [m("span.h3", eventTitle)]),
 			this.renderRow(Icons.ClockOutlines, [formatEventDuration(event, getTimeZone(), false)]),
