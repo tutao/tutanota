@@ -21,6 +21,7 @@ import { locator } from "../../api/main/CommonLocator"
 import { AccountingInfo, AccountingInfoTypeRef } from "@tutao/entities/sys"
 import { idToElementId } from "@tutao/meta"
 import { AccountType, PaymentMethodType } from "../../../../entities/sys/Utils"
+import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export interface DrawerMenuAttrs {
 	logins: LoginController
@@ -182,7 +183,7 @@ export class DrawerMenu implements Component<DrawerMenuAttrs> {
 export function isPartnerEnabled(loginController: LoginController): boolean {
 	return (
 		loginController.isInternalUserLoggedIn() &&
-		EnvProvider.get().isBrowser() &&
+		Singletons.envProvider.isBrowser() &&
 		loginController.isEnabled(FeatureType.SolutionPartner) &&
 		loginController.getUserController().isGlobalAdmin()
 	)

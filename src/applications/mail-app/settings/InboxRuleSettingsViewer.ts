@@ -39,12 +39,12 @@ import { InboxRuleActionType, InboxRuleConditionType, MailSetKind, MAX_NBR_OF_MA
 import { resolveMailSetEntries } from "../mail/model/MailSetListModel"
 import { MoveMode } from "../mail/model/MailModel"
 import { isOfflineError, LockedError } from "@tutao/rest-client/error"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
 import { Icon, IconSize } from "../../../ui/base/Icon"
 import { contextDropdown } from "../../../ui/base/GuiUtils"
 import { ColumnWidth, createRowActions, Table, TableLineAttrs } from "../../../ui/base/Table"
 import { getInboxRuleConditionTypeName } from "../mail/model/InboxRuleHandler"
 import { LegacyInboxRuleHandler } from "../mail/model/LegacyInboxRuleHandler"
+import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -110,7 +110,7 @@ export class InboxRuleSettingsViewer implements UpdatableSettingsViewer {
 		const hasRules = this.isUsingLegacyInboxRules
 			? tableLines.length > 0
 			: this.mailboxes.some((mailbox) => this.model.getOrderedInboxRules(mailbox.mailboxDetail.mailboxGroupRoot).length > 0)
-		const isMobile = ClientDetector.get().isMobileDevice()
+		const isMobile = Singletons.clientDetector.isMobileDevice()
 
 		// Making the scroll section based on mobile view allows for the title section to also be scrolled away
 		const inboxRuleSectionClasses = `.overflow-hidden.flex-v-start${isMobile ? ".overflow-y-scroll-settings-page.scrollbar-gutter-stable-or-fallback" : ""}`
@@ -294,7 +294,7 @@ export class InboxRuleSettingsViewer implements UpdatableSettingsViewer {
 						if (
 							window.getSelection()?.toString() === "" &&
 							mailboxViewState.draggingOverRuleIndex == null &&
-							!ClientDetector.get().isMobileDevice()
+							!Singletons.clientDetector.isMobileDevice()
 						) {
 							contextDropdown(e, this.getActionsForRule(mailboxViewState, index, rule))
 						}

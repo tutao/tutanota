@@ -7,6 +7,7 @@ import { newPromise } from "../../../platform-kit/utils"
 import { insertInlineImageB64ClickHandler } from "../../common/mailFunctionality/SharedMailUtils.js"
 import { CustomEmailSignature } from "@tutao/entities/tutanota"
 import { getHtmlSanitizer } from "../../common/misc/HtmlSanitizer"
+import { Singletons } from "../../../platform-kit/singletons/singleton"
 import { TextField } from "../../../ui/base/TextField"
 import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons"
 
@@ -27,7 +28,7 @@ export function showCustomSignatureEditor(
 			.enableToolbar()
 			.setToolbarOptions({
 				// Inline images require transporting over IPC boundary and we have not implemented a suitable way yet
-				imageButtonClickHandler: EnvProvider.get().isApp() ? null : insertInlineImageB64ClickHandler,
+				imageButtonClickHandler: Singletons.envProvider.isApp() ? null : insertInlineImageB64ClickHandler,
 				isNonElevatedBackground: true,
 			})
 
