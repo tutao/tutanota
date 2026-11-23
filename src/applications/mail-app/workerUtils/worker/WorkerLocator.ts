@@ -213,7 +213,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 				mainInterface.infoMessageHandler,
 				newMailDownloader,
 				locator.base.instancePipeline,
-				locator.cacheStorage,
+				() => locator.cacheStorage.getDelegate() as OfflineStorage,
 				archiveDownloader,
 			)
 		} else {
