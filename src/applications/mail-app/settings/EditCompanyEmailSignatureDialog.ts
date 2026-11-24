@@ -1,5 +1,5 @@
 import m from "mithril"
-import { CompanyEmailSignature } from "@tutao/entities/sys"
+import { TutanotaProperties } from "@tutao/entities/tutanota"
 import { Dialog, DialogType } from "../../../ui/base/Dialog"
 import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { TextField } from "../../../ui/base/TextField"
@@ -18,12 +18,13 @@ import {
 	getUsedCompanyEmailSignatureFields,
 } from "../mail/signature/CompanyEmailSignature"
 import { px } from "../../../ui/size"
+import { applyDarkThemeFixToSignatureHtml } from "../mail/signature/Signature"
 
-const FIELDS: ReadonlyArray<{ placeholder: CompanyEmailSignaturePlaceholder; label: TranslationKey; kind?: "phone" | "multiline" | "link" }> = [
+const FIELDS: ReadonlyArray<{ placeholder: CompanyEmailSignaturePlaceholder; label: TranslationKey; kind?: "multiline" | "link" }> = [
 	{ placeholder: "name", label: "name_label" },
 	{ placeholder: "email", label: "email_label" },
-	{ placeholder: "phoneNumber", label: "phone_label", kind: "phone" },
-	{ placeholder: "mobileNumber", label: "mobile_label", kind: "phone" },
+	{ placeholder: "phoneNumber", label: "phone_label" },
+	{ placeholder: "mobileNumber", label: "mobile_label" },
 	{ placeholder: "role", label: "role_placeholder" },
 	{ placeholder: "department", label: "department_placeholder" },
 	{ placeholder: "address", label: "address_label", kind: "multiline" },
@@ -31,12 +32,15 @@ const FIELDS: ReadonlyArray<{ placeholder: CompanyEmailSignaturePlaceholder; lab
 	{ placeholder: "custom2", label: "customField2_label", kind: "link" },
 ]
 
-export function showEditCompanyEmailSignatureDialog(companyEmailSignature: CompanyEmailSignature) {
-	const usedFields = FIELDS.filter(({ placeholder }) => getUsedCompanyEmailSignatureFields(companyEmailSignature.signatureTemplate).has(placeholder))
-	const values = Object.fromEntries(FIELDS.map(({ placeholder }) => [placeholder, companyEmailSignature[placeholder] ?? ""])) as Record<
-		CompanyEmailSignaturePlaceholder,
-		string
-	>
+export function showEditCompanyEmailSignatureDialog(props: TutanotaProperties, signatureTemplate: string) {
+	const companyEmailSignature = props.companyEmailSignatureValues
+	if (companyEmailSignature === null) {
+		return
+	}
+	const usedFields = FIELDS.filter(({ placeholder }) => getUsedCompanyEmailSignatureFields(signatureTemplate).has(placeholder))
+	const values = Object.fromEntries(
+		FIELDS.map(({ placeholder }) => [placeholder, htmlToFieldText(placeholder, companyEmailSignature[placeholder] ?? "")]),
+	) as Record<CompanyEmailSignaturePlaceholder, string>
 
 	const dialog = Dialog.showActionDialog({
 		title: "companySignature_label",
@@ -65,7 +69,7 @@ export function showEditCompanyEmailSignatureDialog(companyEmailSignature: Compa
 							maxHeight: px(300),
 						},
 					},
-					m.trust(createCompanyEmailSignatureHtml(companyEmailSignature.signatureTemplate, values satisfies CompanyEmailSignatureData) ?? ""),
+					m.trust(applyDarkThemeFixToSignatureHtml(createCompanyEmailSignatureHtml(signatureTemplate, getValuesAsHtml(values)) ?? "")),
 				),
 				m(
 					".flex-end.wrap.mt-24.gap-16",
@@ -76,7 +80,7 @@ export function showEditCompanyEmailSignatureDialog(companyEmailSignature: Compa
 							for (const { placeholder } of FIELDS) {
 								companyEmailSignature[placeholder] = parseMultilineAndUrlToHtml(placeholder, values[placeholder].trim()) || null
 							}
-							showProgressDialog("pleaseWait_msg", locator.entityClient.update(companyEmailSignature)).then(() => dialog.close)
+							showProgressDialog("pleaseWait_msg", locator.entityClient.update(props)).then(() => dialog.close())
 						},
 					}),
 				),
@@ -84,6 +88,12 @@ export function showEditCompanyEmailSignatureDialog(companyEmailSignature: Compa
 		},
 		okAction: null,
 	})
+}
+
+function getValuesAsHtml(values: Record<CompanyEmailSignaturePlaceholder, string>): CompanyEmailSignatureData {
+	return Object.fromEntries(
+		FIELDS.map(({ placeholder }) => [placeholder, parseMultilineAndUrlToHtml(placeholder, values[placeholder].trim()) || null]),
+	) as CompanyEmailSignatureData
 }
 
 function parseMultilineAndUrlToHtml(placeholder: string, value: string): string {
@@ -97,6 +107,20 @@ function parseMultilineAndUrlToHtml(placeholder: string, value: string): string 
 	}
 
 	return value.split(/\r?\n/).join("<br>")
+}
+
+function htmlToFieldText(placeholder: string, html: string): string {
+	if (FIELDS.find((field) => field.placeholder === placeholder)?.kind === "link") {
+		const template = document.createElement("template")
+		template.innerHTML = html
+		const anchor = template.content.querySelector("a")
+		if (anchor != null) {
+			const linkText = anchor.textContent ?? ""
+			const href = anchor.getAttribute("href") ?? ""
+			return linkText === href ? href : `[${linkText}](${href})`
+		}
+	}
+	return html.replaceAll("<br>", "\n")
 }
 
 /**
