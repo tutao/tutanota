@@ -2669,8 +2669,6 @@ export type TranslationKeyType =
 	| "defaultSignatureRepliesAndForwards_label"
 	| "signatureNameExists_msg"
 	| "signatureName_label"
-	| "previewForSignatureForNewMails_label"
-	| "previewForSignatureForRepliesAndForwards_label"
 	| "signatureSettings_text"
 	| "addSignature_action"
 	| "signatureDeleteConfirm_msg"
@@ -2683,3 +2681,4 @@ export type TranslationKeyType =
 	| "subscriptionSettingsCustomSingaturesPaidFeature_label"
 	| "subscriptionSettingsCustomSingaturesPaidFeature_msg"
 	| "customSignatureLimitExceeded_msg"
+	| "notificationMailLink_label"
