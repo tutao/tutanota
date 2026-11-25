@@ -18,9 +18,11 @@ EnvProvider.assertMainOrNode()
 
 export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	private noAutomaticContacts: boolean = false
+	private contactProviderEnabled: boolean | null = null
 
 	constructor() {
 		this.noAutomaticContacts = locator.logins.getUserController().props.noAutomaticContacts
+		this.isContactProviderEnabled().then((result) => (this.contactProviderEnabled = result))
 	}
 
 	view(): Children {
@@ -35,6 +37,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 					this.renderImportContactsButton(),
 					locator.logins.isEnabled(FeatureType.DisableContacts) ? null : m("#createcontacts", this.renderAutoCreateContactsPreference()),
 					this.renderContactsSyncDropdown(),
+					this.renderContactProviderDropdown(),
 				],
 			),
 		]
@@ -75,6 +78,33 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 				type: ButtonType.Primary,
 			}),
 		])
+	}
+
+	private renderContactProviderDropdown(): Child {
+		if (!EnvProvider.get().isIOSApp()) return null
+
+		return m(
+			"#contactprovider",
+			m(DropDownSelector, {
+				label: "contactProvider_label",
+				helpLabel: () => lang.getTranslationText("contactProviderInfo_msg"),
+				items: [
+					{
+						name: lang.getTranslationText("activated_label"),
+						value: true,
+					},
+					{
+						name: lang.getTranslationText("deactivated_label"),
+						value: false,
+					},
+				],
+				selectedValue: this.contactProviderEnabled ?? false,
+				selectionChangedHandler: async (state: boolean) => {
+					await this.setContactProviderEnabled(state)
+				},
+				dropdownWidth: 250,
+			}),
+		)
 	}
 
 	private renderContactsSyncDropdown(): Child {
@@ -158,5 +188,26 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	private async importContactsFromDevice() {
 		const importer = await mailLocator.contactImporter()
 		await importer.importContactsFromDeviceSafely()
+	}
+
+	private async isContactProviderEnabled() {
+		try {
+			return await mailLocator.mobileContactsFacade.isContactProviderEnabled()
+		} catch (e) {
+			console.warn("Failed getting contact provider status", e)
+			return null
+		}
+	}
+
+	private async setContactProviderEnabled(state: boolean) {
+		try {
+			await mailLocator.mobileContactsFacade.setContactProviderEnabled(state)
+			this.contactProviderEnabled = state
+		} catch (e) {
+			console.warn("Enabling contact provider failed", e)
+			this.contactProviderEnabled = null
+			Dialog.message("contactProviderMinimumIosVersion_msg")
+		}
+		m.redraw()
 	}
 }

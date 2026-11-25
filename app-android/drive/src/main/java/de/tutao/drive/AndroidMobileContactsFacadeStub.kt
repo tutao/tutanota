@@ -42,4 +42,12 @@ object AndroidMobileContactsFacadeStub : MobileContactsFacade {
 	override suspend fun deleteLocalContacts(contacts: List<String>) {
 		throw NotImplementedError()
 	}
+
+	override suspend fun setContactProviderEnabled(enabled: Boolean) {
+		throw NotImplementedError("Tried to enable contact provider on Android")
+	}
+
+	override suspend fun isContactProviderEnabled(): Boolean {
+		throw NotImplementedError("Tried to get contact provider status on Android")
+	}
 }

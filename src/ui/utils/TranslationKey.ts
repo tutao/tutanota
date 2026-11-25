@@ -2688,3 +2688,6 @@ export type TranslationKeyType =
 	| "editSpamRule_action"
 	| "badNetworkOrRequest_msg"
 	| "couldNotImportContactField_msg"
+	| "contactProvider_label"
+	| "contactProviderInfo_msg"
+	| "contactProviderMinimumIosVersion_msg"

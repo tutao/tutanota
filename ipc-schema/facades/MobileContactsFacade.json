@@ -89,6 +89,20 @@
 				}
 			],
 			"ret": "void"
+		},
+		"setContactProviderEnabled": {
+			"doc": "Enables or disables the contact provider framework on iOS >= 18. Throws on Android and iOS < 18.",
+			"arg": [
+				{
+					"enabled": "boolean"
+				}
+			],
+			"ret": "void"
+		},
+		"isContactProviderEnabled": {
+			"doc": "Queries whether the contact provider is enabled on iOS >= 18. Throws on Android and iOS < 18.",
+			"arg": [],
+			"ret": "boolean"
 		}
 	}
 }

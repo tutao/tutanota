@@ -34,4 +34,10 @@ export class MobileContactsFacadeSendDispatcher implements MobileContactsFacade 
 	async deleteLocalContacts(...args: Parameters<MobileContactsFacade["deleteLocalContacts"]>) {
 		return this.transport.invokeNative("ipc", ["MobileContactsFacade", "deleteLocalContacts", ...args])
 	}
+	async setContactProviderEnabled(...args: Parameters<MobileContactsFacade["setContactProviderEnabled"]>) {
+		return this.transport.invokeNative("ipc", ["MobileContactsFacade", "setContactProviderEnabled", ...args])
+	}
+	async isContactProviderEnabled(...args: Parameters<MobileContactsFacade["isContactProviderEnabled"]>) {
+		return this.transport.invokeNative("ipc", ["MobileContactsFacade", "isContactProviderEnabled", ...args])
+	}
 }

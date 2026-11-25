@@ -1,3 +1,4 @@
+import ContactProvider
 import Contacts
 import DictionaryCoding
 
@@ -185,6 +186,37 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 		TUTSLog("MobileContactsFacade: New server contacts: \(queryResult.newServerContacts.count)")
 		return queryResult
 	}
+
+	func isContactProviderEnabled() async throws -> Bool {
+		if #available(iOS 18.0, *) {
+			let manager = try ContactProviderManager()
+			TUTSLog("Contact provider enabled status is \(manager.isEnabled).")
+			return manager.isEnabled
+		} else {
+			TUTSLog("Could not enable contact provider, iOS version is too low.")
+			throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact provider isn't available on iOS versions <18.0")
+		}
+	}
+
+	func setContactProviderEnabled(_ enabled: Bool) async throws {
+		if #available(iOS 18.0, *) {
+			let manager = try ContactProviderManager()
+
+			if enabled == manager.isEnabled { return }
+			if enabled {
+				try await manager.enable()
+				TUTSLog("Enabled contact provider.")
+				try await manager.signalEnumerator()
+			} else {
+				try await manager.disable()
+				TUTSLog("Disabled contact provider.")
+			}
+		} else {
+			TUTSLog("Could not enable contact provider, iOS version is too low.")
+			throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact provider isn't available on iOS versions <18.0")
+		}
+	}
+
 }
 
 private struct MatchContactResult {
