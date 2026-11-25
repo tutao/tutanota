@@ -194,7 +194,7 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 			return manager.isEnabled
 		} else {
 			TUTSLog("Could not enable contact provider, iOS version is too low.")
-			throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact provider isn't available on iOS versions <18.0")
+			throw TUTErrorFactory.createError("Contact provider isn't available on iOS versions <18.0")
 		}
 	}
 
@@ -213,7 +213,7 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 			}
 		} else {
 			TUTSLog("Could not enable contact provider, iOS version is too low.")
-			throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact provider isn't available on iOS versions <18.0")
+			throw TUTErrorFactory.createError("Contact provider isn't available on iOS versions <18.0")
 		}
 	}
 
