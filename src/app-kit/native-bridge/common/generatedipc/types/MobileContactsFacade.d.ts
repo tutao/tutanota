@@ -52,4 +52,14 @@ export interface MobileContactsFacade {
 	 * Erase all native contacts with the given raw IDs.
 	 */
 	deleteLocalContacts(contacts: ReadonlyArray<string>): Promise<void>
+
+	/**
+	 * Enables or disables the contact provider framework on iOS >= 18. Throws on Android and iOS < 18.
+	 */
+	setContactProviderEnabled(enabled: boolean): Promise<void>
+
+	/**
+	 * Queries whether the contact provider is enabled on iOS >= 18. Throws on Android and iOS < 18.
+	 */
+	isContactProviderEnabled(): Promise<boolean>
 }

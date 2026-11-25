@@ -2721,6 +2721,9 @@ export default {
 		"yourFolders_action": "DEINE ORDNER",
 		"yourMessage_label": "Deine Nachricht",
 		"zoomIn_action": "Hereinzoomen",
-		"zoomOut_action": "Herauszoomen"
+		"zoomOut_action": "Herauszoomen",
+		"contactProvider_label": "Tuta-Kontakte mit deinem Gerät teilen",
+		"contactProviderInfo_msg" : "Dies stellt deine Tuta-Kontakte anderen Apps zur Verfügung, sodass sie besser angezeigt werden können (z.B. in der Anrufliste).",
+		"contactProviderMinimumIosVersion_msg": "Für diese Funktion benötigst du mindestens iOS 18."
 	}
 }

@@ -91,6 +91,8 @@ targets:
       - target: TutanotaSharedFramework
       - target: TutanotaShareExtension
         codeSign: false
+      - target: TutanotaContactProviderExtension
+        codeSign: false
       - framework: tutasdk.framework
         embed: false
       - framework: StoreKit.framework
@@ -153,6 +155,21 @@ targets:
         embed: false
       - package: Mockable
         product: "Mockable"
+  TutanotaContactProviderExtension:
+    templates: [ "formatAndLint" ]
+    type: "app-extension"
+    sources: "TutanotaContactProviderExtension"
+    settings:
+      base:
+        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+        PRODUCT_NAME: "TutanotaContactProviderExtension"
+        PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).TutanotaContactProviderExtension"
+    dependencies:
+      - target: "TutanotaSharedFramework"
+        embed: false
+      - framework: tutasdk.framework
+        embed: false
+
 schemes:
   tuta debug:
     build:

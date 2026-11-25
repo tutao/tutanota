@@ -69,6 +69,14 @@ class AndroidMobileContactsFacade(private val activity: MainActivity) : MobileCo
 		throw Exception("Contact sync isn't available on Calendar app")
 	}
 
+	override suspend fun setContactProviderEnabled(enabled: Boolean) {
+		throw NotImplementedError("Tried to enable contact provider on Android")
+	}
+
+	override suspend fun isContactProviderEnabled(): Boolean {
+		throw NotImplementedError("Tried to get contact provider status on Android")
+	}
+
 	companion object {
 		private val PROJECTION = arrayOf(
 			ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,

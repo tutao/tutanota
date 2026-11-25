@@ -2720,3 +2720,6 @@ export type TranslationKeyType =
 	| "offlineDbError_msg"
 	| "editSpamRule_action"
 	| "emptyString_msg"
+	| "contactProvider_label"
+	| "contactProviderInfo_msg"
+	| "contactProviderMinimumIosVersion_msg"

@@ -103,6 +103,14 @@ class AndroidMobileContactsFacade(private val activity: MainActivity) : MobileCo
 		Log.w(TAG, "deleteLocalContacts() is a no-op out on Android")
 	}
 
+	override suspend fun setContactProviderEnabled(enabled: Boolean) {
+		throw NotImplementedError("Tried to enable contact provider on Android")
+	}
+
+	override suspend fun isContactProviderEnabled(): Boolean {
+		throw NotImplementedError("Tried to get contact provider status on Android")
+	}
+
 	override suspend fun getContactBooks(): List<ContactBook> {
 		checkContactPermissions()
 

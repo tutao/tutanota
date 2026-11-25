@@ -2721,6 +2721,9 @@ export default {
 		"yourFolders_action": "YOUR FOLDERS",
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
-		"zoomOut_action": "Zoom Out"
+		"zoomOut_action": "Zoom Out",
+		"contactProvider_label": "Share Tuta contacts with your device",
+		"contactProviderInfo_msg" : "This makes Tuta contacts available in other apps, so that they can be displayed in more places (e.g. in the call log).",
+		"contactProviderMinimumIosVersion_msg": "To enable this feature, you need to upgrade to iOS 18 or later."
 	}
 }

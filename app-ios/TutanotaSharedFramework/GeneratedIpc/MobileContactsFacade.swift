@@ -63,4 +63,15 @@ public protocol MobileContactsFacade : Sendable {
 	func deleteLocalContacts(
 		_ contacts: [String]
 	) async throws -> Void
+	/**
+	 * Enables or disables the contact provider framework on iOS >= 18. Throws on Android and iOS < 18.
+	 */
+	func setContactProviderEnabled(
+		_ enabled: Bool
+	) async throws -> Void
+	/**
+	 * Queries whether the contact provider is enabled on iOS >= 18. Throws on Android and iOS < 18.
+	 */
+	func isContactProviderEnabled(
+	) async throws -> Bool
 }
