@@ -2713,3 +2713,4 @@ export type TranslationKeyType =
 	| "showAppStorePrice_action"
 	| "emptyString_msg"
 	| "editSpamRule_action"
+	| "badNetworkOrRequest_msg"
