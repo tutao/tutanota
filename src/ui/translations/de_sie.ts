@@ -2717,5 +2717,8 @@ export default {
 		"editSpamRule_action": "Spam-Regel bearbeiten",
 		"badNetworkOrRequest_msg": "Die Verbindung wurde vorzeitig abgebrochen oder es gab andere Probleme mit der Anfrage. Bitte versuche es nochmal oder mit einem anderen Client oder Browser. Auch ein instabiles Netzwerk könnte dieses Problem verursachen.",
 		"couldNotImportContactField_msg": "Die folgenden Informationen konnten nicht importiert werden:",
+		"contactProvider_label": "Tuta-Kontakte mit Ihrem Gerät teilen",
+		"contactProviderInfo_msg" : "Dies stellt Ihre Tuta-Kontakte anderen Apps zur Verfügung, sodass sie besser angezeigt werden können (z.B. in der Anrufliste).",
+		"contactProviderMinimumIosVersion_msg": "Für diese Funktion benötigen Sie mindestens iOS 18."
 	}
 }

@@ -2716,6 +2716,9 @@ export default {
 		"zoomOut_action": "Zoom Out",
 		"editSpamRule_action": "Edit spam rule",
 		"badNetworkOrRequest_msg": "The connection was aborted too early or there was a problem with the request. Please try again or try a different client or browser. A bad network could also be causing this problem.",
-		"couldNotImportContactField_msg": "Could not import the following information:"
+		"couldNotImportContactField_msg": "Could not import the following information:",
+		"contactProvider_label": "Share Tuta contacts with your device",
+		"contactProviderInfo_msg" : "This makes Tuta contacts available in other apps, so that they can be displayed in more places (e.g. in the call log).",
+		"contactProviderMinimumIosVersion_msg": "To enable this feature, you need to upgrade to iOS 18 or later."
 	}
 }

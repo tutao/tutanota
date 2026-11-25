@@ -68,6 +68,16 @@ public final class MobileContactsFacadeReceiveDispatcher: Sendable {
 				contacts
 			)
 			return "null"
+		case "setContactProviderEnabled":
+			let enabled = try! JSONDecoder().decode(Bool.self, from: arg[0].data(using: .utf8)!)
+			try await self.facade.setContactProviderEnabled(
+				enabled
+			)
+			return "null"
+		case "isContactProviderEnabled":
+			let result = try await self.facade.isContactProviderEnabled(
+			)
+			return toJson(result)
 		default:
 			fatalError("licc messed up! \(method)")
 		}
