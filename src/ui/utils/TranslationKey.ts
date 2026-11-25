@@ -2686,3 +2686,4 @@ export type TranslationKeyType =
 	| "here_label"
 	| "emptyString_msg"
 	| "editSpamRule_action"
+	| "badNetworkOrRequest_msg"
