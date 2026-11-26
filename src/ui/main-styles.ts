@@ -2614,6 +2614,9 @@ export class MainStyles {
 				".list-checkbox": {
 					opacity: "0.4",
 				},
+				".surface-container-background": {
+					background: `${theme.surface_container}`,
+				},
 				".alternate-background": {
 					background: `${theme.surface_container} !important`,
 				},

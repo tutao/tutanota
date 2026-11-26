@@ -158,7 +158,7 @@ export class UserController {
 			const planServiceGetOut = await this.serviceExecutor.execute(PlanService_GET, NULL_ENTITY, null)
 			this.planConfig = planServiceGetOut.config
 		}
-		return downcast(this.planConfig)
+		return assertNotNull(this.planConfig)
 	}
 
 	isLegacyPlan(type: PlanType): boolean {
@@ -270,6 +270,8 @@ export class UserController {
 				this.customer = await this.reloadCustomer(CacheMode.WriteOnly).catch(() => this.customer)
 			} else if (isUpdateForTypeRef(CustomerGroupRootTypeRef, update)) {
 				this.customerGroupRoot = await this.entityClient.load(CustomerGroupRootTypeRef, idToElementId(update.instanceId))
+			} else if (isUpdateForTypeRef(AccountingInfoTypeRef, update)) {
+				this.planConfig = null
 			}
 		}
 	}
