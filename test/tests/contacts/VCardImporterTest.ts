@@ -23,14 +23,14 @@ o.spec("VCardImporterTest", function () {
 	})
 	o.test("testFileToVCards", function () {
 		let str = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\nBerlin;;12345;Deutschland
 END:VCARD
 
 BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:Test Kontakt
 N:Kontakt;Test;;;
 ORG:Tuta
@@ -43,11 +43,11 @@ END:VCARD
 
 `
 		let expected = [
-			`VERSION:3.0
+			`VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\nBerlin;;12345;Deutschland`,
-			`VERSION:3.0
+			`VERSION:4.0
 FN:Test Kontakt
 N:Kontakt;Test;;;
 ORG:Tuta
@@ -65,14 +65,14 @@ ADR;TYPE=WORK:;;Strasse 30, 67890 hamburg ;;;;`,
 	})
 	o.test("testImportWithoutLinefeed", function () {
 		let str = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\nBerlin;;12345;Deutschlan
  d
 END:VCARD
 BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:Test Kontakt
 N:Kontakt;Test;;;
 ORG:Tuta
@@ -83,11 +83,11 @@ TEL;TYPE=VOICE,HOME:789456123
 ADR;TYPE=WORK:;;Strasse 30, 67890 hamburg ;;;;
 END:VCARD`
 		let expected = [
-			`VERSION:3.0
+			`VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\nBerlin;;12345;Deutschland`,
-			`VERSION:3.0
+			`VERSION:4.0
 FN:Test Kontakt
 N:Kontakt;Test;;;
 ORG:Tuta
@@ -102,14 +102,14 @@ ADR;TYPE=WORK:;;Strasse 30, 67890 hamburg ;;;;`,
 	})
 	o.test("TestBEGIN:VCARDinFile", function () {
 		let str = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland
 END:VCARD
 
 BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:Test Kontakt
 N:Kontakt;Test;;;
 ORG:Tuta
@@ -123,11 +123,11 @@ END:VCARD
 
 `
 		let expected = [
-			`VERSION:3.0
+			`VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
-			`VERSION:3.0
+			`VERSION:4.0
 FN:Test Kontakt
 N:Kontakt;Test;;;
 ORG:Tuta
@@ -142,9 +142,9 @@ NOTE:BEGIN:VCARD\\n i Love VCARDS;`,
 	})
 	o.test("windowsLinebreaks", function () {
 		let str =
-			"BEGIN:VCARD\r\nVERSION:3.0\r\nFN:proto type\r\nN:type;proto;;;\r\nADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland\r\nEND:VCARD\r\n"
+			"BEGIN:VCARD\r\nVERSION:4.0\r\nFN:proto type\r\nN:type;proto;;;\r\nADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland\r\nEND:VCARD\r\n"
 		let expected = [
-			`VERSION:3.0
+			`VERSION:4.0
 FN:proto type
 N:type;proto;;;
 ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
@@ -170,7 +170,7 @@ ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
 			phoneticFirst: null,
 			phoneticMiddle: null,
 			phoneticLast: null,
-			department: "",
+			department: null,
 			mailAddresses: [],
 			phoneNumbers: [],
 			addresses: [
@@ -212,7 +212,7 @@ ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
 			phoneticFirst: null,
 			phoneticMiddle: null,
 			phoneticLast: null,
-			department: "",
+			department: null,
 			mailAddresses: [],
 			phoneNumbers: [],
 			addresses: [
@@ -255,7 +255,7 @@ ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
 			phoneticFirst: null,
 			phoneticMiddle: null,
 			phoneticLast: null,
-			department: "",
+			department: null,
 			mailAddresses: [],
 			phoneNumbers: [],
 			addresses: [
@@ -300,12 +300,12 @@ ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
 			nickname: null,
 			title: null,
 			birthdayIso: null,
-			middleName: "",
-			nameSuffix: "",
+			middleName: null,
+			nameSuffix: null,
 			phoneticFirst: null,
 			phoneticMiddle: null,
 			phoneticLast: null,
-			department: "",
+			department: null,
 			mailAddresses: [
 				createContactMailAddress({
 					address: "HOME@mvrht.net",
@@ -342,11 +342,11 @@ ADR;TYPE=HOME,PREF:;;Humboldstrasse 5;\\nBerlin;;12345;Deutschland`,
 	})
 	o.test("test vcard 4.0 date format", function () {
 		let vcards = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 BDAY:19540331
 END:VCARD
 BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 BDAY:--0626
 END:VCARD`
 		let contacts = vCardListToContacts(neverNull(vCardFileToVCards(vcards)), "")
@@ -359,7 +359,7 @@ VERSION:4.0
 BDAY:19540331
 END:VCARD
 BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 BDAY:--0626
 END:VCARD`
 		let contacts = vCardListToContacts(neverNull(vCardFileToVCards(vcards)), "")
@@ -368,11 +368,11 @@ END:VCARD`
 	})
 	o.test("test import without year", function () {
 		let vcards = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 BDAY:1111-03-31
 END:VCARD
 BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 BDAY:11110331
 END:VCARD`
 		let contacts = vCardListToContacts(neverNull(vCardFileToVCards(vcards)), "")
@@ -437,7 +437,8 @@ END:VCARD`
 			"ADR;HOME;ENCODING=BASE64:;;w4TDpMOkaGhtbQ==;;;;\n" +
 			"END:VCARD"
 		let contacts = vCardListToContacts(neverNull(vCardFileToVCards(vcards)), "")
-		o(neverNull(contacts[0].addresses[0].address)).equals("Ääähhmm")
+		o.check(neverNull(contacts[0].addresses[0].address)).equals("Ääähhmm")
+		o.check(contacts[0].addresses[0].type).equals(ContactAddressType.PRIVATE)
 	})
 	o.spec("protonmail exports are imported correctly", function () {
 		o.test("protonmail v4.0 simple import", function () {
@@ -485,7 +486,7 @@ END:VCARD`
 		})
 		o.test("More that two items import correctly", function () {
 			const vCard = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:A A
 N:A;A;;;
 EMAIL;TYPE=INTERNET,HOME;PREF=1:aa@tutao.com
@@ -499,7 +500,7 @@ END:VCARD`
 			o(contacts.length).equals(1)
 			o(contacts[0].mailAddresses.length).equals(2)
 			o(contacts[0].mailAddresses[0].address).equals("aa@tutao.com")
-			o(contacts[0].mailAddresses[0].type).equals(ContactAddressType.PRIVATE)
+			o(contacts[0].mailAddresses[0].type).equals(ContactAddressType.OTHER)
 			o(contacts[0].mailAddresses[1].address).equals("custom@tuta.com")
 			o(contacts[0].mailAddresses[1].type).equals(ContactAddressType.PRIVATE)
 			o(contacts[0].websites.length).equals(3)
@@ -509,7 +510,7 @@ END:VCARD`
 		})
 		o.test("Custom labels import correctly", function () {
 			const vCard = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:A A
 N:A;A;;;
 EMAIL;TYPE=INTERNET,HOME;PREF=1:aa@tutao.com
@@ -527,7 +528,7 @@ END:VCARD`
 			o(contacts.length).equals(1)
 			o(contacts[0].mailAddresses.length).equals(2)
 			o(contacts[0].mailAddresses[0].address).equals("aa@tutao.com")
-			o(contacts[0].mailAddresses[0].type).equals(ContactAddressType.PRIVATE)
+			o(contacts[0].mailAddresses[0].type).equals(ContactAddressType.OTHER)
 			o(contacts[0].mailAddresses[0].customTypeName).equals("")
 			o(contacts[0].mailAddresses[1].address).equals("custom@tuta.com")
 			o(contacts[0].mailAddresses[1].type).equals(ContactAddressType.CUSTOM)
@@ -545,7 +546,7 @@ END:VCARD`
 		})
 		o.test("Anniversary gets imported", function () {
 			const vCard = `BEGIN:VCARD
-VERSION:3.0
+VERSION:4.0
 FN:A A
 N:A;A;;;
 EMAIL;TYPE=INTERNET,HOME;PREF=1:aa@tutao.com
