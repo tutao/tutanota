@@ -88,7 +88,8 @@ object AlarmModel {
 				expandedEvents = eventFacade.generateFutureInstances(
 					calendar.time.time.toULong(),
 					EventRepeatRule(frequency.toSdkPeriod(), byRules),
-					startTime
+					startTime,
+					timeZone.id
 				)
 			} catch (e: ApiCallException.InternalSdkException) {
 				Log.e(TAG, "InternalSdkException occurred", e)
