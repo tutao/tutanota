@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::panic;
 use time::util::weeks_in_year;
-use time::{Date, Duration, Month, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset, Weekday};
-use time_tz::{timezones, Offset, TimeZone, Tz};
+use time::{Date, Duration, Month, OffsetDateTime, PrimitiveDateTime, Time, Weekday};
+use time_tz::{timezones, Tz};
 
 pub struct DateParts(pub Option<u32>, pub u8, pub u8);
 
@@ -143,8 +143,14 @@ impl EventFacade {
 		date: DateTime,
 		repeat_rule: &EventRepeatRule,
 		progenitor_date: DateTime,
+		time_zone_name: &str,
 	) -> Result<Vec<DateTime>, ApiCallError> {
-		self.apply_by_rules(date, repeat_rule, progenitor_date)
+		let Some(time_zone) = timezones::get_by_name(time_zone_name) else {
+			return Err(ApiCallError::InternalSdkError {
+				error_message: format!("Invalid time zone identifier \"{}\"", time_zone_name),
+			});
+		};
+		self.apply_by_rules(date, repeat_rule, progenitor_date, time_zone)
 	}
 }
 
@@ -186,12 +192,16 @@ impl EventFacade {
 			.filter(|rule| rule.by_rule == ByRuleType::BySetPos)
 			.collect();
 
-		let tz = match timezones::get_by_name(&time_zone) {
-			Some(tz) => tz,
-			_ => {
-				log::error!("Failed to find timezone for string {}", time_zone);
-				timezones::db::UTC
-			},
+		let tz = if is_all_day_event {
+			timezones::db::UTC
+		} else {
+			match timezones::get_by_name(&time_zone) {
+				Some(tz) => tz,
+				_ => {
+					log::error!("Failed to find timezone for string {}", time_zone);
+					timezones::db::UTC
+				},
+			}
 		};
 
 		let end_date = if end_type == EndType::UntilDate {
@@ -228,6 +238,14 @@ impl EventFacade {
 		let mut generated_events: Vec<DateTime> = Vec::new();
 
 		let initial_start_time = event_start_time;
+		let Ok(initial_primitive_start_time) = initial_start_time.to_primitive_date_time(tz) else {
+			return Err(ApiCallError::InternalSdkError {
+				error_message: format!(
+					"Timestamp={} of event start time is out of range",
+					event_start_time.as_millis()
+				),
+			});
+		};
 
 		// iteration=0 means we are at the progenitor itself, then 1, 2, 3...
 		let mut iteration: i64 = 0;
@@ -235,7 +253,7 @@ impl EventFacade {
 
 		while end_type != EndType::Count || occurrences < end_value.unwrap() {
 			let occurrences_for_date =
-				self.apply_by_rules(current_occurrence_date, &repeat_rule, event_start_time)?;
+				self.apply_by_rules(current_occurrence_date, &repeat_rule, event_start_time, tz)?;
 
 			let mut has_invalid_set_pos = false;
 			let parsed_set_pos: Vec<i64> = set_pos_rules
@@ -302,128 +320,80 @@ impl EventFacade {
 
 			// Advance to next occurrence date at the bottom, absolutely from initial_start_time
 			iteration += 1;
-			current_occurrence_date = self.calculate_next_occurrence_date(
-				&initial_start_time,
-				&is_all_day_event,
-				repeat_interval,
-				&repeat_rule.frequency,
-				iteration,
-				tz,
-			)?;
+			let current_primitive_occurrence_date: PrimitiveDateTime = self
+				.calculate_next_occurrence_date(
+					&initial_primitive_start_time,
+					repeat_interval,
+					&repeat_rule.frequency,
+					iteration,
+				)?;
+			current_occurrence_date =
+				DateTime::from_primitive_date_time(&current_primitive_occurrence_date, tz)
 		}
-
 		Ok(generated_events)
 	}
 
-	fn date_time_offset_in_seconds(
-		&self,
-		progenitor_start_time: &OffsetDateTime,
-		next_occurrence_start_time: &OffsetDateTime,
-		time_zone: &Tz,
-	) -> i32 {
-		let progenitor_offset: i32 = time_zone
-			.get_offset_utc(progenitor_start_time)
-			.to_utc()
-			.whole_seconds();
-
-		let instance_offset: i32 = time_zone
-			.get_offset_utc(next_occurrence_start_time)
-			.to_utc()
-			.whole_seconds();
-
-		instance_offset - progenitor_offset
-	}
-
 	/// Computes the next occurrence date by advancing absolutely from the initial start time
-	/// by `repeat_interval * iteration` frequency units, then adjusting for DST changes
-	/// relative to the progenitor offset.
+	/// by `repeat_interval * iteration` frequency units.
 	///
 	/// Advancing absolutely from the initial start time (rather than incrementally from the
 	/// previous occurrence) prevents drift accumulation over long recurrence series.
 	///
 	/// # Arguments
-	/// * `initial_start_time` - The progenitor date to advance from (not the previous occurrence)
+	/// * `start_date_time` - The progenitor date to advance from (not the previous occurrence)
 	/// * `repeat_interval` - The base interval between occurrences
-	/// * `repeat_rule` - Used to determine the frequency unit (daily, weekly, monthly, annually)
+	/// * `frequency` - The repeat frequency: daily, weekly, monthly, annually
 	/// * `iteration` - The current iteration index, multiplied by `repeat_interval` for the total advance
-	/// * `progenitor_offset` - The UTC offset in seconds at the progenitor, used for DST correction
-	/// * `time_zone` - IANA timezone string used to determine the UTC offset at the new date
 	fn calculate_next_occurrence_date(
 		&self,
-		initial_start_time: &DateTime,
-		is_all_day_event: &bool,
+		start_date_time: &PrimitiveDateTime,
 		repeat_interval: i64,
 		frequency: &RepeatPeriod,
 		iteration: i64,
-		time_zone: &Tz,
-	) -> Result<DateTime, ApiCallError> {
-		let start_time =
-			OffsetDateTime::from_unix_timestamp(initial_start_time.as_seconds() as i64).unwrap();
-
+	) -> Result<PrimitiveDateTime, ApiCallError> {
 		let Some(next_occurrence_dt_start_time) = self.increment_date_by_repeat_period(
-			&start_time,
+			start_date_time,
 			repeat_interval * iteration,
 			frequency,
 		) else {
 			return Err(ApiCallError::InternalSdkError {
 				error_message: format!(
-					"Failed to increment date by repeat period E:{} I:{}",
-					initial_start_time.as_seconds(),
+					"Failed to increment date by repeat period start_date_time={} i={}",
+					start_date_time,
 					repeat_interval * iteration
 				),
 			});
 		};
 
-		if *(is_all_day_event) {
-			Ok(DateTime::from_seconds(
-				next_occurrence_dt_start_time
-					.unix_timestamp()
-					.unsigned_abs(),
-			))
-		} else {
-			// Calculate the DST offset difference between the progenitor and this instance
-			let dst_offset_seconds: i32 = self.date_time_offset_in_seconds(
-				&start_time,
-				&next_occurrence_dt_start_time,
-				time_zone,
-			);
-
-			// Apply the DST offset to the instance
-			// Zones with DST applied will see their start time shift backwards on the UTC+0 timeline.
-			let dst_shifted_next_occurrence_start = next_occurrence_dt_start_time
-				.replace_offset(UtcOffset::from_whole_seconds(dst_offset_seconds).unwrap());
-
-			Ok(DateTime::from_seconds(
-				dst_shifted_next_occurrence_start
-					.unix_timestamp()
-					.unsigned_abs(),
-			))
-		}
+		Ok(next_occurrence_dt_start_time)
 	}
 
 	/// Computes the next occurrence date by advancing absolutely from the initial start time
-	/// by `repeat_interval * iteration` frequency units, then adjusting for DST changes
-	/// relative to the progenitor offset.
+	/// by `repeat_interval * iteration` frequency units.
 	///
 	/// Advancing absolutely from the initial start time (rather than incrementally from the
 	/// previous occurrence) prevents drift accumulation over long recurrence series.
 	///
 	/// # Arguments
-	/// * `date` - The date to apply the defined byrules
+	/// * `date_time`
 	/// * `repeat_rule` - Repeat rule to extract all the byrules and relevant data
 	/// * `progenitor_date` - Original event start
+	/// * `time_zone` - The time zone that should be used for the next occurrence calculation
 	fn apply_by_rules(
 		&self,
-		date: DateTime,
+		date_time: DateTime,
 		repeat_rule: &EventRepeatRule,
 		progenitor_date: DateTime,
+		time_zone: &Tz,
 	) -> Result<Vec<DateTime>, ApiCallError> {
-		let Ok(parsed_date) = OffsetDateTime::from_unix_timestamp(date.as_seconds() as i64) else {
-			log::warn!("Possible invalid date ({date:?}) provided to generate_future_instance, returning empty vec.");
-			return Ok(Vec::new());
+		let Ok(primitive_date_time) = date_time.to_primitive_date_time(time_zone) else {
+			return Err(ApiCallError::InternalSdkError {
+				error_message: format!(
+					"Date time has invalid out of range timestamp={}",
+					date_time.as_millis()
+				),
+			});
 		};
-
-		let date = PrimitiveDateTime::new(parsed_date.date(), parsed_date.time());
 
 		let by_month_rules: Vec<&ByRule> = repeat_rule
 			.by_rules
@@ -491,8 +461,11 @@ impl EventFacade {
 			.filter_map(|&x| self.filter_result(x.interval.parse::<i16>()))
 			.collect();
 
-		let month_applied_events: Vec<PrimitiveDateTime> =
-			self.apply_month_rules(&vec![date], &by_month_rules, &repeat_rule.frequency);
+		let month_applied_events: Vec<PrimitiveDateTime> = self.apply_month_rules(
+			&vec![primitive_date_time],
+			&by_month_rules,
+			&repeat_rule.frequency,
+		);
 
 		let week_no_applied_events: Vec<PrimitiveDateTime> =
 			if repeat_rule.frequency == RepeatPeriod::Annually {
@@ -531,15 +504,15 @@ impl EventFacade {
 			!by_month_rules.is_empty(),
 		)?;
 
-		let date_timestamp = progenitor_date.as_seconds();
 		Ok(self
 			.finish_rules(
 				day_applied_events,
-				valid_months.clone(),
-				Some(date_timestamp),
+				&valid_months,
+				progenitor_date,
+				time_zone,
 			)
 			.iter()
-			.map(|date| DateTime::from_seconds(date.assume_utc().unix_timestamp().unsigned_abs()))
+			.map(|date| DateTime::from_primitive_date_time(date, time_zone))
 			.collect())
 	}
 	fn apply_month_rules(
@@ -1373,8 +1346,7 @@ impl EventFacade {
 				None => {
 					return Err(ApiCallError::internal(format!(
 						"Failed to sub {} days to {}",
-						1,
-						interval_start.assume_utc().unix_timestamp()
+						1, interval_start
 					)))
 				},
 			};
@@ -1388,45 +1360,41 @@ impl EventFacade {
 				None => {
 					return Err(ApiCallError::internal(format!(
 						"Failed to add {} days to {}",
-						1,
-						new_date.assume_utc().unix_timestamp()
+						1, new_date
 					)))
 				},
 			};
 		}
 
-		// Calculate next event to avoid creating events too ahead in the future
+		// Calculate next event to avoid creating events too far ahead in the future
 		let next_event = match date.checked_add(Duration::weeks(1)) {
-			Some(new_date) => new_date.assume_utc().unix_timestamp(),
+			Some(new_date) => new_date,
 			None => {
 				return Err(ApiCallError::internal(format!(
 					"Failed to add {} weeks to {}",
-					1,
-					date.assume_utc().unix_timestamp()
+					1, date
 				)))
 			},
 		};
 
 		let next_week = match interval_start.checked_add(Duration::weeks(1)) {
-			Some(next_week) => next_week.assume_utc().unix_timestamp(),
+			Some(next_week) => next_week,
 			_ => {
 				return Err(ApiCallError::internal(format!(
 					"Failed to add {} weeks to {}",
-					1,
-					interval_start.assume_utc().unix_timestamp()
+					1, interval_start
 				)))
 			},
 		};
 
-		if new_date.assume_utc().unix_timestamp() >= next_week {
+		if new_date >= next_week {
 			// The event is actually next week, so discard
 			return Ok(());
 		}
 
-		if (new_date.assume_utc().unix_timestamp() >= next_event)
+		if (new_date >= next_event)
 			|| (week_start != Weekday::Monday // We have WKST
-            && new_date.assume_utc().unix_timestamp()
-            >= next_week)
+            && new_date >= next_week)
 		{
 			// Or we created an event after the first event or within the next week
 			return Ok(());
@@ -1489,8 +1457,9 @@ impl EventFacade {
 	fn finish_rules(
 		&self,
 		dates: Vec<PrimitiveDateTime>,
-		valid_months: Vec<u8>,
-		event_start_time: Option<u64>,
+		valid_months: &Vec<u8>,
+		event_start: DateTime,
+		time_zone: &Tz,
 	) -> Vec<PrimitiveDateTime> {
 		let mut clean_dates;
 
@@ -1504,45 +1473,41 @@ impl EventFacade {
 			clean_dates = dates
 		};
 
-		if event_start_time.is_some() {
-			clean_dates = clean_dates
-				.iter()
-				.filter(|date| {
-					let date_unix_timestamp = date.assume_utc().unix_timestamp().unsigned_abs();
-					date_unix_timestamp >= event_start_time.unwrap()
-				})
-				.copied()
-				.collect();
-		}
+		clean_dates = clean_dates
+			.iter()
+			.filter(|date| DateTime::from_primitive_date_time(*date, time_zone) >= event_start)
+			.copied()
+			.collect();
 
-		clean_dates.sort_by(|a, b| {
-			a.assume_utc()
-				.unix_timestamp()
-				.cmp(&b.assume_utc().unix_timestamp())
-		});
+		clean_dates.sort();
 		clean_dates.dedup();
 		clean_dates
 	}
 
 	pub fn increment_date_by_repeat_period(
 		&self,
-		start_date: &OffsetDateTime,
+		start_date: &PrimitiveDateTime,
 		repeat_interval: i64,
 		repeat_period: &RepeatPeriod,
-	) -> Option<OffsetDateTime> {
-		match repeat_period {
+	) -> Option<PrimitiveDateTime> {
+		let result = match repeat_period {
 			RepeatPeriod::Daily => start_date.checked_add(Duration::days(repeat_interval)),
 			RepeatPeriod::Weekly => start_date.checked_add(Duration::weeks(repeat_interval)),
 			RepeatPeriod::Monthly => self.add_months_to_date(start_date, repeat_interval),
 			RepeatPeriod::Annually => self.add_years_to_date(start_date, repeat_interval),
-		}
+		};
+		result
 	}
 
-	fn add_years_to_date(&self, date: &OffsetDateTime, years: i64) -> Option<OffsetDateTime> {
+	fn add_years_to_date(&self, date: &PrimitiveDateTime, years: i64) -> Option<PrimitiveDateTime> {
 		self.add_months_to_date(date, years * 12)
 	}
 
-	fn add_months_to_date(&self, date: &OffsetDateTime, months: i64) -> Option<OffsetDateTime> {
+	fn add_months_to_date(
+		&self,
+		date: &PrimitiveDateTime,
+		months: i64,
+	) -> Option<PrimitiveDateTime> {
 		if months == 0 {
 			return Some(*date);
 		}
@@ -1756,13 +1721,60 @@ mod event_facade_unit_tests {
 	use crate::util::test_utils::create_test_entity;
 	use std::ops::Add;
 	use time::{Date, Month, PrimitiveDateTime, Time};
+	use time_tz::PrimitiveDateTimeExt;
 
 	trait PrimitiveToDateTime {
-		fn to_date_time(&self) -> DateTime;
+		fn to_utc_date_time(&self) -> DateTime;
+		fn to_date_time(&self, time_zone: &Tz) -> DateTime;
 	}
 	impl PrimitiveToDateTime for PrimitiveDateTime {
-		fn to_date_time(&self) -> DateTime {
+		fn to_utc_date_time(&self) -> DateTime {
 			DateTime::from_millis(self.assume_utc().unix_timestamp().unsigned_abs() * 1000)
+		}
+
+		fn to_date_time(&self, time_zone: &Tz) -> DateTime {
+			DateTime::from_millis(
+				self.assume_timezone(time_zone)
+					.unwrap()
+					.unix_timestamp()
+					.unsigned_abs() * 1000,
+			)
+		}
+	}
+
+	trait DateTimeTestConstructors {
+		fn from_ymd_hms_tz(
+			year: i32,
+			month: Month,
+			day: u8,
+			hour: u8,
+			minute: u8,
+			second: u8,
+			time_zone_name: &str,
+		) -> DateTime;
+	}
+	impl DateTimeTestConstructors for DateTime {
+		fn from_ymd_hms_tz(
+			year: i32,
+			month: Month,
+			day: u8,
+			hour: u8,
+			minute: u8,
+			second: u8,
+			time_zone_name: &str,
+		) -> DateTime {
+			let primitive_date_time = PrimitiveDateTime::new(
+				Date::from_calendar_date(year, month, day).unwrap(),
+				Time::from_hms(hour, minute, second).unwrap(),
+			);
+			let time_zone = timezones::get_by_name(time_zone_name).unwrap();
+			DateTime::from_seconds(
+				primitive_date_time
+					.assume_timezone(time_zone)
+					.unwrap()
+					.unix_timestamp()
+					.unsigned_abs(),
+			)
 		}
 	}
 
@@ -1776,63 +1788,51 @@ mod event_facade_unit_tests {
 			fn test_calculate_simple_daily_recurrence_no_dst() {
 				let events_facade = EventFacade {};
 
-				let progenitor_start_datetime: DateTime = PrimitiveDateTime::new(
+				let progenitor_start_datetime = PrimitiveDateTime::new(
 					Date::from_calendar_date(2025, Month::January, 1).unwrap(),
 					Time::from_hms(12, 0, 0).unwrap(),
-				)
-				.to_date_time(); // Jan 01, 2025 - 12:00:00
+				);
 
 				let repeat_interval: i64 = 1;
 
 				let next_occurrence = events_facade
 					.calculate_next_occurrence_date(
 						&progenitor_start_datetime,
-						&false,
 						repeat_interval,
 						&RepeatPeriod::Daily,
 						1,
-						timezones::db::europe::BERLIN,
 					)
 					.unwrap(); // Jan 02, 2025 - 12:00:00
 
-				let expected_date = DateTime::from_seconds(
-					progenitor_start_datetime.as_seconds()
-						+ Duration::days(1).whole_seconds().unsigned_abs(),
-				);
+				let expected_date = progenitor_start_datetime.add(Duration::days(1));
 
 				assert_eq!(next_occurrence, expected_date);
 			}
 			#[test]
 			fn test_daily_recurrence_across_start_of_dst() {
 				let events_facade = EventFacade {};
-				let full_day = 24;
-				let dst_change_at_gmt_0 = -1;
 
-				let progenitor_start_datetime: DateTime = PrimitiveDateTime::new(
+				let progenitor_start_datetime = PrimitiveDateTime::new(
 					// day before beginning of dst
 					Date::from_calendar_date(2026, Month::March, 28).unwrap(),
 					Time::from_hms(12, 0, 0).unwrap(),
-				)
-				.to_date_time(); // March 28, 2026 - 12:00:00
+				);
 
 				let day_repeat_interval: i64 = 1;
 
 				let next_occurrence = events_facade
 					.calculate_next_occurrence_date(
 						&progenitor_start_datetime,
-						&false,
 						day_repeat_interval,
 						&RepeatPeriod::Daily,
 						1,
-						timezones::db::europe::BERLIN,
 					)
-					.unwrap(); // March 29, 2026 - 11:00:00
+					.unwrap();
 
-				let expected_date = DateTime::from_seconds(
-					progenitor_start_datetime.as_seconds()
-						+ Duration::hours(full_day + dst_change_at_gmt_0)
-							.whole_seconds()
-							.unsigned_abs(),
+				let expected_date = PrimitiveDateTime::new(
+					// day before beginning of dst
+					Date::from_calendar_date(2026, Month::March, 29).unwrap(),
+					Time::from_hms(12, 0, 0).unwrap(),
 				);
 
 				assert_eq!(next_occurrence, expected_date)
@@ -1841,32 +1841,27 @@ mod event_facade_unit_tests {
 			#[test]
 			fn test_daily_recurrence_across_end_of_dst() {
 				let events_facade = EventFacade {};
-				let full_day = 24;
-				let dst_change_at_gmt_0 = 1;
 
-				let progenitor_start_datetime: DateTime = PrimitiveDateTime::new(
+				let progenitor_start_datetime = PrimitiveDateTime::new(
 					// day before end of dst
 					Date::from_calendar_date(2026, Month::October, 24).unwrap(),
 					Time::from_hms(12, 0, 0).unwrap(),
-				)
-				.to_date_time(); // Oct 24, 2026 - 12:00:00
+				);
 				let day_repeat_interval: i64 = 1;
 
 				let next_occurrence = events_facade.calculate_next_occurrence_date(
 					&progenitor_start_datetime,
-					&false,
 					day_repeat_interval,
 					&RepeatPeriod::Daily,
 					1,
-					timezones::db::europe::BERLIN,
-				); // Oct 25, 2026 - 13:00:00
-
-				let expected_date = DateTime::from_seconds(
-					progenitor_start_datetime.as_seconds()
-						+ Duration::hours(full_day + dst_change_at_gmt_0)
-							.whole_seconds()
-							.unsigned_abs(),
 				);
+
+				let expected_date = PrimitiveDateTime::new(
+					// begining of winter time
+					Date::from_calendar_date(2026, Month::October, 25).unwrap(),
+					Time::from_hms(12, 0, 0).unwrap(),
+				);
+
 				assert_eq!(next_occurrence.unwrap(), expected_date)
 			}
 		}
@@ -1877,29 +1872,23 @@ mod event_facade_unit_tests {
 			fn test_calculate_all_day_daily_recurrence_no_dst() {
 				let events_facade = EventFacade {};
 
-				let progenitor_start_datetime: DateTime = PrimitiveDateTime::new(
+				let progenitor_start_datetime = PrimitiveDateTime::new(
 					Date::from_calendar_date(2025, Month::January, 1).unwrap(),
 					Time::from_hms(0, 0, 0).unwrap(),
-				)
-				.to_date_time(); // Jan 01, 2025 - 00:00:00
+				);
 
 				let repeat_interval: i64 = 1;
 
 				let next_occurrence = events_facade
 					.calculate_next_occurrence_date(
 						&progenitor_start_datetime,
-						&true,
 						repeat_interval,
 						&RepeatPeriod::Daily,
 						1,
-						timezones::db::europe::BERLIN,
 					)
 					.unwrap(); // Jan 02, 2025 - 00:00:00
 
-				let expected_date = DateTime::from_seconds(
-					progenitor_start_datetime.as_seconds()
-						+ Duration::days(1).whole_seconds().unsigned_abs(),
-				);
+				let expected_date = progenitor_start_datetime.add(Duration::days(1));
 
 				assert_eq!(next_occurrence, expected_date);
 			}
@@ -1908,30 +1897,24 @@ mod event_facade_unit_tests {
 			fn test_all_day_daily_recurrence_across_start_of_dst() {
 				let events_facade = EventFacade {};
 				let full_day = 24;
-				let progenitor_start_datetime: DateTime = PrimitiveDateTime::new(
+				let progenitor_start_datetime = PrimitiveDateTime::new(
 					// day before beginning of dst
 					Date::from_calendar_date(2026, Month::March, 29).unwrap(),
 					Time::from_hms(0, 0, 0).unwrap(),
-				)
-				.to_date_time(); // March 29, 2026 - 00:00:00
+				);
 
 				let day_repeat_interval: i64 = 1;
 
 				let next_occurrence = events_facade
 					.calculate_next_occurrence_date(
 						&progenitor_start_datetime,
-						&true,
 						day_repeat_interval,
 						&RepeatPeriod::Daily,
 						1,
-						timezones::db::europe::BERLIN,
 					)
 					.unwrap(); // March 30, 2026 - 00:00:00
 
-				let expected_date = DateTime::from_seconds(
-					progenitor_start_datetime.as_seconds()
-						+ Duration::hours(full_day).whole_seconds().unsigned_abs(),
-				);
+				let expected_date = progenitor_start_datetime.add(Duration::hours(full_day));
 
 				assert_eq!(next_occurrence, expected_date)
 			}
@@ -1941,30 +1924,24 @@ mod event_facade_unit_tests {
 				let events_facade = EventFacade {};
 				let full_day = 24;
 
-				let progenitor_start_datetime: DateTime = PrimitiveDateTime::new(
+				let progenitor_start_datetime = PrimitiveDateTime::new(
 					// day before beginning of dst
 					Date::from_calendar_date(2026, Month::October, 25).unwrap(),
 					Time::from_hms(0, 0, 0).unwrap(),
-				)
-				.to_date_time(); // October 25, 2026 - 00:00:00
+				);
 
 				let day_repeat_interval: i64 = 1;
 
 				let next_occurrence = events_facade
 					.calculate_next_occurrence_date(
 						&progenitor_start_datetime,
-						&true,
 						day_repeat_interval,
 						&RepeatPeriod::Daily,
 						1,
-						timezones::db::europe::BERLIN,
 					)
 					.unwrap(); // October 26, 2026 - 00:00:00
 
-				let expected_date = DateTime::from_seconds(
-					progenitor_start_datetime.as_seconds()
-						+ Duration::hours(full_day).whole_seconds().unsigned_abs(),
-				);
+				let expected_date = progenitor_start_datetime.add(Duration::hours(full_day));
 
 				assert_eq!(next_occurrence, expected_date)
 			}
@@ -1978,6 +1955,7 @@ mod event_facade_unit_tests {
 		};
 		use crate::date::DateTime;
 		use time::{Date, Month};
+		use time_tz::timezones;
 
 		#[test]
 		fn test_generate_events_by_day_by_month_yearly() {
@@ -2551,6 +2529,66 @@ mod event_facade_unit_tests {
 		}
 
 		#[test]
+		fn test_generate_events_weekly_by_day() {
+			let events_facade = EventFacade {};
+
+			let max_date = DateTime::from_seconds(
+				Date::from_calendar_date(2026, Month::December, 22)
+					.unwrap()
+					.midnight()
+					.assume_utc()
+					.unix_timestamp() as u64,
+			);
+
+			let repeat_rule = EventRepeatRule {
+				frequency: RepeatPeriod::Weekly,
+				by_rules: vec![ByRule {
+					by_rule: ByRuleType::ByDay,
+					interval: "SU".to_string(),
+				}],
+			};
+
+			let events = events_facade.calculate_event_occurrences(
+				DateTime::from_seconds(1795302000), // 00:00 Nov 22 2026 (Europe/Berlin)
+				DateTime::from_seconds(1795303800), // 00:30 Nov 22 2026 (Europe/Berlin)
+				repeat_rule,
+				1,
+				EndType::Never,
+				None,
+				vec![],
+				max_date,
+				"Europe/Berlin".to_string(),
+			);
+
+			assert!(events.is_ok());
+
+			// Test that we have the progenitor on 00:00 Nov 22 2026 (Europe/Berlin)
+			let expected_progenitor_timestamp = Date::from_calendar_date(2026, Month::November, 22)
+				.unwrap()
+				.with_time(Time::from_hms(0, 0, 0).unwrap())
+				.assume_timezone(timezones::get_by_name("Europe/Berlin").unwrap())
+				.unwrap()
+				.unix_timestamp() as u64;
+			assert_eq!(
+				expected_progenitor_timestamp,
+				events.clone().unwrap()[0].as_seconds()
+			);
+
+			// Test that we have the first reoccurrence on 00:00 Nov 29 2026 (Europe/Berlin)
+			let expected_first_reoccurrence_timestamp =
+				Date::from_calendar_date(2026, Month::November, 29)
+					.unwrap()
+					.with_time(Time::from_hms(0, 0, 0).unwrap())
+					.assume_timezone(timezones::get_by_name("Europe/Berlin").unwrap())
+					.unwrap()
+					.unix_timestamp() as u64;
+			assert_eq!(
+				expected_first_reoccurrence_timestamp,
+				events.clone().unwrap()[1].as_seconds()
+			);
+		}
+
+		#[test]
 		fn test_generate_instances_for_old_event_reaching_far_future() {
 			let event_facade = EventFacade::new();
 
@@ -2693,14 +2731,101 @@ mod event_facade_unit_tests {
 
 			// assert_eq!(events.iter().count(), 30);
 			assert!(events.iter().enumerate().all(|(index, event_start_time)| {
-				let expected_date =
-					Date::from_calendar_date(2026, Month::March, 01 * (index + 1) as u8)
-						.unwrap()
-						.midnight()
-						.assume_utc()
-						.unix_timestamp();
+				let expected_date = Date::from_calendar_date(2026, Month::March, (index + 1) as u8)
+					.unwrap()
+					.midnight()
+					.assume_utc()
+					.unix_timestamp();
 				return event_start_time.as_seconds() == expected_date as u64;
 			}));
+		}
+		#[test]
+		fn test_generate_recurring_during_invalid_dst_offset() {
+			let event_facade = EventFacade::new();
+
+			let event_start =
+				DateTime::from_ymd_hms_tz(2026, Month::March, 28, 1, 30, 0, "Europe/London");
+			let event_end =
+				DateTime::from_ymd_hms_tz(2026, Month::March, 28, 1, 45, 0, "Europe/London");
+			let max_date =
+				DateTime::from_ymd_hms_tz(2026, Month::March, 31, 0, 0, 0, "Europe/London");
+
+			let repeat_rule = EventRepeatRule {
+				frequency: RepeatPeriod::Daily,
+				by_rules: vec![],
+			};
+
+			let events = event_facade
+				.calculate_event_occurrences(
+					event_start,
+					event_end,
+					repeat_rule,
+					1,
+					EndType::Never,
+					None,
+					vec![],
+					max_date,
+					"Europe/London".to_string(),
+				)
+				.unwrap();
+
+			assert_eq!(
+				DateTime::from_ymd_hms_tz(2026, Month::March, 28, 1, 30, 0, "Europe/London"),
+				events[0]
+			);
+			assert_eq!(
+				DateTime::from_ymd_hms_tz(2026, Month::March, 29, 2, 30, 0, "Europe/London"),
+				events[1]
+			);
+			assert_eq!(
+				DateTime::from_ymd_hms_tz(2026, Month::March, 30, 1, 30, 0, "Europe/London"),
+				events[2]
+			);
+		}
+
+		#[test]
+		fn test_generate_recurring_during_ambiguous_dst_offset() {
+			let event_facade = EventFacade::new();
+
+			let event_start =
+				DateTime::from_ymd_hms_tz(2026, Month::October, 24, 1, 30, 0, "Europe/London");
+			let event_end =
+				DateTime::from_ymd_hms_tz(2026, Month::October, 24, 1, 45, 0, "Europe/London");
+			let max_date =
+				DateTime::from_ymd_hms_tz(2026, Month::October, 31, 0, 0, 0, "Europe/London");
+
+			let repeat_rule = EventRepeatRule {
+				frequency: RepeatPeriod::Daily,
+				by_rules: vec![],
+			};
+
+			let events = event_facade
+				.calculate_event_occurrences(
+					event_start,
+					event_end,
+					repeat_rule,
+					1,
+					EndType::Never,
+					None,
+					vec![],
+					max_date,
+					"Europe/London".to_string(),
+				)
+				.unwrap();
+
+			assert_eq!(
+				DateTime::from_ymd_hms_tz(2026, Month::October, 24, 1, 30, 0, "Europe/London"),
+				events[0]
+			);
+			assert_eq!(
+				DateTime::from_millis(1792888200000), // 2026-10-25T01:30:00+01:00[Europe/London]
+				// We choose the first hour (with the daylight savings time offset) not the second hour (with the standard time offset)
+				events[1]
+			);
+			assert_eq!(
+				DateTime::from_ymd_hms_tz(2026, Month::October, 26, 1, 30, 0, "Europe/London"),
+				events[2]
+			);
 		}
 	}
 
@@ -2750,20 +2875,17 @@ mod event_facade_unit_tests {
 		let jan_31 = PrimitiveDateTime::new(
 			Date::from_calendar_date(2025, Month::January, 31).unwrap(),
 			Time::from_hms(0, 0, 0).unwrap(),
-		)
-		.assume_utc();
+		);
 
 		let feb_29 = PrimitiveDateTime::new(
 			Date::from_calendar_date(2024, Month::February, 29).unwrap(),
 			Time::from_hms(0, 0, 0).unwrap(),
-		)
-		.assume_utc();
+		);
 
 		let dec_31 = PrimitiveDateTime::new(
 			Date::from_calendar_date(2024, Month::December, 31).unwrap(),
 			Time::from_hms(0, 0, 0).unwrap(),
-		)
-		.assume_utc();
+		);
 
 		assert_eq!(
 			event_facade.add_months_to_date(&jan_31, 1).unwrap().date(),
@@ -2791,7 +2913,7 @@ mod event_facade_unit_tests {
 		);
 
 		assert_eq!(
-			event_facade.add_months_to_date(&Date::MAX.midnight().assume_utc(), 12),
+			event_facade.add_months_to_date(&Date::MAX.midnight(), 12),
 			None
 		);
 	}
@@ -3905,9 +4027,14 @@ mod event_facade_unit_tests {
 
 		let event_facade = EventFacade {};
 		let result = event_facade
-			.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+			.generate_future_instances(
+				date.to_utc_date_time(),
+				&repeat_rule,
+				date.to_utc_date_time(),
+				"Etc/UTC",
+			)
 			.unwrap();
-		assert_eq!(result, [expected.to_date_time()]);
+		assert_eq!(result, [expected.to_utc_date_time()]);
 	}
 
 	#[test]
@@ -3940,38 +4067,57 @@ mod event_facade_unit_tests {
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_month(Month::January).unwrap().to_date_time(),
+					date.replace_month(Month::January)
+						.unwrap()
+						.to_utc_date_time(),
 					&repeat_rule,
-					date.replace_month(Month::January).unwrap().to_date_time()
+					date.replace_month(Month::January)
+						.unwrap()
+						.to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[]
 		);
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.to_date_time()]
+			[date.to_utc_date_time()]
 		);
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_month(Month::February).unwrap().to_date_time(),
+					date.replace_month(Month::February)
+						.unwrap()
+						.to_utc_date_time(),
 					&repeat_rule,
-					date.replace_month(Month::February).unwrap().to_date_time()
+					date.replace_month(Month::February)
+						.unwrap()
+						.to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
-			[date.replace_month(Month::February).unwrap().to_date_time()]
+			[date
+				.replace_month(Month::February)
+				.unwrap()
+				.to_utc_date_time()]
 		);
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_month(Month::June).unwrap().to_date_time(),
+					date.replace_month(Month::June).unwrap().to_utc_date_time(),
 					&repeat_rule,
-					date.replace_month(Month::June).unwrap().to_date_time()
+					date.replace_month(Month::June).unwrap().to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
-			[date.replace_month(Month::June).unwrap().to_date_time()]
+			[date.replace_month(Month::June).unwrap().to_utc_date_time()]
 		);
 	}
 
@@ -4004,7 +4150,12 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[]
 		);
@@ -4043,16 +4194,22 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(14).unwrap().to_date_time()]
+			[date.replace_day(14).unwrap().to_utc_date_time()]
 		);
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_day(13).unwrap().to_date_time(),
+					date.replace_day(13).unwrap().to_utc_date_time(),
 					&repeat_rule,
-					date.replace_day(13).unwrap().to_date_time()
+					date.replace_day(13).unwrap().to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[]
@@ -4078,16 +4235,26 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(10).unwrap().to_date_time(),]
+			[date.replace_day(10).unwrap().to_utc_date_time(),]
 		);
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_month(Month::January).unwrap().to_date_time(),
+					date.replace_month(Month::January)
+						.unwrap()
+						.to_utc_date_time(),
 					&repeat_rule,
-					date.replace_month(Month::January).unwrap().to_date_time()
+					date.replace_month(Month::January)
+						.unwrap()
+						.to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[]
@@ -4123,17 +4290,126 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(13).unwrap().to_date_time(),
-				date.replace_day(14).unwrap().to_date_time()
+				date.replace_day(13).unwrap().to_utc_date_time(),
+				date.replace_day(14).unwrap().to_utc_date_time()
 			]
 		);
 	}
 
 	#[test]
-	fn test_flow_weekly_with_by_day() {
+	fn test_flow_weekly_with_by_day_negative_timezone() {
+		let repeat_rule = EventRepeatRule {
+			frequency: RepeatPeriod::Weekly,
+			by_rules: vec![ByRule {
+				by_rule: ByRuleType::ByDay,
+				interval: "SU".to_string(),
+			}],
+		};
+
+		let time_zone_name = "America/New_York";
+		let time_zone = timezones::get_by_name(time_zone_name).unwrap();
+
+		let progenitor_datetime = PrimitiveDateTime::new(
+			Date::from_calendar_date(2026, Month::November, 22).unwrap(),
+			Time::from_hms(23, 58, 00).unwrap(),
+		)
+		.to_date_time(time_zone);
+		let instance_datetimes = [
+			progenitor_datetime,
+			PrimitiveDateTime::new(
+				Date::from_calendar_date(2026, Month::November, 29).unwrap(),
+				Time::from_hms(23, 58, 00).unwrap(),
+			)
+			.to_date_time(time_zone),
+		];
+
+		let event_recurrence = EventFacade {};
+		assert_eq!(
+			event_recurrence
+				.generate_future_instances(
+					instance_datetimes[0],
+					&repeat_rule,
+					progenitor_datetime,
+					time_zone_name
+				)
+				.unwrap(),
+			[instance_datetimes[0]]
+		);
+		assert_eq!(
+			event_recurrence
+				.generate_future_instances(
+					instance_datetimes[1],
+					&repeat_rule,
+					progenitor_datetime,
+					time_zone_name
+				)
+				.unwrap(),
+			[instance_datetimes[1]]
+		)
+	}
+
+	#[test]
+	fn test_flow_weekly_with_by_day_postive_timezone() {
+		let repeat_rule = EventRepeatRule {
+			frequency: RepeatPeriod::Weekly,
+			by_rules: vec![ByRule {
+				by_rule: ByRuleType::ByDay,
+				interval: "SU".to_string(),
+			}],
+		};
+
+		let time_zone_name = "Europe/Berlin";
+		let time_zone = timezones::get_by_name(time_zone_name).unwrap();
+
+		let progenitor_datetime = PrimitiveDateTime::new(
+			Date::from_calendar_date(2026, Month::November, 22).unwrap(),
+			Time::from_hms(0, 0, 00).unwrap(),
+		)
+		.to_date_time(time_zone);
+		let instance_datetimes = [
+			progenitor_datetime,
+			PrimitiveDateTime::new(
+				Date::from_calendar_date(2026, Month::November, 29).unwrap(),
+				Time::from_hms(0, 0, 00).unwrap(),
+			)
+			.to_date_time(time_zone),
+		];
+
+		let event_recurrence = EventFacade {};
+		assert_eq!(
+			event_recurrence
+				.generate_future_instances(
+					instance_datetimes[0],
+					&repeat_rule,
+					progenitor_datetime,
+					"Europe/Berlin"
+				)
+				.unwrap(),
+			[instance_datetimes[0]]
+		);
+		assert_eq!(
+			event_recurrence
+				.generate_future_instances(
+					instance_datetimes[1],
+					&repeat_rule,
+					progenitor_datetime,
+					"Europe/Berlin"
+				)
+				.unwrap(),
+			[instance_datetimes[1]]
+		)
+	}
+
+	#[test]
+	fn test_flow_weekly_with_by_day_and_time_zone() {
 		let time = Time::from_hms(13, 23, 00).unwrap();
 		let date = PrimitiveDateTime::new(
 			Date::from_calendar_date(2025, Month::February, 10).unwrap(),
@@ -4157,11 +4433,16 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(13).unwrap().to_date_time(),
-				date.replace_day(14).unwrap().to_date_time()
+				date.replace_day(13).unwrap().to_utc_date_time(),
+				date.replace_day(14).unwrap().to_utc_date_time()
 			]
 		);
 	}
@@ -4194,13 +4475,18 @@ mod event_facade_unit_tests {
 
 		let event_recurrence = EventFacade {};
 		let future_instances = event_recurrence
-			.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+			.generate_future_instances(
+				date.to_utc_date_time(),
+				&repeat_rule,
+				date.to_utc_date_time(),
+				"Etc/UTC",
+			)
 			.unwrap();
 		assert_eq!(
 			future_instances,
 			[
-				date.replace_day(3).unwrap().to_date_time(),
-				date.replace_day(4).unwrap().to_date_time()
+				date.replace_day(3).unwrap().to_utc_date_time(),
+				date.replace_day(4).unwrap().to_utc_date_time()
 			]
 		);
 	}
@@ -4234,9 +4520,14 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(13).unwrap().to_date_time(),]
+			[date.replace_day(13).unwrap().to_utc_date_time(),]
 		);
 	}
 
@@ -4269,11 +4560,16 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(7).unwrap().to_date_time(),
-				date.replace_day(13).unwrap().to_date_time(),
+				date.replace_day(7).unwrap().to_utc_date_time(),
+				date.replace_day(13).unwrap().to_utc_date_time(),
 			]
 		);
 	}
@@ -4297,12 +4593,17 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(14).unwrap().to_date_time(),
-				date.replace_day(21).unwrap().to_date_time(),
-				date.replace_day(28).unwrap().to_date_time()
+				date.replace_day(14).unwrap().to_utc_date_time(),
+				date.replace_day(21).unwrap().to_utc_date_time(),
+				date.replace_day(28).unwrap().to_utc_date_time()
 			]
 		);
 	}
@@ -4326,9 +4627,14 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(14).unwrap().to_date_time(),]
+			[date.replace_day(14).unwrap().to_utc_date_time(),]
 		);
 	}
 
@@ -4357,11 +4663,16 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(21).unwrap().to_date_time(),
-				date.replace_day(28).unwrap().to_date_time(),
+				date.replace_day(21).unwrap().to_utc_date_time(),
+				date.replace_day(28).unwrap().to_utc_date_time(),
 			]
 		);
 	}
@@ -4389,16 +4700,22 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(10).unwrap().to_date_time(),]
+			[date.replace_day(10).unwrap().to_utc_date_time(),]
 		);
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date_not_in_range.to_date_time(),
+					date_not_in_range.to_utc_date_time(),
 					&repeat_rule,
-					date_not_in_range.to_date_time()
+					date_not_in_range.to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[]
@@ -4430,11 +4747,16 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(25).unwrap().to_date_time(),
-				date.replace_day(28).unwrap().to_date_time(),
+				date.replace_day(25).unwrap().to_utc_date_time(),
+				date.replace_day(28).unwrap().to_utc_date_time(),
 			]
 		);
 	}
@@ -4468,9 +4790,14 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(28).unwrap().to_date_time()]
+			[date.replace_day(28).unwrap().to_utc_date_time()]
 		);
 	}
 
@@ -4503,15 +4830,20 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(13).unwrap().to_date_time(),
-				date.replace_day(14).unwrap().to_date_time(),
-				date.replace_day(20).unwrap().to_date_time(),
-				date.replace_day(21).unwrap().to_date_time(),
-				date.replace_day(27).unwrap().to_date_time(),
-				date.replace_day(28).unwrap().to_date_time()
+				date.replace_day(13).unwrap().to_utc_date_time(),
+				date.replace_day(14).unwrap().to_utc_date_time(),
+				date.replace_day(20).unwrap().to_utc_date_time(),
+				date.replace_day(21).unwrap().to_utc_date_time(),
+				date.replace_day(27).unwrap().to_utc_date_time(),
+				date.replace_day(28).unwrap().to_utc_date_time()
 			]
 		);
 	}
@@ -4682,8 +5014,8 @@ mod event_facade_unit_tests {
 		while current_date.assume_utc().unix_timestamp()
 			< stop_condition.assume_utc().unix_timestamp()
 		{
-			expected_dates.push(current_date.to_date_time());
-			expected_dates.push(current_date.add(Duration::days(1)).to_date_time());
+			expected_dates.push(current_date.to_utc_date_time());
+			expected_dates.push(current_date.add(Duration::days(1)).to_utc_date_time());
 
 			current_date = current_date.add(Duration::days(7));
 		}
@@ -4705,7 +5037,12 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			expected_dates
 		);
@@ -4736,17 +5073,23 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(13).unwrap().to_date_time()]
+			[date.replace_day(13).unwrap().to_utc_date_time()]
 		);
 
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_month(Month::March).unwrap().to_date_time(),
+					date.replace_month(Month::March).unwrap().to_utc_date_time(),
 					&repeat_rule,
-					date.replace_month(Month::March).unwrap().to_date_time()
+					date.replace_month(Month::March).unwrap().to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[]
@@ -4778,17 +5121,23 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
-			[date.replace_day(20).unwrap().to_date_time()]
+			[date.replace_day(20).unwrap().to_utc_date_time()]
 		);
 
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					date.replace_month(Month::March).unwrap().to_date_time(),
+					date.replace_month(Month::March).unwrap().to_utc_date_time(),
 					&repeat_rule,
-					date.replace_month(Month::March).unwrap().to_date_time()
+					date.replace_month(Month::March).unwrap().to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[date
@@ -4796,7 +5145,7 @@ mod event_facade_unit_tests {
 				.unwrap()
 				.replace_day(19)
 				.unwrap()
-				.to_date_time()]
+				.to_utc_date_time()]
 		);
 	}
 
@@ -4830,9 +5179,10 @@ mod event_facade_unit_tests {
 		assert_eq!(
 			event_recurrence
 				.generate_future_instances(
-					valid_date.to_date_time(),
+					valid_date.to_utc_date_time(),
 					&repeat_rule,
-					valid_date.to_date_time()
+					valid_date.to_utc_date_time(),
+					"Etc/UTC"
 				)
 				.unwrap(),
 			[]
@@ -4864,16 +5214,21 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(18).unwrap().to_date_time(),
-				date.replace_day(19).unwrap().to_date_time(),
-				date.replace_day(20).unwrap().to_date_time(),
-				date.replace_day(21).unwrap().to_date_time(),
-				date.replace_day(22).unwrap().to_date_time(),
-				date.replace_day(23).unwrap().to_date_time(),
-				date.replace_day(24).unwrap().to_date_time(),
+				date.replace_day(18).unwrap().to_utc_date_time(),
+				date.replace_day(19).unwrap().to_utc_date_time(),
+				date.replace_day(20).unwrap().to_utc_date_time(),
+				date.replace_day(21).unwrap().to_utc_date_time(),
+				date.replace_day(22).unwrap().to_utc_date_time(),
+				date.replace_day(23).unwrap().to_utc_date_time(),
+				date.replace_day(24).unwrap().to_utc_date_time(),
 			]
 		);
 	}
@@ -4907,25 +5262,30 @@ mod event_facade_unit_tests {
 		let event_recurrence = EventFacade {};
 		assert_eq!(
 			event_recurrence
-				.generate_future_instances(date.to_date_time(), &repeat_rule, date.to_date_time())
+				.generate_future_instances(
+					date.to_utc_date_time(),
+					&repeat_rule,
+					date.to_utc_date_time(),
+					"Etc/UTC"
+				)
 				.unwrap(),
 			[
-				date.replace_day(13).unwrap().to_date_time(),
-				date.replace_day(14).unwrap().to_date_time(),
-				date.replace_day(20).unwrap().to_date_time(),
-				date.replace_day(21).unwrap().to_date_time(),
-				date.replace_day(27).unwrap().to_date_time(),
-				date.replace_day(28).unwrap().to_date_time(),
+				date.replace_day(13).unwrap().to_utc_date_time(),
+				date.replace_day(14).unwrap().to_utc_date_time(),
+				date.replace_day(20).unwrap().to_utc_date_time(),
+				date.replace_day(21).unwrap().to_utc_date_time(),
+				date.replace_day(27).unwrap().to_utc_date_time(),
+				date.replace_day(28).unwrap().to_utc_date_time(),
 				date.replace_year(2026)
 					.unwrap()
 					.replace_day(5)
 					.unwrap()
-					.to_date_time(),
+					.to_utc_date_time(),
 				date.replace_year(2026)
 					.unwrap()
 					.replace_day(6)
 					.unwrap()
-					.to_date_time(),
+					.to_utc_date_time(),
 			]
 		);
 	}
