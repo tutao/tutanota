@@ -33,7 +33,6 @@ import {
 import { CustomerPropertiesTypeRef, GroupInfoTypeRef } from "@tutao/entities/sys"
 import {
 	assertNotNull,
-	cleanMailAddress,
 	cleanMatch,
 	contains,
 	DateProvider,
@@ -43,7 +42,6 @@ import {
 	downcast,
 	findAndRemove,
 	getFromMap,
-	isMailAddress,
 	LazyLoaded,
 	mapAndFilterNull,
 	neverNull,
@@ -114,6 +112,7 @@ import { isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupU
 import { createApprovalMail } from "@tutao/entities/monitor"
 import { isDriveEnabled } from "../misc/DriveUtils"
 import { type EmailSignature } from "../../mail-app/mail/signature/Signature"
+import { cleanMailAddress, isMailAddress } from "../../../ui/utils/FormatUtils"
 
 EnvProvider.assertMainOrNode()
 

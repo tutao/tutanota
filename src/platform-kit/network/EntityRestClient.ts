@@ -274,7 +274,7 @@ export class EntityRestClient implements EntityRestInterface {
 
 	async loadMultipleParsedInstances<T extends PersistentEntity>(
 		typeRef: TypeRef<T>,
-		listId: Id | null,
+		listId: Nullable<Id>,
 		elementIds: Array<Id>,
 		ownerEncSessionKeyProvider: Nullable<OwnerEncSessionKeyProvider> = null,
 		opts: EntityRestClientLoadOptions = DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
@@ -324,7 +324,7 @@ export class EntityRestClient implements EntityRestInterface {
 
 	async loadMultiple<T extends PersistentEntity>(
 		typeRef: TypeRef<T>,
-		listId: Id | null,
+		listId: Nullable<Id>,
 		elementIds: Array<Id>,
 		ownerEncSessionKeyProvider: Nullable<OwnerEncSessionKeyProvider> = null,
 		opts: EntityRestClientLoadOptions = DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
@@ -334,7 +334,7 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	private async loadMultipleBlobElements(
-		archiveId: Id | null,
+		archiveId: Nullable<Id>,
 		idsToLoad: string,
 		headers: Dict,
 		path: string,
@@ -442,7 +442,7 @@ export class EntityRestClient implements EntityRestInterface {
 					throw e
 				}
 
-				if (sessionKey == null) {
+				if (isNull(sessionKey)) {
 					throw new SessionKeyNotFoundError("session key not found")
 				}
 
@@ -460,11 +460,11 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	async setup<T extends PersistentEntity>(
-		listId: Id | null,
+		listId: Nullable<Id>,
 		instance: T,
 		extraHeaders: Nullable<Dict> = null,
 		options: Nullable<EntityRestClientSetupOptions> = null,
-	): Promise<Id | null> {
+	): Promise<Nullable<Id>> {
 		const typeRef = instance._type
 		const { clientTypeModel, path, headers, queryParams } = await this._validateAndPrepareRestRequest(
 			typeRef,
@@ -547,7 +547,7 @@ export class EntityRestClient implements EntityRestInterface {
 			if (errors.some(isOfflineError)) {
 				throw new ConnectionError("Setup multiple entities failed")
 			}
-			throw new SetupMultipleError<T>("Setup multiple entities failed", errors, failedInstances)
+			throw new SetupMultipleError("Setup multiple entities failed", errors, failedInstances)
 		} else {
 			return createdIds
 		}

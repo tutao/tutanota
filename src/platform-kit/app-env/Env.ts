@@ -21,7 +21,7 @@ export type EnvType = {
 	networkDebugging: boolean
 	clientName: Nullable<string>
 	integrationPlatform: Nullable<IntegrationPlatformName>
-	shadowDomAppRoot: string | null
+	shadowDomAppRoot: Nullable<string>
 }
 
 export const enum PaymentSetup {
@@ -118,7 +118,7 @@ export class EnvProvider {
 		return this.env.networkDebugging
 	}
 
-	public getClientName(): string | null {
+	public getClientName(): Nullable<string> {
 		return this.env.clientName
 	}
 

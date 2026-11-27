@@ -15,7 +15,6 @@ import {
 import { BulkMailLoader, MailWithDetails } from "../index/BulkMailLoader"
 import { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade"
 import { getSpamConfidence } from "../../../common/api/common/utils/spamClassificationUtils/SpamMailProcessor"
-import { EnvProvider } from "../../../../platform-kit/app-env"
 import {
 	ClientSpamTrainingDatum,
 	ClientSpamTrainingDatumIndexEntryTypeRef,
@@ -276,7 +275,7 @@ export class SpamClassifierDataDealer {
 			async (mailWithDetail) => {
 				const { mail, mailDetails } = mailWithDetail
 				const allMailFolders = mailSets.filter((mailSet) => isFolder(mailSet)).map((mailFolder) => mailFolder._id)
-				const mailFolderId = assertNotNull(mail.sets.find((setId) => allMailFolders.find((folderId) => isSameId(setId, folderId))) ?? null)
+				const mailFolderId = assertNotNull(mail.sets.find((setId: IdTuple) => allMailFolders.find((folderId) => isSameId(setId, folderId))) ?? null)
 				const mailFolder = assertNotNull(mailSets.find((set) => isSameId(set._id, mailFolderId)) ?? null)
 				const isSpam = getMailSetKind(mailFolder) === MailSetKind.SPAM
 				const { uploadableVectorLegacy, uploadableVector } = await mailFacade.createModelInputAndUploadableVectors(mail, mailDetails)

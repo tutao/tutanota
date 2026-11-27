@@ -196,10 +196,10 @@ import { EntityUpdateData, isUpdateForTypeRef } from "../../../../../../platform
 import { DEFAULT_EXTRA_SERVICE_PARAMS } from "../../../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { UNCOMPRESSED_MAX_SIZE } from "../../../../../../platform-kit/instance-pipeline/Compression"
 import { InstanceKeyFacade } from "../../../../../../platform-kit/base/base-crypto/InstanceKeyFacade"
-import { parseKeyVersion } from "../../../../../../platform-kit/crypto/CryptoUtils"
 import { InboxRuleModel } from "../../../../../mail-app/mail/model/InboxRuleModel"
 import { isNull } from "../../../../../../platform-kit/utils/Utils"
 import { Singletons } from "../../../../../../platform-kit/singletons/singleton"
+import { TsIterable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 type Attachments = ReadonlyArray<File | DataFile | FileReference>
@@ -1580,8 +1580,9 @@ export class MailFacade {
 
 	/** Resolve conversation list ids to the IDs of mails in those conversations. */
 	async resolveConversations(conversationListIds: readonly Id[]): Promise<IdTuple[]> {
+		const chunkedConversationListIds = splitInChunks(MAX_NBR_OF_CONVERSATIONS, conversationListIds)
 		const result = await promiseMap(
-			splitInChunks(MAX_NBR_OF_CONVERSATIONS, conversationListIds),
+			TsIterable.fromArray(chunkedConversationListIds),
 			async (conversationListIds) =>
 				this.serviceExecutor.execute(
 					ResolveConversationsService_GET,

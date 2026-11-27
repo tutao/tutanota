@@ -1,4 +1,4 @@
-import { TsArray } from "./array"
+import { Tuple } from "./primitives"
 
 export const TsMath = {
 	pow(base: number, raise: number): number {
@@ -6,8 +6,7 @@ export const TsMath = {
 	},
 }
 
-export type TsRegex = RegExp
-export const TsRegex = RegExp
+export type TimeoutId = ReturnType<typeof setTimeout>
 export type TsRecord<K extends string | number, V> = Record<K, V>
 export const TsDate = Date
 
@@ -38,6 +37,24 @@ export const TsJson = {
 
 function tsStructuredClone<T>(arg: T): T {
 	return structuredClone(arg)
+}
+
+export type TsIterator<T> = Iterator<T, T, T>
+export type TsIterable<T> = Iterable<T, T, T>
+
+export const TsIterable = {
+	fromArray<T>(array: ReadonlyArray<T>): TsIterable<T> {
+		return array.values()
+	},
+	fromMap<K, V>(map: ReadonlyMap<K, V>): TsIterable<Tuple<K, V>> {
+		return map.entries()
+	},
+}
+
+export const TsIterator = {
+	fromIterable<T>(iterable: TsIterable<T>): TsIterator<T> {
+		return iterable[Symbol.iterator]()
+	},
 }
 
 export { tsStructuredClone as structuredClone }

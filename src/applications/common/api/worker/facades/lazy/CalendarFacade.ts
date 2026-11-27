@@ -48,6 +48,7 @@ import {
 } from "@tutao/entities/tutanota"
 import { AlarmFacade } from "./AlarmFacade"
 import { EventAlarmInfoTemplatesTuple } from "../../../../calendar/import/ImportExportUtils"
+import { TsIterable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -457,7 +458,7 @@ export class CalendarFacade {
 		// we group by the full concatenated list id
 		// because there might be collisions between event element ids due to being custom ids
 		const eventIdToAlarmInfos = groupBy(userAlarmInfos, (userAlarmInfo) => getEventIdFromUserAlarmInfo(userAlarmInfo).join(""))
-		const calendarEvents = await promiseMap(listIdToElementIds.entries(), ([listId, elementIds]) => {
+		const calendarEvents = await promiseMap(TsIterable.fromMap(listIdToElementIds), ([listId, elementIds]) => {
 			return this.cachingEntityClient.loadMultiple(CalendarEventTypeRef, listId, Array.from(elementIds)).catch((error) => {
 				// handle NotAuthorized here because user could have been removed from group.
 				if (error instanceof NotAuthorizedError) {
