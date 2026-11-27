@@ -12,7 +12,7 @@ import {
 	mapWith,
 	mapWithout,
 	ofClass,
-	pMap,
+	promiseMap,
 } from "../../../../platform-kit/utils"
 import { ListLoadingState, ListState } from "../../../../ui/base/List.js"
 import { ConversationPrefProvider, ConversationViewModel, ConversationViewModelFactory } from "./ConversationViewModel.js"
@@ -796,7 +796,7 @@ export class MailViewModel {
 					}
 					const mailSetIdsToDeleteRange = mailboxMigrationFolderSyncStates.map((folderSyncState) => folderSyncState.mailSet).filter(isNotNull)
 					if (isNotEmpty(mailSetIdsToDeleteRange)) {
-						const mailSetsToDeleteRange = await pMap(
+						const mailSetsToDeleteRange = await promiseMap(
 							mailSetIdsToDeleteRange,
 							async (mailSetId) => await this.mailModel.getMailSetById(elementIdPart(mailSetId)),
 						)

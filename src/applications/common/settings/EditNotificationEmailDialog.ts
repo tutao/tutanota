@@ -36,6 +36,7 @@ import { locator } from "../api/main/CommonLocator.js"
 import { UpgradePromptType } from "@tutao/app-env"
 
 import { insertInlineImageB64ClickHandler } from "../mailFunctionality/SharedMailUtils.js"
+import { memoized } from "../../../ui/utils/memoized"
 
 export function showAddOrEditNotificationEmailDialog(userController: UserController, selectedNotificationLanguage?: string) {
 	let existingTemplate: NotificationMailTemplate | undefined = undefined
