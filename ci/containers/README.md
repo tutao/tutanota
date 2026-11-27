@@ -25,3 +25,12 @@ You're going to have to do this as root unless you have rootless containers set 
   
 **Note:** the container uses the hosts android SDK installation, this means that you have to install all required NDKs
 on the host (currently for the app itself and sqlcipher).
+
+## Bootleg-CI
+
+We're using a git pre-push hook to run some validations when a push to master is detected.
+It's done by cloning the revision to be pushed into a container based on the `linux-build` image.
+
+The hook is checking that `linux-build` corresponds to the dockerfile's last commited state, rebuilding it if needed.
+
+

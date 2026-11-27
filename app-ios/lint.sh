@@ -23,11 +23,11 @@ format() {
     fix_command="format --in-place"
   fi
   
-  if which swift-format > /dev/null; then
+  if which swift > /dev/null; then
     FILES=$(find "${1}" -name "*.swift" -type f -not -path "*/GeneratedIpc/*" -not -name "*.generated.swift")
-    capture_errors swift-format $fix_command --configuration .swift-format.json --recursive --parallel $FILES
+    capture_errors swift format $fix_command --configuration .swift-format.json --recursive --parallel $FILES
   else
-    echo "warning: swift-format not installed, download from https://github.com/apple/swift-format"
+    echo "warning: swift format not installed"
   fi
 }
 

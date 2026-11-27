@@ -1,4 +1,4 @@
-FROM node:24.21-bookworm@sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4
+FROM node:24.22-trixie@sha256:62903f474e3de710596dcbe7e06d6a1bc4a742f91c78af36d87d1121dbd7cc68
 WORKDIR /
 # this is only valid in dockerfiles, OCI compliant files don't support it.
 # ie you have to run podman build --format docker
@@ -6,7 +6,10 @@ SHELL ["/bin/bash", "-c"]
 
 # Install pkcs11-tool from OpenSC to sign desktop clients and deb packages
 # Note: `osslsigncode` is used on Windows as well
-RUN apt-get update && apt-get install -y opensc usbutils pcsc-tools osslsigncode libengine-pkcs11-openssl
+RUN <<EOF
+apt-get update
+apt-get install -y opensc usbutils pcsc-tools osslsigncode libengine-pkcs11-openssl gpgv swiftlang-dev
+EOF
 
 # Install graphiz to make the bundles graph
 RUN apt-get install -y graphviz

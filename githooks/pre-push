@@ -2,12 +2,46 @@
 
 # this hook prints a message that can be used to start a jenkins job on our CI server
 # also prevents repository admins from pushing directly to master by accident
-
+set -x
 read ref name remote_ref remote_name
 
 if test "$ref" = refs/heads/master; then
-    echo do not push directly to master >&2
-    echo make a branch and use the bootleg-ci-merge jenkins job >&2
+    CURRENT_REF_NAME=$(git rev-parse HEAD)
+    CURRENT_BUILD_IMAGE_REF_NAME=$(git rev-list -1 HEAD -- ci/containers/linux-build.dockerfile)
+    echo push to master detected, preparing bootleg-ci run
+
+    if test "x" = "x$(podman images -q linux-build:${CURRENT_BUILD_IMAGE_REF_NAME})"; then
+      echo re-building linux-build image with the latest dockerfile
+      podman build \
+        -t linux-build:${CURRENT_BUILD_IMAGE_REF_NAME} \
+        --network=host \
+        -f ci/containers/linux-build.dockerfile \
+        --format docker \
+        --squash \
+        ci/containers
+    else
+      echo linux-build:${CURRENT_BUILD_IMAGE_REF_NAME} exists already
+    fi
+
+    podman tag linux-build:${CURRENT_BUILD_IMAGE_REF_NAME} linux-build:latest
+
+    if test "x" = "x$(podman images -q bootleg-ci:${CURRENT_REF_NAME})";then
+      echo re-building bootleg-ci image with current revision
+      git bundle create prepush.bundle master
+      podman build \
+        -t bootleg-ci:${CURRENT_REF_NAME} \
+        --network=host \
+        -f ci/containers/bootleg-ci.dockerfile \
+        --format docker \
+        --squash \
+        .
+      rm prepush.bundle
+    else
+      echo bootleg-ci:${CURRENT_REF_NAME} exists already
+    fi
+
+    podman tag bootleg-ci:${CURRENT_REF_NAME} bootleg-ci:latest
+    podman run --rm -ti --replace --name=bootleg-ci bootleg-ci:latest /bin/bash
     exit 1
 fi
 
