@@ -5,7 +5,7 @@ import o from "@tutao/otest"
 import {
 	_addressesToVCardAddresses,
 	_phoneNumbersToVCardPhoneNumbers,
-	_socialIdsToVCardSocialUrls,
+	_socialIdsToVCardSocials,
 	_vCardFormatArrayToString,
 	contactsToVCard,
 } from "../../../src/applications/mail-app/contacts/VCardExporter.js"
@@ -430,23 +430,23 @@ END:VCARD
 
 		contact1.socialIds[0].type = ContactSocialType.LINKED_IN
 
-		let c1String = _vCardFormatArrayToString(_socialIdsToVCardSocialUrls(contact1.socialIds), "URL")
+		let c1String = _vCardFormatArrayToString(_socialIdsToVCardSocials(contact1.socialIds), "URL")
 		let expectedResult = `URL:https://linkedin.com/in/TutanotaTeam\nURL:https://xing.com\nURL:https://facebook.de\n`
 		o(expectedResult).equals(c1String)
 		contact1.socialIds[0].type = ContactSocialType.TWITTER
-		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocialUrls(contact1.socialIds), "URL")
+		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocials(contact1.socialIds), "URL")
 		expectedResult = `URL:https://twitter.com/TutanotaTeam\nURL:https://xing.com\nURL:https://facebook.de\n`
 		o(expectedResult).equals(c1String)
 		contact1.socialIds[1].type = ContactSocialType.CUSTOM
-		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocialUrls(contact1.socialIds), "URL")
+		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocials(contact1.socialIds), "URL")
 		expectedResult = `URL:https://twitter.com/TutanotaTeam\nURL:https://xing.com\nURL:https://facebook.de\n`
 		o(expectedResult).equals(c1String)
 		contact1.socialIds[1].type = ContactSocialType.OTHER
-		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocialUrls(contact1.socialIds), "URL")
+		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocials(contact1.socialIds), "URL")
 		expectedResult = `URL:https://twitter.com/TutanotaTeam\nURL:https://xing.com\nURL:https://facebook.de\n`
 		o(expectedResult).equals(c1String)
 		contact1.socialIds[0].type = ContactSocialType.FACEBOOK
-		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocialUrls(contact1.socialIds), "URL")
+		c1String = _vCardFormatArrayToString(_socialIdsToVCardSocials(contact1.socialIds), "URL")
 		expectedResult = `URL:https://facebook.com/TutanotaTeam\nURL:https://xing.com\nURL:https://facebook.de\n`
 		o(expectedResult).equals(c1String)
 	})
