@@ -1,10 +1,14 @@
 use std::fmt;
 use std::fmt::Formatter;
 use std::time::{Duration, SystemTime};
+use time_tz::OffsetDateTimeExt;
+use time_tz::PrimitiveDateTimeExt;
 
 use serde::de::{Error, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use time::UtcDateTime;
+use time::error::ComponentRange;
+use time::{OffsetDateTime, PrimitiveDateTime, UtcDateTime};
+use time_tz::{OffsetResult, Tz};
 
 /// A wrapper around `SystemTime` so we can change how it is serialised by serde.
 #[derive(Copy, Clone, PartialEq, PartialOrd)]
@@ -12,6 +16,7 @@ pub struct DateTime(u64);
 
 pub const DATETIME_STRUCT_NAME: &str = "DateTime";
 
+// TODO: Maybe we should rename this type to something like TimestampMillis
 impl DateTime {
 	#[must_use]
 	pub fn from_system_time(time: SystemTime) -> Self {
@@ -32,6 +37,33 @@ impl DateTime {
 		Self(seconds * 1000)
 	}
 
+	pub fn from_offset_date_time(offset_date_time: OffsetDateTime) -> DateTime {
+		DateTime::from_seconds(offset_date_time.unix_timestamp().unsigned_abs())
+	}
+
+	pub fn from_primitive_date_time(
+		primitive_date_time: &PrimitiveDateTime,
+		time_zone: &Tz,
+	) -> DateTime {
+		match primitive_date_time.assume_timezone(time_zone) {
+			OffsetResult::Some(offset_date_time) => {
+				DateTime::from_offset_date_time(offset_date_time)
+			},
+			OffsetResult::Ambiguous(offset_date_time, _) => {
+				log::warn!("Event had an ambigious timezone offset because it was scheduled during the doubled \
+						hour that occurs when transitioning to daylight savings time");
+				DateTime::from_offset_date_time(offset_date_time)
+			},
+			// If we're in an hour that is invalid because it would be skipped when setting the
+			// clocks forward when transitioning to daylight saving time, add 1 hour to the time
+			// and retry.  This should result in a valid, unambiguous value
+			OffsetResult::None => Self::from_primitive_date_time(
+				&(*primitive_date_time + time::Duration::hours(1)),
+				time_zone,
+			),
+		}
+	}
+
 	#[must_use]
 	pub fn as_system_time(self) -> SystemTime {
 		SystemTime::UNIX_EPOCH + Duration::from_millis(self.as_millis())
@@ -45,6 +77,18 @@ impl DateTime {
 	#[must_use]
 	pub fn as_seconds(self) -> u64 {
 		self.as_millis() / 1000
+	}
+
+	pub fn to_primitive_date_time(
+		&self,
+		time_zone: &Tz,
+	) -> Result<PrimitiveDateTime, ComponentRange> {
+		let offset_date_time_utc = OffsetDateTime::from_unix_timestamp(self.as_seconds() as i64)?;
+		let offset_date_time = offset_date_time_utc.to_timezone(time_zone);
+		Ok(PrimitiveDateTime::new(
+			offset_date_time.date(),
+			offset_date_time.time(),
+		))
 	}
 
 	#[must_use]

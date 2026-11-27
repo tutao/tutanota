@@ -57,8 +57,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Calendar
 import java.util.Date
+import java.util.TimeZone
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.measureTimedValue
@@ -69,7 +69,6 @@ class WidgetUIViewModel(
 	private val credentialsFacade: NativeCredentialsFacade,
 	private val cryptoFacade: AndroidNativeCryptoFacade,
 	private var sdk: Sdk?,
-	private val calendar: Calendar,
 	private val birthdayStrings: BirthdayStrings
 ) : ViewModel() {
 
@@ -104,7 +103,6 @@ class WidgetUIViewModel(
 				nativeCredentialsFacade,
 				crypto,
 				sdk,
-				Calendar.getInstance(),
 				birthdayStrings
 			)
 		}
@@ -119,7 +117,7 @@ class WidgetUIViewModel(
 		now: LocalDateTime
 	): WidgetUIState {
 		Log.i(TAG, "[$widgetId] Init loadUIState")
-		val zoneId = this.calendar.timeZone.toZoneId()
+		val zoneId = TimeZone.getDefault().toZoneId()
 
 		val widgetStoredState = this.getWidgetStoredState(widgetDataStore)
 		if (widgetStoredState == null) {
