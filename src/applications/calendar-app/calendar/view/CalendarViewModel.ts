@@ -36,7 +36,15 @@ import {
 	millisToDays,
 	noOp,
 } from "../../../../platform-kit/utils"
-import { EndType, ProgrammingError, TimeFormat, TutanotaConstants, UpgradePromptType, WeekStart } from "../../../../platform-kit/app-env"
+import {
+	DEFAULT_CALENDAR_COLOR,
+	EndType,
+	EXTERNAL_CALENDAR_SYNC_INTERVAL,
+	ProgrammingError,
+	TimeFormat,
+	UpgradePromptType,
+	WeekStart,
+} from "../../../../platform-kit/app-env"
 import { NotAuthorizedError, NotFoundError } from "../../../../platform-kit/rest-client/error"
 import { LoginController } from "../../../common/api/main/LoginController"
 import stream from "mithril/stream"
@@ -148,6 +156,7 @@ export interface EventWrapperFlags {
 	 */
 	hasAlarms: boolean
 }
+import { EventWrapperFlags } from "./EventWrapperFlags"
 
 /**
  * Wraps a CalendarEvent with display metadata for UI rendering.
