@@ -1,4 +1,4 @@
-import { assertNotNull, decodeBase64, decodeQuotedPrintable, isEmpty, isNull } from "../../../platform-kit/utils"
+import { assertNotNull, decodeBase64, decodeQuotedPrintable, isNotNull, isNull } from "../../../platform-kit/utils"
 import { birthdayToIsoDate, isValidDate } from "../../common/api/common/utils/BirthdayUtils"
 import { ParsingError } from "../../common/api/common/error/ParsingError"
 import { EnvProvider } from "../../../platform-kit/app-env"
@@ -12,6 +12,7 @@ import {
 	ContactPhoneNumber,
 	ContactPronouns,
 	ContactRelationship,
+	ContactSocialId,
 	ContactWebsite,
 	createBirthday,
 	createContact,
@@ -22,6 +23,7 @@ import {
 	createContactPhoneNumber,
 	createContactPronouns,
 	createContactRelationship,
+	createContactSocialId,
 	createContactWebsite,
 } from "@tutao/entities/tutanota"
 import {
@@ -30,9 +32,11 @@ import {
 	ContactMessengerHandleType,
 	ContactPhoneNumberType,
 	ContactRelationshipType,
+	ContactSocialType,
 	ContactWebsiteType,
 } from "../../../entities/tutanota/Utils"
 import { lang } from "../../../ui/utils/LanguageViewModel"
+import { vCardLineInfo } from "./view/ContactGuiUtils"
 
 EnvProvider.assertMainOrNode()
 
@@ -108,11 +112,11 @@ function _decodeTag(encoding: string, charset: string, text: string): string {
 	let decoder = (cs: string, l: string) => l
 
 	switch (encoding.toLowerCase()) {
-		case "quoted-printable:":
+		case "quoted-printable":
 			decoder = decodeQuotedPrintable
 			break
 
-		case "base64:":
+		case "base64":
 			decoder = decodeBase64
 	}
 
@@ -120,11 +124,6 @@ function _decodeTag(encoding: string, charset: string, text: string): string {
 		.split(";")
 		.map((line) => decoder(charset, line))
 		.join(";")
-}
-
-export function getPropertyValue(property: string, tagValue: string) {
-	const exp = new RegExp(property + "=(.*?)[:;]", "gi")
-	return (Array.from(tagValue.matchAll(exp), (m) => m[1])[0] ?? "").trim()
 }
 
 function parseImType(imRawType: string): { imType: ContactMessengerHandleType; customTypeName: string } {
@@ -210,6 +209,46 @@ function parseDate(parseString: string): string | null {
 	}
 }
 
+// All text in the Property and Parameters fields will be uppercase
+// returns null if there was an issue parsing line
+function parseLineToVCardLineInfo(line: string): vCardLineInfo | null {
+	// everything before the ":" is information about line, everything after is the value. See comment on vCardLineInfo for more info
+	const valueIndexBreak = line.indexOf(":")
+	let tagInfo = line.substring(0, valueIndexBreak).toUpperCase().split(";")
+
+	let property = tagInfo.shift() //The first item is always the name
+	let tagValue = line.substring(valueIndexBreak + 1)
+
+	let parameters = new Map<string, string>()
+	for (const info of tagInfo) {
+		const infoBreak = info.split("=")
+		if (infoBreak.length === 2) {
+			parameters.set(infoBreak[0], infoBreak[1])
+		} else if (infoBreak.length === 1) {
+			// A valid vCard should have TYPE=WORK, but some only include the type value. Work and Home are most common
+			if (infoBreak[0].includes("WORK")) {
+				parameters.set("TYPE", "WORK")
+			} else if (infoBreak[0].includes("HOME")) {
+				parameters.set("TYPE", "HOME")
+			}
+		}
+	}
+
+	if (isNull(property)) {
+		return null
+	}
+
+	const encoding: string = parameters.get("ENCODING") ?? ""
+	const charset: string = parameters.get("CHARSET") ?? "utf-8"
+	tagValue = _decodeTag(encoding, charset, tagValue)
+
+	return {
+		property,
+		value: tagValue,
+		parameters,
+	}
+}
+
 /**
  * @returns The list of created Contact instances (but not yet saved) or null if vCardFileData is not a valid vCard string.
  */
@@ -217,60 +256,68 @@ export function vCardListToContacts(vCardList: string[], ownerGroupId: Id): Cont
 	let contacts: Contact[] = []
 
 	for (let i = 0; i < vCardList.length; i++) {
-		let lastName: string = ""
-		let firstName: string = ""
-		let title: string | null = null
-		let birthdayIso: string | null = null
-		let company: string = ""
-		let comment: string = ""
+		let newContact = createContact({
+			mailAddresses: [],
+			title: null,
+			socialIds: [],
+			role: "",
+			presharedPassword: null,
+			photo: null,
+			phoneNumbers: [],
+			oldBirthdayDate: null,
+			nickname: null,
+			lastName: "",
+			firstName: "",
+			company: "",
+			comment: "",
+			birthdayIso: null,
+			addresses: [],
+			oldBirthdayAggregate: null,
+			department: null,
+			middleName: null,
+			nameSuffix: null,
+			phoneticFirst: null,
+			phoneticLast: null,
+			phoneticMiddle: null,
+			customDate: [],
+			messengerHandles: [],
+			pronouns: [],
+			relationships: [],
+			websites: [],
+		})
+
 		// unimportableFields: if the line cannot be parsed put it here and at the end it will be added to the comment field
 		// This way that data is at least not lost, and the user can decide what to do
 		let unimportableFields: string = ""
-		let nickname: string | null = null
-		let role = ""
-		let department = ""
-		let middleName = ""
-		let suffix = ""
-		const addresses: Array<ContactAddress> = []
-		const mailAddresses: Array<ContactMailAddress> = []
-		const phoneNumbers: Array<ContactPhoneNumber> = []
-		const websites: Array<ContactWebsite> = []
-		const relationships: Array<ContactRelationship> = []
-		const pronouns: Array<ContactPronouns> = []
-		const messengerHandles: Array<ContactMessengerHandle> = []
-		const customDate: Array<ContactCustomDate> = []
+		// Some fields may have information collected on multiple lines. They are collected here and added at the end
+		let items: Map<string, vCardLineInfo> = new Map<string, vCardLineInfo>()
+
 		let vCardLines = vCardList[i].split("\n")
-		let items: Map<string, { tagName: "ADR" | "TEL" | "URL" | "EMAIL"; value: string; type: string; typeCustomValue: string }> = new Map<
-			string,
-			{ tagName: "ADR" | "TEL" | "URL" | "EMAIL"; value: string; type: string; typeCustomValue: string }
-		>()
 
 		for (let j = 0; j < vCardLines.length; j++) {
-			let indexAfterTag = vCardLines[j].indexOf(":")
-			let tagAndTypeString = vCardLines[j].substring(0, indexAfterTag).toUpperCase()
-			let tagName = tagAndTypeString.split(";")[0].toUpperCase()
-			let tagValue = vCardLines[j].substring(indexAfterTag + 1)
-			let encodingObj = vCardLines[j].split(";").find((line) => line.includes("ENCODING="))
-			let encoding = encodingObj ? encodingObj.split("=")[1] : ""
-			let charsetObj = vCardLines[j].split(";").find((line) => line.includes("CHARSET="))
-			let charset = charsetObj ? charsetObj.split("=")[1] : "utf-8"
-			tagValue = _decodeTag(encoding, charset, tagValue)
+			let vCardLine = parseLineToVCardLineInfo(vCardLines[j])
+
+			if (isNull(vCardLine)) {
+				// Something went wrong with parsing the line, record it and move on
+				unimportableFields += vCardLines[j] + "\n"
+				continue
+			}
+
+			// set when an item value is encountered, if itemVal is set collect all information for that itemVal and add at the end
 			let itemVal: string | null = null
 
-			if (tagName.startsWith("ITEM")) {
-				let itemInfo = tagName.split(".")
+			if (vCardLine.property.startsWith("ITEM")) {
+				// If there is item the format is item[NUM].[property] see vCardLineInfo customLabel comment for more info
+
+				let itemInfo = vCardLine.property.split(".")
 				itemVal = itemInfo[0]
-				tagName = itemInfo[1]
-				if (tagName.includes("LABEL")) {
+				vCardLine.property = itemInfo[1]
+				if (vCardLine.property.includes("LABEL")) {
 					if (items.has(itemVal)) {
 						let item = assertNotNull(items.get(itemVal))
-						// For ContactAddressType and ContactWebsiteType, custom is 3. For phone it is 5
-						let customTypeValue = "3"
-						if (item.tagName === "TEL") {
-							customTypeValue = ContactPhoneNumberType.CUSTOM
-						}
-						item.type = customTypeValue
-						item.typeCustomValue = tagValue
+						// The way this line would have been parse, vCardLine value is the custom label
+						// If a custom label is set, it overrides whatever other type may be set to CUSTOM
+						item.customLabel = vCardReescapingArray(vCardEscapingSplit(vCardLine.value)).join("")
 					} else {
 						// Not exactly sure what happened, but do not want data loss so add it in comment section
 						unimportableFields += vCardLines[j] + "\n"
@@ -279,145 +326,88 @@ export function vCardListToContacts(vCardList: string[], ownerGroupId: Id): Cont
 				}
 			}
 
-			if (tagName.startsWith("X-")) {
-				// This is a custom field
-				unimportableFields += vCardLines[j] + "\n"
-				continue
-			}
-
-			switch (tagName) {
+			switch (vCardLine.property) {
 				case "N": {
-					let nameDetails = vCardReescapingArray(vCardEscapingSplit(tagValue))
+					let nameDetails = vCardReescapingArray(vCardEscapingSplit(vCardLine.value))
 
 					for (let i = nameDetails.length; nameDetails.length < 4; i++) {
 						nameDetails.push("")
 					}
 
-					lastName = nameDetails[0]
-					firstName = nameDetails[1]
-					middleName = nameDetails[2]
-					title = nameDetails[3]
-					suffix = nameDetails[4]
+					newContact.lastName = nameDetails[0]
+					newContact.firstName = nameDetails[1]
+					newContact.middleName = nameDetails[2]
+					newContact.title = nameDetails[3]
+					newContact.nameSuffix = nameDetails[4]
 					break
 				}
 
 				case "FN":
 					//Thunderbird can export FULLNAME tag if that is given with the email address automatic contact creation. If there is no first name or second name the namestring will be saved as full name.
-					if (firstName === "" && lastName === "" && title == null && middleName === "" && suffix === "") {
-						let fullName = vCardReescapingArray(vCardEscapingSplit(tagValue))
-						firstName = fullName.join(" ").replace(/"/g, "") //Thunderbird saves the Fullname in "quoteations marks" they are deleted here
+					if (
+						newContact.firstName === "" &&
+						newContact.lastName === "" &&
+						(isNull(newContact.title) || newContact.title === "") &&
+						(isNull(newContact.middleName) || newContact.middleName === "") &&
+						(isNull(newContact.nameSuffix) || newContact.nameSuffix === "")
+					) {
+						let fullName = vCardReescapingArray(vCardEscapingSplit(vCardLine.value))
+						newContact.firstName = fullName.join(" ").replace(/"/g, "") //Thunderbird saves the Fullname in "quoteations marks" they are deleted here
 					}
 
 					break
 
 				case "BDAY": {
-					const bday = parseDate(tagValue)
+					const bday = parseDate(vCardLine.value)
 					if (isNull(bday)) {
 						// was unable to parse for some reason, put it in the comment so the user can see it
 						unimportableFields += vCardLines[j]
 					} else {
-						birthdayIso = bday
+						newContact.birthdayIso = bday
 					}
 					break
 				}
 
 				case "ORG": {
-					let orgDetails = vCardReescapingArray(vCardEscapingSplit(tagValue))
+					let orgDetails = vCardReescapingArray(vCardEscapingSplit(vCardLine.value))
 					for (let i = orgDetails.length; orgDetails.length < 2; i++) {
 						orgDetails.push("")
 					}
 
-					department = orgDetails.pop() ?? ""
-					company = orgDetails.join(" ")
+					newContact.department = orgDetails.pop() ?? ""
+					newContact.company = orgDetails.join(" ")
 					break
 				}
 
 				case "NOTE": {
-					let note = vCardReescapingArray(vCardEscapingSplit(tagValue))
-					if (comment !== "") {
-						comment += "\n"
+					let note = vCardReescapingArray(vCardEscapingSplit(vCardLine.value))
+					if (newContact.comment !== "") {
+						newContact.comment += "\n"
 					}
-					comment += note.join(" ")
+					newContact.comment += note.join(" ")
 					break
 				}
-
-				case "ADR": {
-					let addressType = ContactAddressType.OTHER
-					if (tagAndTypeString.indexOf("HOME") > -1) {
-						addressType = ContactAddressType.PRIVATE
-					} else if (tagAndTypeString.indexOf("WORK") > -1) {
-						addressType = ContactAddressType.WORK
-					}
+				case "ADR":
+				case "EMAIL":
+				case "TEL":
+				case "URL":
+				case "RELATED":
+				case "X-ABDATE":
+				case "X-SOCIAL-MEDIA":
+				case "X-MESSENGER-HANDLE":
+				case "IMPP": {
 					if (isNull(itemVal)) {
-						_addAddress(tagValue, addresses, addressType, "")
+						addVCardInfo(vCardLine, newContact)
 					} else {
 						// We may get more item information later
-						items.set(itemVal, { type: addressType, tagName: "ADR", value: tagValue, typeCustomValue: "" })
-					}
-
-					break
-				}
-				case "EMAIL": {
-					let emailType = ContactAddressType.OTHER
-					if (tagAndTypeString.indexOf("HOME") > -1) {
-						emailType = ContactAddressType.PRIVATE
-					} else if (tagAndTypeString.indexOf("WORK") > -1) {
-						emailType = ContactAddressType.WORK
-					}
-					if (isNull(itemVal)) {
-						_addMailAddress(tagValue, mailAddresses, emailType, "")
-					} else {
-						// We may get more item information later
-						items.set(itemVal, { type: emailType, tagName: "EMAIL", value: tagValue, typeCustomValue: "" })
-					}
-
-					break
-				}
-				case "TEL": {
-					tagValue = tagValue.replace(/[\u2000-\u206F]/g, "")
-
-					let phoneType = ContactPhoneNumberType.OTHER
-
-					if (tagAndTypeString.indexOf("HOME") > -1) {
-						phoneType = ContactPhoneNumberType.PRIVATE
-					} else if (tagAndTypeString.indexOf("WORK") > -1) {
-						phoneType = ContactPhoneNumberType.WORK
-					} else if (tagAndTypeString.indexOf("FAX") > -1) {
-						phoneType = ContactPhoneNumberType.FAX
-					} else if (tagAndTypeString.indexOf("CELL") > -1) {
-						phoneType = ContactPhoneNumberType.MOBILE
-					}
-
-					if (isNull(itemVal)) {
-						_addPhoneNumber(tagValue, phoneNumbers, phoneType, "")
-					} else {
-						// We may get more item information later
-						items.set(itemVal, { type: phoneType, tagName: "TEL", value: tagValue, typeCustomValue: "" })
-					}
-
-					break
-				}
-				case "URL": {
-					let urlType = ContactWebsiteType.OTHER
-
-					if (tagAndTypeString.indexOf("HOME") > -1) {
-						urlType = ContactWebsiteType.PRIVATE
-					} else if (tagAndTypeString.indexOf("WORK") > -1) {
-						urlType = ContactWebsiteType.WORK
-					}
-
-					if (isNull(itemVal)) {
-						addWebsite(tagValue, websites, urlType, "")
-					} else {
-						// We may get more item information later
-						items.set(itemVal, { type: urlType, tagName: "URL", value: tagValue, typeCustomValue: "" })
+						items.set(itemVal, vCardLine)
 					}
 
 					break
 				}
 				case "NICKNAME": {
-					let nick = vCardReescapingArray(vCardEscapingSplit(tagValue))
-					nickname = nick.join(" ")
+					let nick = vCardReescapingArray(vCardEscapingSplit(vCardLine.value))
+					newContact.nickname = nick.join(" ")
 					break
 				}
 
@@ -430,51 +420,40 @@ export function vCardListToContacts(vCardList: string[], ownerGroupId: Id): Cont
 
 				case "ROLE":
 				case "TITLE": {
-					let vcardRole = vCardReescapingArray(vCardEscapingSplit(tagValue))
-					role += (" " + vcardRole.join(" ")).trim()
+					let vcardRole = vCardReescapingArray(vCardEscapingSplit(vCardLine.value))
+					newContact.role += (" " + vcardRole.join(" ")).trim()
 					break
 				}
-
-				// The content bellow this comment is present only on vCard 4.0+ - RFC 6350
-				case "RELATED": {
-					let type = ContactRelationshipType.OTHER
-					const vCardPropertyType = getPropertyValue("TYPE", tagAndTypeString).toLowerCase()
-					if (vCardPropertyType === "friend") {
-						type = ContactRelationshipType.FRIEND
-					} else if (vCardPropertyType === "child") {
-						type = ContactRelationshipType.CHILD
-					} else if (vCardPropertyType === "parent") {
-						type = ContactRelationshipType.PARENT
-					} else if (vCardPropertyType === "spouse") {
-						type = ContactRelationshipType.SPOUSE
-					}
-
-					addRelationship(tagValue, relationships, type)
-					break
-				}
-
 				case "PRONOUNS": {
-					const lang = getPropertyValue("LANG", tagAndTypeString)
-					addPronouns(tagValue, pronouns, lang)
-					break
-				}
-
-				case "IMPP": {
-					const imRawType = getPropertyValue("TYPE", tagAndTypeString)
-					const { imType, customTypeName } = parseImType(imRawType)
-					// Remove the im:/xmpp: added by the vcard standard
-					const handleData = tagValue.indexOf(":") > -1 ? tagValue.substring(tagValue.indexOf(":") + 1) : tagValue
-					addMessengerHandle(handleData, messengerHandles, imType, customTypeName)
+					const lang = vCardLine.parameters.get("LANGUAGE")
+					addPronouns(vCardLine.value, newContact.pronouns, lang)
 					break
 				}
 				case "ANNIVERSARY": {
-					const anniDate = parseDate(tagValue)
+					const anniDate = parseDate(vCardLine.value)
 					if (isNull(anniDate)) {
 						// was unable to parse for some reason, put it in the comment so the user can see it
 						unimportableFields += vCardLines[j]
 					} else {
-						customDate.push(createContactCustomDate({ dateIso: anniDate, type: ContactCustomDateType.ANNIVERSARY, customTypeName: "" }))
+						newContact.customDate.push(createContactCustomDate({ dateIso: anniDate, type: ContactCustomDateType.ANNIVERSARY, customTypeName: "" }))
 					}
+					break
+				}
+				case "X-PHONETIC-FIRST-NAME":
+				case "X-YOMI-FNAME": {
+					// tuta, gmail: "X-PHONETIC-FIRST-NAME", outlook: "X-YOMI-FNAME"
+					newContact.phoneticFirst = vCardReescapingArray(vCardEscapingSplit(vCardLine.value)).join("")
+					break
+				}
+				case "X-PHONETIC-MIDDLE-NAME": {
+					// tuta, gmail: "X-PHONETIC-MIDDLE-NAME"
+					newContact.phoneticMiddle = vCardReescapingArray(vCardEscapingSplit(vCardLine.value)).join("")
+					break
+				}
+				case "X-PHONETIC-LAST-NAME":
+				case "X-YOMI-LNAME": {
+					// tuta, gmail: "X-PHONETIC-LAST-NAME", outlook: "X-YOMI-LNAME"
+					newContact.phoneticLast = vCardReescapingArray(vCardEscapingSplit(vCardLine.value)).join("")
 					break
 				}
 				case "VERSION":
@@ -482,126 +461,221 @@ export function vCardListToContacts(vCardList: string[], ownerGroupId: Id): Cont
 					// We do not care about these lines and they do not need to be reported to the user
 					break
 				default:
-					unimportableFields += vCardLines[j]
+					unimportableFields += vCardLines[j] + "\n"
 					break
 			}
 		}
 
 		for (let item of items.values()) {
-			switch (item.tagName) {
-				case "ADR":
-					_addAddress(item.value, addresses, item.type as ContactAddressType, item.typeCustomValue)
-					break
-				case "EMAIL":
-					_addMailAddress(item.value, mailAddresses, item.type as ContactAddressType, item.typeCustomValue)
-					break
-				case "TEL":
-					_addPhoneNumber(item.value, phoneNumbers, item.type as ContactPhoneNumberType, item.typeCustomValue)
-					break
-				case "URL":
-					addWebsite(item.value, websites, item.type as ContactWebsiteType, item.typeCustomValue)
-			}
+			addVCardInfo(item, newContact)
 		}
 
 		if (unimportableFields !== "") {
-			comment += "\n\n" + lang.getTranslationText("couldNotImportContactField_msg") + "\n"
-			comment += unimportableFields
+			newContact.comment += "\n\n" + lang.getTranslationText("couldNotImportContactField_msg") + "\n"
+			newContact.comment += unimportableFields
 		}
 
-		contacts[i] = createContact({
-			lastName,
-			firstName,
-			title,
-			birthdayIso,
-			company,
-			comment,
-			nickname,
-			role,
-			addresses,
-			mailAddresses,
-			phoneNumbers,
-			department,
-			middleName,
-			websites,
-			relationships,
-			pronouns,
-			messengerHandles,
-			nameSuffix: suffix,
-			phoneticFirst: null,
-			phoneticLast: null,
-			phoneticMiddle: null,
-			customDate,
-			socialIds: [],
-			presharedPassword: null,
-			photo: null,
-			oldBirthdayDate: null,
-			oldBirthdayAggregate: null,
-		})
+		contacts[i] = newContact
 		contacts[i]._id = ["dummyContactListId", "dummyContactElementId" + i]
 		contacts[i]._ownerGroup = ownerGroupId
 	}
 
-	function _addAddress(vCardAddressValue: string, addresses: Array<ContactAddress>, type: ContactAddressType, customName: string) {
-		let addressDetails = vCardReescapingArray(vCardEscapingSplitAdr(vCardAddressValue))
+	function addVCardInfo(vCardLine: vCardLineInfo, contact: Contact) {
+		switch (vCardLine.property) {
+			case "ADR":
+				_addAddress(vCardLine, contact.addresses)
+				break
+			case "EMAIL":
+				_addMailAddress(vCardLine, contact.mailAddresses)
+				break
+			case "TEL":
+				_addPhoneNumber(vCardLine, contact.phoneNumbers)
+				break
+			case "URL":
+				addWebsite(vCardLine, contact.websites)
+				break
+			case "RELATED":
+				addRelationship(vCardLine, contact.relationships)
+				break
+			case "X-ABDATE":
+				addCustomDate(vCardLine, contact.customDate)
+				break
+			case "X-SOCIAL-MEDIA":
+				addSocialMedia(vCardLine, contact.socialIds)
+				break
+			case "X-MESSENGER-HANDLE":
+			case "IMPP":
+				addMessengerHandle(vCardLine, contact.messengerHandles)
+				break
+		}
+	}
+
+	function _addAddress(vCardAddressInfo: vCardLineInfo, addresses: Array<ContactAddress>) {
+		let addressType = ContactAddressType.OTHER
+
+		if (isNotNull(vCardAddressInfo.customLabel)) {
+			addressType = ContactAddressType.CUSTOM
+		} else if (vCardAddressInfo.parameters.get("TYPE") === "HOME") {
+			addressType = ContactAddressType.PRIVATE
+		} else if (vCardAddressInfo.parameters.get("TYPE") === "WORK") {
+			addressType = ContactAddressType.WORK
+		}
+
+		let addressDetails = vCardReescapingArray(vCardEscapingSplitAdr(vCardAddressInfo.value))
 		let address = createContactAddress({
-			type: type,
+			type: addressType,
 			address: addressDetails.join("").trim(),
-			customTypeName: customName,
+			customTypeName: vCardAddressInfo.customLabel ?? "",
 		})
 		addresses.push(address)
 	}
 
-	function _addPhoneNumber(vCardPhoneNumberValue: string, phoneNumbers: Array<ContactPhoneNumber>, type: ContactPhoneNumberType, customTypeName: string) {
+	function _addPhoneNumber(vCardPhoneNumberInfo: vCardLineInfo, phoneNumbers: Array<ContactPhoneNumber>) {
+		vCardPhoneNumberInfo.value = vCardPhoneNumberInfo.value.replace(/[\u2000-\u206F]/g, "")
+		let phoneType = ContactPhoneNumberType.OTHER
+
+		if (isNotNull(vCardPhoneNumberInfo.customLabel)) {
+			phoneType = ContactPhoneNumberType.CUSTOM
+		} else if (vCardPhoneNumberInfo.parameters.get("TYPE") === "HOME") {
+			phoneType = ContactPhoneNumberType.PRIVATE
+		} else if (vCardPhoneNumberInfo.parameters.get("TYPE") === "WORK") {
+			phoneType = ContactPhoneNumberType.WORK
+		} else if (vCardPhoneNumberInfo.parameters.get("TYPE") === "FAX") {
+			phoneType = ContactPhoneNumberType.FAX
+		} else if (vCardPhoneNumberInfo.parameters.get("TYPE") === "CELL") {
+			phoneType = ContactPhoneNumberType.MOBILE
+		}
+
 		let phoneNumber = createContactPhoneNumber({
-			type: type,
-			number: vCardPhoneNumberValue,
-			customTypeName,
+			type: phoneType,
+			number: vCardPhoneNumberInfo.value,
+			customTypeName: vCardPhoneNumberInfo.customLabel ?? "",
 		})
 		phoneNumbers.push(phoneNumber)
 	}
 
-	function _addMailAddress(vCardMailAddressValue: string, mailAddresses: Array<ContactMailAddress>, type: ContactAddressType, customTypeName: string) {
+	function _addMailAddress(vCardMailAddressInfo: vCardLineInfo, mailAddresses: Array<ContactMailAddress>) {
+		let emailType = ContactAddressType.OTHER
+
+		if (isNotNull(vCardMailAddressInfo.customLabel)) {
+			emailType = ContactAddressType.CUSTOM
+		} else if (vCardMailAddressInfo.parameters.get("TYPE") === "HOME") {
+			emailType = ContactAddressType.PRIVATE
+		} else if (vCardMailAddressInfo.parameters.get("TYPE") === "WORK") {
+			emailType = ContactAddressType.WORK
+		}
+
 		let email = createContactMailAddress({
-			type: type,
-			address: vCardMailAddressValue,
-			customTypeName,
+			type: emailType,
+			address: vCardMailAddressInfo.value,
+			customTypeName: vCardMailAddressInfo.customLabel ?? "",
 		})
 		mailAddresses.push(email)
 	}
 
-	function addRelationship(relationshipPerson: string, relationships: Array<ContactRelationship>, type: ContactRelationshipType) {
+	function addRelationship(relationshipInfo: vCardLineInfo, relationships: Array<ContactRelationship>) {
+		let type = ContactRelationshipType.OTHER
+
+		if (isNotNull(relationshipInfo.customLabel)) {
+			type = ContactRelationshipType.CUSTOM
+		} else if (relationshipInfo.parameters.get("TYPE") === "FRIEND") {
+			type = ContactRelationshipType.FRIEND
+		} else if (relationshipInfo.parameters.get("TYPE") === "CHILD") {
+			type = ContactRelationshipType.CHILD
+		} else if (relationshipInfo.parameters.get("TYPE") === "PARENT") {
+			type = ContactRelationshipType.PARENT
+		} else if (relationshipInfo.parameters.get("TYPE") === "SPOUSE") {
+			type = ContactRelationshipType.SPOUSE
+		}
+
 		const relationship = createContactRelationship({
 			type: type,
-			person: relationshipPerson,
-			customTypeName: "",
+			person: vCardReescapingArray(vCardEscapingSplit(relationshipInfo.value)).join(""),
+			customTypeName: relationshipInfo.customLabel ?? "",
 		})
+
 		relationships.push(relationship)
 	}
 
-	function addPronouns(pronouns: string, pronounsArray: Array<ContactPronouns>, lang: string) {
+	function addPronouns(pronouns: string, pronounsArray: Array<ContactPronouns>, lang: string | undefined) {
 		const pronounsToAdd = createContactPronouns({
-			language: lang,
+			language: lang ?? "",
 			pronouns,
 		})
 		pronounsArray.push(pronounsToAdd)
 	}
 
-	function addMessengerHandle(handle: string, messengerHandleArray: Array<ContactMessengerHandle>, type: ContactMessengerHandleType, customTypeName: string) {
+	function addMessengerHandle(vCardLine: vCardLineInfo, messengerHandleArray: Array<ContactMessengerHandle>) {
+		let imType = ContactMessengerHandleType.OTHER
+
+		if (isNotNull(vCardLine.customLabel)) {
+			imType = ContactMessengerHandleType.CUSTOM
+		} else {
+			const parsedImType = parseImType(vCardLine.parameters.get("TYPE") ?? "")
+			imType = parsedImType.imType
+			vCardLine.customLabel = parsedImType.customTypeName
+		}
+		// Remove the im:/xmpp: added by the vcard standard
+		const handle = vCardLine.value.indexOf(":") > -1 ? vCardLine.value.substring(vCardLine.value.indexOf(":") + 1) : vCardLine.value
+
 		const newHandle = createContactMessengerHandle({
 			handle,
-			type,
-			customTypeName,
+			type: imType,
+			customTypeName: vCardLine.customLabel,
 		})
 		messengerHandleArray.push(newHandle)
 	}
 
-	function addWebsite(tagValue: string, websites: Array<ContactWebsite>, type: ContactWebsiteType, customTypeName: string) {
+	function addWebsite(websiteInfo: vCardLineInfo, websites: Array<ContactWebsite>) {
+		let urlType = ContactWebsiteType.OTHER
+
+		if (isNotNull(websiteInfo.customLabel)) {
+			urlType = ContactWebsiteType.CUSTOM
+		} else if (websiteInfo.parameters.get("TYPE") === "HOME") {
+			urlType = ContactWebsiteType.PRIVATE
+		} else if (websiteInfo.parameters.get("TYPE") === "WORK") {
+			urlType = ContactWebsiteType.WORK
+		}
+
 		let website = createContactWebsite({
-			type,
-			url: vCardReescapingArray(vCardEscapingSplit(tagValue)).join(""),
-			customTypeName,
+			type: urlType,
+			url: vCardReescapingArray(vCardEscapingSplit(websiteInfo.value)).join(""),
+			customTypeName: websiteInfo.customLabel ?? "",
 		})
 		websites.push(website)
+	}
+
+	function addCustomDate(dateInfo: vCardLineInfo, customDates: Array<ContactCustomDate>): boolean {
+		const anniDate = parseDate(dateInfo.value)
+
+		if (isNull(anniDate)) {
+			return false
+		} else {
+			let dateType = ContactCustomDateType.OTHER
+
+			if (isNotNull(dateInfo.customLabel)) {
+				dateType = ContactCustomDateType.CUSTOM
+			}
+
+			customDates.push(createContactCustomDate({ dateIso: anniDate, type: dateType, customTypeName: dateInfo.customLabel ?? "" }))
+			return true
+		}
+	}
+
+	function addSocialMedia(socialMediaInfo: vCardLineInfo, socialMedias: Array<ContactSocialId>) {
+		let type = ContactSocialType.OTHER
+
+		if (isNotNull(socialMediaInfo.customLabel)) {
+			type = ContactSocialType.CUSTOM
+		}
+
+		socialMedias.push(
+			createContactSocialId({
+				type,
+				socialId: vCardReescapingArray(vCardEscapingSplit(socialMediaInfo.value)).join(""),
+				customTypeName: socialMediaInfo.customLabel ?? "",
+			}),
+		)
 	}
 
 	return contacts

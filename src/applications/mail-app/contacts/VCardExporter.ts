@@ -1,18 +1,46 @@
 import { stringToUtf8Uint8Array } from "../../../platform-kit/utils"
 import { EnvProvider } from "../../../platform-kit/app-env"
 import { locator } from "../../common/api/main/CommonLocator"
-import { getSocialUrl, getWebsiteUrl } from "../../common/contactsFunctionality/ContactUtils.js"
-import { Contact, ContactAddress, ContactMailAddress, ContactPhoneNumber, ContactSocialId, createFile } from "@tutao/entities/tutanota"
-import { ContactAddressType, ContactPhoneNumberType } from "../../../entities/tutanota/Utils"
+import { getSocialUrl } from "../../common/contactsFunctionality/ContactUtils.js"
+import {
+	Contact,
+	ContactAddress,
+	ContactMailAddress,
+	ContactMessengerHandle,
+	ContactPhoneNumber,
+	ContactPronouns,
+	ContactRelationship,
+	ContactSocialId,
+	ContactWebsite,
+	createFile,
+} from "@tutao/entities/tutanota"
+import {
+	ContactAddressType,
+	ContactCustomDateType,
+	ContactMessengerHandleType,
+	ContactPhoneNumberType,
+	ContactRelationshipType,
+	ContactSocialType,
+	ContactWebsiteType,
+} from "../../../entities/tutanota/Utils"
 import { convertToDataFile } from "../../common/api/worker/utils/DataFile"
+import { lang } from "../../../ui/utils/LanguageViewModel"
+import { ContactMessengerHandleTypeToLabel, ContactRelationshipTypeToLabel, ContactSocialTypeToLabel, vCardLineInfo } from "./view/ContactGuiUtils"
 
 EnvProvider.assertMainOrNode()
 
 export function exportContacts(contacts: Contact[]): Promise<void> {
 	let vCardFile = contactsToVCard(contacts)
 	let data = stringToUtf8Uint8Array(vCardFile)
+
+	// Determine FileName
+	let fileName = contacts[0].firstName + contacts[0].lastName
+	if (contacts.length > 1 || fileName === "") {
+		fileName = "Tuta" + lang.getTranslationText("contacts_label")
+	}
+
 	let tmpFile = createFile({
-		name: "vCard3.0.vcf",
+		name: fileName + ".vcf",
 		mimeType: "vCard/rfc2426",
 		size: String(data.byteLength),
 		blobs: [],
@@ -41,7 +69,9 @@ export function contactsToVCard(contacts: Contact[]): string {
  * Export for testing
  */
 export function _contactToVCard(contact: Contact): string {
-	let contactToVCardString = "BEGIN:VCARD\nVERSION:3.0\n" //must be invcluded in vCard3.0
+	let itemNum = 1
+
+	let contactToVCardString: string = "BEGIN:VCARD\nVERSION:4.0\n"
 
 	//FN tag must be included in vCard3.0
 	let fnString = "FN:"
@@ -63,22 +93,33 @@ export function _contactToVCard(contact: Contact): string {
 
 	//adds oldBirthday converted into a string if present else if available new birthday format is added to contactToVCardString
 	if (contact.birthdayIso) {
-		const bday = contact.birthdayIso
-		// we use 1111 as marker if no year has been defined as vcard 3.0 does not support dates without year
-		// vcard 4.0 supports iso date without year
-		const bdayExported = bday.startsWith("--") ? bday.replace("--", "1111-") : bday
-		contactToVCardString += "BDAY:" + bdayExported + "\n"
+		contactToVCardString += "BDAY:" + formatISODate(contact.birthdayIso) + "\n"
 	}
 
-	contactToVCardString += _vCardFormatArrayToString(_addressesToVCardAddresses(contact.addresses), "ADR")
-	contactToVCardString += _vCardFormatArrayToString(_addressesToVCardAddresses(contact.mailAddresses), "EMAIL")
-	contactToVCardString += _vCardFormatArrayToString(_phoneNumbersToVCardPhoneNumbers(contact.phoneNumbers), "TEL")
-	contactToVCardString += _vCardFormatArrayToString(_socialIdsToVCardSocialUrls(contact.socialIds), "URL")
-	contactToVCardString += contact.role !== "" ? _getFoldedString("TITLE:" + _getVCardEscaped(contact.role)) + "\n" : ""
+	const vcardAddresses = _addressesToVCardAddresses(contact.addresses, "ADR")
+	for (let addrInfo of vcardAddresses) {
+		// About the address format:
+		// Standard for vcards is to format: PO Box, Extended Address, Street, Locality, Region, Postal Code, Country Name
+		// separated by semicolons. Many other contact apps collect addresses with pre-defined fields for this. We
+		// collect addresses as a whole in one text field so we put the whole address into the street field, so it may
+		// be imported (albeit imperfectly).
+		addrInfo.value = ";;" + addrInfo.value + ";;;;"
+	}
+	const formatAddresses = _formatvCardLineInfoToString(vcardAddresses, itemNum)
+	contactToVCardString += formatAddresses.formattedOutput
+	itemNum = formatAddresses.finalItemNum
 
-	contact.websites.map((website) => {
-		contactToVCardString += _getFoldedString("URL:" + getWebsiteUrl(website.url) + "\n")
-	})
+	const formatEmailAddresses = _formatvCardLineInfoToString(_addressesToVCardAddresses(contact.mailAddresses, "EMAIL"), itemNum)
+	contactToVCardString += formatEmailAddresses.formattedOutput
+	itemNum = formatEmailAddresses.finalItemNum
+
+	const formatWebsites = _formatvCardLineInfoToString(_websitesToVCardURLS(contact.websites), itemNum)
+	contactToVCardString += formatWebsites.formattedOutput
+	itemNum = formatWebsites.finalItemNum
+
+	const formatPhoneNumbers = _formatvCardLineInfoToString(_phoneNumbersToVCardPhoneNumbers(contact.phoneNumbers), itemNum)
+	contactToVCardString += formatPhoneNumbers.formattedOutput
+	itemNum = formatPhoneNumbers.finalItemNum
 
 	const company = contact.company ? _getFoldedString("ORG:" + _getVCardEscaped(contact.company)) : ""
 	if (contact.department) {
@@ -86,8 +127,53 @@ export function _contactToVCard(contact: Contact): string {
 	} else {
 		contactToVCardString += contact.company ? _getFoldedString("ORG:" + _getVCardEscaped(contact.company)) + "\n" : ""
 	}
+	contactToVCardString += contact.role !== "" ? _getFoldedString("TITLE:" + _getVCardEscaped(contact.role)) + "\n" : ""
+
+	// pronouns will not need to use item numbering, so ignoring that
+	contactToVCardString += _formatvCardLineInfoToString(pronounsToVCard(contact.pronouns), itemNum).formattedOutput
+
+	const formatRelationship = _formatvCardLineInfoToString(_relationshipsToVCard(contact.relationships), itemNum)
+	contactToVCardString += formatRelationship.formattedOutput
+	itemNum = formatRelationship.finalItemNum
+
+	contact.customDate.map((date) => {
+		if (date.type === ContactCustomDateType.CUSTOM) {
+			contactToVCardString += "item" + itemNum + ".X-ABDATE:"
+		} else if (date.type === ContactCustomDateType.ANNIVERSARY) {
+			contactToVCardString += "ANNIVERSARY:"
+		} else {
+			contactToVCardString += "X-ABDATE:"
+		}
+
+		contactToVCardString += formatISODate(date.dateIso) + "\n"
+
+		if (date.type === ContactCustomDateType.CUSTOM) {
+			contactToVCardString += "item" + itemNum + ".X-ABLABEL:" + _getVCardEscaped(date.customTypeName) + "\n"
+			itemNum++
+		}
+	})
+
+	// These are items that are not in the vcard standard that we collect. Put them with a leading "X" to denote custom field
+	if (contact.phoneticFirst) {
+		contactToVCardString += "X-PHONETIC-FIRST-NAME:" + _getVCardEscaped(contact.phoneticFirst) + "\n"
+	}
+	if (contact.phoneticMiddle) {
+		contactToVCardString += "X-PHONETIC-MIDDLE-NAME:" + _getVCardEscaped(contact.phoneticMiddle) + "\n"
+	}
+	if (contact.phoneticLast) {
+		contactToVCardString += "X-PHONETIC-LAST-NAME:" + _getVCardEscaped(contact.phoneticLast) + "\n"
+	}
+
+	const formatSocialMedia = _formatvCardLineInfoToString(_socialIdsToVCardSocials(contact.socialIds), itemNum)
+	contactToVCardString += formatSocialMedia.formattedOutput
+	itemNum = formatSocialMedia.finalItemNum
+
+	const formatMessengers = _formatvCardLineInfoToString(_messengerHandlerToVCard(contact.messengerHandles), itemNum)
+	contactToVCardString += formatMessengers.formattedOutput
+	itemNum = formatMessengers.finalItemNum
 
 	contactToVCardString += contact.comment ? _getFoldedString("NOTE:" + _getVCardEscaped(contact.comment)) + "\n" : ""
+
 	contactToVCardString += "END:VCARD\n\n" //must be included in vCard3.0
 
 	return contactToVCardString
@@ -98,86 +184,191 @@ export function _contactToVCard(contact: Contact): string {
  * Works for mail addresses the same as for addresses
  * Returns all mail-addresses/addresses and their types in an object array
  */
-export function _addressesToVCardAddresses(addresses: ContactMailAddress[] | ContactAddress[]): {
-	KIND: string
-	CONTENT: string
-}[] {
+export function _addressesToVCardAddresses(addresses: ContactMailAddress[] | ContactAddress[], property: "ADR" | "EMAIL"): vCardLineInfo[] {
 	return addresses.map((ad) => {
-		let kind = ""
+		let parameters = new Map<string, string>()
 
 		switch (ad.type) {
 			case ContactAddressType.PRIVATE:
-				kind = "home"
+				parameters.set("TYPE", "home")
 				break
 
 			case ContactAddressType.WORK:
-				kind = "work"
+				parameters.set("TYPE", "work")
 				break
 
 			default:
 		}
 
 		return {
-			KIND: kind,
-			CONTENT: ad.address,
+			property,
+			value: _getVCardEscaped(ad.address),
+			customLabel: ad.customTypeName,
+			parameters,
 		}
 	})
 }
 
 /**
  * export for testing
- * Returns all phone numbers and their types in an object array
+ * Returns all websites and their types in a vCardInfo array
  */
-export function _phoneNumbersToVCardPhoneNumbers(numbers: ContactPhoneNumber[]): {
-	KIND: string
-	CONTENT: string
-}[] {
-	return numbers.map((num) => {
-		let kind = ""
+export function _websitesToVCardURLS(websites: ContactWebsite[]): vCardLineInfo[] {
+	return websites.map((website) => {
+		let parameters = new Map<string, string>()
 
-		switch (num.type) {
-			case ContactPhoneNumberType.PRIVATE:
-				kind = "home"
+		switch (website.type) {
+			case ContactWebsiteType.PRIVATE:
+				parameters.set("TYPE", "home")
 				break
 
-			case ContactPhoneNumberType.WORK:
-				kind = "work"
-				break
-
-			case ContactPhoneNumberType.MOBILE:
-				kind = "cell"
-				break
-
-			case ContactPhoneNumberType.FAX:
-				kind = "fax"
+			case ContactWebsiteType.WORK:
+				parameters.set("TYPE", "work")
 				break
 
 			default:
 		}
 
 		return {
-			KIND: kind,
-			CONTENT: num.number,
+			property: "URL",
+			value: _getVCardEscaped(website.url),
+			customLabel: website.customTypeName,
+			parameters,
+		}
+	})
+}
+
+/**
+ * export for testing
+ * Returns all phone numbers and their types in a vCardInfo array
+ */
+export function _phoneNumbersToVCardPhoneNumbers(numbers: ContactPhoneNumber[]): vCardLineInfo[] {
+	return numbers.map((num) => {
+		let parameters = new Map<string, string>()
+
+		switch (num.type) {
+			case ContactPhoneNumberType.PRIVATE:
+				parameters.set("TYPE", "home")
+				break
+
+			case ContactPhoneNumberType.WORK:
+				parameters.set("TYPE", "work")
+				break
+
+			case ContactPhoneNumberType.MOBILE:
+				parameters.set("TYPE", "cell")
+				break
+
+			case ContactPhoneNumberType.FAX:
+				parameters.set("TYPE", "fax")
+				break
+
+			default:
+		}
+
+		return {
+			property: "TEL",
+			value: _getVCardEscaped(num.number),
+			customLabel: num.customTypeName,
+			parameters,
 		}
 	})
 }
 
 /**
  *  export for testing
- *  Returns all socialIds as a vCard Url in an object array
- *  Type is not defined here. URL tag has no fitting type implementation
+ *  Returns all socialIds as a Url (if possible) in a vCardInfo array
  */
-export function _socialIdsToVCardSocialUrls(socialIds: ContactSocialId[]): {
-	KIND: string
-	CONTENT: string
-}[] {
+export function _socialIdsToVCardSocials(socialIds: ContactSocialId[]): vCardLineInfo[] {
 	return socialIds.map((sId) => {
-		//IN VCARD 3.0 is no type for URLS
+		let customType = ""
+
+		if (sId.type === ContactSocialType.CUSTOM && sId.customTypeName) {
+			customType = sId.customTypeName
+		} else if (sId.type !== ContactSocialType.OTHER) {
+			customType = lang.getTranslationText(ContactSocialTypeToLabel[sId.type as ContactSocialType])
+		}
+
 		return {
-			KIND: "",
-			// this is probably not going to be a valid URl and it's also going to lose the label but it's the least
-			// worst option that we have with the current structure
-			CONTENT: getSocialUrl(sId) ?? `https://${sId.socialId}`,
+			property: "X-SOCIAL-MEDIA",
+			value: getSocialUrl(sId) ?? _getVCardEscaped(sId.socialId),
+			customLabel: customType,
+			parameters: new Map<string, string>(),
+		}
+	})
+}
+
+/**
+ *  export for testing
+ *  Returns all relationships in a vCardInfo array
+ */
+export function _relationshipsToVCard(relationships: ContactRelationship[]): vCardLineInfo[] {
+	return relationships.map((relationship) => {
+		let parameters = new Map<string, string>()
+		let customType = ""
+
+		if (relationship.type === ContactRelationshipType.CUSTOM && relationship.customTypeName) {
+			customType = relationship.customTypeName
+		} else if (relationship.type === ContactRelationshipType.PARENT) {
+			parameters.set("TYPE", "parent")
+		} else if (relationship.type === ContactRelationshipType.CHILD) {
+			parameters.set("TYPE", "child")
+		} else if (relationship.type === ContactRelationshipType.FRIEND) {
+			parameters.set("TYPE", "friend")
+		} else if (relationship.type === ContactRelationshipType.SPOUSE) {
+			parameters.set("TYPE", "spouse")
+		} else if (relationship.type !== ContactRelationshipType.OTHER) {
+			customType = lang.getTranslationText(ContactRelationshipTypeToLabel[relationship.type as ContactRelationshipType])
+		}
+
+		parameters.set("VALUE", "text")
+		return {
+			property: "RELATED",
+			value: _getVCardEscaped(relationship.person),
+			customLabel: customType,
+			parameters,
+		}
+	})
+}
+
+/**
+ *  export for testing
+ *  Returns all messengers in a vCardInfo array
+ */
+export function _messengerHandlerToVCard(messengers: ContactMessengerHandle[]): vCardLineInfo[] {
+	return messengers.map((messenger) => {
+		let customType = ""
+
+		if (messenger.type === ContactMessengerHandleType.CUSTOM && messenger.customTypeName) {
+			customType = messenger.customTypeName
+		} else if (messenger.type !== ContactMessengerHandleType.OTHER) {
+			customType = lang.getTranslationText(ContactMessengerHandleTypeToLabel[messenger.type as ContactMessengerHandleType])
+		}
+
+		return {
+			property: "X-MESSENGER-HANDLE",
+			value: _getVCardEscaped(messenger.handle),
+			customLabel: customType,
+			parameters: new Map<string, string>(),
+		}
+	})
+}
+
+/**
+ *  Returns all pronouns in a vCardInfo array
+ */
+function pronounsToVCard(pronouns: ContactPronouns[]): vCardLineInfo[] {
+	return pronouns.map((pronoun) => {
+		let parameters = new Map<string, string>()
+
+		if (pronoun.language) {
+			parameters.set("LANGUAGE", pronoun.language)
+		}
+
+		return {
+			property: "PRONOUNS",
+			value: _getVCardEscaped(pronoun.pronouns),
+			parameters,
 		}
 	})
 }
@@ -186,20 +377,29 @@ export function _socialIdsToVCardSocialUrls(socialIds: ContactSocialId[]): {
  * export for testing
  * Returns a multiple line string from the before created object arrays of addresses, mail addresses and socialIds
  */
-export function _vCardFormatArrayToString(
-	typeAndContentArray: {
-		KIND: string
-		CONTENT: string
-	}[],
-	tagContent: string,
-): string {
-	return typeAndContentArray.reduce((result, elem) => {
-		if (elem.KIND) {
-			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+export function _formatvCardLineInfoToString(info: vCardLineInfo[], itemNum: number): { formattedOutput: string; finalItemNum: number } {
+	const formattedOutput = info.reduce((result, elem) => {
+		let vcardLine = elem.property
+
+		if (elem.parameters) {
+			for (const param of elem.parameters) {
+				vcardLine += ";" + param[0] + "=" + param[1]
+			}
+		}
+
+		vcardLine += ":" + elem.value
+
+		if (elem.customLabel) {
+			// This adds the label on a seperate line. The item and number is to associate them.
+			const line1 = _getFoldedString("item" + itemNum + "." + vcardLine) + "\n"
+			const line2 = _getFoldedString("item" + itemNum + ".X-ABLABEL:" + _getVCardEscaped(elem.customLabel)) + "\n"
+			itemNum++
+			return result + line1 + line2
 		} else {
-			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(vcardLine) + "\n"
 		}
 	}, "")
+	return { formattedOutput, finalItemNum: itemNum }
 }
 
 /**
@@ -228,4 +428,11 @@ function _getVCardEscaped(content: string): string {
 	content = content.replace(/;/g, "\\;")
 	content = content.replace(/,/g, "\\,")
 	return content
+}
+
+function formatISODate(isoDate: string): string {
+	// The replaceAll regex replaces single '-' but not double.
+	// --MM-DD -> --MMDD
+	// YYYY-MM-DD -> YYYYMMDD
+	return isoDate.replaceAll(/(?<!-)-(?!-)/g, "")
 }

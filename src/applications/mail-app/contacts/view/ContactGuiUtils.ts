@@ -140,3 +140,26 @@ export function getContactCustomWebsiteTypeToLabel(type: ContactWebsiteType, cus
 }
 
 export type ContactComparator = (arg0: Contact, arg1: Contact) => number
+
+export interface vCardLineInfo {
+	// property: the kind of content this line contains. "BDAY", "EMAIL", "RELATED", "TEL", etc...
+	property: string
+	// value: the content of the thing. 19990130, test@tuta.com, Robin, 555-555-5555, etc...
+	value: string
+	// customLabel: if the user has a custom label for this field
+	// item is used with a second line to indicate this label. example:
+	// item1.URL:tuta.com
+	// item1.X-ABLABEL:User-defined label
+	customLabel?: string
+	// parameters: lines can have clarifying parameters. Most used is TYPE, valid types changed based on the property
+	// Examples of other parameters: "VALUE" (text, date, etc...), "LANGUAGE", etc...
+	// The strings in the map will be formated as string1=string2 (VALUE=text or TYPE=WORK, for example)
+	// To be valid, there can only be ONE type of parameter on each line.
+	parameters: Map<string, string>
+	// Formatting of a line:
+	// parameter[;parameters]:value Examples:
+	// BDAY:19990130
+	// EMAIL;TYPE=WORK:test@tuta.com
+	// RELATED;TYPE=friend;VALUE=text:Robin
+	// TEL;TYPE=HOME:555-555-5555
+}
