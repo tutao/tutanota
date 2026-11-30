@@ -12,8 +12,8 @@ export type TsRecord<K extends string | number, V> = Record<K, V>
 export const TsDate = Date
 
 export const TsObject = {
-	keys(obj: any): TsArray<string> {
-		return TsArray.from(...Object.keys(obj))
+	keys(obj: any): Array<string> {
+		return Object.keys(obj)
 	},
 
 	freeze<T>(obj: T): Readonly<T> {
