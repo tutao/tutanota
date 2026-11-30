@@ -594,6 +594,10 @@ o.spec("HtmlSanitizer", function () {
 				o.check(cleanHtml).notSatisfies(textIncludes("relative"))
 				o.check(cleanHtml).notSatisfies(textIncludes("draft-background"))
 			})
+			o.test("empty background images are left as is", function () {
+				const html = '<table><tbody><tr><td background=""> ....</td></tr></tbody></table>'
+				o.check(htmlSanitizer.sanitizeHTML(html).html).equals(html)
+			})
 			o.test("srcset attribute", function () {
 				const plainHtml =
 					'<img srcset="https://tutanota.com/image1.jpg 1x, https://tutanota.com/image2.jpg 2x, https://tutanota.com/image3.jpg 3x" src="https://tutanota.com/image.jpg">'
