@@ -2716,7 +2716,7 @@ export default {
 		"zoomOut_action": "Herauszoomen",
 		"switchToGooglePayment_msg": "Wenn du Google Play Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
 		"switchToApplePayment_msg": "Wenn du den App Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
-		"subscriptionSettingsDrivePaidFeature_msg": "Please download and delete your files before your subscription ends, otherwise they will be deleted"
+		"subscriptionSettingsDrivePaidFeature_msg": "Please download and delete your files before your subscription ends, otherwise they will be deleted",
 
 	}
 }

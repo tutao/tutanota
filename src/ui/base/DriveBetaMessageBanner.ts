@@ -1,4 +1,4 @@
-import m, { Component, Vnode, VnodeDOM } from "mithril"
+import m, { Component, Vnode } from "mithril"
 import { theme } from "../theme"
 import { lang } from "../utils/LanguageViewModel"
 import { px } from "../size"
@@ -15,26 +15,9 @@ interface DriveBetaBannerAttrs {
  * Remove after open beta of drive
  */
 export class DriveBetaBanner implements Component<DriveBetaBannerAttrs> {
-	private isTall: boolean = false
-
-	onupdate(vnode: VnodeDOM<DriveBetaBannerAttrs>) {
-		const { dom } = vnode
-		const newTall = dom.getBoundingClientRect().height > COLUMN_THRESHOLD
-		if (newTall !== this.isTall) {
-			this.isTall = newTall
-			m.redraw()
-		}
-	}
-	oncreate(vnode: VnodeDOM<DriveBetaBannerAttrs>) {
-		const { dom } = vnode
-		this.isTall = dom.getBoundingClientRect().height > COLUMN_THRESHOLD
-	}
-
 	view({ attrs: { button } }: Vnode<DriveBetaBannerAttrs>) {
-		const flexDir = this.isTall ? ".col" : ".row"
-
 		return m(
-			".flex-start.full-width.gap-4.mb-16.mt-16.p-24.border-radius-12.items-center" + flexDir,
+			".flex-start.full-width.gap-4.mb-16.mt-16.p-24.border-radius-12.items-center.col",
 			{
 				style: {
 					background: theme.warning_container,
@@ -42,7 +25,7 @@ export class DriveBetaBanner implements Component<DriveBetaBannerAttrs> {
 					marginInline: "auto",
 				},
 			},
-			m(".b.center", lang.getTranslationText("driveOpenBeta_label")),
+			m(".b.h5.center", lang.getTranslationText("driveOpenBeta_label")),
 			m(".normal-font-size.center.pb-8", lang.getTranslationText("driveOpenBetaFeedback_label")),
 			button &&
 				m(SecondaryButton, {
