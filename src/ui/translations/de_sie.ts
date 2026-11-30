@@ -2695,6 +2695,17 @@ export default {
 		"showGooglePrice_action": "Google Play Store Preise anzeigen",
 		"rateOnTrustPilot_action": "Bewerte auf TrustPilot",
 		"accountErased_msg": "Dieser Account wurde permanent gelöscht und kann nicht wiederhergestellt werden.",
-		"accountErased_label": "Dieser Account wurde gelöscht."
+		"accountErased_label": "Dieser Account wurde gelöscht.",
+		"shareFeedback_action": "Feedback teilen",
+		"cancelSubscriptionDateInfo_msg": "Ihr Abonnement bleibt bis zum <br><b>{date}</b><br><br>aktiv. Vor diesem Datum müssen alle kostenpflichtigen Funktionen deaktiviert werden, damit Ihr Konto auf einen Free-Account umgestellt werden kann.",
+		"cancelSubscriptionActionRequired_msg": "<b>Was Sie tun müssen, bevor Ihr Abonnement abläuft</b>",
+		"cancelSubscriptionActionRequiredList_msg":"<ul><li>Deaktiviere Sie alle kostenpflichtigen Funktionen, damit Ihr Konto beim Senden und Empfangen von E-Mails nicht eingeschränkt wird</li><li>Wenn Sie Tuta Drive nutzen, lade Sie alle Dateien herunter. Sie verlieren den Zugriff auf Tuta Drive und Ihre Daten werden gelöscht</li></ul>",
+		"revokeSubscriptionDateInfo_msg": "Sie haben das Recht, Ihr Vertrag innerhalb von 14 Tagen nach dem Kauf zu widerrufen.<br><br> Ihr Widerruf ist abgeschlossen, wenn wir Ihr Konto auf einen Free-Account umstellen. Sie erhalten eine vollständige Rückerstattung.",
+		"revokeSubscriptionActionRequired_msg": "<b>Was Sie tun müssen, bevor wir Ihren Kauf widerrufen können</b>",
+		"tutaDrive_label": "Tuta Drive",
+		"subscriptionSettingTutaDriveFeature_msg": "Lade Sie Ihre Dateien bitte herunter, bevor Ihr Abo endet, sonst werden sie gelöscht.",
+		"loseAccessTutaDrive_label": "Sie verlieren den Zugriff auf Tuta Drive und alle Ihre Dateien werden gelöscht.",
+		"driveOpenBetaFeedback_label": "Sie haben ein Problem entdeckt oder eine Idee? Wir freuen uns, von Ihnen zu hören!",
+		"driveOpenBeta_label": "Tuta Drive befindet sich in der Open Beta",
 	}
 }

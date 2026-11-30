@@ -49,7 +49,6 @@ import { MultiselectMobileHeader } from "../../../../ui/MultiselectMobileHeader"
 import { MobileActionAttrs, MobileActionBar } from "../../../../ui/MobileActionBar"
 import { DriveSelectedItemsActions } from "./DriveFolderNav"
 import { IconButton } from "../../../../ui/base/IconButton"
-import { MessageBanner } from "../../../../ui/base/MessageBanner"
 import { FabMenu, FabMenuAttrs } from "../../../../ui/FabMenu"
 import { DriveFilePicker } from "./DriveFilePicker"
 import { NewPaidPlans } from "../../../../entities/sys/Utils"
@@ -58,11 +57,11 @@ import { windowFacade } from "../../../common/misc/WindowFacade"
 import { DriveMobileSortButton } from "./DriveMobileSortButton"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { DriveQuickSearchBar } from "./DriveQuickSearchBar"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { DriveFileShareDialog } from "./DriveFileShareDialog"
 import { wholeListSelected } from "../../../common/misc/ListModel"
 import { showDriveDuplicateFileDialog } from "./DriveDuplicateFileDialog"
 import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { DriveBetaBanner } from "../../../../ui/base/DriveBetaMessageBanner"
 
 export type MailFileSender = (item: DriveFile) => unknown
 
@@ -364,9 +363,14 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 								m(".flex-grow"),
 								m(
 									".mlr-8",
-									m(MessageBanner, {
-										translation: lang.getTranslation("driveBetaWarning_msg"),
-										type: "warning",
+									m(DriveBetaBanner, {
+										button: {
+											label: "shareFeedback_action",
+											onclick: async () => {
+												const { showUserSatisfactionDialog } = await import("../../../common/ratings/UserSatisfactionDialog")
+												await showUserSatisfactionDialog("DriveBeta")
+											},
+										},
 									}),
 								),
 								this.renderStorage(),
