@@ -6,7 +6,7 @@ import { renderHtml } from "../buildSrc/LaunchHtml.js"
 import { getTutanotaAppVersion, runStep, writeFile } from "../buildSrc/buildUtils.js"
 import { domainConfigs } from "../buildSrc/DomainConfigs.js"
 import { rolldown } from "rolldown"
-import { resolveLibs, tsImportAliases } from "../buildSrc/RollupConfig.js"
+import { resolveLibs } from "../buildSrc/RollupConfig.js"
 import { nodeGypPlugin } from "../buildSrc/nodeGypPlugin.js"
 import { fileURLToPath } from "node:url"
 import { $ } from "zx"
@@ -65,7 +65,6 @@ export async function runTestBuild({ clean, ci }) {
 		await buildArgon2(resolvedBuildDir)
 		await buildLibOqs(resolvedBuildDir)
 
-		for (const key of Object.keys(tsImportAliases)) delete tsImportAliases[key] // See: devbuild.js
 		const bundle = await rolldown({
 			input: ["tests/testInBrowser.ts", "tests/testInNode.ts", "../src/applications/common/api/common/pow-worker.ts"],
 			platform: "neutral",
