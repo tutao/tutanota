@@ -42,6 +42,7 @@ export const enum SpamFilterBehavior {
 }
 
 const CUSTOMER_SPAM_RULES_CLASSIFIER: number = 5
+const UNDISCLOSED_CLASSIFIER22: number = 22
 
 export class SpamClassificationHandler {
 	public constructor(
@@ -85,8 +86,11 @@ export class SpamClassificationHandler {
 
 		if (mail.phishingStatus === MailPhishingStatus.SUSPICIOUS) {
 			return SkipClientSpamClassificationReason.MarkedAsPhishing
-		} else if (serverClassificationData && serverClassificationData === CUSTOMER_SPAM_RULES_CLASSIFIER) {
-			// CustomerSpamRule classifier needs to have priority over others
+		} else if (
+			(serverClassificationData && serverClassificationData === CUSTOMER_SPAM_RULES_CLASSIFIER) ||
+			serverClassificationData === UNDISCLOSED_CLASSIFIER22
+		) {
+			// CustomerSpamRule classifier needs to have priority over others, as does classifier 22.
 			return SkipClientSpamClassificationReason.ClassifiedByTrustedServerClassifier
 		} else if (mailFromSelfResult === MailFromSelfPossibilities.MailFromSelfAuthenticated || (await this.isMailFromTrustedSender(mail, mailDetails))) {
 			return SkipClientSpamClassificationReason.FromTrustedSender
