@@ -2685,5 +2685,10 @@ export default {
 		"formatTextColor_action": "Textfarbe ändern",
 		"recentTextColors_label": "Zuletzt verwendete Farben",
 		"lowContrastColor_msg": "Diese Farbe ist auf hellem oder dunklem Hintergrund möglicherweise schlecht lesbar.",
+		"disableForwarding_action": "Weiterleitung deaktivieren",
+		"enableForwarding_action": "Weiterleitung aktivieren",
+		"forwardingAddress_label": "Weiterleitungsadresse",
+		"forwardingEnabled_label": "Weiterleitung aktiviert",
+		"forwardingNotEncrypted_msg": "Weitergeleitete E-Mails sind nicht mehr Ende-zu-Ende-verschlüsselt. Sie werden unverschlüsselt an die Weiterleitungsadresse gesendet.",
 	}
 }

@@ -19,12 +19,16 @@ import {
 } from "@tutao/entities/tutanota"
 import {
 	createDomainMailAddressAvailabilityData,
+	createForwardingServiceDeleteIn,
+	createForwardingServicePostIn,
 	createMailAddressAliasGetIn,
 	createMailAddressAliasServiceData,
 	createMailAddressAliasServiceDataDelete,
 	createMultipleMailAddressAvailabilityData,
 	createStringWrapper,
 	DomainMailAddressAvailabilityService_GET,
+	ForwardingService_DELETE,
+	ForwardingService_POST,
 	GroupInfo,
 	GroupInfoTypeRef,
 	GroupTypeRef,
@@ -214,6 +218,16 @@ export class MailAddressFacade {
 			group: targetGroupId,
 		})
 		await this.serviceExecutor.execute(MailAddressAliasService_DELETE, deleteData, null)
+	}
+
+	async enableForwarding(mailAddress: string, forwardingAddress: string): Promise<void> {
+		const data = createForwardingServicePostIn({ mailAddress, forwardingAddress })
+		await this.serviceExecutor.execute(ForwardingService_POST, data, null)
+	}
+
+	async disableForwarding(mailAddress: string): Promise<void> {
+		const data = createForwardingServiceDeleteIn({ mailAddress })
+		await this.serviceExecutor.execute(ForwardingService_DELETE, data, null)
 	}
 
 	async setPrimaryMailAddress(userId: Id, address: string): Promise<void> {

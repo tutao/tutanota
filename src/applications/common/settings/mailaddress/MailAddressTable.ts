@@ -1,10 +1,17 @@
 import m, { Children, Component, Vnode } from "mithril"
-import { Dialog } from "../../../../ui/base/Dialog.js"
+import { Dialog, DialogType } from "../../../../ui/base/Dialog.js"
 import type { TableLineAttrs } from "../../../../ui/base/Table.js"
 import { ColumnWidth, Table } from "../../../../ui/base/Table.js"
 import { lang, Translation, TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
 import { LimitReachedError, PreconditionFailedError } from "@tutao/rest-client/error"
+import { Card } from "../../../../ui/base/Card.js"
+import { Icon, IconSize } from "../../../../ui/base/Icon.js"
+import { TextField } from "../../../../ui/base/TextField.js"
+import { theme } from "../../../../ui/theme.js"
+import { px, size } from "../../../../ui/size.js"
+import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons.js"
 import { ofClass } from "@tutao/utils"
+import { isMailAddress } from "../../../../platform-kit/utils/FormatUtils.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog.js"
 import { ExpanderButton, ExpanderPanel } from "../../../../ui/base/Expander.js"
@@ -162,6 +169,13 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 		}
 		case AddressStatus.Custom: {
 			const buttons = [setNameDropdownButton(attrs.model, addressInfo)]
+			if (attrs.model.userCanModifyForwarding()) {
+				buttons.push(
+					addressInfo.forwardingEnabled
+						? { label: "disableForwarding_action", click: () => disableForwarding(addressInfo, attrs.model) }
+						: { label: "enableForwarding_action", click: () => enableForwarding(addressInfo, attrs.model) },
+				)
+			}
 			if (attrs.model.userCanModifyAliases()) {
 				buttons.push({
 					label: "delete_action",
@@ -213,7 +227,13 @@ export function getAliasLineAttrs(attrs: MailAddressTableAttrs): Array<TableLine
 						childAttrs: async () => dropdownButtons,
 					})
 		return {
-			cells: () => [{ main: addressInfo.address, info: [addressInfo.name] }, { main: statusLabel(addressInfo) }],
+			cells: () => [
+				{ main: addressInfo.address, info: [addressInfo.name] },
+				{
+					main: statusLabel(addressInfo),
+					info: addressInfo.forwardingEnabled ? [lang.getTranslationText("forwardingEnabled_label")] : undefined,
+				},
+			],
 			actionButtonAttrs: actionButtonAttrs,
 		}
 	})
@@ -240,6 +260,55 @@ async function switchAliasStatus(alias: AddressInfo, attrs: MailAddressTableAttr
 		.catch(ofClass(LimitReachedError, () => attrs.model.handleTooManyAliases()))
 		.catch(ofClass(UpgradeRequiredError, (e) => showPlanUpgradeRequiredDialog(UpgradePromptType.ALIASES, e.plans, e.message)))
 	await showProgressDialog("pleaseWait_msg", updateModel)
+}
+
+async function enableForwarding(alias: AddressInfo, model: MailAddressTableModel) {
+	const forwardingAddress = await showForwardingAddressDialog()
+	await showProgressDialog("pleaseWait_msg", model.enableForwarding(alias.address, forwardingAddress))
+}
+
+function showForwardingAddressDialog(): Promise<string> {
+	return new Promise((resolve) => {
+		let forwardingAddress = ""
+		const dialog = Dialog.showActionDialog({
+			title: "enableForwarding_action",
+			type: DialogType.Popup_L,
+			child: {
+				view: () => [
+					m(Card, { classes: ["mt-16", "center"], style: { padding: px(size.spacing_16) } }, [
+						m(Icon, { icon: Icons.LockOpenOutline, size: IconSize.PX32, style: { fill: theme.on_surface_variant } }),
+						m(".smaller.mt-16", lang.getTranslationText("forwardingNotEncrypted_msg")),
+					]),
+					m(TextField, {
+						label: "forwardingAddress_label",
+						value: forwardingAddress,
+						oninput: (value) => (forwardingAddress = value),
+					}),
+					m(
+						".flex-end.wrap.mt-24.gap-16",
+						m(PrimaryButton, {
+							width: "flex",
+							label: "save_action",
+							onclick: () => {
+								const trimmed = forwardingAddress.trim()
+								if (!isMailAddress(trimmed, true)) {
+									void Dialog.message("mailAddressInvalid_msg")
+									return
+								}
+								dialog.close()
+								resolve(trimmed)
+							},
+						}),
+					),
+				],
+			},
+			okAction: null,
+		})
+	})
+}
+
+async function disableForwarding(alias: AddressInfo, model: MailAddressTableModel) {
+	await showProgressDialog("pleaseWait_msg", model.disableForwarding(alias.address))
 }
 
 async function makeAliasPrimary(alias: AddressInfo, model: MailAddressTableModel) {

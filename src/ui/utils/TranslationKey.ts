@@ -2685,3 +2685,8 @@ export type TranslationKeyType =
 	| "formatTextColor_action"
 	| "recentTextColors_label"
 	| "lowContrastColor_msg"
+	| "disableForwarding_action"
+	| "enableForwarding_action"
+	| "forwardingAddress_label"
+	| "forwardingEnabled_label"
+	| "forwardingNotEncrypted_msg"

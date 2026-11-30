@@ -32,6 +32,7 @@ export interface AddressInfo {
 	name: string
 	address: string
 	status: AddressStatus
+	forwardingEnabled: boolean
 }
 
 export type AddressToName = Map<string, string>
@@ -112,12 +113,13 @@ export class MailAddressTableModel {
 			name: nameMappings.get(primaryAddress) ?? "",
 			address: primaryAddress,
 			status: AddressStatus.Primary,
+			forwardingEnabled: false,
 		}
 
 		const aliasesInfo = this.mailAddressTableInfo.groupInfo.mailAddressAliases
 			.slice()
 			.sort((a, b) => (a.mailAddress > b.mailAddress ? 1 : -1))
-			.map(({ mailAddress, enabled }) => {
+			.map(({ mailAddress, enabled, forwardingEnabled }) => {
 				const status =
 					// O(aliases * TUTA_MAIL_ADDRESS_DOMAINS)
 					isTutaMailAddress(mailAddress) ? (enabled ? AddressStatus.Alias : AddressStatus.DisabledAlias) : AddressStatus.Custom
@@ -126,6 +128,7 @@ export class MailAddressTableModel {
 					name: nameMappings.get(mailAddress) ?? "",
 					address: mailAddress,
 					status,
+					forwardingEnabled: forwardingEnabled ?? false,
 				}
 			})
 		return [primaryAddressInfo, ...aliasesInfo]
@@ -160,6 +163,25 @@ export class MailAddressTableModel {
 		await this.mailAddressFacade.setMailAliasStatus(this.mailAddressTableInfo.groupInfo.group, address, restore)
 		this.redraw()
 		this.nameMappings = await this.nameChanger.removeSenderName(address)
+		this.redraw()
+	}
+
+	userCanModifyForwarding(): boolean {
+		return this.userCanModifyAliases()
+	}
+
+	async enableForwarding(address: string, forwardingAddress: string): Promise<void> {
+		await this.mailAddressFacade.enableForwarding(address, forwardingAddress)
+		await this.reloadGroupInfo()
+	}
+
+	async disableForwarding(address: string): Promise<void> {
+		await this.mailAddressFacade.disableForwarding(address)
+		await this.reloadGroupInfo()
+	}
+
+	private async reloadGroupInfo() {
+		this.mailAddressTableInfo.groupInfo = await this.entityClient.load(GroupInfoTypeRef, this.mailAddressTableInfo.groupInfo._id)
 		this.redraw()
 	}
 

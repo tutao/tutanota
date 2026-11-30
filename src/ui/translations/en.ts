@@ -2685,5 +2685,10 @@ export default {
 		"formatTextColor_action": "Change text color",
 		"recentTextColors_label": "Recent colors",
 		"lowContrastColor_msg": "This color may be hard to read on a light or a dark background.",
+		"disableForwarding_action": "Disable forwarding",
+		"enableForwarding_action": "Enable forwarding",
+		"forwardingAddress_label": "Forwarding address",
+		"forwardingEnabled_label": "Forwarding enabled",
+		"forwardingNotEncrypted_msg": "Forwarded emails are no longer end-to-end encrypted. They are sent unencrypted to the forwarding address.",
 	}
 }

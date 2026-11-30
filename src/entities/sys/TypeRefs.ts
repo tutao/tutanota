@@ -2627,6 +2627,7 @@ export function createMailAddressAlias(values: MailAddressAliasParams): MailAddr
 export type MailAddressAliasParams = {
 	mailAddress: string
 	enabled: boolean
+	forwardingEnabled: null | boolean
 }
 
 export type MailAddressAlias = {
@@ -2635,6 +2636,7 @@ export type MailAddressAlias = {
 	_id: Id
 	mailAddress: string
 	enabled: boolean
+	forwardingEnabled: null | boolean
 
 	// == associations
 
@@ -11985,5 +11987,77 @@ export type CustomerGroupRoot = {
 	// === these are not present in metamodel
 	_type: TypeRef<CustomerGroupRoot>
 	_original: Nullable<CustomerGroupRoot>
+	isAdapter: false
+}
+export const ForwardingServicePostInTypeRef: TypeRef<ForwardingServicePostIn> = new TypeRef("sys", 3033)
+
+export function createForwardingServicePostIn(values: ForwardingServicePostInParams): ForwardingServicePostIn {
+	return Object.assign(create(typeModels[ForwardingServicePostInTypeRef.typeId], ForwardingServicePostInTypeRef), values)
+}
+
+export type ForwardingServicePostInParams = {
+	mailAddress: string
+	forwardingAddress: string
+}
+
+export type ForwardingServicePostIn = {
+	// == values
+
+	_format: NumberString
+	mailAddress: string
+	forwardingAddress: string
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<ForwardingServicePostIn>
+	_original: Nullable<ForwardingServicePostIn>
+	isAdapter: false
+}
+export const ForwardingServiceDeleteInTypeRef: TypeRef<ForwardingServiceDeleteIn> = new TypeRef("sys", 3037)
+
+export function createForwardingServiceDeleteIn(values: ForwardingServiceDeleteInParams): ForwardingServiceDeleteIn {
+	return Object.assign(create(typeModels[ForwardingServiceDeleteInTypeRef.typeId], ForwardingServiceDeleteInTypeRef), values)
+}
+
+export type ForwardingServiceDeleteInParams = {
+	mailAddress: string
+}
+
+export type ForwardingServiceDeleteIn = {
+	// == values
+
+	_format: NumberString
+	mailAddress: string
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<ForwardingServiceDeleteIn>
+	_original: Nullable<ForwardingServiceDeleteIn>
 	isAdapter: false
 }

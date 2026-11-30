@@ -32,6 +32,8 @@ import { DebitServicePutData, DebitServicePutDataTypeRef } from "./TypeRefs.js"
 import { DomainMailAddressAvailabilityData, DomainMailAddressAvailabilityDataTypeRef } from "./TypeRefs.js"
 import { DomainMailAddressAvailabilityReturn, DomainMailAddressAvailabilityReturnTypeRef } from "./TypeRefs.js"
 import { ExternalPropertiesReturn, ExternalPropertiesReturnTypeRef } from "./TypeRefs.js"
+import { ForwardingServicePostIn, ForwardingServicePostInTypeRef } from "./TypeRefs.js"
+import { ForwardingServiceDeleteIn, ForwardingServiceDeleteInTypeRef } from "./TypeRefs.js"
 import { GiftCardRedeemData, GiftCardRedeemDataTypeRef } from "./TypeRefs.js"
 import { GiftCardRedeemGetReturn, GiftCardRedeemGetReturnTypeRef } from "./TypeRefs.js"
 import { GiftCardGetReturn, GiftCardGetReturnTypeRef } from "./TypeRefs.js"
@@ -279,6 +281,19 @@ export const ExternalPropertiesService_GET = new GetService<NullEntity, External
 	"ExternalPropertiesService",
 	NullEntityTypeRef,
 	ExternalPropertiesReturnTypeRef,
+)
+
+export const ForwardingService_POST = new PostService<ForwardingServicePostIn, NullEntity>(
+	"sys",
+	"ForwardingService",
+	ForwardingServicePostInTypeRef,
+	NullEntityTypeRef,
+)
+export const ForwardingService_DELETE = new DeleteService<ForwardingServiceDeleteIn, NullEntity>(
+	"sys",
+	"ForwardingService",
+	ForwardingServiceDeleteInTypeRef,
+	NullEntityTypeRef,
 )
 
 export const GiftCardRedeemService_GET = new GetService<GiftCardRedeemData, GiftCardRedeemGetReturn>(

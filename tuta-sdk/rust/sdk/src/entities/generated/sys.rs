@@ -1782,6 +1782,8 @@ pub struct MailAddressAlias {
 	pub mailAddress: String,
 	#[serde(rename = "784")]
 	pub enabled: bool,
+	#[serde(rename = "3032")]
+	pub forwardingEnabled: Option<bool>,
 }
 
 impl Entity for MailAddressAlias {
@@ -7563,6 +7565,44 @@ impl Entity for CustomerGroupRoot {
 		TypeRef {
 			app: AppName::Sys,
 			type_id: TypeId::from(3018),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct ForwardingServicePostIn {
+	#[serde(rename = "3034")]
+	pub _format: i64,
+	#[serde(rename = "3035")]
+	pub mailAddress: String,
+	#[serde(rename = "3036")]
+	pub forwardingAddress: String,
+}
+
+impl Entity for ForwardingServicePostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3033),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct ForwardingServiceDeleteIn {
+	#[serde(rename = "3038")]
+	pub _format: i64,
+	#[serde(rename = "3039")]
+	pub mailAddress: String,
+}
+
+impl Entity for ForwardingServiceDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3037),
 		}
 	}
 }
