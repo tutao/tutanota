@@ -2,7 +2,7 @@ import { assertNotNull, Nullable } from "@tutao/utils"
 import { ModelValue, TypeModel } from "./EntityTypes"
 import { AppName } from "./TypeRef.js"
 import { ProgrammingError } from "@tutao/app-env"
-import { TypeChecks } from "../app-env/TsTypeChecks"
+import { TypeChecks } from "@tutao/lang-api"
 import { AttributeId, AttributeName, TypeId } from "./EntityConstants"
 import { isNull } from "@tutao/lang-api"
 

@@ -4,8 +4,8 @@ import * as restSuspension from "./SuspensionHandler.js"
 import { handleRestError, PayloadTooLargeError } from "./error.js"
 import { HttpMethod, InterceptedResponse, RestClientInterface, RestClientMiddleware, RestClientOptions, SuspensionBehavior } from "./types"
 import { isNull } from "../utils/Utils"
-import { TsDate } from "../app-env/TranspileCompatibility"
-import { HttpUtils, HttpResponse, MediaType, RestBinaryBody, RestBody, RestTextBody, XhrError, HttpClient } from "@tutao/http-client"
+import { TsDate } from "@tutao/lang-api"
+import { HttpClient, HttpResponse, MediaType, RestBinaryBody, RestBody, RestTextBody, XhrError } from "@tutao/http-client"
 import { SuspensionError } from "@tutao/http-client/error"
 
 EnvProvider.assertWorkerOrNode()
