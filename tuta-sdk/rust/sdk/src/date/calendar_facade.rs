@@ -266,7 +266,7 @@ impl CalendarFacade {
 				log::debug!(
 					"Initializing expansion of event {} - {}",
 					index,
-					event.summary
+					event.uid.as_deref().unwrap_or("<No UID>")
 				);
 				let repeat_rule = event.repeatRule.as_ref().unwrap();
 				let event_instances = match events_facade.calculate_event_occurrences(
