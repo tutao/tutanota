@@ -326,12 +326,13 @@ export class CryptoMapper {
 		decryptedValue: DecryptedParsedValue,
 		valueModel: ModelValue,
 	): DecryptedParsedValue {
-		// tutanota::CalendarRepeatRule::endValue
+		// tutanota::CalendarRepeatRule::endValue for repeating calendar events
 		const isEndValueOnCalendarRepeatRule = isSameTypeRef(new TypeRef("tutanota", 926), typeRef) && valueModel.id === 930
-		// sys::RepeatRule::endValue
+		// sys::RepeatRule::endValue for repeating alarms
 		const isEndValueOnSysRepeatRule = isSameTypeRef(new TypeRef("sys", 1557), typeRef) && valueModel.id === 1561
 
-		if ((isEndValueOnCalendarRepeatRule || isEndValueOnSysRepeatRule) && decryptedValue.isString() && decryptedValue.asString() === "") {
+		if ((isEndValueOnCalendarRepeatRule || isEndValueOnSysRepeatRule) && decryptedValue.isString() && Number.isNaN(parseFloat(decryptedValue.asString()))) {
+			// if ((isEndValueOnCalendarRepeatRule || isEndValueOnSysRepeatRule) && decryptedValue.isString() && decryptedValue.asString() === "") {
 			// Before a7b986e30a51fdd07f7d465d122721431fe81e6f
 			// number fields were set to empty string which does not satisfy valid ValueType.Number,
 			// since this field is encrypted, we have reset it to correct value on client side and make

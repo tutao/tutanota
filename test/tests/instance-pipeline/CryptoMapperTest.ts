@@ -36,6 +36,7 @@ import {
 import {
 	CryptoMapper,
 	DecryptedParsedInstance,
+	DecryptedParsedValue,
 	EncryptedParsedInstance,
 	EncryptedParsedValue,
 	ModelMapper,
@@ -59,6 +60,7 @@ import { InstanceTypeId, makeKeyDerivationContext } from "../../../src/platform-
 import { ValueAssociatedData } from "../../../src/platform-kit/instance-pipeline/ValueAssociatedData"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
+import { CalendarRepeatRuleTypeRef } from "@tutao/entities/tutanota"
 
 o.spec("CryptoMapperTest", () => {
 	const symmetricCipherUtils = new SymmetricCipherUtils(random)
@@ -742,6 +744,41 @@ o.spec("CryptoMapperTest", () => {
 				),
 			),
 		).equals(true)
+	})
+
+	// Apply fixes to the TypeModel as a quickfix/hotfix because running a rollout would be too much right now
+	o.spec("rewriteEmptyEndValueInRepeatRuleToNull", () => {
+		o("don not replace valid values", () => {
+			let decryptedParsedValue = object<DecryptedParsedValue>()
+			when(decryptedParsedValue.isString()).thenReturn(true)
+			when(decryptedParsedValue.asString()).thenReturn("1")
+			let modelValue = object<ModelValue>()
+			modelValue.id = 930 // endValue on repeat rule
+			o.check(decryptedParsedValue).deepEquals(
+				CryptoMapper.rewriteEmptyEndValueInRepeatRuleToNull(CalendarRepeatRuleTypeRef, decryptedParsedValue, modelValue),
+			)
+		})
+		o("replace empty string values", () => {
+			let decryptedParsedValue = object<DecryptedParsedValue>()
+			when(decryptedParsedValue.isString()).thenReturn(true)
+			when(decryptedParsedValue.asString()).thenReturn("")
+			let modelValue = object<ModelValue>()
+			modelValue.id = 930 // endValue on repeat rule
+			o.check(ParsedValue.fromNull()).deepEquals(
+				CryptoMapper.rewriteEmptyEndValueInRepeatRuleToNull(CalendarRepeatRuleTypeRef, decryptedParsedValue, modelValue),
+			)
+		})
+
+		o("replace non number values", () => {
+			let decryptedParsedValue = object<DecryptedParsedValue>()
+			when(decryptedParsedValue.isString()).thenReturn(true)
+			when(decryptedParsedValue.asString()).thenReturn("a")
+			let modelValue = object<ModelValue>()
+			modelValue.id = 930 // endValue on repeat rule
+			o.check(ParsedValue.fromNull()).deepEquals(
+				CryptoMapper.rewriteEmptyEndValueInRepeatRuleToNull(CalendarRepeatRuleTypeRef, decryptedParsedValue, modelValue),
+			)
+		})
 	})
 })
 

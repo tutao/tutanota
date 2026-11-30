@@ -45,7 +45,10 @@ export class EntityUtils {
 				entityRecord[key] = parsedValue.asByteArray()
 				break
 			case ValueTypeEnum.Number:
-				assertNotNaN(parseFloat(parsedValue.asString()), `Non-numeric string for attribute: ${modelValue.name}(${modelValue.id})`)
+				assertNotNaN(
+					parseFloat(parsedValue.asString()),
+					`Non-numeric string for attribute ${modelValue.name}(${modelValue.id}): ${parsedValue.asString()}`,
+				)
 				entityRecord[key] = parsedValue.asString()
 				break
 			case ValueTypeEnum.String:
