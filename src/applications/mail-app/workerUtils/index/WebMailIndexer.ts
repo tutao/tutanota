@@ -22,8 +22,8 @@ import {
 	ListElementEntity,
 	OperationType,
 	TypeRef,
-} from "../../../../platform-kit/meta"
-import { ConnectionError } from "../../../../platform-kit/rest-client/error"
+} from "@tutao/meta"
+import { ConnectionError } from "@tutao/http-client/error"
 import { filterMailMemberships } from "../../../common/api/common/utils/IndexUtils.js"
 import { IndexingErrorReason, SearchIndexStateInfo } from "../../../common/api/worker/search/SearchTypes.js"
 import type { DateProvider } from "../../../common/api/worker/DateProvider.js"
