@@ -2692,3 +2692,5 @@ export type TranslationKeyType =
 	| "rateOnTrustPilot_action"
 	| "showAppStorePrice_action"
 	| "showGooglePrice_action"
+	| "accountErased_msg"
+	| "accountErased_label"

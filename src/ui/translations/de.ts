@@ -2694,5 +2694,7 @@ export default {
 		"rateOnTrustPilot_action": "Bewerte auf TrustPilot",
 		"showAppStorePrice_action": "App Store Preise anzeigen",
 		"showGooglePrice_action": "Google Play Store Preise anzeigen",
+		"accountErased_msg": "Dieser Account wurde permanent gelöscht und kann nicht wiederhergestellt werden.",
+		"accountErased_label": "Dieser Account wurde gelöscht.",
 	}
 }

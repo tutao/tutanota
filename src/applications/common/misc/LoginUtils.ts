@@ -121,6 +121,9 @@ export function getLoginErrorMessage(error: Error, isExternalLogin: boolean): Ma
 			return "accessDeactivated_msg"
 
 		case AccessGoneError:
+			return "accountErased_label"
+
+		case NotAuthorizedError:
 			return "accessDeactivated_msg"
 
 		case AccessBlockedError:
@@ -160,6 +163,7 @@ export function handleExpectedLoginError<E extends Error>(error: E, handler: (er
 		error instanceof AccessBlockedError ||
 		error instanceof AccessDeactivatedError ||
 		error instanceof AccessGoneError ||
+		error instanceof NotAuthorizedError ||
 		error instanceof TooManyRequestsError ||
 		error instanceof CancelledError ||
 		error instanceof CredentialAuthenticationError ||
