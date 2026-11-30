@@ -14,7 +14,7 @@ import { getHtmlSanitizer, HtmlSanitizer } from "../../../common/misc/HtmlSaniti
 import { replaceInlineImagesWithCids } from "../view/MailGuiUtils"
 import { LegacyTextField } from "../../../../ui/base/LegacyTextField.js"
 import { DialogHeaderBarAttrs } from "../../../../ui/base/DialogHeaderBar"
-import { RichTextToolbar } from "../../../../ui/base/RichTextToolbar.js"
+import { RichTextToolbar } from "../../../../ui/editor/RichTextToolbar.js"
 import { locator } from "../../../common/api/main/CommonLocator.js"
 import { getDefaultSender } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"

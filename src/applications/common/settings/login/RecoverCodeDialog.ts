@@ -11,7 +11,7 @@ import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons.js"
 import { IconButton } from "../../../../ui/base/IconButton.js"
 import { QrCodeScanner, QrCodeScannerErrorType } from "../../gui/QrCodeScanner.js"
-import { HtmlEditor, HtmlEditorMode } from "../../../../ui/editor/HtmlEditor.js"
+import { TextArea } from "../../../../ui/base/TextArea.js"
 import { MoreInfoLink, renderMoreInfoLink } from "../../misc/news/MoreInfoLink.js"
 import { showRequestPasswordDialog } from "../../misc/passwords/PasswordRequestDialog.js"
 import { MonospaceTextDisplay } from "../../../../ui/base/MonospaceTextDisplay"
@@ -21,8 +21,7 @@ import { getDefaultSenderFromUser } from "../../mailFunctionality/SharedMailUtil
 import { getEtId, isSameSingleId } from "@tutao/meta"
 import { User } from "@tutao/entities/sys"
 import { GroupType } from "../../../../entities/sys/Utils"
-import { getHtmlSanitizer } from "../../misc/HtmlSanitizer"
-import { font_size } from "../../../../ui/size"
+import { font_size, px } from "../../../../ui/size"
 
 type Action = "get" | "create"
 EnvProvider.assertMainOrNode()
@@ -187,16 +186,8 @@ function parseRecoverCodeQrPayload(data: string): RecoverCodeQrPayload {
 }
 
 export class RecoverCodeInput implements Component<RecoverCodeInputAttrs> {
-	private readonly editor: HtmlEditor
+	private value = ""
 	private isScanning = false
-
-	constructor() {
-		this.editor = new HtmlEditor(getHtmlSanitizer(), "recoveryCode_label")
-		this.editor.setMode(HtmlEditorMode.HTML)
-		this.editor.setHtmlMonospace(true)
-		this.editor.setMinHeight(80)
-		this.editor.showBorders()
-	}
 
 	view(vnode: Vnode<RecoverCodeInputAttrs>): Children {
 		return [
@@ -205,7 +196,22 @@ export class RecoverCodeInput implements Component<RecoverCodeInputAttrs> {
 						onScan: (code) => this.handleScan(code, vnode.attrs),
 						onError: (error) => this.handleScanError(error),
 					})
-				: m(this.editor),
+				: [
+						m(".small.mt-24.mb-4", lang.get("recoveryCode_label")),
+						m(TextArea, {
+							value: this.value,
+							ariaLabel: lang.get("recoveryCode_label"),
+							variant: "outlined",
+							maxLines: 3,
+							classes: ["monospace"],
+							style: {
+								height: px(80),
+							},
+							oninput: (value) => {
+								this.value = value
+							},
+						}),
+					],
 			this.getRecoveryCodeInfoText(),
 			m(
 				".mt-8",
@@ -227,11 +233,12 @@ export class RecoverCodeInput implements Component<RecoverCodeInputAttrs> {
 		if (this.isScanning) {
 			return undefined
 		}
-		const qrLength = this.editor.getValue().replace(/\s+/g, "").length
+		const normalized = this.value.replace(/\s+/g, "")
+		const qrLength = normalized.length
 		const validLetters = new RegExp(/^[0-9a-fA-F]+$/)
 		let text: TranslationKey = "qrRecoveryDialogFormatNeutral_label"
 		//Invalid if between 1 and 63 or contains letters from g-z or G-Z
-		if (qrLength > 0 && (qrLength < 64 || qrLength > 64 || !validLetters.test(this.editor.getValue().replace(/\s+/g, "")))) {
+		if (qrLength > 0 && (qrLength < 64 || qrLength > 64 || !validLetters.test(normalized))) {
 			text = "qrRecoveryDialogFormatInvalid_label"
 		} else if (qrLength === 64) {
 			//Valid iff 64 characters long and contains numbers 0-9 and letters a-f and A-F
@@ -241,16 +248,16 @@ export class RecoverCodeInput implements Component<RecoverCodeInputAttrs> {
 	}
 
 	getValue(): string {
-		return this.editor.getValue()
+		return this.value
 	}
 
 	setValue(value: string) {
-		this.editor.setValue(value)
+		this.value = value
 	}
 
 	private async handleScan(code: QRCode, attrs: RecoverCodeInputAttrs) {
 		const payload = parseRecoverCodeQrPayload(code.data)
-		this.editor.setValue(payload.recoveryCode)
+		this.value = payload.recoveryCode
 		attrs.onQrPayload?.(payload)
 		this.isScanning = false
 		m.redraw()

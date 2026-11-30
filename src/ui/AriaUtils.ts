@@ -70,6 +70,8 @@ export const enum AriaRole {
 	MenuItemCheckbox = "menuitemcheckbox",
 	RadioGroup = "radiogroup",
 	Button = "button",
+	Toolbar = "toolbar",
+	Separator = "separator",
 }
 
 /**

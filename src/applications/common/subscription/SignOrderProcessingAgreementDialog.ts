@@ -3,7 +3,8 @@ import { Dialog, DialogType } from "../../../ui/base/Dialog"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { EnvProvider } from "@tutao/app-env"
 import { formatDate } from "../../../ui/utils/Formatter"
-import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
+import { TextArea } from "../../../ui/base/TextArea.js"
+import { px } from "../../../ui/size"
 import { neverNull } from "@tutao/utils"
 import { locator } from "../api/main/CommonLocator"
 import { formatNameAndAddress } from "../api/common/utils/CommonFormatter.js"
@@ -16,7 +17,6 @@ import {
 	OrderProcessingAgreement,
 	SignOrderProcessingAgreementService_POST,
 } from "@tutao/entities/sys"
-import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 
 EnvProvider.assertMainOrNode()
 const PRINT_DIV_ID = "print-div"
@@ -42,27 +42,21 @@ const agreementTexts = {
 }
 
 export function showForSigning(customer: Customer, accountingInfo: AccountingInfo) {
+	const version = "1_" + (lang.code === "de" ? "de" : "en")
+	let customerAddress = formatNameAndAddress(accountingInfo.invoiceName, accountingInfo.invoiceAddress)
 	const signAction = (dialog: Dialog) => {
 		let data = createSignOrderProcessingAgreementData({
 			version: version,
-			customerAddress: addressEditor.getValue(),
+			customerAddress,
 		})
 
-		if (addressEditor.getValue().trim().split("\n").length < 3) {
+		if (customerAddress.trim().split("\n").length < 3) {
 			Dialog.message("contractorInfo_msg")
 		} else {
 			locator.serviceExecutor.execute(SignOrderProcessingAgreementService_POST, data, null).then(() => dialog.close())
 		}
 	}
 
-	const version = "1_" + (lang.code === "de" ? "de" : "en")
-	const addressEditor = new HtmlEditor(getHtmlSanitizer())
-		.setMinHeight(120)
-		.showBorders()
-		.setPlaceholderId("contractor_label")
-		.setMode(HtmlEditorMode.HTML)
-		.setHtmlMonospace(false)
-		.setValue(formatNameAndAddress(accountingInfo.invoiceName, accountingInfo.invoiceAddress))
 	Dialog.showActionDialog({
 		title: "orderProcessingAgreement_label",
 		okAction: signAction,
@@ -73,7 +67,26 @@ export function showForSigning(customer: Customer, accountingInfo: AccountingInf
 			const text = agreementTexts[version]
 			return m(".pt-16", [
 				m.trust(text.heading),
-				m(".flex-center", m(".dialog-width-s", [m(addressEditor), m(".small", lang.get("contractorInfo_msg"))])),
+				m(
+					".flex-center",
+					m(".dialog-width-s", [
+						m(TextArea, {
+							value: customerAddress,
+							ariaLabel: lang.get("contractor_label"),
+							placeholder: lang.get("contractor_label"),
+							variant: "outlined",
+							maxLines: 5,
+							resizable: true,
+							style: {
+								height: px(120),
+							},
+							oninput: (value) => {
+								customerAddress = value
+							},
+						}),
+						m(".small", lang.get("contractorInfo_msg")),
+					]),
+				),
 				m.trust(text.content),
 				m.trust(text.appendix),
 			])

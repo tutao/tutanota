@@ -29,6 +29,9 @@ dom.reconfigure({ url: "http://tutanota.com" })
 globalThis.window.getElementsByTagName = function () {} // for styles.js
 globalThis.window.document.addEventListener = function () {}
 globalThis.document = globalThis.window.document
+if (globalThis.InputEvent == null && dom.window.InputEvent != null) {
+	globalThis.InputEvent = dom.window.InputEvent
+}
 // globalThis.navigator = globalThis.window.navigator
 const local = {}
 globalThis.localStorage = {

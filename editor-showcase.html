@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rich text editor – what is new</title>
+<style>
+	:root {
+		--bg: #f6f7f9;
+		--surface: #ffffff;
+		--nav: #eef0f4;
+		--text: #1b1c1f;
+		--muted: #5f6368;
+		--outline: #d3d6dc;
+		--primary: #850122;
+		--primary-soft: rgba(133, 1, 34, 0.1);
+		--code-bg: #f0f1f4;
+	}
+	:root[data-theme="dark"] {
+		--bg: #141417;
+		--surface: #1e1f23;
+		--nav: #26272c;
+		--text: #e6e6e9;
+		--muted: #9b9ea6;
+		--outline: #3a3c42;
+		--primary: #ff8a9f;
+		--primary-soft: rgba(255, 138, 159, 0.14);
+		--code-bg: #2a2b31;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+	header { padding: 40px 24px 24px; max-width: 1040px; margin: 0 auto; }
+	h1 { margin: 0 0 8px; font-size: 32px; }
+	header p { margin: 0; color: var(--muted); max-width: 70ch; }
+	.theme { float: right; border: 1px solid var(--outline); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+	nav { max-width: 1040px; margin: 0 auto; padding: 0 24px 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+	nav a { color: var(--text); text-decoration: none; background: var(--surface); border: 1px solid var(--outline); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+	nav a:hover { border-color: var(--primary); }
+	main { max-width: 1040px; margin: 0 auto; padding: 0 24px 64px; }
+	section { background: var(--surface); border: 1px solid var(--outline); border-radius: 14px; padding: 24px; margin-top: 20px; }
+	h2 { margin: 0 0 4px; font-size: 22px; }
+	.lead { margin: 0 0 16px; color: var(--muted); }
+	.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+	.card { background: var(--nav); border-radius: 10px; padding: 16px; }
+	.card h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+	kbd { background: var(--code-bg); border: 1px solid var(--outline); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font: 12px ui-monospace, Menlo, monospace; white-space: nowrap; }
+	code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; }
+	table.ref { border-collapse: collapse; width: 100%; }
+	table.ref td, table.ref th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--outline); vertical-align: top; }
+	table.ref th { color: var(--muted); font-weight: 600; font-size: 13px; }
+	.note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+	/* mock toolbar */
+	.toolbar { display: flex; flex-wrap: wrap; gap: 4px 14px; background: var(--nav); border: 1px solid var(--outline); border-radius: 10px; padding: 8px 10px; }
+	.group { display: flex; gap: 2px; align-items: center; }
+	.group + .group { border-left: 1px solid var(--outline); padding-left: 14px; }
+	.btn { min-width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; padding: 0 8px; cursor: default; }
+	.btn:hover { background: var(--primary-soft); }
+	.btn.on { background: var(--primary-soft); color: var(--primary); }
+	.btn .bar { display: block; height: 3px; border-radius: 2px; margin-top: 1px; }
+	.btn.col { flex-direction: column; justify-content: center; line-height: 1; gap: 1px; }
+
+	/* rendered "editor content" */
+	.doc { background: var(--surface); border: 1px solid var(--outline); border-radius: 10px; padding: 16px 20px; line-height: 1.6; }
+	.doc h1, .doc h2, .doc h3 { margin: 0.6em 0 0.3em; }
+	.doc h1 { font-size: 26px; } .doc h2 { font-size: 21px; } .doc h3 { font-size: 17px; }
+	.doc blockquote.tutanota_quote { border-left: 3px solid var(--primary); padding: 4px 0 4px 14px; margin: 10px 0; color: var(--muted); }
+	.doc .indented { margin-left: 40px; }
+	.doc pre { background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow: auto; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+	.doc hr { border: 0; border-top: 1px solid var(--outline); margin: 14px 0; }
+	.doc table { border-collapse: collapse; width: 100%; table-layout: fixed; margin: 8px 0; }
+	.doc td, .doc th { border: 1px solid var(--outline); padding: 6px 8px; vertical-align: top; }
+	.doc th { font-weight: bold; text-align: left; border-bottom: 2px solid var(--muted); }
+	.doc td.shade-blue { background: #e6f0ff; color: #1b1c1f; }
+	.doc td.shade-green { background: #e8f5e9; color: #1b1c1f; }
+	.doc td.shade-yellow { background: #fff8db; color: #1b1c1f; }
+	.doc figure { margin: 10px 0; }
+	.doc figcaption { color: var(--muted); font-size: 13px; text-align: center; margin-top: 4px; }
+	.img { display: inline-block; background: linear-gradient(135deg, #ffb199, #ff0844); border-radius: 8px; height: 90px; width: 160px; vertical-align: top; }
+	.checklist .box { cursor: pointer; user-select: none; display: inline-block; width: 1.4em; }
+	.checklist .box:hover { color: var(--primary); }
+	.sizes { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+	.sizes span { font-size: 12px; color: var(--muted); display: block; text-align: center; margin-top: 4px; }
+
+	/* mock popovers */
+	.popover { display: inline-block; background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16); padding: 6px; }
+	.popover .row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 8px; font-size: 14px; }
+	.popover .row:hover, .popover .row.sel { background: var(--primary-soft); }
+	.badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px; border-radius: 6px; background: var(--nav); font-size: 12px; font-weight: 700; }
+	.swatches { display: grid; grid-template-columns: repeat(8, 22px); gap: 4px; padding: 6px; }
+	.sw { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--outline); }
+	.pill { display: inline-flex; gap: 6px; background: var(--surface); border: 1px solid var(--outline); border-radius: 10px; padding: 3px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
+	.pill span { padding: 4px 9px; border-radius: 7px; font-size: 13px; }
+	.pill span:hover { background: var(--primary-soft); }
+	.find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--nav); border: 1px solid var(--outline); border-radius: 10px; padding: 8px; }
+	.find input { border: 1px solid var(--outline); background: var(--surface); color: var(--text); border-radius: 6px; padding: 6px 8px; width: 150px; }
+	mark { background: #ffe599; color: #1b1c1f; border-radius: 2px; }
+	mark.cur { background: #ff9d5c; }
+	.emoji-row { display: flex; flex-wrap: wrap; gap: 4px; font-size: 22px; }
+	.tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); margin-left: 6px; vertical-align: middle; }
+	#slash-input { border: 1px solid var(--outline); background: var(--surface); color: var(--text); border-radius: 8px; padding: 8px 10px; width: 100%; font: inherit; }
+</style>
+</head>
+<body>
+<header>
+	<button class="theme" id="theme-toggle" type="button">Toggle dark mode</button>
+	<h1>Rich text editor: what is new</h1>
+	<p>A tour of the features added to the mail editor and the shared <code>HtmlEditor</code>. The samples below are static renderings of the HTML the editor produces and of its UI,
+		not the live editor. A few things are interactive (checklist boxes, slash command filter, theme toggle).</p>
+</header>
+
+<nav>
+	<a href="#toolbar">Toolbar</a><a href="#text">Text formatting</a><a href="#blocks">Blocks</a><a href="#checklist">Checklists</a><a href="#tables">Tables</a>
+	<a href="#images">Images</a><a href="#links">Links</a><a href="#emoji">Emoji</a><a href="#typing">Typing helpers</a><a href="#find">Find &amp; replace</a>
+	<a href="#paste">Paste &amp; context menu</a><a href="#compose">Compose window</a><a href="#shortcuts">Shortcuts</a>
+</nav>
+
+<main>
+
+<section id="toolbar">
+	<h2>Toolbar</h2>
+	<p class="lead">Grouped buttons that adapt to the available width. Hover a button for a tooltip with its shortcut; groups that do not fit move into an overflow menu.</p>
+	<div class="toolbar" aria-label="Mock toolbar">
+		<div class="group"><span class="btn">↶</span><span class="btn">↷</span></div>
+		<div class="group"><span class="btn"><b>H1</b></span><span class="btn">Aa ▾</span><span class="btn">14 ▾</span></div>
+		<div class="group"><span class="btn on"><b>B</b></span><span class="btn"><i>I</i></span><span class="btn"><u>U</u></span><span class="btn"><s>S</s></span><span class="btn">&lt;/&gt;</span></div>
+		<div class="group">
+			<span class="btn col"><span>A</span><span class="bar" style="background:#cc0000;width:16px"></span></span>
+			<span class="btn col"><span>✎</span><span class="bar" style="background:#ffe599;width:16px"></span></span>
+		</div>
+		<div class="group"><span class="btn">•</span><span class="btn">1.</span><span class="btn">⇥</span><span class="btn">⇤</span><span class="btn">❝</span></div>
+		<div class="group"><span class="btn">≡</span><span class="btn">🔗</span><span class="btn">🖼</span><span class="btn">⊞</span><span class="btn">☺</span></div>
+		<div class="group"><span class="btn">x²</span><span class="btn">x₂</span><span class="btn">⇄</span><span class="btn">🔍</span><span class="btn">⌫</span></div>
+	</div>
+	<p class="note">The text and highlight color buttons show a colored bar with the color at the cursor and open the app's color picker.</p>
+</section>
+
+<section id="text">
+	<h2>Text formatting</h2>
+	<p class="lead">Inline styles, colors, fonts and sizes.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Styles</h3>
+			<div class="doc">
+				<b>Bold</b>, <i>italic</i>, <u>underline</u>, <s>strikethrough</s>, <code>inline code</code>,
+				H<sub>2</sub>O and E = mc<sup>2</sup>.
+			</div>
+		</div>
+		<div class="card">
+			<h3>Text and highlight color</h3>
+			<div class="doc">
+				<span style="color:#cc0000">Red text</span>, <span style="color:#1155cc">blue text</span>,
+				<span style="background:#fff2cc;color:#1b1c1f">highlighted</span> and
+				<span style="background:#d9ead3;color:#38761d">green on green</span>.
+			</div>
+			<p class="note">Colors are inline styles, so they survive the sanitizer and render in other mail clients.</p>
+		</div>
+		<div class="card">
+			<h3>Font family and size</h3>
+			<div class="doc">
+				<span style="font-family:Georgia,serif">Georgia</span> ·
+				<span style="font-family:Verdana,sans-serif">Verdana</span> ·
+				<span style="font-family:'Courier New',monospace">Courier New</span> ·
+				<span style="font-size:11px">11px</span> <span style="font-size:20px">20px</span> <span style="font-size:28px">28px</span>
+			</div>
+		</div>
+		<div class="card">
+			<h3>Text direction</h3>
+			<div class="doc">
+				<div dir="ltr">Left to right (LTR)</div>
+				<div dir="rtl">من اليمين إلى اليسار (RTL)</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section id="blocks">
+	<h2>Blocks</h2>
+	<p class="lead">Block type dropdown, indentation, blockquotes, code blocks and horizontal lines.</p>
+	<div class="doc">
+		<h1>Heading 1</h1>
+		<h2>Heading 2</h2>
+		<h3>Heading 3</h3>
+		<p style="margin:0">Normal text with a paragraph.</p>
+		<div class="indented">Indented one level (<kbd>Ctrl</kbd> + <kbd>]</kbd>), outdent with <kbd>Ctrl</kbd> + <kbd>[</kbd>.</div>
+		<blockquote class="tutanota_quote">A blockquote, styled like quoted text in replies. Press Enter on an empty line or Backspace to leave it.</blockquote>
+		<pre>function greet(name) {
+	return `Hello, ${name}!`
+}</pre>
+		<hr>
+		<ul><li>Bullet item<ul><li>Nested item (Tab)</li></ul></li><li>Another</li></ul>
+		<ol><li>First</li><li>Second</li></ol>
+	</div>
+</section>
+
+<section id="checklist">
+	<h2>Checklists</h2>
+	<p class="lead">Boxes are plain <code>☐</code> and <code>☑</code> characters, so they survive sanitizing and look the same in any mail client. In the editor a click on the box flips it. Enter continues the list, Enter on an empty item ends it.</p>
+	<div class="doc checklist" id="checklist-demo">
+		<div><span class="box">☐</span>Write the release notes</div>
+		<div><span class="box">☑</span>Review the pull request</div>
+		<div><span class="box">☐</span>Send the newsletter</div>
+	</div>
+	<p class="note">Try clicking a box above.</p>
+</section>
+
+<section id="tables">
+	<h2>Tables</h2>
+	<p class="lead">Insert from a hover grid or <code>/table</code>. Tables span the full width, get a bold header row and no hard-coded background, so they stay readable in dark mode.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Insert table</h3>
+			<div class="popover" style="padding:10px">
+				<div style="display:grid;grid-template-columns:repeat(8,20px);gap:3px">
+					<script>
+						document.write(Array.from({length: 48}, function (_, i) {
+							var r = Math.floor(i / 8) + 1, c = i % 8 + 1, on = r <= 3 && c <= 4;
+							return '<div style="width:20px;height:20px;border-radius:3px;border:1px solid ' + (on ? 'var(--primary)' : 'var(--outline)') + ';background:' + (on ? 'var(--primary-soft)' : 'transparent') + '"></div>';
+						}).join(""));
+					</script>
+				</div>
+				<div style="text-align:center;margin-top:8px;font-size:13px">3 × 4 Table</div>
+			</div>
+		</div>
+		<div class="card">
+			<h3>Table options bar</h3>
+			<div class="pill" style="flex-wrap:wrap">
+				<span>Row above</span><span>Row below</span><span>Column left</span><span>Column right</span>
+				<span>Merge right</span><span>Merge down</span><span>Split</span><span>Header row</span><span>Cell shading ▾</span><span>🗑</span>
+			</div>
+			<p class="note">Appears next to the table while the cursor is in a cell.</p>
+		</div>
+	</div>
+	<h3 style="margin:20px 0 8px;font-size:15px">Merged cells, header row and cell shading</h3>
+	<div class="doc">
+		<table>
+			<thead><tr><th>Region</th><th colspan="2">Revenue</th><th>Notes</th></tr></thead>
+			<tbody>
+				<tr><td rowspan="2">Europe</td><td class="shade-blue">Q1</td><td class="shade-blue">1.2M</td><td rowspan="2">Merged vertically</td></tr>
+				<tr><td class="shade-green">Q2</td><td class="shade-green">1.6M</td></tr>
+				<tr><td>Asia</td><td colspan="2" class="shade-yellow">Merged across two columns</td><td>Shaded</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="note">Row and column add or delete respect merged cells. Tab and Shift+Tab move between cells, Tab in the last cell adds a row. Column and row borders can be dragged to resize.</p>
+</section>
+
+<section id="images">
+	<h2>Images</h2>
+	<p class="lead">Click an image to select it: a popover offers size presets, alignment, caption, link and alt text, and a handle on the corner resizes by dragging.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Size presets</h3>
+			<div class="sizes">
+				<div><span class="img" style="width:40px;height:22px;display:block"></span><span>25%</span></div>
+				<div><span class="img" style="width:80px;height:45px;display:block"></span><span>50%</span></div>
+				<div><span class="img" style="width:120px;height:68px;display:block"></span><span>75%</span></div>
+				<div><span class="img" style="width:160px;height:90px;display:block"></span><span>100%</span></div>
+			</div>
+		</div>
+		<div class="card">
+			<h3>Image popover</h3>
+			<div class="pill" style="flex-wrap:wrap"><span>25%</span><span>50%</span><span>75%</span><span>100%</span><span>◧</span><span>◫</span><span>◨</span><span>Caption</span><span>Link</span><span>Alt text</span><span>🗑</span></div>
+		</div>
+	</div>
+	<h3 style="margin:20px 0 8px;font-size:15px">Centered with caption</h3>
+	<div class="doc" style="text-align:center">
+		<figure><span class="img"></span><figcaption>A caption below a centered image</figcaption></figure>
+	</div>
+</section>
+
+<section id="links">
+	<h2>Links</h2>
+	<p class="lead">Ctrl/Cmd + K or <code>[label](url)</code> followed by a space. With the cursor in a link a popover shows the target with edit, open, copy and remove.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Link popover</h3>
+			<div class="popover" style="padding:8px 10px">
+				<div style="font-size:13px;color:var(--muted);margin-bottom:6px">https://tuta.com/blog</div>
+				<div class="pill" style="box-shadow:none"><span>Edit</span><span>Open</span><span>Copy link</span><span>Remove</span></div>
+			</div>
+		</div>
+		<div class="card">
+			<h3>Result</h3>
+			<div class="doc">Read the <a href="#links" style="color:var(--primary)">announcement</a> and write to <a href="mailto:hello@example.com" style="color:var(--primary)">hello@example.com</a>.</div>
+			<p class="note">Display text and URL are separate fields, so changing the text keeps the link.</p>
+		</div>
+	</div>
+</section>
+
+<section id="emoji">
+	<h2>Emoji</h2>
+	<p class="lead">A picker with categories, search, recents and skin tones, plus <code>:smile</code> style autocomplete while typing.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Picker</h3>
+			<div class="popover" style="padding:10px;max-width:320px">
+				<div style="border:1px solid var(--outline);border-radius:8px;padding:5px 8px;margin-bottom:8px;color:var(--muted);font-size:13px">Search emoji...</div>
+				<div style="font-size:12px;color:var(--muted);margin:4px 0">Smileys &amp; Emotion</div>
+				<div class="emoji-row">😀 😃 😄 😁 😆 😅 😂 🙂 😉 😊 😍 😘 😎 🤔</div>
+				<div style="font-size:12px;color:var(--muted);margin:8px 0 4px">People &amp; Gestures · skin tone</div>
+				<div class="emoji-row">👍 👍🏽 👍🏿 👏 🙌 🙏</div>
+			</div>
+		</div>
+		<div class="card">
+			<h3>Autocomplete</h3>
+			<div class="doc" style="margin-bottom:8px">Great job :tada</div>
+			<div class="popover">
+				<div class="row sel"><span style="font-size:18px">🎉</span> tada</div>
+				<div class="row"><span style="font-size:18px">🎊</span> confetti_ball</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section id="typing">
+	<h2>Typing helpers</h2>
+	<p class="lead">Markdown-style shortcuts, a slash command palette and automatic link detection.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Block shortcuts (at line start, then Space or Enter)</h3>
+			<table class="ref">
+				<tr><td><code>#</code> <code>##</code> <code>###</code></td><td>Heading 1–3</td></tr>
+				<tr><td><code>-</code> or <code>*</code></td><td>Bullet list</td></tr>
+				<tr><td><code>1.</code></td><td>Numbered list</td></tr>
+				<tr><td><code>&gt;</code></td><td>Blockquote</td></tr>
+				<tr><td><code>```</code></td><td>Code block</td></tr>
+				<tr><td><code>---</code> or <code>***</code></td><td>Horizontal line</td></tr>
+			</table>
+		</div>
+		<div class="card">
+			<h3>Inline shortcuts (then Space)</h3>
+			<table class="ref">
+				<tr><td><code>**bold**</code></td><td><b>bold</b></td></tr>
+				<tr><td><code>*italic*</code> or <code>_italic_</code></td><td><i>italic</i></td></tr>
+				<tr><td><code>~~strike~~</code></td><td><s>strike</s></td></tr>
+				<tr><td><code>`code`</code></td><td><code>code</code></td></tr>
+				<tr><td><code>[label](url)</code></td><td><a href="#typing" style="color:var(--primary)">label</a></td></tr>
+			</table>
+		</div>
+	</div>
+	<h3 style="margin:20px 0 8px;font-size:15px">Slash commands <span class="tag">type to filter</span></h3>
+	<p class="note" style="margin-top:0">Only at the start of a line, so URLs and "and/or" never open it.</p>
+	<div class="grid">
+		<div><input id="slash-input" value="/" aria-label="Slash command filter"></div>
+		<div class="popover" id="slash-list" style="justify-self:start;min-width:260px"></div>
+	</div>
+</section>
+
+<section id="find">
+	<h2>Find &amp; replace</h2>
+	<p class="lead">Ctrl/Cmd + F opens a bar above the text with match highlighting, next and previous, match case, replace and replace all.</p>
+	<div class="find">
+		<input value="release" aria-label="Find"><span class="btn">↑</span><span class="btn">↓</span><span class="btn">Aa</span><span style="font-size:13px;color:var(--muted)">2 of 3</span>
+		<input value="launch" aria-label="Replace with"><span class="btn">Replace</span><span class="btn">Replace all</span><span class="btn">✕</span>
+	</div>
+	<div class="doc" style="margin-top:10px">
+		The <mark class="cur">release</mark> is planned for May. Please review the <mark>release</mark> notes before the <mark>release</mark> call.
+	</div>
+</section>
+
+<section id="paste">
+	<h2>Paste and context menu</h2>
+	<p class="lead">Pasted content from Word, Google Docs and web pages is cleaned up while keeping structure, and a right-click menu groups the actions for what is under the cursor.</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Paste cleaning</h3>
+			<ul style="margin:0;padding-left:20px">
+				<li>Keeps headings, lists, tables, links and inline formatting</li>
+				<li>Keeps intentional colors</li>
+				<li>Drops Word/Docs wrapper markup and styles</li>
+				<li>"Paste without formatting" in the context menu</li>
+			</ul>
+		</div>
+		<div class="card">
+			<h3>Context menu</h3>
+			<div class="popover" style="min-width:240px">
+				<div class="row">Spelling suggestions</div>
+				<div class="row">Cut</div><div class="row">Copy</div><div class="row">Paste</div><div class="row">Paste without formatting</div>
+				<div class="row">Bold · Italic · Underline · Strikethrough</div>
+				<div class="row">Link…</div>
+				<div class="row sel">On a table: rows, columns, merge, split, header</div>
+				<div class="row">On an image: size, align, caption, alt text</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section id="compose">
+	<h2>Compose window and HTML mode</h2>
+	<p class="lead">The mail editor opens as a wide, centered window with the navigation background instead of filling the screen (on small screens it stays full screen).</p>
+	<div class="grid">
+		<div class="card">
+			<h3>Compose window</h3>
+			<ul style="margin:0;padding-left:20px">
+				<li>Dock and expand button for the compose window</li>
+				<li>Live word and character count</li>
+				<li>Toolbar uses the same navigation background</li>
+			</ul>
+			<p style="margin:10px 0 0;color:var(--muted)" class="note">Example footer: 128 words · 742 characters</p>
+		</div>
+		<div class="card">
+			<h3>HTML source mode</h3>
+			<ul style="margin:0;padding-left:20px">
+				<li>Switch between rich text and source</li>
+				<li><b>Format HTML</b> indents the source</li>
+				<li>Line count and tab indentation in the source area</li>
+			</ul>
+		</div>
+	</div>
+</section>
+
+<section id="shortcuts">
+	<h2>Keyboard shortcuts</h2>
+	<p class="lead">Use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd> on macOS.</p>
+	<div class="grid">
+		<table class="ref">
+			<tr><th>Action</th><th>Shortcut</th></tr>
+			<tr><td>Bold / Italic / Underline</td><td><kbd>Ctrl</kbd> <kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd></td></tr>
+			<tr><td>Strikethrough</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>X</kbd></td></tr>
+			<tr><td>Monospace / code</td><td><kbd>Ctrl</kbd> <kbd>D</kbd></td></tr>
+			<tr><td>Subscript / Superscript</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>5</kbd> / <kbd>6</kbd></td></tr>
+			<tr><td>Bullet / Numbered list</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>8</kbd> / <kbd>9</kbd></td></tr>
+		</table>
+		<table class="ref">
+			<tr><th>Action</th><th>Shortcut</th></tr>
+			<tr><td>Indent / Outdent</td><td><kbd>Ctrl</kbd> <kbd>]</kbd> / <kbd>[</kbd></td></tr>
+			<tr><td>Link</td><td><kbd>Ctrl</kbd> <kbd>K</kbd></td></tr>
+			<tr><td>Find and replace</td><td><kbd>Ctrl</kbd> <kbd>F</kbd></td></tr>
+			<tr><td>Remove formatting</td><td><kbd>Ctrl</kbd> <kbd>\</kbd></td></tr>
+			<tr><td>Undo / Redo</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Shift</kbd> <kbd>Z</kbd></td></tr>
+		</table>
+	</div>
+</section>
+
+</main>
+
+<script>
+	// theme toggle
+	var root = document.documentElement;
+	if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) root.setAttribute("data-theme", "dark");
+	document.getElementById("theme-toggle").addEventListener("click", function () {
+		root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+	});
+
+	// clickable checklist boxes
+	document.getElementById("checklist-demo").addEventListener("click", function (e) {
+		var box = e.target.closest(".box");
+		if (box) box.textContent = box.textContent === "☐" ? "☑" : "☐";
+	});
+
+	// slash command palette filter
+	var commands = [
+		["H1", "Heading 1", "h1 heading title header 1"],
+		["H2", "Heading 2", "h2 heading subtitle header 2"],
+		["H3", "Heading 3", "h3 heading section header 3"],
+		["•", "Unordered list", "ul bullet unordered list"],
+		["1.", "Ordered list", "ol numbered ordered list"],
+		["“”", "Blockquote", "quote blockquote callout"],
+		["</>", "Code block", "code pre snippet block"],
+		["—", "Horizontal line", "hr divider line rule separator"],
+		["⊞", "Table (3 × 3)", "table grid rows columns"]
+	];
+	var input = document.getElementById("slash-input");
+	var list = document.getElementById("slash-list");
+	function renderCommands() {
+		var match = /^\/([a-z0-9_-]*)$/i.exec(input.value);
+		if (!match) { list.innerHTML = '<div class="row" style="color:var(--muted)">A slash only opens the palette at the start of a line</div>'; return; }
+		var q = match[1].toLowerCase();
+		var items = commands.filter(function (c) { return !q || (c[1] + " " + c[2]).toLowerCase().indexOf(q) !== -1; });
+		list.innerHTML = items.length
+			? items.map(function (c, i) { return '<div class="row' + (i === 0 ? " sel" : "") + '"><span class="badge">' + c[0].replace("<", "&lt;") + "</span>" + c[1] + "</div>"; }).join("")
+			: '<div class="row" style="color:var(--muted)">No matching command</div>';
+	}
+	input.addEventListener("input", renderCommands);
+	renderCommands();
+</script>
+</body>
+</html>

@@ -1,13 +1,19 @@
 import m, { Children, Component } from "mithril"
 import stream from "mithril/stream"
-import { Editor } from "./Editor.js"
+import { Editor, ImagePasteEvent, isEmptyHtml } from "./Editor.js"
 import type { MaybeTranslation, TranslationKey } from "../utils/LanguageViewModel"
 import { lang } from "../utils/LanguageViewModel"
 import { component_size, px, size } from "../size"
 import { assertNotNull } from "../../platform-kit/utils"
-import { RichTextToolbar, RichTextToolbarAttrs } from "../base/RichTextToolbar.js"
+import { RichTextToolbar, RichTextToolbarAttrs } from "./RichTextToolbar.js"
 import { HtmlSanitizerInterface } from "../utils/HtmlSanitizerInterface"
 import { Checkbox } from "../base/Checkbox"
+import { createEditorFindTarget, createTextAreaFindTarget, FindReplaceBar, FindReplaceTarget } from "./FindReplaceBar.js"
+import { applyTextAreaIndent, formatHtmlSource } from "./HtmlFormatUtils.js"
+import { BaseButton } from "../base/buttons/BaseButton.js"
+import { IconButton } from "../base/IconButton.js"
+import { Icons } from "../base/icons/Icons"
+import { ButtonSize } from "../base/ButtonSize.js"
 
 export enum HtmlEditorMode {
 	HTML = "html",
@@ -21,18 +27,68 @@ export class HtmlEditor implements Component {
 	private mode = HtmlEditorMode.WYSIWYG
 	private active = false
 	private domTextArea: HTMLTextAreaElement | null = null
+	private attachedEditorDom: HTMLElement | null = null
 	private _showBorders = false
 	private minHeight: number | null = null
 	private placeholderId: TranslationKey | null = null
 	private placeholderDomElement: HTMLElement | null = null
 	private value = stream("")
+	private valueVersion = 0
 	private htmlMonospace = true
 	private areRelativeLinksAllowed = false
 	private toolbarEnabled = false
 	private toolbarAttrs: Omit<RichTextToolbarAttrs, "editor"> = {}
+	private imagePasteEnabled: boolean | null = null
+	private imagePasteHandler: ((files: File[], editor: Editor) => unknown) | null = null
 	private staticLineAmount: number | null = null // Static amount of lines the editor shall allow at all times
 	private isDisplayOnly: boolean = false
 	private backgroundClass: string | null = null
+	private findBarVisible = false
+	private findBarShowReplace = false
+	private findBarInitialQuery = ""
+	private findBarInstanceKey = 0
+	private readonly wysiwygFindTarget: FindReplaceTarget
+	private readonly htmlFindTarget: FindReplaceTarget
+
+	private readonly handleFocus = () => this.focus()
+	private readonly handleBlur = () => this.blur()
+	private readonly handleWysiwygInput = () => {
+		if (this.editor.isAttached()) {
+			this.value(this.editor.getValue())
+		}
+	}
+	private readonly handlePasteImage = (event: ImagePasteEvent) => {
+		if (!this.editor.isEditable()) {
+			return
+		}
+		const allowPaste = this.imagePasteEnabled ?? (this.imagePasteHandler != null || this.toolbarAttrs.imageButtonClickHandler != null)
+		if (!allowPaste) {
+			return
+		}
+		const items = Array.from(event.detail?.clipboardData?.items ?? [])
+		const imageFiles = items
+			.filter((item) => /^image\//.test(item.type))
+			.map((item) => item.getAsFile())
+			.filter((file): file is File => file != null)
+		if (imageFiles.length === 0) {
+			return
+		}
+		if (this.imagePasteHandler) {
+			this.imagePasteHandler(imageFiles, this.editor)
+			return
+		}
+		for (const file of imageFiles) {
+			const reader = new FileReader()
+			reader.onload = () => {
+				if (typeof reader.result === "string" && this.editor.isAttached()) {
+					this.editor.insertImage(reader.result, { style: "max-width: 100%; height: auto;" })
+					this.value(this.editor.getValue())
+					m.redraw()
+				}
+			}
+			reader.readAsDataURL(file)
+		}
+	}
 
 	constructor(
 		private readonly htmlSanitizer: HtmlSanitizerInterface,
@@ -48,8 +104,22 @@ export class HtmlEditor implements Component {
 				}).fragment,
 			null,
 		)
+		if (label) {
+			this.editor.setAriaLabel(lang.getTranslationText(label))
+		}
+		this.wysiwygFindTarget = createEditorFindTarget(this.editor)
+		this.htmlFindTarget = createTextAreaFindTarget(
+			() => this.domTextArea,
+			(newValue) => {
+				this.value(newValue)
+				this.resizeTextArea()
+			},
+			() => !this.editor.isEditable(),
+		)
+		this.editor.setFindReplaceHandler((showReplace, initialQuery) => {
+			this.openFindReplace(showReplace, initialQuery)
+		})
 		this.view = this.view.bind(this)
-		this.initializeEditorListeners()
 	}
 
 	setBackgroundClass(cssClass: string | null): HtmlEditor {
@@ -61,9 +131,10 @@ export class HtmlEditor implements Component {
 		let borderClasses =
 			(this.mode === HtmlEditorMode.WYSIWYG ? "" : ".mt-16") +
 			(this.backgroundClass ? "." + this.backgroundClass : "") +
-			(this._showBorders ? (this.active && this.editor.isEnabled() ? ".editor-border-active.border-radius" : ".editor-border.border-radius.") : "")
+			(this._showBorders ? (this.active && this.editor.isEnabled() ? ".editor-border-active.border-radius" : ".editor-border.border-radius") : "")
 
 		const toolbarRow = this.renderToolbarRow(this.injections?.() ?? null)
+		const labelText = this.label ? lang.getTranslationText(this.label) : ""
 
 		const getPlaceholder = () =>
 			!this.active && this.isEmpty()
@@ -85,30 +156,82 @@ export class HtmlEditor implements Component {
 				toolbarRow,
 				this.mode === HtmlEditorMode.WYSIWYG
 					? m(".wysiwyg.rel.overflow-hidden.selectable", [
+							this.findBarVisible
+								? m(FindReplaceBar, {
+										instanceKey: this.findBarInstanceKey,
+										target: this.wysiwygFindTarget,
+										showReplace: this.findBarShowReplace,
+										initialQuery: this.findBarInitialQuery,
+										onClose: () => this.closeFindReplace(),
+									})
+								: null,
 							m(this.editor, {
 								oncreate: () => {
-									this.editor.initialized.promise.then(() => this.editor.setHTML(this.value()))
+									this.attachWysiwygListeners()
 								},
 								onremove: () => {
-									this.value(this.getValue())
+									this.detachWysiwygListeners()
 								},
 							}),
 						])
-					: m(
-							".html",
+					: m(".html", [
+							this.editor.isEnabled()
+								? m(".rich-text-html-bar", [
+										m("span.small", lang.get("editorLineCount_label", { "{count}": this.getHtmlLineCount() })),
+										m(".flex.items-center", [
+											m(
+												BaseButton,
+												{
+													label: "editorFormatHtml_action",
+													class: "rich-text-html-action state-bg",
+													onclick: (e: MouseEvent) => {
+														e.stopPropagation()
+														this.formatCurrentHtml()
+													},
+												},
+												lang.get("editorFormatHtml_action"),
+											),
+											m(IconButton, {
+												label: "editorFindReplace_action",
+												icon: Icons.Search,
+												size: ButtonSize.Compact,
+												click: (e) => {
+													e.stopPropagation()
+													this.openFindReplace(false)
+												},
+											}),
+										]),
+									])
+								: null,
+							this.findBarVisible
+								? m(FindReplaceBar, {
+										instanceKey: this.findBarInstanceKey,
+										target: this.htmlFindTarget,
+										showReplace: this.findBarShowReplace,
+										initialQuery: this.findBarInitialQuery,
+										onClose: () => this.closeFindReplace(),
+									})
+								: null,
 							m("textarea.input-area.selectable.state-bg-2", {
+								"aria-label": labelText,
 								oncreate: (vnode) => {
 									this.domTextArea = vnode.dom as HTMLTextAreaElement
-									if (!this.isEmpty()) {
-										this.domTextArea.value = this.value()
+									this.domTextArea.value = this.value()
+									this.resizeTextArea()
+								},
+								onremove: () => {
+									if (this.domTextArea) {
+										this.value(this.domTextArea.value)
+										this.domTextArea = null
 									}
 								},
 								onfocus: () => this.focus(),
 								onblur: () => this.blur(),
+								onkeydown: (e: KeyboardEvent) => this.handleHtmlTextAreaKeyDown(e),
 								oninput: () => {
 									if (this.domTextArea) {
-										this.domTextArea.style.height = "0px"
-										this.domTextArea.style.height = this.domTextArea.scrollHeight + "px"
+										this.value(this.domTextArea.value)
+										this.resizeTextArea()
 									}
 								},
 								style: {
@@ -129,7 +252,7 @@ export class HtmlEditor implements Component {
 								disabled: !this.editor.isEnabled(),
 								readonly: this.editor.isReadOnly(),
 							}),
-						),
+						]),
 			]),
 		])
 	}
@@ -165,7 +288,6 @@ export class HtmlEditor implements Component {
 	private setHtmlEditing(enabled: boolean) {
 		this.mode = enabled ? HtmlEditorMode.HTML : HtmlEditorMode.WYSIWYG
 		this.setValue(this.value())
-		this.initializeEditorListeners()
 	}
 
 	insertAtCursor(text: string): this {
@@ -195,12 +317,52 @@ export class HtmlEditor implements Component {
 		return this
 	}
 
-	private initializeEditorListeners() {
+	private attachWysiwygListeners() {
+		const version = this.valueVersion
 		this.editor.initialized.promise.then(() => {
-			const dom = assertNotNull(this.editor?.domElement)
-			dom.onfocus = () => this.focus()
-			dom.onblur = () => this.blur()
+			if (this.mode !== HtmlEditorMode.WYSIWYG || !this.editor.isAttached()) {
+				return
+			}
+			// Only apply the stored value if no newer setValue() superseded it while awaiting init
+			if (version === this.valueVersion) {
+				this.editor.setHTML(this.value())
+			}
+			const dom = this.editor.domElement
+			if (dom && this.attachedEditorDom !== dom) {
+				this.detachDomFocusListeners()
+				dom.addEventListener("focus", this.handleFocus)
+				dom.addEventListener("blur", this.handleBlur)
+				this.attachedEditorDom = dom
+			}
+			this.editor.removeChangeListener(this.handleWysiwygInput)
+			this.editor.addChangeListener(this.handleWysiwygInput)
+			this.editor.removeEventListener("pasteImage", this.handlePasteImage)
+			this.editor.addEventListener("pasteImage", this.handlePasteImage)
 		})
+	}
+
+	private detachWysiwygListeners() {
+		if (this.editor.isAttached()) {
+			this.value(this.editor.getValue())
+			this.editor.removeChangeListener(this.handleWysiwygInput)
+			this.editor.removeEventListener("pasteImage", this.handlePasteImage)
+		}
+		this.detachDomFocusListeners()
+	}
+
+	private detachDomFocusListeners() {
+		if (this.attachedEditorDom) {
+			this.attachedEditorDom.removeEventListener("focus", this.handleFocus)
+			this.attachedEditorDom.removeEventListener("blur", this.handleBlur)
+			this.attachedEditorDom = null
+		}
+	}
+
+	private resizeTextArea() {
+		if (this.domTextArea && !this.staticLineAmount) {
+			this.domTextArea.style.height = "0px"
+			this.domTextArea.style.height = this.domTextArea.scrollHeight + "px"
+		}
 	}
 
 	private focus() {
@@ -211,10 +373,13 @@ export class HtmlEditor implements Component {
 	private blur() {
 		this.active = false
 		if (this.mode === HtmlEditorMode.WYSIWYG) {
-			this.value(this.editor.getValue())
-		} else {
-			this.value(assertNotNull(this.domTextArea).value)
+			if (this.editor.isAttached()) {
+				this.value(this.editor.getValue())
+			}
+		} else if (this.domTextArea) {
+			this.value(this.domTextArea.value)
 		}
+		m.redraw()
 	}
 
 	showBorders(): HtmlEditor {
@@ -277,12 +442,22 @@ export class HtmlEditor implements Component {
 	}
 
 	setValue(html: string): HtmlEditor {
+		const version = ++this.valueVersion
+		this.value(html)
 		if (this.mode === HtmlEditorMode.WYSIWYG) {
-			this.editor.initialized.promise.then(() => this.editor.setHTML(html))
+			if (this.editor.isAttached()) {
+				this.editor.setHTML(html)
+			} else {
+				this.editor.initialized.promise.then(() => {
+					if (version === this.valueVersion && this.mode === HtmlEditorMode.WYSIWYG && this.editor.isAttached()) {
+						this.editor.setHTML(html)
+					}
+				})
+			}
 		} else if (this.domTextArea) {
 			this.domTextArea.value = html
+			this.resizeTextArea()
 		}
-		this.value(html)
 		return this
 	}
 
@@ -296,8 +471,12 @@ export class HtmlEditor implements Component {
 	}
 
 	isEmpty(): boolean {
-		// either nothing or default squire content
-		return this.value() === "" || new RegExp(/^<div( dir=["'][A-z]*["'])?><br><\/div>$/).test(this.value())
+		if (this.mode === HtmlEditorMode.WYSIWYG) {
+			return this.editor.isAttached() ? this.editor.isEmpty() : isEmptyHtml(this.value())
+		} else {
+			const raw = this.domTextArea ? this.domTextArea.value : this.value()
+			return raw.trim() === ""
+		}
 	}
 
 	/** set whether the dialog should be editable.*/
@@ -324,7 +503,10 @@ export class HtmlEditor implements Component {
 	}
 
 	setMode(mode: HtmlEditorMode): HtmlEditor {
-		this.mode = mode
+		if (mode !== this.mode) {
+			this.value(this.getValue())
+			this.mode = mode
+		}
 		return this
 	}
 
@@ -352,5 +534,74 @@ export class HtmlEditor implements Component {
 	setToolbarOptions(attrs: Omit<RichTextToolbarAttrs, "editor">): this {
 		this.toolbarAttrs = attrs
 		return this
+	}
+
+	setImagePasteEnabled(enabled: boolean): this {
+		this.imagePasteEnabled = enabled
+		return this
+	}
+
+	setImagePasteHandler(handler: ((files: File[], editor: Editor) => unknown) | null): this {
+		this.imagePasteHandler = handler
+		return this
+	}
+
+	openFindReplace(showReplace: boolean = false, initialQuery: string = ""): void {
+		this.findBarVisible = true
+		this.findBarShowReplace = showReplace
+		this.findBarInitialQuery = initialQuery
+		this.findBarInstanceKey++
+		m.redraw()
+	}
+
+	closeFindReplace(): void {
+		if (this.findBarVisible) {
+			this.findBarVisible = false
+			this.wysiwygFindTarget.clearHighlights()
+			this.htmlFindTarget.clearHighlights()
+			m.redraw()
+		}
+	}
+
+	isFindReplaceOpen(): boolean {
+		return this.findBarVisible
+	}
+
+	formatCurrentHtml(): void {
+		const raw = this.domTextArea ? this.domTextArea.value : this.value()
+		const formatted = formatHtmlSource(raw)
+		this.value(formatted)
+		if (this.domTextArea) {
+			this.domTextArea.value = formatted
+			this.resizeTextArea()
+		}
+	}
+
+	private getHtmlLineCount(): number {
+		const raw = this.domTextArea ? this.domTextArea.value : this.value()
+		return raw === "" ? 1 : raw.split("\n").length
+	}
+
+	private handleHtmlTextAreaKeyDown(e: KeyboardEvent): void {
+		const mod = e.ctrlKey || e.metaKey
+		if (mod) {
+			const lower = e.key.toLowerCase()
+			if (lower === "f" || lower === "h") {
+				e.preventDefault()
+				const selected = this.domTextArea ? this.domTextArea.value.slice(this.domTextArea.selectionStart, this.domTextArea.selectionEnd) : ""
+				const initialQuery = selected.length > 0 && selected.length <= 120 && !selected.includes("\n") ? selected : ""
+				this.openFindReplace(lower === "h", initialQuery)
+				return
+			}
+		}
+
+		if (e.key === "Tab" && this.domTextArea && this.editor.isEditable()) {
+			e.preventDefault()
+			const result = applyTextAreaIndent(this.domTextArea.value, this.domTextArea.selectionStart, this.domTextArea.selectionEnd, e.shiftKey)
+			this.domTextArea.value = result.value
+			this.domTextArea.setSelectionRange(result.selectionStart, result.selectionEnd)
+			this.value(result.value)
+			this.resizeTextArea()
+		}
 	}
 }

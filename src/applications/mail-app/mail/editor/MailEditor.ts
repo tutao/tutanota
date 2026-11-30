@@ -24,6 +24,7 @@ import {
 	VerificationRecipients,
 } from "../../../../entities/tutanota/Utils"
 import { Editor, ImagePasteEvent } from "../../../../ui/editor/Editor"
+import { createEditorFindTarget, FindReplaceBar, FindReplaceTarget } from "../../../../ui/editor/FindReplaceBar.js"
 import {
 	InitAsResponseArgs,
 	SEND_LATER_MAX_DAYS_IN_FUTURE,
@@ -114,9 +115,12 @@ import { showUserError } from "../../../common/misc/ErrorHandlerImpl"
 import { MailRecipientsTextField } from "../../../common/gui/MailRecipientsTextField.js"
 import { getContactDisplayName } from "../../../common/contactsFunctionality/ContactUtils.js"
 import { ResolvableRecipient } from "../../../common/api/main/RecipientsModel"
-import { animateToolbar, RichTextToolbar } from "../../../../ui/base/RichTextToolbar.js"
+import { animateToolbar, RichTextToolbar } from "../../../../ui/editor/RichTextToolbar.js"
 import { FileController, readLocalFiles } from "../../../common/file/FileController"
 import { IconButton, IconButtonAttrs } from "../../../../ui/base/IconButton.js"
+import { BaseButton } from "../../../../ui/base/buttons/BaseButton.js"
+import { EditorIcon, EditorIcons } from "../../../../ui/editor/EditorIcons.js"
+import { IconSize } from "../../../../ui/base/Icon.js"
 import { ToggleButton, ToggleButtonAttrs } from "../../../../ui/base/buttons/ToggleButton.js"
 import { ButtonSize } from "../../../../ui/base/ButtonSize.js"
 import { DialogInjectionRightAttrs } from "../../../../ui/base/DialogInjectionRight.js"
@@ -241,6 +245,11 @@ export class MailEditor implements Component<MailEditorAttrs> {
 	private shouldCollapseQuotedReply: boolean = true
 	private collapsedReply: HTMLElement | null = null
 	private forceLightMode: boolean = false
+	private findBarVisible: boolean = false
+	private findBarShowReplace: boolean = false
+	private findBarInitialQuery: string = ""
+	private findBarInstanceKey: number = 0
+	private readonly findTarget: FindReplaceTarget
 
 	private readonly htmlSanitizer: HtmlSanitizer = getHtmlSanitizer()
 
@@ -301,6 +310,14 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			},
 			null,
 		)
+		this.findTarget = createEditorFindTarget(this.editor)
+		this.editor.setFindReplaceHandler((showReplace, initialQuery) => {
+			this.findBarVisible = true
+			this.findBarShowReplace = showReplace
+			this.findBarInitialQuery = initialQuery
+			this.findBarInstanceKey++
+			m.redraw()
+		})
 
 		const startInlineAttachmentCleanup = debounce(50, () => {
 			cleanupInlineAttachments(
@@ -325,7 +342,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 
 			this.processInlineImages()
 			const htmlBeforeProcessQuotedReply = editorDom.innerHTML
-			this.editor.squire!.modifyDocument(() => {
+			this.editor.modifyDocument(() => {
 				this.processQuotedReply(editorDom)
 			})
 
@@ -344,7 +361,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					this.shouldCollapseQuotedReply = true
 					this.collapsedReply = null
 				}
-				this.editor.squire!.modifyDocument(() => {
+				this.editor.modifyDocument(() => {
 					// We process with modifyDocument to not raise an input event as that would cause an infinite loop
 					this.processQuotedReply(editorDom)
 				})
@@ -410,30 +427,73 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			})
 		}
 
+		const allowEditorOrNativeShortcut = () => true
 		const shortcuts: Shortcut[] = [
 			{
 				key: Keys.SPACE,
 				ctrlOrCmd: true,
 				exec: () => this.openTemplates(),
 				help: "openTemplatePopup_msg",
-			}, // B (bold), I (italic), and U (underline) are handled by squire
+			}, // B (bold), I (italic), U (underline), K (link), Shift+V (plain paste), Z / Shift+Z (undo/redo) are handled by Squire / native inputs
 			{
 				key: Keys.B,
 				ctrlOrCmd: true,
-				exec: noOp,
+				exec: allowEditorOrNativeShortcut,
 				help: "formatTextBold_msg",
 			},
 			{
 				key: Keys.I,
 				ctrlOrCmd: true,
-				exec: noOp,
+				exec: allowEditorOrNativeShortcut,
 				help: "formatTextItalic_msg",
 			},
 			{
 				key: Keys.U,
 				ctrlOrCmd: true,
-				exec: noOp,
+				exec: allowEditorOrNativeShortcut,
 				help: "formatTextUnderline_msg",
+			},
+			{
+				key: Keys.K,
+				ctrlOrCmd: true,
+				exec: allowEditorOrNativeShortcut,
+				help: "makeLink_action",
+			},
+			{
+				key: Keys.V,
+				ctrlOrCmd: true,
+				shift: true,
+				exec: allowEditorOrNativeShortcut,
+				help: "pasteWithoutFormatting_action",
+			},
+			{
+				key: Keys.Z,
+				ctrlOrCmd: true,
+				exec: allowEditorOrNativeShortcut,
+				help: "undo_action",
+			},
+			{
+				key: Keys.Z,
+				ctrlOrCmd: true,
+				shift: true,
+				exec: allowEditorOrNativeShortcut,
+				help: "redo_action",
+			},
+			{
+				key: Keys.F,
+				ctrlOrCmd: true,
+				exec: () => {
+					this.editor.openFindReplace(false)
+				},
+				help: "search_label",
+			},
+			{
+				key: Keys.H,
+				ctrlOrCmd: true,
+				exec: () => {
+					this.editor.openFindReplace(true)
+				},
+				help: "editorFindReplace_action",
 			},
 		]
 		for (const shortcut of shortcuts) {
@@ -521,7 +581,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 
 	private expandQuotedReply(quoteWrap: HTMLElement): void {
 		this.shouldCollapseQuotedReply = false
-		this.editor.squire!.modifyDocument(() => {
+		this.editor.modifyDocument(() => {
 			quoteWrap.replaceWith(assertNotNull(this.collapsedReply))
 		})
 	}
@@ -713,8 +773,10 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			})
 		}
 
+		const wordStats = this.getWordAndCharCount()
+
 		return m(
-			"#mail-editor.full-height.text.touch-callout.flex.flex-column",
+			"#mail-editor.full-height.text.touch-callout.flex.flex-column.mail-editor-shell",
 			{
 				onclick: (e: MouseEvent) => {
 					if (e.target === this.editor.getDOM()) {
@@ -744,188 +806,226 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				},
 			},
 			[
-				m(".rel", this.renderRecipientField(RecipientField.TO, this.recipientFieldTexts.to, a.search)),
-				m(
-					".rel",
+				m(".mail-editor-header-card.content-bg", [
+					m(".rel", this.renderRecipientField(RecipientField.TO, this.recipientFieldTexts.to, a.search)),
 					m(
-						ExpanderPanel,
-						{
-							expanded: this.areDetailsExpanded,
-						},
-						m(".details", [
-							this.renderRecipientField(RecipientField.CC, this.recipientFieldTexts.cc, a.search),
-							this.renderRecipientField(RecipientField.BCC, this.recipientFieldTexts.bcc, a.search),
-						]),
-					),
-				),
-				m(".wrapping-row", [
-					m(
-						"",
-						{
-							style: {
-								"min-width": "250px",
+						".rel",
+						m(
+							ExpanderPanel,
+							{
+								expanded: this.areDetailsExpanded,
 							},
-						},
-						m(DropDownSelector, {
-							label: "sender_label",
-							items: this.getEnabledSenderAddresses(model),
-							selectedValue: a.model.getSender(),
-							selectedValueDisplay: getMailAddressDisplayText(a.model.getSenderName(), a.model.getSender(), false),
-							selectionChangedHandler: (selection: string) => model.selectSender(selection).then(() => m.redraw()),
-							dropdownWidth: 250,
-						}),
+							m(".details", [
+								this.renderRecipientField(RecipientField.CC, this.recipientFieldTexts.cc, a.search),
+								this.renderRecipientField(RecipientField.BCC, this.recipientFieldTexts.bcc, a.search),
+							]),
+						),
 					),
-					isConfidential
+					m(".wrapping-row", [
+						m(
+							"",
+							{
+								style: {
+									"min-width": "250px",
+								},
+							},
+							m(DropDownSelector, {
+								label: "sender_label",
+								items: this.getEnabledSenderAddresses(model),
+								selectedValue: a.model.getSender(),
+								selectedValueDisplay: getMailAddressDisplayText(a.model.getSenderName(), a.model.getSender(), false),
+								selectionChangedHandler: (selection: string) => model.selectSender(selection).then(() => m.redraw()),
+								dropdownWidth: 250,
+							}),
+						),
+						isConfidential
+							? m(
+									".flex",
+									{
+										style: {
+											"min-width": "250px",
+										},
+										oncreate: (vnode) => {
+											const htmlDom = vnode.dom as HTMLElement
+											htmlDom.style.opacity = "0"
+											return animations.add(htmlDom, opacity(0, 1, true))
+										},
+										onbeforeremove: (vnode) => {
+											const htmlDom = vnode.dom as HTMLElement
+											htmlDom.style.opacity = "1"
+											return animations.add(htmlDom, opacity(1, 0, true))
+										},
+									},
+									[
+										m(
+											".flex-grow",
+											m(DropDownSelector, {
+												label: "notificationMailLanguage_label",
+												items: model.getAvailableNotificationTemplateLanguages().map((language) => {
+													return {
+														name: lang.get(language.textId),
+														value: language.code,
+													}
+												}),
+												selectedValue: model.getSelectedNotificationLanguageCode(),
+												selectionChangedHandler: (v: string) => model.setSelectedNotificationLanguageCode(v),
+												dropdownWidth: 250,
+											}),
+										),
+										editCustomNotificationMailAttrs
+											? m(".pt-16.flex-no-grow.flex-end.border-bottom.flex.items-center", m(IconButton, editCustomNotificationMailAttrs))
+											: null,
+									],
+								)
+							: null,
+					]),
+					isConfidential ? this.renderPasswordFields() : null,
+					displaySendAtUi && dateComponents != null
 						? m(
-								".flex",
+								"",
 								{
-									style: {
-										"min-width": "250px",
-									},
-									oncreate: (vnode) => {
-										const htmlDom = vnode.dom as HTMLElement
-										htmlDom.style.opacity = "0"
-										return animations.add(htmlDom, opacity(0, 1, true))
-									},
-									onbeforeremove: (vnode) => {
-										const htmlDom = vnode.dom as HTMLElement
-										htmlDom.style.opacity = "1"
-										return animations.add(htmlDom, opacity(1, 0, true))
-									},
+									oncreate: (vnode) => oncreateExpandAnimation(vnode.dom as HTMLElement),
+									onbeforeremove: (vnode) => onbeforeremoveColapseAnimation(vnode.dom as HTMLElement),
 								},
 								[
 									m(
-										".flex-grow",
-										m(DropDownSelector, {
-											label: "notificationMailLanguage_label",
-											items: model.getAvailableNotificationTemplateLanguages().map((language) => {
-												return {
-													name: lang.get(language.textId),
-													value: language.code,
-												}
-											}),
-											selectedValue: model.getSelectedNotificationLanguageCode(),
-											selectionChangedHandler: (v: string) => model.setSelectedNotificationLanguageCode(v),
-											dropdownWidth: 250,
-										}),
+										// The negative margin is for the subject line below which has padding 16
+										// That padding makes the subject line look a little too far away
+										".wrapping-row.mb-negative-12",
+
+										[
+											m(
+												"",
+												{
+													style: {
+														minWidth: "125px",
+													},
+												},
+												this.renderDatePicker(dateComponents, sendAt, model),
+											),
+											m(
+												"",
+												{
+													style: {
+														minWidth: "125px",
+													},
+												},
+												m(dateComponents.TimePicker, {
+													time: Time.fromDate(sendAt),
+													onTimeSelected: (time: Time) => model.setSendAtTime(time),
+													timeFormat: getTimeFormatForUser(model.logins.getUserController().userSettingsGroupRoot),
+													ariaLabel: lang.getTranslation("sendTime_label"),
+													forMailSendTime: true,
+												} satisfies TimePickerAttrs),
+											),
+											this.renderInvalidSendAtMessage(),
+										],
 									),
-									editCustomNotificationMailAttrs
-										? m(".pt-16.flex-no-grow.flex-end.border-bottom.flex.items-center", m(IconButton, editCustomNotificationMailAttrs))
-										: null,
 								],
 							)
 						: null,
+					m(".row", m(LegacyTextField, subjectFieldAttrs)),
+					model.getAttachments().length > 0
+						? m(
+								".mail-editor-attachments.flex-start.flex-wrap.gap-12",
+								attachmentBubbleAttrs.map((a) => m(AttachmentBubble, a)),
+							)
+						: null,
 				]),
-				isConfidential ? this.renderPasswordFields() : null,
-				displaySendAtUi && dateComponents != null
-					? m(
-							"",
-							{
-								oncreate: (vnode) => oncreateExpandAnimation(vnode.dom as HTMLElement),
-								onbeforeremove: (vnode) => onbeforeremoveColapseAnimation(vnode.dom as HTMLElement),
-							},
-							[
-								m(
-									// The negative margin is for the subject line below which has padding 16
-									// That padding makes the subject line look a little too far away
-									".wrapping-row.mb-negative-12",
-
-									[
-										m(
-											"",
-											{
-												style: {
-													minWidth: "125px",
-												},
-											},
-											this.renderDatePicker(dateComponents, sendAt, model),
-										),
-										m(
-											"",
-											{
-												style: {
-													minWidth: "125px",
-												},
-											},
-											m(dateComponents.TimePicker, {
-												time: Time.fromDate(sendAt),
-												onTimeSelected: (time: Time) => model.setSendAtTime(time),
-												timeFormat: getTimeFormatForUser(model.logins.getUserController().userSettingsGroupRoot),
-												ariaLabel: lang.getTranslation("sendTime_label"),
-												forMailSendTime: true,
-											} satisfies TimePickerAttrs),
-										),
-										this.renderInvalidSendAtMessage(),
-									],
-								),
-							],
-						)
-					: null,
-				m(".row", m(LegacyTextField, subjectFieldAttrs)),
-				// Toolbar icons, ordered: confidential, light theme toggle, knowledgebase, schedule, text toolbar, attach
-				// schedule, text toolbar, attach are always there and should not move around when the others appear
-				m(".row.flex-end.mb-4.mt-8.ml-between-4.items-center", [
-					model.user().isInternalUser() ? signatureSelectButton : null,
-					showConfidentialButton ? m(ToggleButton, confidentialButtonAttrs) : null,
-					isDarkTheme()
-						? m(IconButton, {
-								label: "viewInLightMode_action",
-								click: (e) => {
-									this.forceLightMode = !forcedLightMode
-									// Stop the subject bar from being focused
-									e.stopPropagation()
-									this.editor.focus()
+				m(".mail-editor-composer-card.content-bg.flex.flex-column.flex-grow", [
+					// Toolbar icons, ordered: confidential, light theme toggle, knowledgebase, schedule, text toolbar, attach
+					// schedule, text toolbar, attach are always there and should not move around when the others appear
+					m(".mail-editor-actions.row.flex-end.items-center", [
+						model.user().isInternalUser() ? signatureSelectButton : null,
+						showConfidentialButton ? m(ToggleButton, confidentialButtonAttrs) : null,
+						isDarkTheme()
+							? m(IconButton, {
+									label: "viewInLightMode_action",
+									click: (e) => {
+										this.forceLightMode = !forcedLightMode
+										// Stop the subject bar from being focused
+										e.stopPropagation()
+										this.editor.focus()
+										m.redraw()
+									},
+									// reflect the current mode in the bulb
+									icon: forcedLightMode ? Icons.LightbulbFilled : Icons.LightbulbOutline,
+									size: ButtonSize.Compact,
+								})
+							: null,
+						this.knowledgeBaseInjection ? this.renderToggleKnowledgeBase(this.knowledgeBaseInjection) : null,
+						model.user().isInternalUser()
+							? m(ToggleButton, {
+									title: "sendLater_action",
+									onToggled: async (e) => {
+										if (await model.logins.getUserController().isNewPaidPlan()) {
+											if (model.getSendAtDate()) {
+												// if it is set to send later, it should be toggled off
+												model.setSendAtDate(null)
+											} else {
+												model.setDefaultSendAtDate()
+											}
+										} else {
+											showNotAvailableForFreeDialog(UpgradePromptType.SEND_LATER)
+										}
+									},
+									icon: Icons.SendlaterFilled,
+									size: ButtonSize.Compact,
+									toggled: model.getSendAtDate() != null,
+								})
+							: null,
+						this.templateModel ? m(IconButton, templatePopupButtonAttrs) : null,
+						toolbarButton(),
+						m(IconButton, attachFilesButtonAttrs),
+						this.sendMailModel.isDriveEnabled() && !EnvProvider.get().isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
+					]),
+					a.doShowToolbar() ? this.renderToolbar(model) : null,
+					this.findBarVisible
+						? m(FindReplaceBar, {
+								instanceKey: this.findBarInstanceKey,
+								target: this.findTarget,
+								showReplace: this.findBarShowReplace,
+								initialQuery: this.findBarInitialQuery,
+								onClose: () => {
+									this.findBarVisible = false
+									this.findTarget.clearHighlights()
 									m.redraw()
 								},
-								// reflect the current mode in the bulb
-								icon: forcedLightMode ? Icons.LightbulbFilled : Icons.LightbulbOutline,
-								size: ButtonSize.Compact,
 							})
 						: null,
-					this.knowledgeBaseInjection ? this.renderToggleKnowledgeBase(this.knowledgeBaseInjection) : null,
-					model.user().isInternalUser()
-						? m(ToggleButton, {
-								title: "sendLater_action",
-								onToggled: async (e) => {
-									if (await model.logins.getUserController().isNewPaidPlan()) {
-										if (model.getSendAtDate()) {
-											// if it is set to send later, it should be toggled off
-											model.setSendAtDate(null)
-										} else {
-											model.setDefaultSendAtDate()
-										}
-									} else {
-										showNotAvailableForFreeDialog(UpgradePromptType.SEND_LATER)
-									}
-								},
-								icon: Icons.SendlaterFilled,
-								size: ButtonSize.Compact,
-								toggled: model.getSendAtDate() != null,
-							})
-						: null,
-					this.templateModel ? m(IconButton, templatePopupButtonAttrs) : null,
-					toolbarButton(),
-					m(IconButton, attachFilesButtonAttrs),
-					this.sendMailModel.isDriveEnabled() && !EnvProvider.get().isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
+					this.renderExternalContentBanner(this.attrs),
+					m(
+						".mail-editor-body.text.scroll-x.break-word-links.flex.flex-column.flex-grow" +
+							(forcedLightMode ? ".mail-editor-body-light.bg-white.content-black.bg-fix-quoted" : ""),
+						{
+							onclick: () => this.editor.focus(),
+						},
+						m(this.editor),
+					),
+					m(
+						".mail-editor-footer.flex.items-center.justify-end.small",
+						lang.get("editorWordCount_label", { "{words}": wordStats.words, "{chars}": wordStats.chars }),
+					),
 				]),
-				m("hr.hr"),
-				m(
-					".flex-start.flex-wrap.mt-8.mb-8.gap-12",
-					attachmentBubbleAttrs.map((a) => m(AttachmentBubble, a)),
-				),
-				model.getAttachments().length > 0 ? m("hr.hr") : null,
-				a.doShowToolbar() ? this.renderToolbar(model) : null,
-				this.renderExternalContentBanner(this.attrs),
-				m(
-					".pt-8.text.scroll-x.break-word-links.flex.flex-column.flex-grow" + (forcedLightMode ? ".bg-white.content-black.bg-fix-quoted" : ""),
-					{
-						onclick: () => this.editor.focus(),
-					},
-					m(this.editor),
-				),
 				m(".pb-16"),
 			],
 		)
+	}
+
+	private getWordAndCharCount(): { words: number; chars: number } {
+		const dom = this.editor.domElement
+		if (!dom) {
+			return { words: 0, chars: 0 }
+		}
+		const raw = (dom.textContent ?? "").replace(/\u200B/g, "")
+		const trimmed = raw.trim()
+		if (!trimmed) {
+			return { words: 0, chars: 0 }
+		}
+		return {
+			words: trimmed.split(/\s+/).length,
+			chars: trimmed.length,
+		}
 	}
 
 	private renderDatePicker(
@@ -1058,14 +1158,16 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				onbeforeremove: ({ dom }) => animateToolbar(dom.children[0] as HTMLElement, false),
 			},
 			[
-				m(RichTextToolbar, {
-					editor: this.editor,
-					//Inline images require transporting over IPC boundary and we have not implemented a suitable way yet
-					imageButtonClickHandler: EnvProvider.get().isApp()
-						? null
-						: (event: Event) => this.imageButtonClickHandler(model, (event.target as HTMLElement).getBoundingClientRect()),
-				}),
-				m("hr.hr"),
+				m(
+					".mail-editor-toolbar-wrap",
+					m(RichTextToolbar, {
+						editor: this.editor,
+						//Inline images require transporting over IPC boundary and we have not implemented a suitable way yet
+						imageButtonClickHandler: EnvProvider.get().isApp()
+							? null
+							: (event: Event) => this.imageButtonClickHandler(model, (event.target as HTMLElement).getBoundingClientRect()),
+					}),
+				),
 			],
 		)
 	}
@@ -1545,6 +1647,8 @@ async function createMailEditorDialog(
 					}),
 		rightChildren: () => {
 			const scheduledMail = model.getSendAtDate() != null
+			const canToggleDock = !Styles.get().isMobileLayout() && !Styles.get().isSingleColumnLayout()
+			const isDocked = dialog != null && dialog.isDocked()
 
 			return Styles.get().isMobileLayout()
 				? m(IconButton, {
@@ -1555,13 +1659,26 @@ async function createMailEditorDialog(
 						icon: scheduledMail ? Icons.SendlaterFilled : Icons.SendFilled,
 						colors: ButtonColor.Primary,
 					})
-				: m(Button, {
-						label: scheduledMail ? "sendLater_action" : "send_action",
-						click: () => {
-							send()
-						},
-						type: ButtonType.Primary,
-					})
+				: m(".flex.items-center.gap-4", [
+						canToggleDock
+							? m(BaseButton, {
+									label: isDocked ? "editorComposeExpand_action" : "editorComposeDock_action",
+									icon: m(EditorIcon, {
+										icon: isDocked ? EditorIcons.ExpandWindow : EditorIcons.DockWindow,
+										size: IconSize.PX20,
+									}),
+									class: "icon-button state-bg compact",
+									onclick: () => dialog.toggleDocked(),
+								})
+							: null,
+						m(Button, {
+							label: scheduledMail ? "sendLater_action" : "send_action",
+							click: () => {
+								send()
+							},
+							type: ButtonType.Primary,
+						}),
+					])
 		},
 		middle: dialogTitleTranslationKey(model.getConversationType()),
 		create: () => {
@@ -1662,7 +1779,7 @@ async function createMailEditorDialog(
 		autosaveRemote()
 	}
 
-	dialog = Dialog.editDialog(headerBarAttrs, MailEditor, mailEditorAttrs)
+	dialog = Dialog.mailEditorDialog(headerBarAttrs, MailEditor, mailEditorAttrs)
 	dialog.setCloseHandler(() => minimize())
 
 	for (let shortcut of shortcuts) {

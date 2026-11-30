@@ -77,7 +77,9 @@ export const allowedImports = {
 	],
 	"calendar-importer": ["polyfill-helpers", "common-min", "common", "boot", "date", "date-gui"],
 	"mail-view": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "ui-extra", "plugin-sdk"],
-	"mail-editor": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "sanitizer", "sharing"],
+	// the rich text toolbar and the pickers that only it uses. It must stay a leaf: it may not import from mail-editor (the editor imports it).
+	toolbar: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main"],
+	"mail-editor": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "sanitizer", "sharing", "toolbar"],
 	search: [
 		"polyfill-helpers",
 		"common-min",
@@ -317,6 +319,16 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "setup-wizard"
 	} else if (isIn("src/applications/common/native") || isIn("src/applications/mail-app/native/main") || moduleId.includes("SearchInPageOverlay")) {
 		return "native-main"
+	} else if (
+		isIn("src/ui/editor/RichTextToolbar") ||
+		isIn("src/ui/editor/FontFamilies") ||
+		isIn("src/ui/editor/EditorIcons") ||
+		isIn("src/ui/editor/HtmlFormatUtils") ||
+		isIn("src/ui/editor/TablePickerDropdown") ||
+		isIn("src/ui/editor/EmojiPickerDropdown") ||
+		isIn("src/ui/editor/EmojiCatalog")
+	) {
+		return "toolbar"
 	} else if (
 		isIn("src/applications/mail-app/mail/editor") ||
 		moduleId.includes("squire") ||

@@ -2,7 +2,8 @@ import m, { Children } from "mithril"
 import { EnvProvider, PaymentSetup, PostingType, UpgradePromptType } from "@tutao/app-env"
 import { assertNotNull, last, neverNull, newPromise, ofClass } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../ui/utils/LanguageViewModel"
-import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
+import { TextArea } from "../../../ui/base/TextArea.js"
+import { px } from "../../../ui/size"
 import { formatPrice, getPaymentMethodInfoText, getPaymentMethodName } from "./utils/PriceUtils"
 import * as InvoiceDataDialog from "./InvoiceDataDialog"
 import { Icons } from "../../../ui/base/icons/Icons"
@@ -53,7 +54,6 @@ import { NewPaidPlans, PaymentMethodType, SubscriptionProvider } from "../../../
 import { elementIdPart, GENERATED_MAX_ID, idToElementId, NULL_ENTITY, NullEntity, OperationType } from "@tutao/meta"
 import { getByAbbreviation } from "../gui/CountryList"
 import { CustomerAccountPosting, CustomerAccountService_GET } from "@tutao/entities/accounting"
-import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { BadGatewayError, LockedError, NotFoundError, PreconditionFailedError, TooManyRequestsError } from "@tutao/rest-client/error"
 import { windowFacade } from "../misc/WindowFacade"
@@ -71,7 +71,7 @@ EnvProvider.assertMainOrNode()
  * Displays payment method/invoice data and allows changing them.
  */
 export class PaymentViewer implements UpdatableSettingsViewer {
-	private readonly invoiceAddressField: HtmlEditor
+	private invoiceAddress: string = ""
 	private customer: Customer | null = null
 	private lastBooking: Booking | null = null
 	private accountingInfo: AccountingInfo | null = null
@@ -86,14 +86,6 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 
 	constructor() {
 		this.isPremiumPredicate = () => locator.logins.getUserController().isPaidAccount()
-		this.invoiceAddressField = new HtmlEditor(getHtmlSanitizer())
-			.setMinHeight(140)
-			.showBorders()
-			.setMode(HtmlEditorMode.HTML)
-			.setHtmlMonospace(false)
-			.setReadOnly(true)
-			.setPlaceholderId("invoiceAddress_label")
-			.displayOnly()
 		this.loadData()
 		this.view = this.view.bind(this)
 		this._giftCards = new Map()
@@ -415,9 +407,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 	private updateAccountingInfoData(accountingInfo: AccountingInfo) {
 		this.accountingInfo = accountingInfo
 
-		this.invoiceAddressField.setValue(
-			formatNameAndAddress(accountingInfo.invoiceName, accountingInfo.invoiceAddress, accountingInfo.invoiceCountry ?? undefined),
-		)
+		this.invoiceAddress = formatNameAndAddress(accountingInfo.invoiceName, accountingInfo.invoiceAddress, accountingInfo.invoiceCountry ?? undefined)
 
 		m.redraw()
 	}
@@ -546,7 +536,17 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 					size: ButtonSize.Compact,
 				}),
 			]),
-			m(this.invoiceAddressField),
+			m(TextArea, {
+				value: this.invoiceAddress,
+				ariaLabel: lang.get("invoiceAddress_label"),
+				placeholder: lang.get("invoiceAddress_label"),
+				variant: "outlined",
+				maxLines: 5,
+				disabled: true,
+				style: {
+					height: px(140),
+				},
+			}),
 			this.accountingInfo && this.accountingInfo.invoiceVatIdNo.trim().length > 0
 				? m(LegacyTextField, {
 						label: "invoiceVatIdNo_label",

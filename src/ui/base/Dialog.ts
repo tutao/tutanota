@@ -1,11 +1,13 @@
 import m, { Children, Component } from "mithril"
 import type { ModalComponent } from "./Modal"
 import { modal } from "./Modal"
+import { displayOverlay } from "./Overlay"
+import { LayerType } from "./RootView"
 import { alpha, AlphaEnum, AnimationPromise, animations, DefaultAnimationTime, opacity, transform, TransformEnum } from "../animation/Animations"
 import { ease } from "../animation/Easing"
 import type { MaybeTranslation, Translation, TranslationKey } from "../utils/LanguageViewModel"
 import { lang } from "../utils/LanguageViewModel"
-import { focusNext, focusPrevious, KeyManager, Shortcut } from "../utils/KeyManager"
+import { focusNext, focusPrevious, keyboardEventToKeyPress, KeyManager, Shortcut } from "../utils/KeyManager"
 import { getElevatedBackground, theme, ThemeId } from "../theme"
 import { px, size } from "../size"
 import { HabReminderImage, Icons } from "./icons/Icons"
@@ -39,6 +41,7 @@ export const enum DialogType {
 	EditMedium = "EditMedium",
 	EditLarger = "EditLarger",
 	EditLarge = "EditLarge",
+	MailEditor = "MailEditor",
 	SetupWizard = "SetupWizard",
 }
 
@@ -96,6 +99,8 @@ export class Dialog implements ModalComponent {
 	private closeHandler: Thunk | null = null
 	private focusedBeforeShown: HTMLElement | null = null
 	private injectionRightAttrs: DialogInjectionRightAttrs<any> | null = null
+	private docked: boolean = false
+	private closeDockedOverlay: (() => void) | null = null
 
 	constructor(
 		private dialogType: DialogType,
@@ -122,7 +127,7 @@ export class Dialog implements ModalComponent {
 		]
 
 		this.view = (): Children => {
-			const isEditLarge = dialogType === DialogType.EditLarge
+			const isEditLarge = dialogType === DialogType.EditLarge || dialogType === DialogType.MailEditor
 			const isKeyboardOpen = Dialog.keyboardHeight > 0
 			const margin = size.spacing_12
 			const sidesMargin = Styles.get().isSingleColumnLayout() && isEditLarge ? "4px" : px(margin)
@@ -256,7 +261,7 @@ export class Dialog implements ModalComponent {
 		// change direction of axis to handle resize of dialogs (iOS keyboard open changes size)
 		let dialogWrapperStyle = ".fill-absolute.flex.items-stretch.flex-column"
 
-		if (dialogType === DialogType.EditLarge) {
+		if (dialogType === DialogType.EditLarge || dialogType === DialogType.MailEditor) {
 			dialogWrapperStyle += ".flex-start"
 		} else {
 			dialogWrapperStyle += ".flex-center" // vertical alignment
@@ -282,6 +287,8 @@ export class Dialog implements ModalComponent {
 			dialogStyle += ".dialog-width-m.border-radius-bottom-8"
 		} else if (dialogType === DialogType.EditLarge || dialogType === DialogType.EditLarger) {
 			dialogStyle += ".dialog-width-l.border-radius-bottom-8"
+		} else if (dialogType === DialogType.MailEditor) {
+			dialogStyle = ".dialog.flex-grow.dialog-width-l.nav-bg.mail-editor-dialog"
 		} else if (dialogType === DialogType.SetupWizard) {
 			dialogStyle = ".dialog.flex-grow.border-radius-top-8.dialog-width-xl.border-radius-bottom-8.nav-bg"
 		}
@@ -292,11 +299,72 @@ export class Dialog implements ModalComponent {
 	addShortcut(shortcut: Shortcut): Dialog {
 		this._shortcuts.push(shortcut)
 
-		if (this.visible) {
+		if (this.visible && !this.closeDockedOverlay) {
 			KeyManager.get().registerModalShortcuts([shortcut])
 		}
 
 		return this
+	}
+
+	isDocked(): boolean {
+		return this.docked && !Styles.get().isSingleColumnLayout()
+	}
+
+	setDocked(docked: boolean): Dialog {
+		if (this.docked === docked) {
+			return this
+		}
+		const wasVisible = this.visible
+		if (wasVisible) {
+			if (this.closeDockedOverlay) {
+				this.closeDockedOverlay()
+				this.closeDockedOverlay = null
+			} else {
+				modal.remove(this)
+			}
+			this.visible = false
+		}
+		this.docked = docked
+		if (wasVisible) {
+			this.show()
+		}
+		m.redraw()
+		return this
+	}
+
+	toggleDocked(): Dialog {
+		return this.setDocked(!this.docked)
+	}
+
+	private handleDockedKeyDown(e: KeyboardEvent): void {
+		const keyPress = keyboardEventToKeyPress(e)
+		if (keyPress.key.toLowerCase() === Keys.F1.code) {
+			return
+		}
+		// Prevent keystrokes typed inside the non-blocking docked compose window from bubbling
+		// to KeyManager's global document listener (which would trigger single-key navigation shortcuts like 's').
+		e.stopPropagation()
+
+		if (!keyPress.ctrlOrCmd) {
+			return
+		}
+		const keyCode = keyPress.key.toLowerCase()
+		for (const shortcut of this._shortcuts) {
+			if (!shortcut.ctrlOrCmd) {
+				continue
+			}
+			if (Boolean(shortcut.shift) !== keyPress.shift || Boolean(shortcut.alt) !== keyPress.alt) {
+				continue
+			}
+			const expected = shortcut.key.code.toLowerCase()
+			if (keyCode === expected || (expected === "enter" && keyCode === "enter") || (expected === " " && e.key === " ")) {
+				const res = shortcut.exec(keyPress)
+				if (res !== true) {
+					e.preventDefault()
+				}
+				return
+			}
+		}
 	}
 
 	/**
@@ -318,6 +386,51 @@ export class Dialog implements ModalComponent {
 	 */
 	show(delay: number = 0): Dialog {
 		this.focusedBeforeShown = document.activeElement as HTMLElement
+
+		if (this.isDocked()) {
+			if (this.closeDockedOverlay) {
+				this.closeDockedOverlay()
+				this.closeDockedOverlay = null
+			}
+			this.visible = true
+			this.closeDockedOverlay = displayOverlay(
+				() => ({
+					bottom: px(0),
+					right: px(size.spacing_24),
+					width: "min(640px, calc(100vw - 32px))",
+					height: "min(700px, calc(100vh - 64px))",
+					zIndex: LayerType.ForegroundMenu,
+				}),
+				{
+					view: () =>
+						m(
+							".dialog.nav-bg.mail-editor-dialog.mail-editor-docked-window.fill-absolute.flex.flex-column",
+							{
+								role: AriaWindow.Dialog,
+								"aria-modal": "false",
+								"aria-labelledby": "dialog-title",
+								onkeydown: (e: KeyboardEvent) => this.handleDockedKeyDown(e),
+								oncreate: (vnode) => {
+									this.domDialog = vnode.dom as HTMLElement
+									requestAnimationFrame(() => {
+										if (this.domDialog) {
+											this.focusOnLoadFunction(this.domDialog)
+											this.wasFocusOnLoadCalled = true
+										}
+									})
+								},
+							},
+							m(this.childComponent),
+						),
+				},
+				"slide-bottom",
+				undefined,
+				"mail-editor-docked-shadow",
+			)
+			m.redraw()
+			return this
+		}
+
 		modal.display(this)
 		this.visible = true
 
@@ -345,6 +458,10 @@ export class Dialog implements ModalComponent {
 	 */
 	close(): void {
 		this.visible = false
+		if (this.closeDockedOverlay) {
+			this.closeDockedOverlay()
+			this.closeDockedOverlay = null
+		}
 		modal.remove(this)
 	}
 
@@ -373,7 +490,10 @@ export class Dialog implements ModalComponent {
 	 * @returns {Promise.<void>}
 	 */
 	hideAnimation(): Promise<void> {
-		let bgcolor = getElevatedBackground()
+		let bgcolor =
+			this.dialogType === DialogType.MailEditor || this.dialogType === DialogType.Popup_L || this.dialogType === DialogType.SetupWizard
+				? theme.surface_container
+				: getElevatedBackground()
 
 		if (this.domDialog) {
 			return Promise.all([
@@ -1209,6 +1329,21 @@ export class Dialog implements ModalComponent {
 					m(".dialog-container.scroll.hide-outline", m(".fill-absolute.plr-24", m(child, childAttrs))),
 				]),
 		})
+	}
+
+	static mailEditorDialog<T extends object>(headerBarAttrs: DialogHeaderBarAttrs, child: Class<Component<T>>, childAttrs: T): Dialog {
+		return new Dialog(DialogType.MailEditor, {
+			view: () =>
+				m("", [
+					headerBarAttrs.noHeader
+						? null
+						: m(DialogHeaderBar, {
+								...headerBarAttrs,
+								class: `mail-editor-dialog-header ${headerBarAttrs.class ?? ""}`.trim(),
+							}),
+					m(".dialog-container.scroll.hide-outline.mail-editor-dialog-container", m(".fill-absolute.plr-16", m(child, childAttrs))),
+				]),
+		}).setDocked(true)
 	}
 
 	static editMediumDialog<T extends object>(

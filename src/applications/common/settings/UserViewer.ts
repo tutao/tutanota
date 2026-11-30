@@ -14,7 +14,8 @@ import { elementIdToId, idToElementId, isSameId, isSameSingleId, OperationType }
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { Customer, GroupInfo, GroupInfoTypeRef, GroupMembership, GroupTypeRef, User, UserTypeRef } from "@tutao/entities/sys"
 import { BookingItemFeatureType, GroupType } from "../../../entities/sys/Utils"
-import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor.js"
+import { TextArea } from "../../../ui/base/TextArea.js"
+import { px } from "../../../ui/size.js"
 import { checkAndImportUserData, CSV_USER_FORMAT } from "./ImportUsersViewer.js"
 import { MailAddressTable } from "./mailaddress/MailAddressTable.js"
 import { compareGroupInfos, getGroupInfoDisplayName } from "../../../platform-kit/network/GroupUtils.js"
@@ -29,7 +30,6 @@ import { MailAddressTableModel } from "./mailaddress/MailAddressTableModel.js"
 import { progressIcon } from "../../../ui/base/Icon.js"
 import { toFeatureType } from "../subscription/utils/SubscriptionUtils.js"
 import { UpdatableSettingsDetailsViewer } from "./Interfaces.js"
-import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 
 EnvProvider.assertMainOrNode()
 
@@ -473,17 +473,33 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
  * Show editor for adding the csv values of the users.
  */
 export function showUserImportDialog(customDomains: string[]) {
-	let editor = new HtmlEditor(getHtmlSanitizer(), "enterAsCSV_msg").showBorders().setMode(HtmlEditorMode.HTML).setValue(CSV_USER_FORMAT).setMinHeight(200)
+	let csvData = CSV_USER_FORMAT
 	let form = {
 		view: () => {
-			return [m(editor)]
+			return [
+				m(".small.mt-16.mb-4", lang.get("enterAsCSV_msg")),
+				m(TextArea, {
+					value: csvData,
+					ariaLabel: lang.get("enterAsCSV_msg"),
+					variant: "outlined",
+					maxLines: 8,
+					resizable: true,
+					classes: ["monospace"],
+					style: {
+						height: px(200),
+					},
+					oninput: (value) => {
+						csvData = value
+					},
+				}),
+			]
 		},
 	}
 	Dialog.showActionDialog({
 		title: "importUsers_action",
 		child: form,
 		okAction: (csvDialog) => {
-			let closeCsvDialog = checkAndImportUserData(editor.getValue(), customDomains)
+			let closeCsvDialog = checkAndImportUserData(csvData, customDomains)
 			if (closeCsvDialog) {
 				csvDialog.close()
 			}

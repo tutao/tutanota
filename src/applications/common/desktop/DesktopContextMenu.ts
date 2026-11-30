@@ -59,6 +59,30 @@ export class DesktopContextMenu {
 			label: lang.get("spelling_label"),
 			submenu: this.spellingSubmenu(misspelledWord, dictionarySuggestions),
 		})
+		// Surface native spellcheck suggestions directly at the top of the context menu
+		if (misspelledWord !== "") {
+			for (const suggestion of dictionarySuggestions) {
+				menu.append(
+					new this.electron.MenuItem({
+						label: suggestion,
+						click: (_, bw) => this.getWebContents(bw)?.replaceMisspelling(suggestion),
+					}),
+				)
+			}
+			menu.append(
+				new this.electron.MenuItem({
+					label: lang.get("addToDict_action", {
+						"{word}": misspelledWord,
+					}),
+					click: (_, bw) => this.getWebContents(bw)?.session.addWordToSpellCheckerDictionary(misspelledWord),
+				}),
+			)
+			menu.append(
+				new this.electron.MenuItem({
+					type: "separator",
+				}),
+			)
+		}
 		menu.append(copyItem)
 		menu.append(cutItem)
 		menu.append(copyLinkItem)

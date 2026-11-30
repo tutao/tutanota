@@ -1,7 +1,7 @@
 import m, { Children, Component } from "mithril"
 import type { TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
+import { TextArea } from "../../../ui/base/TextArea.js"
 import { LegacyTextField } from "../../../ui/base/LegacyTextField.js"
 import Stream from "mithril/stream"
 import stream from "mithril/stream"
@@ -9,7 +9,6 @@ import { locator } from "../api/main/CommonLocator"
 import { renderCountryDropdown } from "../gui/CountryDropdown"
 import { LocationService_GET, LocationServiceGetReturn } from "@tutao/entities/sys"
 import { Countries, Country, CountryType } from "../gui/CountryList"
-import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 import { NULL_ENTITY } from "@tutao/meta"
 import { InvoiceData } from "./utils/PaymentUtils"
 
@@ -19,7 +18,7 @@ export enum InvoiceDataInputLocation {
 }
 
 export class InvoiceDataInput implements Component {
-	private readonly invoiceAddressComponent: HtmlEditor
+	private invoiceAddress: string
 	public readonly selectedCountry: Stream<Country | null>
 	private vatNumber: string = ""
 
@@ -28,13 +27,7 @@ export class InvoiceDataInput implements Component {
 		invoiceData: InvoiceData,
 		private readonly location = InvoiceDataInputLocation.Other,
 	) {
-		this.invoiceAddressComponent = new HtmlEditor(getHtmlSanitizer())
-			.setStaticNumberOfLines(5)
-			.showBorders()
-			.setPlaceholderId("invoiceAddress_label")
-			.setMode(HtmlEditorMode.HTML)
-			.setHtmlMonospace(false)
-			.setValue(invoiceData.invoiceAddress)
+		this.invoiceAddress = invoiceData.invoiceAddress
 
 		this.selectedCountry = stream(invoiceData.country)
 
@@ -46,7 +39,19 @@ export class InvoiceDataInput implements Component {
 		return [
 			this.businessUse || this.location !== InvoiceDataInputLocation.InWizard
 				? m("", [
-						m(".pt-16", m(this.invoiceAddressComponent)),
+						m(
+							".pt-16",
+							m(TextArea, {
+								value: this.invoiceAddress,
+								ariaLabel: lang.get("invoiceAddress_label"),
+								placeholder: lang.get("invoiceAddress_label"),
+								variant: "outlined",
+								maxLines: 5,
+								oninput: (value) => {
+									this.invoiceAddress = value
+								},
+							}),
+						),
 						m(".small", lang.get(this.businessUse ? "invoiceAddressInfoBusiness_msg" : "invoiceAddressInfoPrivate_msg")),
 					])
 				: null,
@@ -116,8 +121,7 @@ export class InvoiceDataInput implements Component {
 	}
 
 	public getAddress(): string {
-		return this.invoiceAddressComponent
-			.getValue()
+		return this.invoiceAddress
 			.split("\n")
 			.filter((line) => line.trim().length > 0)
 			.join("\n")

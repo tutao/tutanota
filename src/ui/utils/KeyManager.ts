@@ -123,12 +123,8 @@ export function focusPrevious(dom: HTMLElement): boolean {
 		//squire makes a list which can be indented and manages this with tab and shift tab
 		const selection = window.getSelection()
 
-		if (
-			selection &&
-			selection.focusNode &&
-			(selection.focusNode.nodeName === "LI" || (selection.focusNode.parentNode && selection.focusNode.parentNode.nodeName === "LI"))
-		) {
-			return true //dont change selection if selection is in list
+		if (selection && selection.focusNode && isInsideEditorTabManagedElement(selection.focusNode)) {
+			return true //dont change selection if selection is in list or table cell
 		} else {
 			tabbable[mod(tabbable.indexOf(selected) - 1, tabbable.length)].focus()
 			return false
@@ -141,6 +137,17 @@ export function focusPrevious(dom: HTMLElement): boolean {
 	return true
 }
 
+function isInsideEditorTabManagedElement(node: Node | null): boolean {
+	let current: Node | null = node
+	while (current) {
+		if (current.nodeName === "LI" || current.nodeName === "TD" || current.nodeName === "TH") {
+			return true
+		}
+		current = current.parentNode
+	}
+	return false
+}
+
 export function focusNext(dom: HTMLElement): boolean {
 	const tabbable = Array.from(dom.querySelectorAll(TABBABLE)).filter(isFocusable) as HTMLElement[]
 
@@ -151,11 +158,7 @@ export function focusNext(dom: HTMLElement): boolean {
 		//squire makes a list which can be indented and manages this with tab and shift tab
 		const selection = window.getSelection()
 
-		if (
-			selection &&
-			selection.focusNode &&
-			(selection.focusNode.nodeName === "LI" || (selection.focusNode.parentNode && selection.focusNode.parentNode.nodeName === "LI"))
-		) {
+		if (selection && selection.focusNode && isInsideEditorTabManagedElement(selection.focusNode)) {
 			return true //dont change selection
 		} else {
 			tabbable[mod(tabbable.indexOf(selected) + 1, tabbable.length)].focus()

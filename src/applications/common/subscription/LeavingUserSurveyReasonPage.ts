@@ -2,28 +2,21 @@ import { emitWizardEvent, WizardEventType, WizardPageAttrs, WizardPageN } from "
 import { LeavingUserSurveyData } from "./LeavingUserSurveyWizard.js"
 import m, { Vnode, VnodeDOM } from "mithril"
 import { DropDownSelector, type DropDownSelectorAttrs, SelectorItem, SelectorItemList } from "../../../ui/base/DropDownSelector.js"
-import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor.js"
+import { TextArea } from "../../../ui/base/TextArea.js"
 import { theme } from "../../../ui/theme.js"
 import { CATEGORY_TO_IMAGE, CATEGORY_TO_REASON, getCategoryType } from "./LeavingUserSurveyConstants.js"
 import { lang } from "../../../ui/utils/LanguageViewModel.js"
 import { Styles } from "../../../ui/styles.js"
 import { SetupLeavingUserSurveyPage } from "./SetupLeavingUserSurveyPage.js"
-import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 
 export class LeavingUserSurveyReasonPage implements WizardPageN<LeavingUserSurveyData> {
 	private _dom: HTMLElement | null = null
 	private dropdownItemsFromCategory: SelectorItemList<NumberString | null> = []
-	private readonly customReasonEditor: HtmlEditor
+	private customReason = ""
+	private readonly numberOfEditorLines: number
 
 	constructor() {
-		let NUMBER_OF_EDITOR_LINES = Styles.get().isDesktopLayout() ? 5 : 1
-		this.customReasonEditor = new HtmlEditor(getHtmlSanitizer())
-			.setStaticNumberOfLines(NUMBER_OF_EDITOR_LINES)
-			.showBorders()
-			.setPlaceholderId("enterDetails_msg")
-			.setMode(HtmlEditorMode.HTML)
-			.setHtmlMonospace(false)
-			.setValue("")
+		this.numberOfEditorLines = Styles.get().isDesktopLayout() ? 5 : 1
 	}
 
 	oncreate(vnode: VnodeDOM<WizardPageAttrs<LeavingUserSurveyData>>) {
@@ -40,7 +33,7 @@ export class LeavingUserSurveyReasonPage implements WizardPageN<LeavingUserSurve
 			SetupLeavingUserSurveyPage,
 			{
 				closeAction: () => {
-					vnode.attrs.data.details = this.customReasonEditor.getValue()
+					vnode.attrs.data.details = this.customReason
 					vnode.attrs.data.submitted = true
 					this.closeDialog()
 				},
@@ -70,7 +63,19 @@ export class LeavingUserSurveyReasonPage implements WizardPageN<LeavingUserSurve
 					},
 					dropdownWidth: 350,
 				} satisfies DropDownSelectorAttrs<NumberString | null>),
-				m(".pt-16", m(this.customReasonEditor)),
+				m(
+					".pt-16",
+					m(TextArea, {
+						value: this.customReason,
+						ariaLabel: lang.get("enterDetails_msg"),
+						placeholder: lang.get("enterDetails_msg"),
+						variant: "outlined",
+						maxLines: this.numberOfEditorLines,
+						oninput: (value) => {
+							this.customReason = value
+						},
+					}),
+				),
 			],
 		)
 	}

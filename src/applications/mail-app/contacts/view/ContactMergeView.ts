@@ -7,7 +7,6 @@ import type { TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { formatContactDate } from "../../../common/contactsFunctionality/ContactUtils.js"
 import { defer, DeferredObject, delay, downcast, Thunk } from "../../../../platform-kit/utils"
-import { HtmlEditor, HtmlEditorMode } from "../../../../ui/editor/HtmlEditor"
 import { ButtonType } from "../../../../ui/base/Button.js"
 import { getContactAddressTypeLabel, getContactPhoneNumberTypeLabel, getContactSocialTypeLabel } from "./ContactGuiUtils"
 import { LegacyTextField } from "../../../../ui/base/LegacyTextField.js"
@@ -18,7 +17,6 @@ import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons.js"
 import { Contact } from "@tutao/entities/tutanota"
 import { ContactAddressType } from "../../../../entities/tutanota/Utils"
 import { getContactSocialType } from "../ContactUtils"
-import { HtmlSanitizerInterface } from "../../../../ui/utils/HtmlSanitizerInterface"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 
 export class ContactMergeView {
@@ -29,11 +27,7 @@ export class ContactMergeView {
 
 	windowCloseUnsubscribe: Thunk | null = null
 
-	constructor(
-		private readonly htmlSanitizer: HtmlSanitizerInterface,
-		contact1: Contact,
-		contact2: Contact,
-	) {
+	constructor(contact1: Contact, contact2: Contact) {
 		this.contact1 = contact1
 		this.contact2 = contact2
 
@@ -81,14 +75,10 @@ export class ContactMergeView {
 			value: "",
 			isReadOnly: true,
 		})
-		let emptyHTMLFieldPlaceholder = m(
-			new HtmlEditor(this.htmlSanitizer, "emptyString_msg")
-				.showBorders()
-				.setValue("")
-				.setReadOnly(false)
-				.setMode(HtmlEditorMode.HTML)
-				.setHtmlMonospace(false),
-		)
+		let emptyHTMLFieldPlaceholder = m(TextDisplayArea, {
+			label: "emptyString_msg",
+			value: "",
+		})
 
 		let titleFields = this._createTextFields(this.contact1.title, this.contact2.title, "title_placeholder")
 
