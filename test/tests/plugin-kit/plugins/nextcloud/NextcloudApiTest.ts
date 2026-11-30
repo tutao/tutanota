@@ -404,7 +404,7 @@ o.spec("NextcloudApiTest", () => {
 			const version = await NextcloudApi.getInstalledVersion(url)
 
 			o.check(version).deepEquals({ major: 1, minor: 2, patch: 3 })
-			verify(httpClient.request(versionUrl, HttpMethod.GET, null, {}, MediaType.Json, matchers.isA(Number), null, null, null, null))
+			verify(httpClient.request(versionUrl, HttpMethod.GET, null, {}, MediaType.Json, matchers.isA(Number), null, true, null, null))
 		})
 
 		o.test("throws CustomerConfigPluginError when the tutamail app is not installed", async () => {

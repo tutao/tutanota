@@ -284,7 +284,7 @@ export class NextcloudApi {
 				MediaType.Json,
 				EnvProvider.get().getTimeOutValue(),
 				null,
-				null,
+				true,
 				null,
 				null,
 			)
