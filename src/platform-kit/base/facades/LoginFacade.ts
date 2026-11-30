@@ -116,7 +116,6 @@ import { isNull } from "@tutao/lang-api"
 import { DatabaseKeyFactory } from "../base-crypto/DatabaseKeyFactory"
 import { InstanceKeyFacade } from "../base-crypto/InstanceKeyFacade"
 import { InstanceKeySharingRolloutAction } from "../base-crypto/InstanceKeySharingRolloutAction"
-import { Singletons } from "../../singletons/singleton"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -262,6 +261,7 @@ export class LoginFacade implements SessionTypeProvider {
 		private readonly symmetricCipherUtils: SymmetricCipherUtils,
 		private readonly random: Randomizer,
 		private readonly bcrypt: Bcrypt,
+		private readonly envProvider: EnvProvider,
 	) {}
 
 	async resetSession(): Promise<void> {
@@ -587,7 +587,7 @@ export class LoginFacade implements SessionTypeProvider {
 				}
 
 				await this.triggerPartialLoginSuccess(SessionType.Persistent, cacheInfo, credentials)
-				return { state: ResumeSessionState.Success, data, asyncResumeCompleted: Singletons.envProvider.isTest() ? asyncResumeSession : null }
+				return { state: ResumeSessionState.Success, data, asyncResumeCompleted: this.envProvider.isTest() ? asyncResumeSession : null }
 			} else {
 				return await this.finishResumeSession(credentials, externalUserKeyDeriver, cacheInfo)
 			}
@@ -905,7 +905,7 @@ export class LoginFacade implements SessionTypeProvider {
 				await this.rolloutFacade.configureRollout(
 					rolloutType,
 					new KeyRotationRolloutAction(
-						Singletons.envProvider,
+						this.envProvider,
 						this.keyRotationFacade,
 						this.userFacade,
 						rolloutType,
@@ -918,7 +918,7 @@ export class LoginFacade implements SessionTypeProvider {
 			if (rolloutType === RolloutType.InstanceKeySharing) {
 				await this.rolloutFacade.configureRollout(
 					rolloutType,
-					new InstanceKeySharingRolloutAction(Singletons.envProvider, this.instanceKeyFacade, this.userFacade, sessionType),
+					new InstanceKeySharingRolloutAction(this.envProvider, this.instanceKeyFacade, this.userFacade, sessionType),
 				)
 			}
 		}

@@ -1,4 +1,3 @@
-import { EnvProvider } from "../../../../platform-kit/app-env"
 import { assertNotNull, groupByAndMap, isEmpty, isNotNull, neverNull, promiseMap } from "../../../../platform-kit/utils"
 import { InfoLink, lang, MaybeTranslation, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { Dialog, DialogType } from "../../../../ui/base/Dialog"
@@ -9,16 +8,16 @@ import { checkApprovalStatus } from "../../../common/misc/LoginUtils.js"
 import { locator } from "../../../common/api/main/CommonLocator.js"
 import { UserError } from "../../../common/api/main/UserError.js"
 import { showUserError } from "../../../common/misc/ErrorHandlerImpl.js"
-import { ContentBlockingStatus, MailViewerViewModel, UnsubscribeAction, UnsubscribeType } from "./MailViewerViewModel.js"
+import { MailViewerViewModel, UnsubscribeAction, UnsubscribeType } from "./MailViewerViewModel.js"
 import { DropdownButtonAttrs } from "../../../../ui/base/Dropdown.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog.js"
-import { LockedError, NotFoundError } from "../../../../platform-kit/rest-client/error"
+import { LockedError, NotFoundError } from "@tutao/http-client/error"
 import { ExternalLink } from "../../../../ui/base/ExternalLink.js"
 import { SourceCodeViewer } from "./SourceCodeViewer.js"
 import { getMailAddressDisplayText, hasValidEncryptionAuthForTeamOrSystemMail } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { mailLocator } from "../../mailLocator.js"
-import { elementIdPart, listIdPart } from "../../../../platform-kit/meta"
+import { elementIdPart, listIdPart } from "@tutao/meta"
 import { getDisplayedSender } from "../../../common/api/common/CommonMailUtils.js"
 import { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade.js"
 import { ConversationEntry, ConversationEntryTypeRef, Mail, MailDetails, MailTypeRef } from "@tutao/entities/tutanota"
@@ -121,10 +120,8 @@ export async function showHeaderDialog(headersPromise: Promise<string | null>) {
 
 export async function loadMailDetails(mailFacade: MailFacade, mail: Mail): Promise<MailDetails> {
 	if (isDraft(mail)) {
-		const detailsDraftId = assertNotNull(mail.mailDetailsDraft)
 		return mailFacade.loadMailDetailsDraft(mail)
 	} else {
-		const mailDetailsId = neverNull(mail.mailDetails)
 		return mailFacade.loadMailDetailsBlob(mail)
 	}
 }

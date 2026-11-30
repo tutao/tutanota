@@ -27,9 +27,9 @@
 		"useUnknownInCatchVariables": false,
 		"incremental": true,
 		"paths": {
-			"@tutao/lang-api": ["./src/platform-kit/lang-api/common/index.ts"],
-			"@tutao/lang-api/fingerprintJs": ["./src/platform-kit/lang-api/external-packages/fingerprintJs.ts"],
-
+			"@tutao/lang-api": ["./src/lang-api/common/index.ts"],
+			"@tutao/fingerprintJs": ["./src/lang-api/dependencies/fingerprintJs.ts"],
+			"@tuto/jsHttpClient": ["./src/lang-api/dependencies/HttpClientJavascript.ts"],
 			"@tutao/app-env": ["./src/platform-kit/app-env"],
 			"@tutao/utils": ["./src/platform-kit/utils"],
 			"@tutao/crypto": ["./src/platform-kit/crypto"],

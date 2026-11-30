@@ -12,7 +12,10 @@
 	},
 	"references": [
 		{
-			"path": "tsconfig.lang-api.json"
+			"path": "../lang-api/tsconfig.lang-api.json"
+		},
+		{
+			"path": "../lang-api/tsconfig.fingerprintjs.json"
 		}
 	]
 }

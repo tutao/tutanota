@@ -807,7 +807,14 @@ class DriveLocator implements CommonLocator {
 				? () => Promise.resolve(sanitizerStub as HtmlSanitizer)
 				: () => import("../common/misc/HtmlSanitizer.js").then(({ getHtmlSanitizer }) => getHtmlSanitizer())
 
-		this.themeController = new ThemeController(theme, selectedThemeFacade, lazySanitizer, AppType.Calendar, this.whitelabelThemeGenerator)
+		this.themeController = new ThemeController(
+			theme,
+			selectedThemeFacade,
+			lazySanitizer,
+			AppType.Calendar,
+			this.whitelabelThemeGenerator,
+			Singletons.clientDetector,
+		)
 
 		// For native targets WebCommonNativeFacade notifies themeController because Android and Desktop do not seem to work reliably via media queries
 		if (selectedThemeFacade instanceof WebThemeFacade) {

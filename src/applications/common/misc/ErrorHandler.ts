@@ -4,7 +4,6 @@
  */
 import { EnvProvider } from "@tutao/app-env"
 import { delay } from "@tutao/utils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -42,7 +41,7 @@ function produceThrottledFunction<R>(ms: number, fn: () => Promise<R>): () => Pr
 const importErrorHandler = produceThrottledFunction(200, () => import("./ErrorHandlerImpl.js"))
 
 export async function handleUncaughtError(e: Error) {
-	if (Singletons.envProvider.isTest()) {
+	if (EnvProvider.isTest()) {
 		throw e
 	}
 

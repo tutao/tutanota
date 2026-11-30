@@ -57,7 +57,7 @@ o.spec("IdentityKeyTrustDatabaseTest", function () {
 	o.beforeEach(function () {
 		sqlCipherFacade = object()
 		loginFacade = object()
-		identityKeyTrustDatabase = new LocalIdentityKeyTrustDatabase(sqlCipherFacade, () => loginFacade)
+		identityKeyTrustDatabase = new LocalIdentityKeyTrustDatabase(sqlCipherFacade, () => loginFacade, Singletons.envProvider)
 	})
 
 	o.spec("trust", function () {

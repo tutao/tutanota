@@ -1,6 +1,6 @@
 import stream from "mithril/stream"
 import Stream from "mithril/stream"
-import { AppType, EnvProvider } from "../platform-kit/app-env"
+import { AppType, EnvProvider } from "@tutao/app-env"
 import { downcast, findAndRemove, LazyLoaded, mapAndFilterNull, typedValues } from "../platform-kit/utils"
 import m from "mithril"
 import { BaseThemeId, BaseThemeProvider, Theme, ThemeId, ThemePreference } from "./theme"
@@ -12,6 +12,7 @@ import { ThemeCustomizations, UnknownThemeCustomizations, WHITELABEL_CUSTOMIZATI
 import { HtmlSanitizerInterface } from "./utils/HtmlSanitizerInterface"
 import { type ThemeFacade } from "../app-kit/native-bridge/common/generatedipc/types/ThemeFacade"
 import { Singletons } from "../platform-kit/singletons/singleton"
+import { ClientDetector } from "../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -35,6 +36,7 @@ export class ThemeController implements BaseThemeProvider {
 		private readonly htmlSanitizer: () => Promise<HtmlSanitizerInterface>,
 		private readonly app: AppType,
 		private readonly whitelabelThemeGenerator: WhitelabelThemeGenerator,
+		private readonly clientDetector: ClientDetector,
 	) {
 		// this will be overwritten quickly
 		this._themeId = defaultThemeId
@@ -123,7 +125,7 @@ export class ThemeController implements BaseThemeProvider {
 
 	private async updateSavedBuiltinThemes() {
 		// In case we change built-in themes we want to save new copy on the device.
-		await this.addOrOverwriteSavedThemes(typedValues(generateThemes()))
+		await this.addOrOverwriteSavedThemes(typedValues(generateThemes(this.clientDetector)))
 
 		// Remove blue theme because we don't have it anymore
 		const oldThemes = (await this.themeFacade.getThemes()) as Array<Theme>
@@ -151,9 +153,9 @@ export class ThemeController implements BaseThemeProvider {
 	}
 
 	private async getTheme(themeId: ThemeId): Promise<Theme> {
-		if (generateThemes()[themeId]) {
+		if (generateThemes(this.clientDetector)[themeId]) {
 			// Make a defensive copy so that original theme definition is not modified.
-			return Object.assign({}, generateThemes()[themeId])
+			return Object.assign({}, generateThemes(this.clientDetector)[themeId])
 		} else {
 			const loadedThemes = (await this.themeFacade.getThemes()) as ReadonlyArray<Theme>
 			const customTheme = loadedThemes.find((t) => t.themeId === themeId)
@@ -269,7 +271,7 @@ export class ThemeController implements BaseThemeProvider {
 	 */
 	private async addOrOverwriteSavedThemes(newThemes: Theme[]) {
 		const themes = (await this.themeFacade.getThemes()) as Theme[]
-		const defaultTheme = generateThemes()[defaultThemeId] ?? {}
+		const defaultTheme = generateThemes(this.clientDetector)[defaultThemeId] ?? {}
 
 		for (let newTheme of newThemes) {
 			// Use default values for missing fields
@@ -285,12 +287,12 @@ export class ThemeController implements BaseThemeProvider {
 	}
 
 	getDefaultTheme(): Theme {
-		return Object.assign({}, generateThemes()[defaultThemeId])
+		return Object.assign({}, generateThemes(this.clientDetector)[defaultThemeId])
 	}
 
 	getBaseTheme(baseId: BaseThemeId): Theme {
 		// Make a defensive copy so that original theme definition is not modified.
-		return Object.assign({}, generateThemes()[baseId])
+		return Object.assign({}, generateThemes(this.clientDetector)[baseId])
 	}
 
 	shouldAllowChangingTheme(): boolean {
@@ -318,7 +320,7 @@ export class ThemeController implements BaseThemeProvider {
 
 	async getCustomThemes(): Promise<Array<ThemeId>> {
 		return mapAndFilterNull(await this.themeFacade.getThemes(), (theme) => {
-			return !(theme.themeId in generateThemes()) ? theme.themeId : null
+			return !(theme.themeId in generateThemes(this.clientDetector)) ? theme.themeId : null
 		})
 	}
 

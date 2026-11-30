@@ -2,8 +2,8 @@ import o from "@tutao/otest"
 import { ApplicationTypesFacade } from "../../../src/platform-kit/instance-pipeline/ApplicationTypesFacade"
 import { matchers, object, verify, when } from "testdouble"
 import { AppName, AppNameEnum, AssociationTypeEnum, CardinalityEnum, EntityTypeEnum, ModelAssociation, ServerTypeModel } from "../../../src/platform-kit/meta"
-import { stringToUtf8Uint8Array } from "../../../src/platform-kit/utils"
-import { HttpMethod, MediaType } from "../../../src/platform-kit/rest-client/types"
+import { downcast, stringToUtf8Uint8Array } from "../../../src/platform-kit/utils"
+import { HttpMethod, MediaType } from "../../../src/platform-kit/http-client"
 import { ApplicationTypesGetOut, ServerModelInfo, ServerModels } from "../../../src/platform-kit/instance-pipeline"
 import { Mode } from "../../../src/platform-kit/app-env"
 import { FileFacade } from "../../../src/app-kit/native-bridge/common/generatedipc/types/FileFacade.js"
@@ -11,7 +11,6 @@ import { ApplicationTypesService_GET, baseModelInfo } from "@tutao/entities/base
 import { DEFAULT_REST_CLIENT_OPTIONS } from "../../../src/platform-kit/instance-pipeline/RestClientOptions"
 import { EntityUtils } from "../../../src/platform-kit/instance-pipeline/EntityUtils"
 import { RestClient } from "../../../src/platform-kit/rest-client"
-import { downcast } from "../../../src/platform-kit/lang-api/common"
 import { Singletons } from "../../../src/platform-kit/singletons/singleton"
 
 const { anything } = matchers

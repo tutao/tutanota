@@ -27,7 +27,7 @@ import { EntityClient } from "../../../src/platform-kit/network/EntityClient"
 import { CryptoFacade } from "../../../src/platform-kit/base/base-crypto/CryptoFacade"
 import { UserFacade } from "../../../src/platform-kit/base/facades/UserFacade"
 import { defer, DeferredObject, uint8ArrayToBase64 } from "../../../src/platform-kit/utils"
-import { ConstType, RolloutType, TutanotaConstants } from "../../../src/platform-kit/app-env"
+import { RolloutType, TutanotaConstants } from "../../../src/platform-kit/app-env"
 import { SessionType } from "../../../src/platform-kit/app-env/SessionType"
 import { EventBusClient } from "../../../src/app-kit/local-store/event/EventBusClient.js"
 import { BlobAccessTokenFacade } from "../../../src/platform-kit/network/BlobAccessTokenFacade.js"
@@ -225,6 +225,7 @@ o.spec("LoginFacadeTest", function () {
 			symmetricCipherUtils,
 			random,
 			new Bcrypt(random),
+			Singletons.envProvider,
 		)
 
 		eventBusClientMock = instance(EventBusClient)

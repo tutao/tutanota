@@ -22,8 +22,9 @@ import { ClientPlatform } from "../../../src/platform-kit/app-env/boot/ClientDet
 import { APPLICATION_TYPES_HASH_HEADER, ServerModelInfo, UpdateAppTypesHashMiddleware } from "../../../src/platform-kit/instance-pipeline"
 import { DEFAULT_REST_CLIENT_OPTIONS } from "../../../src/platform-kit/instance-pipeline/RestClientOptions"
 import { ApplicationTypesService_GET } from "@tutao/entities/base"
-import { HttpUtils, HttpClientJavascript, HttpResponse, HttpClient } from "../../../src/platform-kit/http-client"
+import { HttpUtils, HttpResponse, HttpClient } from "../../../src/platform-kit/http-client"
 import { Singletons } from "../../../src/platform-kit/singletons/singleton"
+import { HttpClientJavascript } from "../../../src/lang-api/dependencies/HttpClientJavascript"
 
 type SuspensionHandler = restSuspension.SuspensionHandler
 

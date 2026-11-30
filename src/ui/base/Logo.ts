@@ -1,25 +1,6 @@
-import { AppType, EnvProvider, ProgrammingError } from "../../platform-kit/app-env"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { EnvProvider } from "@tutao/app-env"
 
 EnvProvider.assertMainOrNodeBoot()
-
-export function getAppLogo(fillColor?: string) {
-	if (!Singletons.envProvider.isApp()) {
-		return getTutaLogoSvg(fillColor)
-	} else {
-		switch (APP_TYPE) {
-			case AppType.Mail:
-			case AppType.Integrated:
-				return getMailLogoSvg(fillColor)
-			case AppType.Calendar:
-				return getCalendarLogoSvg(fillColor)
-			case AppType.Drive:
-				return getDriveLogoSvg(fillColor)
-			default:
-				throw new ProgrammingError("Unknown appType to provide app logo")
-		}
-	}
-}
 
 export function getTutaLogoSvg(fillColor?: string): string {
 	const signetColor = fillColor ?? "#850122"

@@ -32,7 +32,14 @@ o.spec("ThemeController", () => {
 		})
 		whitelabelGenerator = object()
 		Singletons.initClientDetectorForTest()
-		themeManager = new ThemeController(theme, themeFacadeMock, () => Promise.resolve(htmlSanitizerMock), AppType.Integrated, whitelabelGenerator)
+		themeManager = new ThemeController(
+			theme,
+			themeFacadeMock,
+			() => Promise.resolve(htmlSanitizerMock),
+			AppType.Integrated,
+			whitelabelGenerator,
+			Singletons.clientDetector,
+		)
 		await themeManager.initialized
 	})
 

@@ -12,7 +12,6 @@ import { PluginId, pluginIdFromString } from "../sdk/PluginId"
 import { CustomerConfigPluginError } from "../sdk/PluginError"
 import { PluginManifest } from "../sdk/PluginManifest"
 import { PLUGIN_REGISTRY } from "./PluginRegistry"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 
 type PluginWrapper = {
 	pluginId: PluginId
@@ -47,7 +46,7 @@ export class PluginManager {
 	}
 
 	async loadPlugins(...pluginIdsToLoad: Array<PluginId>): Promise<void> {
-		if (Singletons.envProvider.isAdminClient()) {
+		if (this.envProvider.isAdminClient()) {
 			return
 		}
 		for (const pluginIdToEnable of pluginIdsToLoad) {

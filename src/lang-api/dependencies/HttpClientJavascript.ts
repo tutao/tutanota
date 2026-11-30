@@ -1,10 +1,19 @@
-import { newPromise, Nullable, uint8ArrayToArrayBuffer } from "@tutao/utils"
-import { isNotNull, isNull, TypeChecks } from "@tutao/lang-api"
-import { HttpClient, HttpUtils } from "./HttpClient"
-import { HttpMethod, MediaType, ProgressListener, XhrError } from "./HttpTypes"
-import { HttpResponse, RestBinaryBody, RestBody, RestTextBody } from "./HttpResponse"
+import { newPromise, Nullable, uint8ArrayToArrayBuffer } from "../../platform-kit/utils"
+import { isNotNull, isNull, TimeoutId, TypeChecks } from "../common"
+import {
+	HttpClient,
+	HttpMethod,
+	HttpResponse,
+	HttpUtils,
+	MediaType,
+	ProgressListener,
+	RestBinaryBody,
+	RestBody,
+	RestTextBody,
+	XhrError,
+} from "@tutao/http-client"
 import { CancelledError, EnvProvider } from "@tutao/app-env"
-import { ConnectionError } from "./error"
+import { ConnectionError } from "@tutao/http-client/error"
 
 const TAG = "[HttpClient]"
 
@@ -42,7 +51,7 @@ export class HttpClientJavascript implements HttpClient {
 		url: string,
 		method: HttpMethod,
 		body: Nullable<RestBody>,
-		headers: Dict,
+		headers: Record<string, string>,
 		responseType: Nullable<MediaType>,
 		timeout: number,
 		abortSignal: Nullable<AbortSignal>,
@@ -68,7 +77,7 @@ export class HttpClientJavascript implements HttpClient {
 			xhr.responseType = responseType === MediaType.Json || responseType === MediaType.Text ? "text" : "arraybuffer"
 
 			// We time out reqeuests if there is no progress for some time
-			let requestTimeoutTimeoutID: Nullable<TimeoutID> = null
+			let requestTimeoutTimeoutID: Nullable<TimeoutId> = null
 			const abortOnTimeout = (): void => {
 				console.log(TAG, `${id}: ${String(new Date())} aborting ${requestTimeoutTimeoutID}`)
 				xhr.abort()

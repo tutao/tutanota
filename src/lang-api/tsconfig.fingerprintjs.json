@@ -1,0 +1,15 @@
+{
+	"extends": "../../tsconfig_common.json",
+	"include": ["./dependencies/fingerprintJs.ts"],
+	"compilerOptions": {
+		"rootDir": "./dependencies/",
+		"outDir": "../../build/dependencies/fingerprintjs",
+		"tsBuildInfoFile": "../../build/dependencies/fingerprintjs/tsbuildinfo",
+		"composite": true
+	},
+	"references": [
+		{
+			"path": "./tsconfig.lang-api.json"
+		}
+	]
+}
