@@ -168,7 +168,7 @@ const migrationKnownConfigs = {
 		authMethod: MigrationAuthMethod.Oauth2,
 		oauthConfig: {
 			server: "https://login.microsoftonline.com/common/v2.0",
-			clientId: "5e304219-20c3-4627-a9e9-ae884703bf62",
+			clientId: "864faa0d-ae70-42bb-8b15-12b9eb385f23",
 			redirectUri: "https://login.microsoftonline.com/common/oauth2/nativeclient",
 			scope: "offline_access Mail.Read Mail.Read.Shared",
 			legacyScope: "offline_access https://outlook.office.com/IMAP.AccessAsUser.All",
@@ -278,6 +278,7 @@ export function getTranslationForMigrationProvider(provider: MailboxMigrationPro
 }
 
 const GMAIL_TEST_APP_CLIENT_ID = "519651146463-m678auj2tuup41i6ihibcdrq5qblhq42.apps.googleusercontent.com"
+const OUTLOOK_TEST_APP_CLIENT_ID = "5e304219-20c3-4627-a9e9-ae884703bf62"
 
 export function getServerMigrationConfigForProvider(provider: MailboxMigrationProvider): ServerMigrationConfig | null {
 	switch (provider) {
@@ -285,6 +286,7 @@ export function getServerMigrationConfigForProvider(provider: MailboxMigrationPr
 			if (!env.dist) migrationKnownConfigs.gmail.oauthConfig.clientId = GMAIL_TEST_APP_CLIENT_ID
 			return migrationKnownConfigs.gmail
 		case MailboxMigrationProvider.Outlook:
+			if (!env.dist) migrationKnownConfigs.outlook.oauthConfig.clientId = OUTLOOK_TEST_APP_CLIENT_ID
 			return migrationKnownConfigs.outlook
 		default:
 			return null
