@@ -282,6 +282,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 				accessExpired: this.viewModel.state === LoginState.AccessExpired,
 				accessDeactivated: this.viewModel.state === LoginState.AccessDeactivated,
 				accessGone: this.viewModel.state === LoginState.AccessGone,
+				notAuthorized: this.viewModel.state === LoginState.NotAuthorized,
 			}),
 		])
 	}
@@ -298,6 +299,8 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 			if (this.viewModel.state === LoginState.AccessDeactivated) {
 				term = "deactivatedAccessLogin_msg"
 			} else if (this.viewModel.state === LoginState.AccessGone) {
+				term = "accountErased_msg"
+			} else if (this.viewModel.state === LoginState.NotAuthorized) {
 				term = "accessGone_msg"
 			} else {
 				return

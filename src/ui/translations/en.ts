@@ -2687,6 +2687,8 @@ export default {
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
 		"zoomOut_action": "Zoom Out",
+		"accountErased_msg": "This account has been erased permanently and can't be recovered.",
+		"accountErased_label": "This account has been erased.",
 		"switchToGooglePayment_msg": "If you select Google Play Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
 		"switchToApplePayment_msg": "If you select App Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
 		"googlePaymentMethod_msg": "You can checkout with using Google Play Store as your payment method. Your prices will change if you select this.",

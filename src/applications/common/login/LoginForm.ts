@@ -23,6 +23,7 @@ export type LoginFormAttrs = {
 	accessExpired?: boolean
 	accessDeactivated?: boolean
 	accessGone?: boolean
+	notAuthorized?: boolean
 }
 
 export class LoginForm implements Component<LoginFormAttrs> {
