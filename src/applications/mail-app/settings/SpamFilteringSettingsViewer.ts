@@ -9,7 +9,6 @@ import { Icons } from "../../../ui/base/icons/Icons"
 import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { theme } from "../../../ui/theme"
-import { TitleSection } from "../../../ui/TitleSection"
 import { MenuTitle } from "../../../ui/titles/MenuTitle"
 import { Card } from "../../../ui/base/Card"
 import { ExpanderButton, ExpanderPanel } from "../../../ui/base/Expander"
@@ -23,6 +22,7 @@ import { elementIdToId, idToElementId, isSameId } from "@tutao/meta"
 import { formatDateTime } from "../../../ui/utils/Formatter"
 import { SpamFilterBehavior } from "../mail/model/SpamClassificationHandler"
 import { promiseMap } from "@tutao/utils"
+import { TitledCard } from "../../../ui/TitledCard"
 
 EnvProvider.assertMainOrNode()
 
@@ -89,7 +89,7 @@ export class SpamFilteringSettingsViewer implements UpdatableSettingsViewer {
 					},
 				},
 				[
-					m(TitleSection, {
+					m(TitledCard, {
 						icon: Icons.BugOutline,
 						title: lang.getTranslationText("spamFiltering_label"),
 						subTitle: m.trust(

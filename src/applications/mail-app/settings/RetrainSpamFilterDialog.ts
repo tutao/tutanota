@@ -1,12 +1,12 @@
 import m, { Component, Vnode } from "mithril"
 import { theme } from "../../../ui/theme"
-import { TitleSection } from "../../../ui/TitleSection"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { Icons } from "../../../ui/base/icons/Icons"
 import { PrimaryButton, SecondaryButton } from "../../../ui/base/buttons/VariantButtons"
 import { ButtonType } from "../../../ui/base/Button"
 import { Dialog } from "../../../ui/base/Dialog"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
+import { TitledCard } from "../../../ui/TitledCard"
 
 export type RetrainSpamFilterChoice = "retrain" | "cancel"
 
@@ -59,7 +59,7 @@ interface RetrainSpamFilterDialogAttrs {
 class RetrainSpamFilterDialog implements Component<RetrainSpamFilterDialogAttrs> {
 	view({ attrs }: Vnode<RetrainSpamFilterDialogAttrs>) {
 		return m(".pt-16.pb-16.flex.col.gap-16", { style: { backgroundColor: theme.surface_container } }, [
-			m(TitleSection, {
+			m(TitledCard, {
 				title: lang.getTranslationText("retrainSpamFilterConfirmTitle_label"),
 				subTitle: m(".pb-16", lang.getTranslationText("retrainSpamFilterConfirm_msg")),
 				icon: Icons.InfoOutline,
