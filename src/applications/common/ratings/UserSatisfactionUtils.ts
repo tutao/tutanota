@@ -172,7 +172,7 @@ export function scheduleSatisfactionDialog() {
 	We track how and if the user would like to support Tuta.
  */
 
-export type TriggerType = "Mail" | "Calendar" | "Upgrade" | "DidUpgrade" | "DeclineUpgrade" | "ManualFeedback"
+export type TriggerType = "Mail" | "Calendar" | "Upgrade" | "DidUpgrade" | "DeclineUpgrade" | "ManualFeedback" | "DriveBeta"
 type EvaluationButtonType = "LoveIt" | "NeedsWork" | "NotNow"
 type RatingButtonType = "RateUs" | "MaybeLater"
 export type SupportTutaButtonType = "Upgrade" | "Donate" | "Refer"

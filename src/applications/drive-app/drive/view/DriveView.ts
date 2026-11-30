@@ -367,6 +367,13 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 									m(MessageBanner, {
 										translation: lang.getTranslation("driveBetaWarning_msg"),
 										type: "warning",
+										button: {
+											label: "feedbackForUs_label",
+											onclick: async () => {
+												const { showUserSatisfactionDialog } = await import("../../../common/ratings/UserSatisfactionDialog")
+												await showUserSatisfactionDialog("DriveBeta")
+											},
+										},
 									}),
 								),
 								this.renderStorage(),
