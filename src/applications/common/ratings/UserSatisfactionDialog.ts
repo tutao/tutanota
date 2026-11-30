@@ -1,12 +1,5 @@
 import { deviceConfig } from "../misc/DeviceConfig.js"
-import {
-	completeEvaluationStage,
-	completeTriggerStage,
-	createEvent,
-	evaluateRatingEligibility,
-	shouldShowSatisfactionDialog,
-	TriggerType,
-} from "./UserSatisfactionUtils.js"
+import { completeEvaluationStage, completeTriggerStage, createEvent, shouldShowSatisfactionDialog, TriggerType } from "./UserSatisfactionUtils.js"
 import { MultiPageDialog } from "../../../ui/dialogs/MultiPageDialog.js"
 import { EvaluationPage } from "./pages/EvaluationPage.js"
 import m from "mithril"
@@ -26,7 +19,6 @@ import { EnvProvider, TUTA_MAIL_APP_STORE_URL, TUTA_MAIL_GOOGLE_PLAY_URL } from 
 import { noOp } from "@tutao/utils"
 import { Dialog } from "../../../ui/base/Dialog.js"
 import { createUserSettingsGroupRoot, SupportCategory, SupportTopic } from "@tutao/entities/tutanota"
-import { getCurrentDate } from "../../mail-app/mail/MailUtils"
 import { locator } from "../api/main/CommonLocator.js"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog.js"
 import { ImageWithOptionsDialog } from "../../../ui/dialogs/ImageWithOptionsDialog.js"
@@ -36,7 +28,7 @@ export type UserSatisfactionDialogPage = "evaluation" | "dissatisfaction" | "rat
 
 export async function showUserSatisfactionDialog(
 	triggerType: TriggerType,
-	initialPage: "evaluation" | "suggestion" = triggerType === "ManualFeedback" ? "suggestion" : "evaluation",
+	initialPage: "evaluation" | "suggestion" = triggerType === "ManualFeedback" || triggerType === "DriveBeta" ? "suggestion" : "evaluation",
 ): Promise<void> {
 	const { ContactSupportPage } = await import("../support/pages/ContactSupportPage.js")
 	if (triggerType !== "ManualFeedback" && locator.logins.getUserController().userSettingsGroupRoot.satisfactionDialogDisabled) {

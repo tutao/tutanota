@@ -89,13 +89,13 @@ export class SuggestionPage implements Component<SuggestionPageAttrs> {
 				createSurveyDataPostIn({
 					surveyData: createSurveyData({
 						version: SURVEY_VERSION_NUMBER,
-						category: "4", // 4 == "Other"
+						category: "5", // 5 == "Other"
 						details: this.textFieldInput,
 						reason: "33", // 33 == "Provide details"
 						clientVersion: env.versionNumber,
 						clientPlatform: ClientDetector.get().getClientPlatform().valueOf().toString(),
 					}),
-					surveyType: this.triggerType === "ManualFeedback" ? SurveyDataType.MANUAL.toString() : SurveyDataType.SATISFACTION_EVALUATION.toString(),
+					surveyType: this.getSurveyType(),
 				}),
 				null,
 			)
@@ -113,6 +113,14 @@ export class SuggestionPage implements Component<SuggestionPageAttrs> {
 			},
 			waitingTime: 300,
 		})
+	}
+	private getSurveyType() {
+		if (this.triggerType === "ManualFeedback") {
+			return SurveyDataType.MANUAL.toString()
+		} else if (this.triggerType === "DriveBeta") {
+			return SurveyDataType.DRIVE_BETA.toString()
+		}
+		return SurveyDataType.SATISFACTION_EVALUATION.toString()
 	}
 }
 
@@ -144,4 +152,5 @@ export enum SurveyDataType {
 	UPGRADED = 5,
 	DECLINED = 6,
 	MANUAL = 7,
+	DRIVE_BETA = 8,
 }

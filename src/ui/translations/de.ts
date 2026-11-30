@@ -2692,7 +2692,25 @@ export default {
 		"driveRequiresAcknowledgement_msg": "You are eligible to use Tuta Drive! While in beta, the feature set may be limited. If you want to join the Tuta Drive beta, please check the box below.",
 		"driveRequiresAcknowledgement_label": "I accept the conditions to use Tuta Drive beta.",
 		"startUsingDrive_action": "Start using Drive",
-		"subscriptionSettingsDrivePaidFeature_msg": "Please download and delete your files before your subscription ends, otherwise they will be deleted"
-
+		"subscriptionSettingsDrivePaidFeature_msg": "Please download and delete your files before your subscription ends, otherwise they will be deleted",
+		"googlePaymentMethod_msg": "Du kannst beim Bezahlen den Google Play Store als Zahlungsmethode verwenden",
+		"switchToGooglePayment_msg": "Wenn du Google Play Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
+		"switchToApplePayment_msg": "Wenn du den App Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
+		"applePaymentMethod_msg": "Du kannst beim Bezahlen den App Store als Zahlungsmethode verwenden.",
+		"rateOnTrustPilot_action": "Bewerte auf TrustPilot",
+		"showAppStorePrice_action": "App Store Preise anzeigen",
+		"showGooglePrice_action": "Google Play Store Preise anzeigen",
+		"accountErased_msg": "Dieser Account wurde permanent gelöscht und kann nicht wiederhergestellt werden.",
+		"accountErased_label": "Dieser Account wurde gelöscht.",
+		"shareFeedback_action": "Feedback teilen",
+		"cancelSubscriptionDateInfo_msg": "Dein Abonnement bleibt bis zum <br><b>{date}</b><br><br>aktiv. Vor diesem Datum müssen alle kostenpflichtigen Funktionen deaktiviert werden, damit dein Konto auf einen Free-Account umgestellt werden kann.",
+		"cancelSubscriptionActionRequired_msg": "<b>Was du tun musst, bevor dein Abonnement abläuft</b>",
+		"cancelSubscriptionActionRequiredList_msg":"<ul><li>Deaktiviere alle kostenpflichtigen Funktionen, damit dein Konto beim Senden und Empfangen von E-Mails nicht eingeschränkt wird</li><li>Wenn du Tuta Drive nutzt, lade alle deine Dateien herunter. Du verlierst den Zugriff auf Tuta Drive und deine Daten werden gelöscht</li></ul>",
+		"revokeSubscriptionDateInfo_msg": "Du hast das Recht, deinen Vertrag innerhalb von 14 Tagen nach dem Kauf zu widerrufen.<br><br> Dein Widerruf ist abgeschlossen, wenn wir dein Konto auf einen Free-Account umstellen. Du erhältst eine vollständige Rückerstattung.",
+		"revokeSubscriptionActionRequired_msg": "<b>Was du tun musst, bevor wir deinen Kauf widerrufen können</b>",
+		"subscriptionSettingTutaDriveFeature_msg": "Lade deine Dateien bitte herunter, bevor dein Abo endet, sonst werden sie gelöscht.",
+		"loseAccessTutaDrive_label": "Du verlierst den Zugriff auf Tuta Drive und alle deine Dateien werden gelöscht.",
+		"driveOpenBetaFeedback_label": "Du hast ein Problem entdeckt oder eine Idee? Wir freuen uns, von dir zu hören!",
+		"driveOpenBeta_label": "Tuta Drive befindet sich in der Open Beta",
 	}
 }

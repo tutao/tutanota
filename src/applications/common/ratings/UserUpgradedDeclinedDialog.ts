@@ -87,7 +87,7 @@ export async function sendSurveyData(attrs: UserUpgradedDeclinedDialogState, tri
 			createSurveyDataPostIn({
 				surveyData: createSurveyData({
 					version: SURVEY_VERSION_NUMBER,
-					category: "4", // 4 == "Other"
+					category: "5", // 5 == "Other"
 					details: attrs.feedbackInputText,
 					reason: "33", // 33 == "Provide details"
 					clientVersion: env.versionNumber,

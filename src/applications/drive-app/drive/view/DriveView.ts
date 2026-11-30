@@ -47,7 +47,6 @@ import { MultiselectMobileHeader } from "../../../../ui/MultiselectMobileHeader"
 import { MobileActionAttrs, MobileActionBar } from "../../../../ui/MobileActionBar"
 import { DriveSelectedItemsActions } from "./DriveFolderNav"
 import { IconButton } from "../../../../ui/base/IconButton"
-import { MessageBanner } from "../../../../ui/base/MessageBanner"
 import { FabMenu, FabMenuAttrs } from "../../../../ui/FabMenu"
 import { DriveFilePicker } from "./DriveFilePicker"
 import { DriveFile, DriveFolder } from "@tutao/entities/drive"
@@ -55,7 +54,6 @@ import { windowFacade } from "../../../common/misc/WindowFacade"
 import { DriveMobileSortButton } from "./DriveMobileSortButton"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { DriveQuickSearchBar } from "./DriveQuickSearchBar"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { DriveFileShareDialog } from "./DriveFileShareDialog"
 import { wholeListSelected } from "../../../common/misc/ListModel"
 import { showDriveDuplicateFileDialog } from "./DriveDuplicateFileDialog"
@@ -65,6 +63,8 @@ import { PrimaryButton, PrimaryButtonAttrs, SecondaryButton } from "../../../../
 import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
 import { HighestTierPlans } from "../../../../entities/sys/Utils"
 import { LogoutUrl } from "../../../../ui/utils/RouteChange"
+import { DriveBetaBanner } from "../../../../ui/base/DriveBetaMessageBanner"
+import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type MailFileSender = (item: DriveFile) => unknown
 
@@ -369,9 +369,14 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 								m(".flex-grow"),
 								m(
 									".mlr-8",
-									m(MessageBanner, {
-										translation: lang.getTranslation("driveBetaWarning_msg"),
-										type: "warning",
+									m(DriveBetaBanner, {
+										button: {
+											label: "shareFeedback_action",
+											onclick: async () => {
+												const { showUserSatisfactionDialog } = await import("../../../common/ratings/UserSatisfactionDialog")
+												await showUserSatisfactionDialog("DriveBeta")
+											},
+										},
 									}),
 								),
 								this.renderStorage(),
