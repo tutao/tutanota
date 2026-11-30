@@ -13,7 +13,7 @@ import {
 	TutanotaError,
 	TypeChecks,
 } from "@tutao/lang-api"
-import { BotKind, FingerprintJs } from "@tutao/lang-api/fingerprintJs"
+import { BotKind, FingerprintJs } from "@tutao/fingerprintJs"
 
 EnvProvider.assertMainOrNodeBoot()
 

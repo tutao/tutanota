@@ -63,15 +63,15 @@ import { Argon2idFacade, WASMArgon2idFacade } from "./base-crypto/WasmArgon2idFa
 import { NativeArgon2idFacade } from "./base-crypto/NativeArgon2idFacade"
 import { BrowserData } from "../app-env/boot/ClientConstants"
 import { CacheStorageLateInitializer } from "./facades/CacheStorageLateInitializer.js"
-import { GetOrPutInstance } from "../instance-pipeline/PatchMerger.js"
+import { GetOrPutInstance } from "@tutao/instance-pipeline"
 import { CacheManager } from "./base-crypto/persistence/CacheManager.js"
 import { IdentityKeyTrustDatabase } from "./base-crypto/persistence/IdentityKeyTrustDatabase"
 import { KeyCache } from "./base-crypto/persistence/KeyCache"
 import { CryptoFacade } from "./base-crypto/CryptoFacade"
-import { HttpClientJavascript } from "@tutao/http-client"
 import { InstanceKeyFacade } from "./base-crypto/InstanceKeyFacade"
 import { InstanceKeyProviderMaker } from "./base-crypto/InstanceKeyProviderMaker"
 import { FormerKeyResolver } from "./base-crypto/FormerKeyResolver"
+import { HttpClientJavascript } from "@tuto/jsHttpClient"
 import { ServiceEncryptionParamProvider } from "./base-crypto/ServiceEncryptionParamProvider"
 
 export type BaseLocator = {
@@ -509,6 +509,7 @@ export async function createBaseLocator({
 		symmetricCipherUtils,
 		random,
 		bcrypt,
+		envProvider,
 	)
 
 	if (envProvider.networkDebuggingEnabled()) {

@@ -1,6 +1,6 @@
 {
 	"extends": "../../tsconfig_common.json",
-	"include": ["http-client", "../types/"],
+	"include": ["./http-client", "../types/"],
 	"compilerOptions": {
 		"rootDir": "http-client",
 		"outDir": "../../build/http-client",

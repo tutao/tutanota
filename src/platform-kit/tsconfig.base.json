@@ -16,6 +16,9 @@
 		},
 		{
 			"path": "tsconfig.singletons.json"
+		},
+		{
+			"path": "../lang-api/tsconfig.js-http-client.json"
 		}
 	]
 }

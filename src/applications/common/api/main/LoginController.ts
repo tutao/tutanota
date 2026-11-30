@@ -8,7 +8,7 @@ import { LoginFacade, NewSessionData, ResumeSessionResult, ResumeSessionState } 
 import { UnencryptedCredentials } from "@tutao/native-bridge/generatedIpc/types"
 import { PageContextLoginListener } from "./PageContextLoginListener.js"
 import { CustomerFacade } from "../worker/facades/lazy/CustomerFacade"
-import { Credentials } from "../../../../platform-kit/network/types"
+import { Credentials } from "@tutao/network/types"
 import { ExternalUserKeyDeriver, KdfType } from "../../../../platform-kit/base/base-crypto/Constants"
 import { PostLoginAction } from "../../../../app-kit/native-bridge/common/PostLoginAction"
 

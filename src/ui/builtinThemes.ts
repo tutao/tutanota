@@ -2,9 +2,9 @@
  * @file color/theme definitions for default themes.
  */
 import type { Theme, ThemeId } from "./theme"
-import { EnvProvider } from "../platform-kit/app-env"
-import { getAppLogo } from "./base/Logo.js"
-import { Singletons } from "../platform-kit/singletons/singleton"
+import { AppType, EnvProvider } from "@tutao/app-env"
+import { getCalendarLogoSvg, getDriveLogoSvg, getMailLogoSvg, getTutaLogoSvg } from "./base/Logo.js"
+import { ClientDetector } from "../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -41,6 +41,22 @@ const semanticColorsDark = {
 	on_success_container: "#93D5AA",
 }
 
+function getAppLogo(fillColor: NonNullable<string>, clientDetector: ClientDetector): string {
+	if (clientDetector.envProvider.isApp()) {
+		switch (clientDetector.getAppType()) {
+			case AppType.Mail:
+			case AppType.Integrated:
+				return getMailLogoSvg(fillColor)
+			case AppType.Calendar:
+				return getCalendarLogoSvg(fillColor)
+			case AppType.Drive:
+				return getDriveLogoSvg(fillColor)
+		}
+	} else {
+		return getTutaLogoSvg(fillColor)
+	}
+}
+
 /**
  * Color token definitions for each built-in theme.
  * We follow the color roles from Material 3 to define the names of the tokens,
@@ -50,13 +66,13 @@ const semanticColorsDark = {
  * When a new color role is needed, please follow the instructions below.
  * https://m3.material.io/styles/color/advanced/define-new-colors#baed14ce-4be8-46aa-8223-ace5d45af005
  */
-export const generateThemes = (): Themes => {
-	const isCalendarApp = Singletons.clientDetector.isCalendarApp()
-	const isDriveApp = Singletons.clientDetector.isDriveApp()
+export const generateThemes = (clientDetector: ClientDetector): Themes => {
+	const isCalendarApp = clientDetector.isCalendarApp()
+	const isDriveApp = clientDetector.isDriveApp()
 	const lightRed = Object.freeze<Theme>({
 		...semanticColorsLight,
 		themeId: isCalendarApp ? "light_secondary" : "light",
-		logo: getAppLogo("#d0c4c4"),
+		logo: getAppLogo("#d0c4c4", clientDetector),
 		// Basic color tokens
 		primary: "#8F4A4E",
 		on_primary: "#FFFFFF",
@@ -123,7 +139,7 @@ export const generateThemes = (): Themes => {
 	const darkRed = Object.freeze<Theme>({
 		...semanticColorsDark,
 		themeId: isCalendarApp ? "dark_secondary" : "dark",
-		logo: getAppLogo("#9F8C8CAA"),
+		logo: getAppLogo("#9F8C8CAA", clientDetector),
 		// Basic color tokens
 		primary: "#FFB3B5",
 		on_primary: "#561D22",
@@ -190,7 +206,7 @@ export const generateThemes = (): Themes => {
 	const lightBlue = Object.freeze<Theme>({
 		...semanticColorsLight,
 		themeId: isCalendarApp ? "light" : "light_secondary",
-		logo: getAppLogo("#C4C6D0EE"),
+		logo: getAppLogo("#C4C6D0EE", clientDetector),
 		// Basic color tokens
 		primary: "#435E91",
 		on_primary: "#FFFFFF",
@@ -257,7 +273,7 @@ export const generateThemes = (): Themes => {
 	const darkBlue = Object.freeze<Theme>({
 		...semanticColorsDark,
 		themeId: isCalendarApp ? "dark" : "dark_secondary",
-		logo: getAppLogo("#8E9099AA"),
+		logo: getAppLogo("#8E9099AA", clientDetector),
 		// Basic color tokens
 		primary: "#ACC7FF",
 		on_primary: "#0E2F60",
@@ -324,7 +340,7 @@ export const generateThemes = (): Themes => {
 	const lightGreen = Object.freeze<Theme>({
 		...semanticColorsLight,
 		themeId: isDriveApp ? "light" : "light_secondary",
-		logo: getAppLogo("#c8d0c4"),
+		logo: getAppLogo("#c8d0c4", clientDetector),
 		// Basic color tokens
 		primary: "#1A6B52",
 		on_primary: "#FFFFFF",
@@ -391,7 +407,7 @@ export const generateThemes = (): Themes => {
 	const darkGreen = Object.freeze<Theme>({
 		...semanticColorsDark,
 		themeId: isDriveApp ? "dark" : "dark_secondary",
-		logo: getAppLogo("#959F8CAA"),
+		logo: getAppLogo("#959F8CAA", clientDetector),
 		// Basic color tokens
 		primary: "#8AD6B7",
 		on_primary: "#003828",
@@ -459,7 +475,7 @@ export const generateThemes = (): Themes => {
 	const trueDark = Object.freeze<Theme>({
 		...semanticColorsDark,
 		themeId: "true_dark",
-		logo: getAppLogo("#FFFFFFAA"),
+		logo: getAppLogo("#FFFFFFAA", clientDetector),
 		// Basic color tokens – keep accent colors from the primary dark theme
 		primary: isCalendarApp ? "#ACC7FF" : isDriveApp ? "#8AD6B7" : "#FFB3B5",
 		on_primary: isCalendarApp ? "#0E2F60" : isDriveApp ? "#003828" : "#561D22",

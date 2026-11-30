@@ -13,6 +13,7 @@ import { BaseThemeId, MaterialPalette, Theme } from "../../../../src/ui/theme"
 import { ThemeCustomizations, WHITELABEL_CUSTOMIZATION_VERSION } from "../../../../src/ui/WhitelabelCustomizations"
 
 import { DomainInfoTypeRef, WhitelabelConfigTypeRef } from "@tutao/entities/sys"
+import { Singletons } from "../../../../src/platform-kit/singletons/singleton"
 
 o.spec("CustomColorEditorViewModel", () => {
 	let model: CustomColorsEditorViewModel
@@ -38,10 +39,10 @@ o.spec("CustomColorEditorViewModel", () => {
 			applyCustomizations: spy(),
 			resetTheme: spy(),
 			getDefaultTheme: () => {
-				return generateThemes()["light"]
+				return generateThemes(Singletons.clientDetector)["light"]
 			},
 			getBaseTheme(baseId: BaseThemeId): Theme {
-				return generateThemes()[baseId]
+				return generateThemes(Singletons.clientDetector)[baseId]
 			},
 		} as Partial<ThemeController> as ThemeController
 		whitelabelThemeGenerator = object()

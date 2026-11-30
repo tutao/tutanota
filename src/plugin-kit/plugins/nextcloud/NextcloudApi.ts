@@ -1,14 +1,15 @@
 import { PluginHostApi } from "../../sdk/hostApi/PluginHostApi"
-import { assertNotNull, isNotNull, Nullable } from "../../../platform-kit/utils"
+import { assertNotNull, isNotNull, Nullable } from "../../../lang-api/common"
 import { PluginFileReference } from "../../sdk/FileImportExtensionPoint"
 import { PluginDataFile } from "../../sdk/PluginDataFile"
 import { NextcloudPlugin } from "./NextcloudPlugin"
-import { isNull } from "../../../platform-kit/utils/Utils"
+import { isNull } from "../../../lang-api/common"
 import { CustomerConfigPluginError, GeneralPluginError } from "../../sdk/PluginError"
 import { PluginVersion } from "../../sdk/PluginManifest"
-import { HttpUtils, HttpClientJavascript, HttpMethod, HttpResponse, MediaType, RestBinaryBody, HttpClient } from "../../../platform-kit/http-client"
+import { HttpClient, HttpMethod, HttpResponse, MediaType, RestBinaryBody } from "../../../platform-kit/http-client"
 import { TimeConstants } from "../../../platform-kit/app-env"
 import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { HttpClientJavascript } from "../../../lang-api/dependencies/HttpClientJavascript"
 
 export type NextcloudCredentials = {
 	appPassword: string

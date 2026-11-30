@@ -1,0 +1,15 @@
+{
+	"extends": "../../tsconfig_common.json",
+	"include": ["./dependencies/HttpClientJavascript.ts"],
+	"compilerOptions": {
+		"rootDir": "./dependencies",
+		"outDir": "../../build/external-packages/jsHttpClient",
+		"tsBuildInfoFile": "../../build/external-packages/jsHttpClient/tsbuildinfo",
+		"composite": true
+	},
+	"references": [
+		{
+			"path": "../platform-kit/tsconfig.http-client.json"
+		}
+	]
+}
