@@ -3,7 +3,6 @@ import { BrowserData, BrowserType, DeviceType } from "./ClientConstants"
 import { AppType } from "../AppType"
 import {
 	console,
-	getStringEnumValue,
 	isNotNull,
 	isNull,
 	ProgrammingError,
@@ -14,6 +13,7 @@ import {
 	TypeChecks,
 } from "@tutao/lang-api"
 import { BotdResult, BotKind, FingerprintJs } from "@tutao/lang-api/fingerprintJs"
+import { LangApiEnum } from "../../lang-api/common/types/enum"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -234,7 +234,7 @@ export class ClientDetector {
 			const appType: string = this.appType === AppType.Mail ? "Mail" : "Calendar"
 			return `${ClientDetector.get().device} ${appType} App`
 		} else if (EnvProvider.get().isBrowser()) {
-			return getStringEnumValue(ClientDetector.get().browser) + " Browser"
+			return LangApiEnum.getStringEnumValue(ClientDetector.get().browser) + " Browser"
 		} else if (platformId === PlatformId.Linux) {
 			return "Linux Desktop"
 		} else if (platformId === PlatformId.Darwin) {

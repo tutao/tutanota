@@ -21,7 +21,7 @@ export const NEXTCLOUD_PREFIX: string = "/index.php/apps/tutamail"
 
 export type DomainConfigMap = TsRecord<string, DomainConfig>
 export type EnvType = {
-	staticUrl: string | null // if null the url from the browser is used
+	staticUrl: Nullable<string> // if null the url from the browser is used
 	mode: Mode
 	platformId: PlatformId | null
 	paymentSetup: PaymentSetup
@@ -30,7 +30,7 @@ export type EnvType = {
 	timeout: number
 	domainConfigs: DomainConfigMap
 	networkDebugging: boolean
-	clientName: string | null
+	clientName: Nullable<string>
 	integrationPlatform: Record<IntegrationPlatformName, IntegrationPlatformName> | null
 	shadowDomAppRoot: string | null
 }

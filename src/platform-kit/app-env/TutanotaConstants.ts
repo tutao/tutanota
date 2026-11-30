@@ -5,7 +5,7 @@ import { isNull, ProgrammingError, TsList, TsMath, TsObject } from "@tutao/lang-
 export class TutanotaConstants {
 	constructor() {}
 
-	public static readonly Const: ConstType = {
+	public static readonly Const: ConstType = TsObject.freeze({
 		INITIAL_UPGRADE_REMINDER_INTERVAL_MS: 14 * TimeConstants.DAY_IN_MILLIS,
 		REPEATED_UPGRADE_REMINDER_INTERVAL_MS: 90 * TimeConstants.DAY_IN_MILLIS,
 		MEMORY_GB_FACTOR: 1000000000,
@@ -24,15 +24,15 @@ export class TutanotaConstants {
 		// because it will be redirected to tuta.com after new domain deploy.
 		U2F_LEGACY_APPID: "https://tutanota.com/u2f-appid.json",
 		EXECUTE_KDF_MIGRATION: true,
-	} as const
+	} satisfies ConstType)
 
 	public static readonly TUTA_MAIL_ADDRESS_DOMAINS: ReadonlyArray<string> = TsObject.freeze([
 		"tuta.com",
-	"tutamail.com",
-	"tuta.io",
-	"tutanota.com",
-	"tutanota.de",
-	"keemail.me",
+		"tutamail.com",
+		"tuta.io",
+		"tutanota.com",
+		"tutanota.de",
+		"keemail.me",
 	])
 
 	public static readonly TUTA_MAIL_ADDRESS_SIGNUP_DOMAINS: ReadonlyArray<string> = TutanotaConstants.TUTA_MAIL_ADDRESS_DOMAINS
@@ -73,8 +73,6 @@ export class TutanotaConstants {
 	public static readonly METERED_CONNECTION_DOWNLOAD_LIMIT_IN_BYTES = 50_000_000
 	public static readonly MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES = 250_000_000
 
-
-
 	/**
 	 * We pick a max word frequency of 2^5 so that we can compress it together
 	 * with the index (which is 2^11 =2048) into two bytes
@@ -84,19 +82,6 @@ export class TutanotaConstants {
 	public static readonly UNDO_SEND_TIMEOUT_SECONDS: number = 10
 
 	public static readonly companyTeamLabel: string = "Tuta Team"
-
-	public static enumKeyByValue<T extends Record<string, string>>(e: T, value: T[keyof T]): keyof T {
-		const key =
-			TsObject.keys(e)
-				.map((k) => k.asString())
-				.find((k) => e[k] === value) ?? null
-
-		if (isNull(key)) {
-			throw new ProgrammingError(`Unknown enum value: ${value}`)
-		}
-
-		return key
-	}
 }
 
 export type ConstType = {
@@ -489,7 +474,6 @@ export enum UsageTestMetricType {
 	LIKERT = "2",
 	STRING = "3",
 }
-
 
 export enum UsageTestParticipationMode {
 	Once = "0",
