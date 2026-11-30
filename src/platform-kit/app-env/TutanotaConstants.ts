@@ -82,6 +82,11 @@ export class TutanotaConstants {
 	public static readonly UNDO_SEND_TIMEOUT_SECONDS: number = 10
 
 	public static readonly companyTeamLabel: string = "Tuta Team"
+
+	public static readonly FREE_MAIL_INDEX_DEFAULT_RANGE_DAYS: number = 28
+	public static readonly PAID_MAIL_INDEX_DEFAULT_RANGE_DAYS: number = 365
+	public static readonly MAX_LABELS_PER_FREE_USER: number = 3
+	public static readonly INITIAL_MAIL_INDEX_INTERVAL_DAYS: number = 28
 }
 
 export type ConstType = {
@@ -503,7 +508,6 @@ export enum GroupKeyRotationType {
 	InstanceKeySharingAfterInternalMailGroupRotation = "8",
 }
 
-export const MAX_LABELS_PER_FREE_USER = 3
 export const MAX_CUSTOM_EMAIL_SIGNATURES_PER_FREE_USER = 1
 
 export enum RolloutType {

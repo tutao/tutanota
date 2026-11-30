@@ -1,9 +1,4 @@
-import {
-	CancelledError,
-	EnvProvider,
-	TimeConstants,
-	TutanotaConstants
-} from "@tutao/app-env"
+import { CancelledError, EnvProvider, ProgrammingError, TimeConstants, TutanotaConstants } from "@tutao/app-env"
 import {
 	assertNotNull,
 	clamp,
@@ -60,7 +55,6 @@ import { abortAware, MailIndexer, MailIndexerNewMailDownloader, MailIndexingAbor
 
 EnvProvider.assertWorkerOrNode()
 
-export const INITIAL_MAIL_INDEX_INTERVAL_DAYS = 28
 const MAIL_INDEX_BATCH_INTERVAL = TimeConstants.DAY_IN_MILLIS // one day
 
 const TAG = "WebMailIndexer"
@@ -192,7 +186,7 @@ export class WebMailIndexer implements MailIndexer {
 
 	async doInitialMailIndexing(user: User): Promise<void> {
 		// create index in background, termination is handled in Indexer.enableMailIndexing
-		const oldestTimestamp = this._dateProvider.getStartOfDayShiftedBy(-INITIAL_MAIL_INDEX_INTERVAL_DAYS).getTime()
+		const oldestTimestamp = this._dateProvider.getStartOfDayShiftedBy(-TutanotaConstants.INITIAL_MAIL_INDEX_INTERVAL_DAYS).getTime()
 		// We don't have to disable mail indexing when it's stopped now
 		try {
 			await this.indexMailboxes(user, oldestTimestamp)
