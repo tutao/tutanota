@@ -3,7 +3,7 @@ use crate::id::id_tuple::IdTupleCustom;
 use crate::id::id_tuple::IdTupleGenerated;
 use crate::GeneratedId;
 
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -14,7 +14,7 @@ pub enum ElementValue {
 	String(String),
 	Number(i64),
 	Bytes(Vec<u8>),
-	Date(DateTime),
+	Date(TimestampMillis),
 	Bool(bool),
 	// Names are prefixed with 'Id' to avoid name collision in Kotlin
 	IdGeneratedId(GeneratedId),
@@ -126,7 +126,7 @@ impl ElementValue {
 		}
 	}
 
-	pub fn assert_date(&self) -> &DateTime {
+	pub fn assert_date(&self) -> &TimestampMillis {
 		match self {
 			ElementValue::Date(value) => value,
 			_ => panic!("Invalid type"),
@@ -182,8 +182,8 @@ impl From<Vec<u8>> for ElementValue {
 	}
 }
 
-impl From<DateTime> for ElementValue {
-	fn from(value: DateTime) -> Self {
+impl From<TimestampMillis> for ElementValue {
+	fn from(value: TimestampMillis) -> Self {
 		Self::Date(value)
 	}
 }

@@ -84,7 +84,7 @@ impl BlobAccessTokenFacade {
 mod tests {
 	use super::*;
 	use crate::date::date_provider::stub::DateProviderStub;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::entities::generated::storage::{BlobAccessTokenPostOut, BlobServerAccessInfo};
 	use crate::services::service_executor::MockResolvingServiceExecutor;
 	use crate::tutanota_constants::ArchiveDataType;
@@ -99,7 +99,7 @@ mod tests {
 		let owner_group_id = GeneratedId(String::from("hallo"));
 		let expected_access_info = BlobServerAccessInfo {
 			_id: Some(CustomId(String::from("123"))),
-			expires: DateTime::from_millis(1_000),
+			expires: TimestampMillis::from_millis(1_000),
 			..create_test_entity()
 		};
 
