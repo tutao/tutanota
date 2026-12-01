@@ -217,7 +217,7 @@ export class RichTextToolbar implements Component<RichTextToolbarAttrs> {
 		const MAX_RECENT_COLORS = 8
 		return m(IconButton, {
 			label: "formatTextColor_action",
-			icon: Icons.ColorpaletteOutline,
+			icon: Icons.TextColor,
 			size: ButtonSize.Compact,
 			click: (e) => {
 				e.stopPropagation()

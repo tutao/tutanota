@@ -654,7 +654,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					attachDropdown({
 						mainButtonAttrs: {
 							label: "selectSignature_action",
-							icon: Icons.PenFilled,
+							icon: Icons.SignatureFilled,
 							size: ButtonSize.Compact,
 						},
 						childAttrs: async () => {

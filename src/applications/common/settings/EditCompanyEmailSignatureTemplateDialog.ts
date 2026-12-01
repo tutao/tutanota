@@ -70,7 +70,7 @@ export async function showCompanyEmailSignatureTemplateDialog(existingTemplate: 
 
 	const editTabContent = () => [
 		m(Card, { classes: ["mt-16 center"], style: { padding: px(size.spacing_16) } }, [
-			m(Icon, { icon: Icons.PenFilled, size: IconSize.PX32, style: { fill: theme.on_surface_variant } }),
+			m(Icon, { icon: Icons.SignatureFilled, size: IconSize.PX32, style: { fill: theme.on_surface_variant } }),
 			m(".smaller.mt-16", m.trust(lang.getTranslationText("companySignatureInfo_msg"))),
 		]),
 		m(

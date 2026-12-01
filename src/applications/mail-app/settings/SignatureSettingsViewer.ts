@@ -53,7 +53,7 @@ export class SignatureSettingsViewer implements UpdatableSettingsViewer {
 				// the content scrolls, the button to add a signature stays visible below it
 				m(".overflow-hidden.overflow-y-scroll-settings-page.scrollbar-gutter-stable-or-fallback", [
 					m(TitleSection, {
-						icon: Icons.PenOutline,
+						icon: Icons.SignatureOutline,
 						title: lang.getTranslationText("signaturesSettings_label"),
 						subTitle: lang.getTranslationText("signatureSettings_text"),
 					}),

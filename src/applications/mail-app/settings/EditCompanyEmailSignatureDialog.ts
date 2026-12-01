@@ -48,7 +48,7 @@ export function showEditCompanyEmailSignatureDialog(props: TutanotaProperties, s
 		child: {
 			view: () => [
 				m(Card, { classes: ["mt-16"] }, [
-					m(".center.pb-8.pt-12", m(Icon, { icon: Icons.PenFilled, size: IconSize.PX32, style: { fill: theme.on_surface_variant } })),
+					m(".center.pb-8.pt-12", m(Icon, { icon: Icons.SignatureFilled, size: IconSize.PX32, style: { fill: theme.on_surface_variant } })),
 					m(".center.smaller.text-preline.pb-8", lang.getTranslationText("companySignatureUserDetails_msg")),
 				]),
 				usedFields.map((fieldInfo) =>
