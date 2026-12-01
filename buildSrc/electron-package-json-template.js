@@ -147,7 +147,7 @@ export default async function generateTemplate({ nameSuffix, version, updateUrl,
 	}
 	return {
 		name: appName,
-		main: "./desktop/DesktopMain.js",
+		main: "./desktop/DesktopBootstrap.js",
 		version: version,
 		author: "Tutao GmbH",
 		description: "The desktop client for Tuta, the secure e-mail, calendar and drive service.",

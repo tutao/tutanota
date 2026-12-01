@@ -167,7 +167,7 @@ export async function buildDesktop({
 async function rollupDesktop(dirname, outDir, version, platform, architecture, disableMinify, networkDebugging) {
 	const canonicalPlatform = getCanonicalPlatformName(platform)
 
-	const mainFiles = ["src/applications/common/desktop/DesktopMain.ts", "src/applications/common/desktop/sqlworker.ts"]
+	const mainFiles = ["src/applications/common/desktop/DesktopBootstrap.ts", "src/applications/common/desktop/sqlworker-bootstrap.ts"]
 	const mainBundle = await rollup({
 		input: mainFiles,
 		// some transitive dep of a transitive dev-dep requires https://www.npmjs.com/package/url

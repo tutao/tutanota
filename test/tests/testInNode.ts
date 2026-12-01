@@ -2,6 +2,10 @@
 
 // @ts-nocheck
 
+import { create as createEnv } from "../../buildSrc/env.js"
+import { getTutanotaAppVersion } from "../../buildSrc/buildUtils.js"
+import { domainConfigs } from "../../buildSrc/DomainConfigs.js"
+
 globalThis.isBrowserTest = false
 
 const noOp = () => {}
@@ -64,5 +68,14 @@ globalThis.electronMock = {
 }
 
 window.tutao = {}
+
+globalThis.env = createEnv({
+	staticUrl: "http://localhost:9000",
+	version: await getTutanotaAppVersion(),
+	mode: "Test",
+	dist: false,
+	domainConfigs,
+	networkDebugging: false,
+})
 
 export const run = (await import("./Suite.js")).run
