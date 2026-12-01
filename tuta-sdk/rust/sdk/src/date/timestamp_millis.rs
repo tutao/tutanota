@@ -10,14 +10,14 @@ use time::error::ComponentRange;
 use time::{OffsetDateTime, PrimitiveDateTime, UtcDateTime};
 use time_tz::{OffsetResult, Tz};
 
-/// A wrapper around `SystemTime` so we can change how it is serialised by serde.
+/// Stores the number of milliseconds since Jan 1st 1970 (i.e. epoch milliseconds).
+/// Provides a bunch of utility methods for conversions.
 #[derive(Copy, Clone, PartialEq, PartialOrd)]
-pub struct DateTime(u64);
+pub struct TimestampMillis(u64);
 
 pub const DATETIME_STRUCT_NAME: &str = "DateTime";
 
-// TODO: Maybe we should rename this type to something like TimestampMillis
-impl DateTime {
+impl TimestampMillis {
 	#[must_use]
 	pub fn from_system_time(time: SystemTime) -> Self {
 		Self(
@@ -37,22 +37,22 @@ impl DateTime {
 		Self(seconds * 1000)
 	}
 
-	pub fn from_offset_date_time(offset_date_time: OffsetDateTime) -> DateTime {
-		DateTime::from_seconds(offset_date_time.unix_timestamp().unsigned_abs())
+	pub fn from_offset_date_time(offset_date_time: OffsetDateTime) -> TimestampMillis {
+		TimestampMillis::from_seconds(offset_date_time.unix_timestamp().unsigned_abs())
 	}
 
 	pub fn from_primitive_date_time(
 		primitive_date_time: &PrimitiveDateTime,
 		time_zone: &Tz,
-	) -> DateTime {
+	) -> TimestampMillis {
 		match primitive_date_time.assume_timezone(time_zone) {
 			OffsetResult::Some(offset_date_time) => {
-				DateTime::from_offset_date_time(offset_date_time)
+				TimestampMillis::from_offset_date_time(offset_date_time)
 			},
 			OffsetResult::Ambiguous(offset_date_time, _) => {
 				log::warn!("Event had an ambigious timezone offset because it was scheduled during the doubled \
 						hour that occurs when transitioning to daylight savings time");
-				DateTime::from_offset_date_time(offset_date_time)
+				TimestampMillis::from_offset_date_time(offset_date_time)
 			},
 			// If we're in an hour that is invalid because it would be skipped when setting the
 			// clocks forward when transitioning to daylight saving time, add 1 hour to the time
@@ -92,12 +92,12 @@ impl DateTime {
 	}
 
 	#[must_use]
-	pub fn is_after(&self, other: &DateTime) -> bool {
+	pub fn is_after(&self, other: &TimestampMillis) -> bool {
 		self.0 > other.0
 	}
 }
 
-impl fmt::Debug for DateTime {
+impl fmt::Debug for TimestampMillis {
 	fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
 		let dt = UtcDateTime::from_unix_timestamp((self.0 / 1000) as i64).unwrap();
 		write!(
@@ -113,9 +113,9 @@ impl fmt::Debug for DateTime {
 	}
 }
 
-uniffi::custom_newtype!(DateTime, u64);
+uniffi::custom_newtype!(TimestampMillis, u64);
 
-impl Serialize for DateTime {
+impl Serialize for TimestampMillis {
 	fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
 	where
 		S: Serializer,
@@ -124,7 +124,7 @@ impl Serialize for DateTime {
 	}
 }
 
-impl<'de> Deserialize<'de> for DateTime {
+impl<'de> Deserialize<'de> for TimestampMillis {
 	fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
 	where
 		D: Deserializer<'de>,
@@ -136,7 +136,7 @@ impl<'de> Deserialize<'de> for DateTime {
 struct DateVisitor;
 
 impl Visitor<'_> for DateVisitor {
-	type Value = DateTime;
+	type Value = TimestampMillis;
 
 	fn expecting(&self, formatter: &mut Formatter) -> std::fmt::Result {
 		formatter.write_str("expecting an u64")
@@ -146,7 +146,7 @@ impl Visitor<'_> for DateVisitor {
 	where
 		E: Error,
 	{
-		Ok(DateTime::from_millis(v))
+		Ok(TimestampMillis::from_millis(v))
 	}
 }
 
@@ -156,8 +156,8 @@ mod tests {
 
 	#[test]
 	fn initializing_datetime_default() {
-		let default = crate::date::DateTime::from_millis(0);
-		let epoch = crate::date::DateTime::from_system_time(SystemTime::UNIX_EPOCH);
+		let default = crate::date::TimestampMillis::from_millis(0);
+		let epoch = crate::date::TimestampMillis::from_system_time(SystemTime::UNIX_EPOCH);
 		assert_eq!(default, epoch);
 	}
 
@@ -165,17 +165,17 @@ mod tests {
 	fn initializing_datetime_timestamp() {
 		// 18 September 2024 @ 10:09 UTC
 		let timestamp = 1726654153555;
-		let systemtime = crate::date::DateTime::from_system_time(
+		let systemtime = crate::date::TimestampMillis::from_system_time(
 			SystemTime::UNIX_EPOCH + Duration::from_millis(timestamp),
 		);
-		let millis = crate::date::DateTime::from_millis(timestamp);
+		let millis = crate::date::TimestampMillis::from_millis(timestamp);
 		assert_eq!(systemtime, millis);
 	}
 
 	#[test]
 	fn is_after() {
-		let first = crate::date::DateTime::from_millis(10);
-		let second = crate::date::DateTime::from_millis(20);
+		let first = crate::date::TimestampMillis::from_millis(10);
+		let second = crate::date::TimestampMillis::from_millis(20);
 		assert!(second.is_after(&first));
 		assert!(!first.is_after(&second));
 		assert!(!first.is_after(&first));
