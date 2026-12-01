@@ -84,7 +84,7 @@ pub struct ApprovalMail {
 	#[serde(rename = "227")]
 	pub range: Option<String>,
 	#[serde(rename = "228")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "229")]
 	pub text: String,
 	#[serde(rename = "230")]
@@ -146,7 +146,7 @@ pub struct ErrorReportData {
 	#[serde(rename = "317")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "318")]
-	pub time: DateTime,
+	pub time: TimestampMillis,
 	#[serde(rename = "319")]
 	pub appVersion: String,
 	#[serde(rename = "320")]

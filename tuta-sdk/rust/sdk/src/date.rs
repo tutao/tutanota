@@ -4,9 +4,9 @@ pub mod calendar_facade;
 pub(crate) mod date_provider;
 #[cfg(not(test))]
 pub(crate) mod date_provider;
-mod date_time;
 pub(crate) mod event_facade;
+mod timestamp_millis;
 
 pub use date_provider::DateProvider;
-pub use date_time::DateTime;
-pub use date_time::DATETIME_STRUCT_NAME;
+pub use timestamp_millis::TimestampMillis;
+pub use timestamp_millis::DATETIME_STRUCT_NAME;

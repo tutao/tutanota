@@ -1,4 +1,4 @@
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::element_value::ElementValue;
 use crate::{ApiCallError, CustomId, TypeRef};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -46,7 +46,7 @@ impl ValueType {
 			ValueType::String | ValueType::CompressedString => ElementValue::String(String::new()),
 			ValueType::Number => ElementValue::Number(0),
 			ValueType::Bytes => ElementValue::Bytes(Vec::new()),
-			ValueType::Date => ElementValue::Date(DateTime::from_millis(0)),
+			ValueType::Date => ElementValue::Date(TimestampMillis::from_millis(0)),
 			ValueType::Boolean => ElementValue::Bool(false),
 			ValueType::GeneratedId => panic!("Can not have default value for GeneratedId"),
 			ValueType::CustomId => panic!("Can not have default value for CustomId"),
