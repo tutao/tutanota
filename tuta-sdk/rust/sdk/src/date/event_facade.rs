@@ -1,5 +1,5 @@
 use crate::date::calendar_facade::BIRTHDAY_CALENDAR_BASE_ID;
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::entities::generated::tutanota::{CalendarEvent, Contact};
 use crate::util::generate_event_uid;
 use crate::{ApiCallError, CustomId, GeneratedId, IdTupleCustom};
@@ -140,11 +140,11 @@ impl EventFacade {
 
 	pub fn generate_future_instances(
 		&self,
-		date: DateTime,
+		date: TimestampMillis,
 		repeat_rule: &EventRepeatRule,
-		progenitor_date: DateTime,
+		progenitor_date: TimestampMillis,
 		time_zone_name: &str,
-	) -> Result<Vec<DateTime>, ApiCallError> {
+	) -> Result<Vec<TimestampMillis>, ApiCallError> {
 		let Some(time_zone) = timezones::get_by_name(time_zone_name) else {
 			return Err(ApiCallError::InternalSdkError {
 				error_message: format!("Invalid time zone identifier \"{}\"", time_zone_name),
@@ -174,16 +174,16 @@ impl EventFacade {
 	/// * `time_zone` - IANA timezone string used for DST-aware date advancement
 	pub fn calculate_event_occurrences(
 		&self,
-		event_start_time: DateTime,
-		event_end_time: DateTime,
+		event_start_time: TimestampMillis,
+		event_end_time: TimestampMillis,
 		repeat_rule: EventRepeatRule,
 		repeat_interval: i64,
 		end_type: EndType,
 		end_value: Option<u64>,
-		excluded_dates: Vec<DateTime>,
-		max_date: DateTime,
+		excluded_dates: Vec<TimestampMillis>,
+		max_date: TimestampMillis,
 		time_zone: String,
-	) -> Result<Vec<DateTime>, ApiCallError> {
+	) -> Result<Vec<TimestampMillis>, ApiCallError> {
 		let is_all_day_event =
 			EventFacade::is_all_day_event_by_times(event_start_time, event_end_time);
 		let set_pos_rules: Vec<&ByRule> = repeat_rule
@@ -206,17 +206,17 @@ impl EventFacade {
 
 		let end_date = if end_type == EndType::UntilDate {
 			if is_all_day_event {
-				Some(EventFacade::get_all_day_time(&DateTime::from_millis(
-					end_value.unwrap(),
-				))?)
+				Some(EventFacade::get_all_day_time(
+					&TimestampMillis::from_millis(end_value.unwrap()),
+				)?)
 			} else {
-				Some(DateTime::from_millis(end_value.unwrap()))
+				Some(TimestampMillis::from_millis(end_value.unwrap()))
 			}
 		} else {
 			None
 		};
 
-		let transformed_excluded_dates: Vec<DateTime> = if is_all_day_event {
+		let transformed_excluded_dates: Vec<TimestampMillis> = if is_all_day_event {
 			excluded_dates
 				.iter()
 				.filter_map(|date| EventFacade::get_all_day_time(date).ok())
@@ -235,7 +235,7 @@ impl EventFacade {
 		}
 
 		let mut occurrences: u64 = 0;
-		let mut generated_events: Vec<DateTime> = Vec::new();
+		let mut generated_events: Vec<TimestampMillis> = Vec::new();
 
 		let initial_start_time = event_start_time;
 		let Ok(initial_primitive_start_time) = initial_start_time.to_primitive_date_time(tz) else {
@@ -328,7 +328,7 @@ impl EventFacade {
 					iteration,
 				)?;
 			current_occurrence_date =
-				DateTime::from_primitive_date_time(&current_primitive_occurrence_date, tz)
+				TimestampMillis::from_primitive_date_time(&current_primitive_occurrence_date, tz)
 		}
 		Ok(generated_events)
 	}
@@ -381,11 +381,11 @@ impl EventFacade {
 	/// * `time_zone` - The time zone that should be used for the next occurrence calculation
 	fn apply_by_rules(
 		&self,
-		date_time: DateTime,
+		date_time: TimestampMillis,
 		repeat_rule: &EventRepeatRule,
-		progenitor_date: DateTime,
+		progenitor_date: TimestampMillis,
 		time_zone: &Tz,
-	) -> Result<Vec<DateTime>, ApiCallError> {
+	) -> Result<Vec<TimestampMillis>, ApiCallError> {
 		let Ok(primitive_date_time) = date_time.to_primitive_date_time(time_zone) else {
 			return Err(ApiCallError::InternalSdkError {
 				error_message: format!(
@@ -512,7 +512,7 @@ impl EventFacade {
 				time_zone,
 			)
 			.iter()
-			.map(|date| DateTime::from_primitive_date_time(date, time_zone))
+			.map(|date| TimestampMillis::from_primitive_date_time(date, time_zone))
 			.collect())
 	}
 	fn apply_month_rules(
@@ -1458,7 +1458,7 @@ impl EventFacade {
 		&self,
 		dates: Vec<PrimitiveDateTime>,
 		valid_months: &Vec<u8>,
-		event_start: DateTime,
+		event_start: TimestampMillis,
 		time_zone: &Tz,
 	) -> Vec<PrimitiveDateTime> {
 		let mut clean_dates;
@@ -1475,7 +1475,9 @@ impl EventFacade {
 
 		clean_dates = clean_dates
 			.iter()
-			.filter(|date| DateTime::from_primitive_date_time(*date, time_zone) >= event_start)
+			.filter(|date| {
+				TimestampMillis::from_primitive_date_time(*date, time_zone) >= event_start
+			})
 			.copied()
 			.collect();
 
@@ -1537,7 +1539,10 @@ impl EventFacade {
 		}
 	}
 
-	pub fn is_all_day_event_by_times(event_start_time: DateTime, event_end_time: DateTime) -> bool {
+	pub fn is_all_day_event_by_times(
+		event_start_time: TimestampMillis,
+		event_end_time: TimestampMillis,
+	) -> bool {
 		let Ok(start) = OffsetDateTime::from_unix_timestamp(event_start_time.as_seconds() as i64)
 		else {
 			return false;
@@ -1555,7 +1560,7 @@ impl EventFacade {
 		start_fits && end_fits
 	}
 
-	pub fn get_all_day_time(date: &DateTime) -> Result<DateTime, ApiCallError> {
+	pub fn get_all_day_time(date: &TimestampMillis) -> Result<TimestampMillis, ApiCallError> {
 		let Ok(date) = OffsetDateTime::from_unix_timestamp(date.as_seconds() as i64) else {
 			eprintln!(
 				"Failed to get all day time for date {:?}",
@@ -1570,7 +1575,7 @@ impl EventFacade {
 			});
 		};
 
-		Ok(DateTime::from_seconds(
+		Ok(TimestampMillis::from_seconds(
 			date.replace_time(Time::from_hms(0, 0, 0).unwrap())
 				.unix_timestamp()
 				.unsigned_abs(),
@@ -1594,7 +1599,8 @@ impl EventFacade {
 			BIRTHDAY_CALENDAR_BASE_ID
 		));
 
-		let uid: String = generate_event_uid(&birthday_calendar_id, DateTime::from_millis(0));
+		let uid: String =
+			generate_event_uid(&birthday_calendar_id, TimestampMillis::from_millis(0));
 
 		let event_title = contact.firstName.clone();
 
@@ -1617,7 +1623,7 @@ impl EventFacade {
 
 		// Set up start and end date base on UTC.
 		// Also increments a copy of startDate by one day and set it as endDate
-		let Ok(start_date) = EventFacade::get_all_day_time(&DateTime::from_seconds(
+		let Ok(start_date) = EventFacade::get_all_day_time(&TimestampMillis::from_seconds(
 			birthday_date_time.unix_timestamp() as u64,
 		)) else {
 			return Err(ApiCallError::internal(
@@ -1625,7 +1631,7 @@ impl EventFacade {
 			));
 		};
 
-		let Ok(end_date) = EventFacade::get_all_day_time(&DateTime::from_seconds(
+		let Ok(end_date) = EventFacade::get_all_day_time(&TimestampMillis::from_seconds(
 			end_date_time.unix_timestamp() as u64,
 		)) else {
 			return Err(ApiCallError::internal(
@@ -1662,8 +1668,8 @@ impl EventFacade {
 		birthday_calendar_id: GeneratedId,
 		uid: String,
 		event_title: String,
-		start_date: DateTime,
-		end_date: DateTime,
+		start_date: TimestampMillis,
+		end_date: TimestampMillis,
 		encoded_event_id: String,
 	) -> CalendarEvent {
 		CalendarEvent {
@@ -1724,16 +1730,16 @@ mod event_facade_unit_tests {
 	use time_tz::PrimitiveDateTimeExt;
 
 	trait PrimitiveToDateTime {
-		fn to_utc_date_time(&self) -> DateTime;
-		fn to_date_time(&self, time_zone: &Tz) -> DateTime;
+		fn to_utc_date_time(&self) -> TimestampMillis;
+		fn to_date_time(&self, time_zone: &Tz) -> TimestampMillis;
 	}
 	impl PrimitiveToDateTime for PrimitiveDateTime {
-		fn to_utc_date_time(&self) -> DateTime {
-			DateTime::from_millis(self.assume_utc().unix_timestamp().unsigned_abs() * 1000)
+		fn to_utc_date_time(&self) -> TimestampMillis {
+			TimestampMillis::from_millis(self.assume_utc().unix_timestamp().unsigned_abs() * 1000)
 		}
 
-		fn to_date_time(&self, time_zone: &Tz) -> DateTime {
-			DateTime::from_millis(
+		fn to_date_time(&self, time_zone: &Tz) -> TimestampMillis {
+			TimestampMillis::from_millis(
 				self.assume_timezone(time_zone)
 					.unwrap()
 					.unix_timestamp()
@@ -1751,9 +1757,9 @@ mod event_facade_unit_tests {
 			minute: u8,
 			second: u8,
 			time_zone_name: &str,
-		) -> DateTime;
+		) -> TimestampMillis;
 	}
-	impl DateTimeTestConstructors for DateTime {
+	impl DateTimeTestConstructors for TimestampMillis {
 		fn from_ymd_hms_tz(
 			year: i32,
 			month: Month,
@@ -1762,13 +1768,13 @@ mod event_facade_unit_tests {
 			minute: u8,
 			second: u8,
 			time_zone_name: &str,
-		) -> DateTime {
+		) -> TimestampMillis {
 			let primitive_date_time = PrimitiveDateTime::new(
 				Date::from_calendar_date(year, month, day).unwrap(),
 				Time::from_hms(hour, minute, second).unwrap(),
 			);
 			let time_zone = timezones::get_by_name(time_zone_name).unwrap();
-			DateTime::from_seconds(
+			TimestampMillis::from_seconds(
 				primitive_date_time
 					.assume_timezone(time_zone)
 					.unwrap()
@@ -1953,7 +1959,7 @@ mod event_facade_unit_tests {
 		use crate::date::event_facade::{
 			ByRule, ByRuleType, EndType, EventRepeatRule, RepeatPeriod,
 		};
-		use crate::date::DateTime;
+		use crate::date::TimestampMillis;
 		use time::{Date, Month};
 		use time_tz::timezones;
 
@@ -1961,7 +1967,7 @@ mod event_facade_unit_tests {
 		fn test_generate_events_by_day_by_month_yearly() {
 			let events_facade = EventFacade {};
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, Month::December, 30)
 					.unwrap()
 					.midnight()
@@ -1970,8 +1976,8 @@ mod event_facade_unit_tests {
 			);
 
 			let events = events_facade.calculate_event_occurrences(
-				DateTime::from_seconds(1725235200), // 2024-09-02T00:00:00.000Z
-				DateTime::from_seconds(1725321600), // 2024-09-03T00:00:00.000Z
+				TimestampMillis::from_seconds(1725235200), // 2024-09-02T00:00:00.000Z
+				TimestampMillis::from_seconds(1725321600), // 2024-09-03T00:00:00.000Z
 				EventRepeatRule {
 					frequency: RepeatPeriod::Annually,
 					by_rules: vec![
@@ -1997,8 +2003,8 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				events.unwrap(),
 				[
-					DateTime::from_seconds(1725235200), // 2024-09-02T00:00:00.000Z
-					DateTime::from_seconds(1756684800), // 2025-09-01T00:00:00.000Z
+					TimestampMillis::from_seconds(1725235200), // 2024-09-02T00:00:00.000Z
+					TimestampMillis::from_seconds(1756684800), // 2025-09-01T00:00:00.000Z
 				]
 			);
 		}
@@ -2007,7 +2013,7 @@ mod event_facade_unit_tests {
 		fn test_generate_events_by_month_on_last_friday() {
 			let events_facade = EventFacade {};
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2026, Month::January, 1)
 					.unwrap()
 					.midnight()
@@ -2015,8 +2021,8 @@ mod event_facade_unit_tests {
 					.unix_timestamp() as u64,
 			);
 
-			let event_start_time = DateTime::from_seconds(1743147215);
-			let event_end_time = DateTime::from_seconds(1743161615);
+			let event_start_time = TimestampMillis::from_seconds(1743147215);
+			let event_end_time = TimestampMillis::from_seconds(1743161615);
 
 			let events = events_facade.calculate_event_occurrences(
 				event_start_time,
@@ -2040,16 +2046,16 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				events.unwrap(),
 				[
-					DateTime::from_seconds(1743147215), // Fri Mar 28 2025 07:33:35 GMT+0000
-					DateTime::from_seconds(1745562815), // Fri Apr 25 2025 06:33:35 GMT+0000
-					DateTime::from_seconds(1748586815), // Fri May 30 2025 06:33:35 GMT+0000
-					DateTime::from_seconds(1751006015), // Fri Jun 27 2025 06:33:35 GMT+0000
-					DateTime::from_seconds(1753425215), // Fri Jul 25 2025 06:33:35 GMT+0000
-					DateTime::from_seconds(1756449215), // Fri Aug 29 2025 06:33:35 GMT+0000
-					DateTime::from_seconds(1758868415), // Fri Sep 26 2025 06:33:35 GMT+0000
-					DateTime::from_seconds(1761896015), // Fri Oct 31 2025 07:33:35 GMT+0000
-					DateTime::from_seconds(1764315215), // Fri Nov 28 2025 07:33:35 GMT+0000
-					DateTime::from_seconds(1766734415), // Fri Dec 26 2025 07:33:35 GMT+0000
+					TimestampMillis::from_seconds(1743147215), // Fri Mar 28 2025 07:33:35 GMT+0000
+					TimestampMillis::from_seconds(1745562815), // Fri Apr 25 2025 06:33:35 GMT+0000
+					TimestampMillis::from_seconds(1748586815), // Fri May 30 2025 06:33:35 GMT+0000
+					TimestampMillis::from_seconds(1751006015), // Fri Jun 27 2025 06:33:35 GMT+0000
+					TimestampMillis::from_seconds(1753425215), // Fri Jul 25 2025 06:33:35 GMT+0000
+					TimestampMillis::from_seconds(1756449215), // Fri Aug 29 2025 06:33:35 GMT+0000
+					TimestampMillis::from_seconds(1758868415), // Fri Sep 26 2025 06:33:35 GMT+0000
+					TimestampMillis::from_seconds(1761896015), // Fri Oct 31 2025 07:33:35 GMT+0000
+					TimestampMillis::from_seconds(1764315215), // Fri Nov 28 2025 07:33:35 GMT+0000
+					TimestampMillis::from_seconds(1766734415), // Fri Dec 26 2025 07:33:35 GMT+0000
 				]
 			);
 		}
@@ -2058,7 +2064,7 @@ mod event_facade_unit_tests {
 		fn test_generate_event_with_by_rule_result_before_incremented_event_instance() {
 			let events_facade = EventFacade {};
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, time::Month::May, 16)
 					.unwrap()
 					.midnight()
@@ -2067,8 +2073,8 @@ mod event_facade_unit_tests {
 			);
 
 			let events = events_facade.calculate_event_occurrences(
-				DateTime::from_seconds(1745485200), // 2025-04-24T09:00:00.000Z
-				DateTime::from_seconds(1745501400), // 2025-04-24T13:30:00.000Z
+				TimestampMillis::from_seconds(1745485200), // 2025-04-24T09:00:00.000Z
+				TimestampMillis::from_seconds(1745501400), // 2025-04-24T13:30:00.000Z
 				EventRepeatRule {
 					frequency: RepeatPeriod::Monthly,
 					by_rules: vec![ByRule {
@@ -2103,7 +2109,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, time::Month::March, 30)
 					.unwrap()
 					.midnight()
@@ -2117,8 +2123,8 @@ mod event_facade_unit_tests {
 			};
 
 			let events = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				repeat_rule,
 				1,
 				EndType::Never,
@@ -2131,14 +2137,14 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				events.unwrap(),
 				vec![
-					DateTime::from_millis(1742644800000), //22.03.2025 12:00:00
-					DateTime::from_millis(1742731200000), //23.03.2025 12:00:00
-					DateTime::from_millis(1742817600000), //24.03.2025 12:00:00
-					DateTime::from_millis(1742904000000), //25.03.2025 12:00:00
-					DateTime::from_millis(1742990400000), //26.03.2025 12:00:00
-					DateTime::from_millis(1743076800000), //27.03.2025 12:00:00
-					DateTime::from_millis(1743163200000), //28.03.2025 12:00:00
-					DateTime::from_millis(1743249600000)  //29.03.2025 12:00:00
+					TimestampMillis::from_millis(1742644800000), //22.03.2025 12:00:00
+					TimestampMillis::from_millis(1742731200000), //23.03.2025 12:00:00
+					TimestampMillis::from_millis(1742817600000), //24.03.2025 12:00:00
+					TimestampMillis::from_millis(1742904000000), //25.03.2025 12:00:00
+					TimestampMillis::from_millis(1742990400000), //26.03.2025 12:00:00
+					TimestampMillis::from_millis(1743076800000), //27.03.2025 12:00:00
+					TimestampMillis::from_millis(1743163200000), //28.03.2025 12:00:00
+					TimestampMillis::from_millis(1743249600000)  //29.03.2025 12:00:00
 				]
 			);
 		}
@@ -2159,7 +2165,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2027, time::Month::May, 1)
 					.unwrap()
 					.midnight()
@@ -2176,8 +2182,8 @@ mod event_facade_unit_tests {
 			};
 
 			let events = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				repeat_rule,
 				3,
 				EndType::Never,
@@ -2190,15 +2196,15 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				events.unwrap(),
 				vec![
-					DateTime::from_seconds(1744471800), //12.04.2025 15:30:00
-					DateTime::from_seconds(1752334200), //12.07.2025 15:30:00
-					DateTime::from_seconds(1760196600), //11.10.2025 15:30:00
-					DateTime::from_seconds(1768062600), //10.01.2026 15:30:00
-					DateTime::from_seconds(1775921400), //11.04.2026 15:30:00
-					DateTime::from_seconds(1783783800), //11.07.2026 15:30:00
-					DateTime::from_seconds(1791646200), //10.10.2026 15:30:00
-					DateTime::from_seconds(1799512200), //09.01.2027 15:30:00
-					DateTime::from_seconds(1807371000), //10.04.2027 15:30:00
+					TimestampMillis::from_seconds(1744471800), //12.04.2025 15:30:00
+					TimestampMillis::from_seconds(1752334200), //12.07.2025 15:30:00
+					TimestampMillis::from_seconds(1760196600), //11.10.2025 15:30:00
+					TimestampMillis::from_seconds(1768062600), //10.01.2026 15:30:00
+					TimestampMillis::from_seconds(1775921400), //11.04.2026 15:30:00
+					TimestampMillis::from_seconds(1783783800), //11.07.2026 15:30:00
+					TimestampMillis::from_seconds(1791646200), //10.10.2026 15:30:00
+					TimestampMillis::from_seconds(1799512200), //09.01.2027 15:30:00
+					TimestampMillis::from_seconds(1807371000), //10.04.2027 15:30:00
 				]
 			);
 		}
@@ -2219,7 +2225,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, time::Month::July, 1)
 					.unwrap()
 					.midnight()
@@ -2236,8 +2242,8 @@ mod event_facade_unit_tests {
 			};
 
 			let events = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				repeat_rule,
 				1,
 				EndType::Never,
@@ -2250,8 +2256,8 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				events.unwrap(),
 				vec![
-					DateTime::from_seconds(1747323000), //15.05.2025 15:30:00
-					DateTime::from_seconds(1750347000), //19.06.2025 15:30:00
+					TimestampMillis::from_seconds(1747323000), //15.05.2025 15:30:00
+					TimestampMillis::from_seconds(1750347000), //19.06.2025 15:30:00
 				]
 			);
 		}
@@ -2272,7 +2278,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, time::Month::April, 1)
 					.unwrap()
 					.midnight()
@@ -2286,8 +2292,8 @@ mod event_facade_unit_tests {
 			};
 
 			let events = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				repeat_rule,
 				1,
 				EndType::Never,
@@ -2300,16 +2306,16 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				events.unwrap(),
 				vec![
-					DateTime::from_millis(1742644800000), //22.03.2025 12:00:00
-					DateTime::from_millis(1742731200000), //23.03.2025 12:00:00
-					DateTime::from_millis(1742817600000), //24.03.2025 12:00:00
-					DateTime::from_millis(1742904000000), //25.03.2025 12:00:00
-					DateTime::from_millis(1742990400000), //26.03.2025 12:00:00
-					DateTime::from_millis(1743076800000), //27.03.2025 12:00:00
-					DateTime::from_millis(1743163200000), //28.03.2025 12:00:00
-					DateTime::from_millis(1743249600000), //29.03.2025 12:00:00
-					DateTime::from_millis(1743332400000), //30.03.2025 11:00:00
-					DateTime::from_millis(1743418800000)  //31.03.2025 11:00:00
+					TimestampMillis::from_millis(1742644800000), //22.03.2025 12:00:00
+					TimestampMillis::from_millis(1742731200000), //23.03.2025 12:00:00
+					TimestampMillis::from_millis(1742817600000), //24.03.2025 12:00:00
+					TimestampMillis::from_millis(1742904000000), //25.03.2025 12:00:00
+					TimestampMillis::from_millis(1742990400000), //26.03.2025 12:00:00
+					TimestampMillis::from_millis(1743076800000), //27.03.2025 12:00:00
+					TimestampMillis::from_millis(1743163200000), //28.03.2025 12:00:00
+					TimestampMillis::from_millis(1743249600000), //29.03.2025 12:00:00
+					TimestampMillis::from_millis(1743332400000), //30.03.2025 11:00:00
+					TimestampMillis::from_millis(1743418800000)  //31.03.2025 11:00:00
 				]
 			);
 		}
@@ -2330,7 +2336,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, Month::March, 27)
 					.unwrap()
 					.midnight()
@@ -2339,8 +2345,8 @@ mod event_facade_unit_tests {
 			);
 
 			let weekly_events = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				EventRepeatRule {
 					frequency: RepeatPeriod::Weekly,
 					by_rules: vec![],
@@ -2357,8 +2363,8 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				weekly_events.unwrap(),
 				vec![
-					DateTime::from_millis(1741867200000), //13.03.2025 12:00:00
-					DateTime::from_millis(1742472000000), //20.03.2025 12:00:00
+					TimestampMillis::from_millis(1741867200000), //13.03.2025 12:00:00
+					TimestampMillis::from_millis(1742472000000), //20.03.2025 12:00:00
 				]
 			);
 		}
@@ -2379,7 +2385,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, Month::March, 30)
 					.unwrap()
 					.midnight()
@@ -2388,8 +2394,8 @@ mod event_facade_unit_tests {
 			);
 
 			let excluded_dates = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				EventRepeatRule {
 					frequency: RepeatPeriod::Daily,
 					by_rules: vec![],
@@ -2398,12 +2404,12 @@ mod event_facade_unit_tests {
 				EndType::Never,
 				None,
 				vec![
-					DateTime::from_millis(1742644800000), //22.03.2025 12:00:00
-					DateTime::from_millis(1742731200000), //23.03.2025 12:00:00
-					DateTime::from_millis(1742817600000), //24.03.2025 12:00:00
-					DateTime::from_millis(1742904000000), //25.03.2025 12:00:00
-					DateTime::from_millis(1743076800000), //27.03.2025 12:00:00
-					DateTime::from_millis(1743163200000), //28.03.2025 12:00:00
+					TimestampMillis::from_millis(1742644800000), //22.03.2025 12:00:00
+					TimestampMillis::from_millis(1742731200000), //23.03.2025 12:00:00
+					TimestampMillis::from_millis(1742817600000), //24.03.2025 12:00:00
+					TimestampMillis::from_millis(1742904000000), //25.03.2025 12:00:00
+					TimestampMillis::from_millis(1743076800000), //27.03.2025 12:00:00
+					TimestampMillis::from_millis(1743163200000), //28.03.2025 12:00:00
 				],
 				max_date,
 				"Europe/Berlin".to_string(),
@@ -2412,8 +2418,8 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				excluded_dates.unwrap(),
 				vec![
-					DateTime::from_millis(1742990400000), //26.03.2025 12:00:00
-					DateTime::from_millis(1743249600000)  //29.03.2025 12:00:00
+					TimestampMillis::from_millis(1742990400000), //26.03.2025 12:00:00
+					TimestampMillis::from_millis(1743249600000)  //29.03.2025 12:00:00
 				]
 			);
 		}
@@ -2434,7 +2440,7 @@ mod event_facade_unit_tests {
 			)
 			.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, Month::March, 30)
 					.unwrap()
 					.midnight()
@@ -2443,8 +2449,8 @@ mod event_facade_unit_tests {
 			);
 
 			let by_rules = event_facade.calculate_event_occurrences(
-				DateTime::from_seconds(event_start.unix_timestamp() as u64),
-				DateTime::from_seconds(event_end.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+				TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 				EventRepeatRule {
 					frequency: RepeatPeriod::Daily,
 					by_rules: vec![
@@ -2469,8 +2475,8 @@ mod event_facade_unit_tests {
 			assert_eq!(
 				by_rules.unwrap(),
 				vec![
-					DateTime::from_millis(1742817600000), //24.03.2025 12:00:00
-					DateTime::from_millis(1742990400000), //26.03.2025 12:00:00
+					TimestampMillis::from_millis(1742817600000), //24.03.2025 12:00:00
+					TimestampMillis::from_millis(1742990400000), //26.03.2025 12:00:00
 				]
 			);
 		}
@@ -2479,7 +2485,7 @@ mod event_facade_unit_tests {
 		fn test_generate_events_biweekly() {
 			let events_facade = EventFacade {};
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2025, Month::December, 30)
 					.unwrap()
 					.midnight()
@@ -2514,8 +2520,8 @@ mod event_facade_unit_tests {
 			};
 
 			let events = events_facade.calculate_event_occurrences(
-				DateTime::from_seconds(1756893600),
-				DateTime::from_seconds(1756895400),
+				TimestampMillis::from_seconds(1756893600),
+				TimestampMillis::from_seconds(1756895400),
 				repeat_rule,
 				2,
 				EndType::Never,
@@ -2532,7 +2538,7 @@ mod event_facade_unit_tests {
 		fn test_generate_events_weekly_by_day() {
 			let events_facade = EventFacade {};
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2026, Month::December, 22)
 					.unwrap()
 					.midnight()
@@ -2549,8 +2555,8 @@ mod event_facade_unit_tests {
 			};
 
 			let events = events_facade.calculate_event_occurrences(
-				DateTime::from_seconds(1795302000), // 00:00 Nov 22 2026 (Europe/Berlin)
-				DateTime::from_seconds(1795303800), // 00:30 Nov 22 2026 (Europe/Berlin)
+				TimestampMillis::from_seconds(1795302000), // 00:00 Nov 22 2026 (Europe/Berlin)
+				TimestampMillis::from_seconds(1795303800), // 00:30 Nov 22 2026 (Europe/Berlin)
 				repeat_rule,
 				1,
 				EndType::Never,
@@ -2592,21 +2598,21 @@ mod event_facade_unit_tests {
 		fn test_generate_instances_for_old_event_reaching_far_future() {
 			let event_facade = EventFacade::new();
 
-			let event_start = DateTime::from_seconds(
+			let event_start = TimestampMillis::from_seconds(
 				time::Date::from_calendar_date(2025, time::Month::January, 2)
 					.unwrap()
 					.with_time(Time::from_hms(18, 0, 0).unwrap())
 					.assume_utc()
 					.unix_timestamp() as u64,
 			);
-			let event_end = DateTime::from_seconds(
+			let event_end = TimestampMillis::from_seconds(
 				time::Date::from_calendar_date(2025, time::Month::January, 2)
 					.unwrap()
 					.with_time(Time::from_hms(18, 30, 0).unwrap())
 					.assume_utc()
 					.unix_timestamp() as u64,
 			);
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				time::Date::from_calendar_date(2026, time::Month::March, 10)
 					.unwrap()
 					.midnight()
@@ -2649,7 +2655,7 @@ mod event_facade_unit_tests {
 				.midnight()
 				.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2026, Month::July, 31)
 					.unwrap()
 					.midnight()
@@ -2664,8 +2670,8 @@ mod event_facade_unit_tests {
 
 			let events = event_facade
 				.calculate_event_occurrences(
-					DateTime::from_seconds(event_start.unix_timestamp() as u64),
-					DateTime::from_seconds(event_end.unix_timestamp() as u64),
+					TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+					TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 					repeat_rule,
 					1,
 					EndType::Never,
@@ -2702,7 +2708,7 @@ mod event_facade_unit_tests {
 				.midnight()
 				.assume_utc();
 
-			let max_date = DateTime::from_seconds(
+			let max_date = TimestampMillis::from_seconds(
 				Date::from_calendar_date(2026, Month::March, 31)
 					.unwrap()
 					.midnight()
@@ -2717,8 +2723,8 @@ mod event_facade_unit_tests {
 
 			let events = event_facade
 				.calculate_event_occurrences(
-					DateTime::from_seconds(event_start.unix_timestamp() as u64),
-					DateTime::from_seconds(event_end.unix_timestamp() as u64),
+					TimestampMillis::from_seconds(event_start.unix_timestamp() as u64),
+					TimestampMillis::from_seconds(event_end.unix_timestamp() as u64),
 					repeat_rule,
 					1,
 					EndType::Never,
@@ -2744,11 +2750,11 @@ mod event_facade_unit_tests {
 			let event_facade = EventFacade::new();
 
 			let event_start =
-				DateTime::from_ymd_hms_tz(2026, Month::March, 28, 1, 30, 0, "Europe/London");
+				TimestampMillis::from_ymd_hms_tz(2026, Month::March, 28, 1, 30, 0, "Europe/London");
 			let event_end =
-				DateTime::from_ymd_hms_tz(2026, Month::March, 28, 1, 45, 0, "Europe/London");
+				TimestampMillis::from_ymd_hms_tz(2026, Month::March, 28, 1, 45, 0, "Europe/London");
 			let max_date =
-				DateTime::from_ymd_hms_tz(2026, Month::March, 31, 0, 0, 0, "Europe/London");
+				TimestampMillis::from_ymd_hms_tz(2026, Month::March, 31, 0, 0, 0, "Europe/London");
 
 			let repeat_rule = EventRepeatRule {
 				frequency: RepeatPeriod::Daily,
@@ -2770,15 +2776,15 @@ mod event_facade_unit_tests {
 				.unwrap();
 
 			assert_eq!(
-				DateTime::from_ymd_hms_tz(2026, Month::March, 28, 1, 30, 0, "Europe/London"),
+				TimestampMillis::from_ymd_hms_tz(2026, Month::March, 28, 1, 30, 0, "Europe/London"),
 				events[0]
 			);
 			assert_eq!(
-				DateTime::from_ymd_hms_tz(2026, Month::March, 29, 2, 30, 0, "Europe/London"),
+				TimestampMillis::from_ymd_hms_tz(2026, Month::March, 29, 2, 30, 0, "Europe/London"),
 				events[1]
 			);
 			assert_eq!(
-				DateTime::from_ymd_hms_tz(2026, Month::March, 30, 1, 30, 0, "Europe/London"),
+				TimestampMillis::from_ymd_hms_tz(2026, Month::March, 30, 1, 30, 0, "Europe/London"),
 				events[2]
 			);
 		}
@@ -2787,12 +2793,33 @@ mod event_facade_unit_tests {
 		fn test_generate_recurring_during_ambiguous_dst_offset() {
 			let event_facade = EventFacade::new();
 
-			let event_start =
-				DateTime::from_ymd_hms_tz(2026, Month::October, 24, 1, 30, 0, "Europe/London");
-			let event_end =
-				DateTime::from_ymd_hms_tz(2026, Month::October, 24, 1, 45, 0, "Europe/London");
-			let max_date =
-				DateTime::from_ymd_hms_tz(2026, Month::October, 31, 0, 0, 0, "Europe/London");
+			let event_start = TimestampMillis::from_ymd_hms_tz(
+				2026,
+				Month::October,
+				24,
+				1,
+				30,
+				0,
+				"Europe/London",
+			);
+			let event_end = TimestampMillis::from_ymd_hms_tz(
+				2026,
+				Month::October,
+				24,
+				1,
+				45,
+				0,
+				"Europe/London",
+			);
+			let max_date = TimestampMillis::from_ymd_hms_tz(
+				2026,
+				Month::October,
+				31,
+				0,
+				0,
+				0,
+				"Europe/London",
+			);
 
 			let repeat_rule = EventRepeatRule {
 				frequency: RepeatPeriod::Daily,
@@ -2814,16 +2841,32 @@ mod event_facade_unit_tests {
 				.unwrap();
 
 			assert_eq!(
-				DateTime::from_ymd_hms_tz(2026, Month::October, 24, 1, 30, 0, "Europe/London"),
+				TimestampMillis::from_ymd_hms_tz(
+					2026,
+					Month::October,
+					24,
+					1,
+					30,
+					0,
+					"Europe/London"
+				),
 				events[0]
 			);
 			assert_eq!(
-				DateTime::from_millis(1792888200000), // 2026-10-25T01:30:00+01:00[Europe/London]
+				TimestampMillis::from_millis(1792888200000), // 2026-10-25T01:30:00+01:00[Europe/London]
 				// We choose the first hour (with the daylight savings time offset) not the second hour (with the standard time offset)
 				events[1]
 			);
 			assert_eq!(
-				DateTime::from_ymd_hms_tz(2026, Month::October, 26, 1, 30, 0, "Europe/London"),
+				TimestampMillis::from_ymd_hms_tz(
+					2026,
+					Month::October,
+					26,
+					1,
+					30,
+					0,
+					"Europe/London"
+				),
 				events[2]
 			);
 		}
@@ -4852,7 +4895,7 @@ mod event_facade_unit_tests {
 	fn test_flow_monthly_with_by_day_and_set_pos() {
 		let event_facade = EventFacade::new();
 
-		let event_start = DateTime::from_seconds(
+		let event_start = TimestampMillis::from_seconds(
 			Date::from_calendar_date(2026, Month::August, 1)
 				.unwrap()
 				.with_time(Time::from_hms(18, 0, 0).unwrap())
@@ -4860,7 +4903,7 @@ mod event_facade_unit_tests {
 				.unix_timestamp() as u64,
 		);
 
-		let event_end = DateTime::from_seconds(
+		let event_end = TimestampMillis::from_seconds(
 			Date::from_calendar_date(2026, Month::August, 1)
 				.unwrap()
 				.with_time(Time::from_hms(18, 30, 0).unwrap())
@@ -4868,7 +4911,7 @@ mod event_facade_unit_tests {
 				.unix_timestamp() as u64,
 		);
 
-		let max_date = DateTime::from_seconds(
+		let max_date = TimestampMillis::from_seconds(
 			Date::from_calendar_date(2026, Month::September, 30)
 				.unwrap()
 				.midnight()
@@ -4929,21 +4972,21 @@ mod event_facade_unit_tests {
 	fn test_monthly_byday_recurrence_on_week_53_in_next_year_works() {
 		let event_facade = EventFacade::new();
 
-		let event_start = DateTime::from_seconds(
+		let event_start = TimestampMillis::from_seconds(
 			Date::from_calendar_date(2026, Month::December, 25)
 				.unwrap()
 				.with_time(Time::from_hms(18, 0, 0).unwrap())
 				.assume_utc()
 				.unix_timestamp() as u64,
 		);
-		let event_end = DateTime::from_seconds(
+		let event_end = TimestampMillis::from_seconds(
 			Date::from_calendar_date(2026, Month::December, 25)
 				.unwrap()
 				.with_time(Time::from_hms(18, 30, 0).unwrap())
 				.assume_utc()
 				.unix_timestamp() as u64,
 		);
-		let max_date = DateTime::from_seconds(
+		let max_date = TimestampMillis::from_seconds(
 			Date::from_calendar_date(2027, Month::January, 2)
 				.unwrap()
 				.midnight()
@@ -5005,7 +5048,7 @@ mod event_facade_unit_tests {
 			Date::from_calendar_date(2026, Month::February, 10).unwrap(),
 			time,
 		);
-		let mut expected_dates: Vec<DateTime> = Vec::new();
+		let mut expected_dates: Vec<TimestampMillis> = Vec::new();
 		let mut current_date = PrimitiveDateTime::new(
 			Date::from_calendar_date(2025, Month::February, 13).unwrap(),
 			time,

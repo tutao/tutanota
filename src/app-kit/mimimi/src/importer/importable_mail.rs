@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use tutasdk::blobs::blob_facade::FileData;
-use tutasdk::date::DateTime;
+use tutasdk::date::TimestampMillis;
 use tutasdk::entities::generated::sys::BlobReferenceTokenWrapper;
 use tutasdk::entities::generated::tutanota::{
 	EncryptedMailAddress, ImportAttachment, ImportMailData, ImportMailDataMailReference,
@@ -171,7 +171,7 @@ pub struct ImportableMail {
 	pub(super) html_body_text: String,
 	pub(super) attachments: Vec<ImportableMailAttachment>,
 
-	pub(super) date: Option<DateTime>,
+	pub(super) date: Option<TimestampMillis>,
 
 	pub(super) different_envelope_sender: Option<String>,
 	pub(super) from_addresses: Vec<MailContact>,
@@ -602,7 +602,7 @@ impl ImportableMail {
 
 		// if no date is provided, use UNIX_EPOCH (01.01.1970) as fallback
 		// this makes it more obvious to user that this mail date was not right
-		let date = date.unwrap_or_else(|| DateTime::from_millis(0));
+		let date = date.unwrap_or_else(|| TimestampMillis::from_millis(0));
 
 		ImportMailData {
 			_format: 0,
@@ -778,14 +778,14 @@ impl ImportableMail {
 * if the value isn't valid (parser returned -1 or the value doesn't fit in an u64
 * when converted to milliseconds), we'll use midnight, 1st of January 1970 as a default.
 */
-fn get_importable_date_time(message: &mail_parser::Message) -> Option<DateTime> {
+fn get_importable_date_time(message: &mail_parser::Message) -> Option<TimestampMillis> {
 	message
 		.date()
 		.map(mail_parser::DateTime::to_timestamp)
 		.map(|timestamp| timestamp.max(0))
 		.into_iter()
 		.filter_map(|millis| (millis as u64).checked_mul(1000))
-		.map(DateTime::from_millis)
+		.map(TimestampMillis::from_millis)
 		.next()
 }
 

@@ -1,5 +1,5 @@
 use crate::crypto::crypto_facade::ResolvedSessionKey;
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::element_value::{ElementValue, ParsedEntity};
 use crate::entities::Errors;
 use crate::metamodel::{
@@ -458,7 +458,7 @@ impl EntityFacadeImpl {
 				let bytes = array_cast_slice(valid_bytes.as_slice(), "u64")
 					.map_err(|e| ApiCallError::internal_with_err(e, "Invalid date bytes"))?;
 				let value = u64::from_be_bytes(bytes);
-				let date_time = DateTime::from_millis(value);
+				let date_time = TimestampMillis::from_millis(value);
 				Ok(ElementValue::Date(date_time))
 			},
 			ValueType::Boolean => match bytes.as_slice() {
@@ -662,7 +662,7 @@ mod tests {
 	use crate::bindings::file_client::MockFileClient;
 	use crate::bindings::rest_client::MockRestClient;
 	use crate::crypto::crypto_facade::ResolvedSessionKey;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::element_value::{ElementValue, ParsedEntity};
 	use crate::entities::entity_facade::{
 		make_random_aggregate_id, EntityFacade, EntityFacadeImpl, MappedValue, ID_FIELD,
@@ -712,7 +712,7 @@ mod tests {
 
 		assert!(parsed_decrypted_value.is_ok());
 		assert_eq!(
-			&DateTime::from_millis(timestamp),
+			&TimestampMillis::from_millis(timestamp),
 			parsed_decrypted_value.unwrap().assert_date()
 		);
 	}
@@ -727,7 +727,7 @@ mod tests {
 
 		assert!(parsed_decrypted_value.is_ok());
 		assert_eq!(
-			&DateTime::from_millis(timestamp),
+			&TimestampMillis::from_millis(timestamp),
 			parsed_decrypted_value.unwrap().assert_date()
 		);
 	}
@@ -810,7 +810,7 @@ mod tests {
 			.unwrap();
 
 		assert_eq!(
-			&DateTime::from_millis(1720612041643),
+			&TimestampMillis::from_millis(1720612041643),
 			decrypted_mail
 				.get(
 					&mail_type_model
@@ -1053,7 +1053,7 @@ mod tests {
 		let model_value = create_model_value(ValueType::Date, true, Cardinality::One);
 		let sk = GenericAesKey::from_bytes(&[rand::random(); 32]).unwrap();
 		let iv = InitializationVector::generate(&RandomizerFacade::from_core(rand_core::OsRng));
-		let value = ElementValue::Date(DateTime::from_system_time(SystemTime::now()));
+		let value = ElementValue::Date(TimestampMillis::from_system_time(SystemTime::now()));
 
 		let encrypted_value =
 			EntityFacadeImpl::encrypt_value(&model_value, &value, &sk, iv.clone());
@@ -1358,7 +1358,7 @@ mod tests {
 			.unwrap();
 		let sk = GenericAesKey::from_bytes(rand::random::<[u8; 32]>().as_slice()).unwrap();
 
-		let dummy_date = DateTime::from_system_time(SystemTime::now());
+		let dummy_date = TimestampMillis::from_system_time(SystemTime::now());
 		// sys/CustomerAccountTerminationRequest
 		let raw_entity: RawEntity = collection! {
 				"2009" => JsonElement::String("0".to_string()),

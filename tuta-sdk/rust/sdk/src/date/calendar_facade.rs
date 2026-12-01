@@ -8,7 +8,7 @@ use crate::crypto_entity_client::CryptoEntityClient;
 #[cfg_attr(test, mockall_double::double)]
 use crate::customer::customer_facade::CustomerFacade;
 use crate::date::event_facade::EventFacade;
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::entities::generated::sys::{GroupInfo, GroupMembership, User};
 use crate::entities::generated::tutanota::{
 	CalendarEvent, CalendarGroupRoot, Contact, GroupSettings, UserSettingsGroupRoot,
@@ -134,8 +134,8 @@ impl CalendarFacade {
 	async fn fetch_events_in_range(
 		&self,
 		calendar_id: &GeneratedId,
-		start_date: DateTime,
-		end_date: DateTime,
+		start: TimestampMillis,
+		end: TimestampMillis,
 	) -> Result<CalendarEventsList, ApiCallError> {
 		let user = self.user_facade.get_user();
 		let memberships: Vec<&GroupMembership> = user
@@ -170,17 +170,17 @@ impl CalendarFacade {
 			});
 		};
 
-		let (start_range, _) = self.parse_date_to_all_day_range(start_date, offset)?;
-		let (end_range, _) = self.parse_date_to_all_day_range(end_date, offset)?;
+		let (start_range, _) = self.timestamp_to_all_day_range(start, offset)?;
+		let (end_range, _) = self.timestamp_to_all_day_range(end, offset)?;
 
 		let start_in_offset = OffsetDateTime::from_unix_timestamp(
-			DateTime::from_millis(start_range).as_seconds() as i64,
+			TimestampMillis::from_millis(start_range).as_seconds() as i64,
 		)
 		.unwrap()
 		.to_offset(offset);
 
 		let end_in_offset = OffsetDateTime::from_unix_timestamp(
-			DateTime::from_millis(end_range).as_seconds() as i64,
+			TimestampMillis::from_millis(end_range).as_seconds() as i64,
 		)
 		.unwrap()
 		.to_offset(offset);
@@ -191,7 +191,7 @@ impl CalendarFacade {
 		let mut has_short_events_finished = false;
 		let mut has_long_events_finished = false;
 
-		let mut start_short_id = get_event_element_min_id(start_date.as_millis());
+		let mut start_short_id = get_event_element_min_id(start.as_millis());
 		let max_short_id = get_event_element_max_id(end_range);
 
 		let mut start_long_id = CustomId("".to_owned());
@@ -228,7 +228,7 @@ impl CalendarFacade {
 			has_short_events_finished = is_done;
 			start_short_id = new_start;
 			let mut filtered_short_events = self.filter_events_in_range(
-				start_date.as_millis(),
+				start.as_millis(),
 				end_range,
 				&RangeWithOffset(start_in_offset, end_in_offset),
 				&unwrapped_short_events,
@@ -293,7 +293,7 @@ impl CalendarFacade {
 						.iter()
 						.map(|date| date.date)
 						.collect(),
-					DateTime::from_millis(end_range),
+					TimestampMillis::from_millis(end_range),
 					repeat_rule.timeZone.clone(),
 				) {
 					Ok(ev) => ev,
@@ -333,7 +333,7 @@ impl CalendarFacade {
 			unwrapped_long_events.append(&mut advanced_instances);
 
 			let mut filtered_long_events = self.filter_events_in_range(
-				start_date.as_millis(),
+				start.as_millis(),
 				end_range,
 				&RangeWithOffset(start_in_offset, end_in_offset),
 				&unwrapped_long_events,
@@ -366,8 +366,8 @@ impl CalendarFacade {
 
 	async fn fetch_birthday_events(
 		&self,
-		start: DateTime,
-		end: DateTime,
+		start: TimestampMillis,
+		end: TimestampMillis,
 	) -> Result<CalendarEventsList, ApiCallError> {
 		let Ok(offset) = UtcOffset::current_local_offset() else {
 			return Err(ApiCallError::InternalSdkError {
@@ -375,11 +375,11 @@ impl CalendarFacade {
 			});
 		};
 
-		let (start_range, _) = self.parse_date_to_all_day_range(start, offset)?;
-		let (end_range, _) = self.parse_date_to_all_day_range(end, offset)?;
+		let (start_range, _) = self.timestamp_to_all_day_range(start, offset)?;
+		let (end_range, _) = self.timestamp_to_all_day_range(end, offset)?;
 
 		let start_in_offset = match OffsetDateTime::from_unix_timestamp(
-			DateTime::from_millis(start_range).as_seconds() as i64,
+			TimestampMillis::from_millis(start_range).as_seconds() as i64,
 		) {
 			Ok(date) => date.to_offset(offset),
 			_ => {
@@ -393,7 +393,7 @@ impl CalendarFacade {
 		};
 
 		let end_in_offset = match OffsetDateTime::from_unix_timestamp(
-			DateTime::from_millis(end_range).as_seconds() as i64,
+			TimestampMillis::from_millis(end_range).as_seconds() as i64,
 		) {
 			Ok(date) => date.to_offset(offset),
 			_ => {
@@ -427,26 +427,30 @@ impl CalendarFacade {
 		})
 	}
 
-	fn parse_date_to_all_day_range(
+	/// Get the start and end millisecond timestamp of an all-day event that a given timestamp.
+	///
+	/// We may want to refactor this in the future because it seems like we are using only using
+	/// the first element in the return value.
+	fn timestamp_to_all_day_range(
 		&self,
-		date: DateTime,
+		timestamp: TimestampMillis,
 		offset: UtcOffset,
 	) -> Result<(u64, u64), ApiCallError> {
-		let date_in_seconds = (date.as_millis() / 1000) as i64;
+		let timestamp_seconds = (timestamp.as_millis() / 1000) as i64;
 
-		let parsed_date = match OffsetDateTime::from_unix_timestamp(date_in_seconds) {
+		let offset_dt = match OffsetDateTime::from_unix_timestamp(timestamp_seconds) {
 			Ok(date) => date
 				.to_offset(offset)
 				.replace_time(Time::from_hms(0, 0, 0).unwrap()),
 			Err(e) => return Err(ApiCallError::internal_with_err(e, "Invalid date")),
 		};
 
-		let Some(next_day) = parsed_date.date().next_day() else {
+		let Some(next_day) = offset_dt.date().next_day() else {
 			return Err(ApiCallError::internal("Invalid next day".to_string()));
 		};
 
 		let timestamp_start =
-			(OffsetDateTime::new_utc(parsed_date.date(), Time::from_hms(0, 0, 0).unwrap())
+			(OffsetDateTime::new_utc(offset_dt.date(), Time::from_hms(0, 0, 0).unwrap())
 				.replace_offset(offset)
 				.unix_timestamp()
 				* 1000) as u64;
@@ -462,11 +466,11 @@ impl CalendarFacade {
 	fn calculate_new_end_time(
 		&self,
 		original_event: &CalendarEvent,
-		new_start_date: &DateTime,
-	) -> DateTime {
+		new_start_time: &TimestampMillis,
+	) -> TimestampMillis {
 		let diff = original_event.endTime.as_millis() - original_event.startTime.as_millis();
 
-		DateTime::from_millis(new_start_date.as_millis() + diff)
+		TimestampMillis::from_millis(new_start_time.as_millis() + diff)
 	}
 
 	fn filter_events_in_range(
@@ -555,7 +559,7 @@ impl CalendarFacade {
 					.excludedDates
 					.iter()
 					.map(|date| date.date)
-					.collect::<Vec<DateTime>>()
+					.collect::<Vec<TimestampMillis>>()
 					.contains(&event.startTime)
 			})
 			.map(|event| event.to_owned())
@@ -810,8 +814,8 @@ impl CalendarFacade {
 	pub async fn get_calendar_events(
 		&self,
 		calendar_id: &GeneratedId,
-		start: DateTime,
-		end: DateTime,
+		start: TimestampMillis,
+		end: TimestampMillis,
 	) -> Result<CalendarEventsList, ApiCallError> {
 		log::info!("Attempting to fetch events for calendar {}", calendar_id);
 		if calendar_id.0.contains(BIRTHDAY_CALENDAR_BASE_ID) {
@@ -927,7 +931,7 @@ mod calendar_facade_unit_tests {
 			create_mock_group_info, create_mock_user, create_mock_user_settings_group_root,
 		};
 		use crate::date::calendar_facade::RangeWithOffset;
-		use crate::date::DateTime;
+		use crate::date::TimestampMillis;
 		use crate::entities::generated::sys::GroupInfo;
 		use crate::entities::generated::tutanota::{CalendarEvent, UserSettingsGroupRoot};
 		use crate::tutanota_constants::AccountType;
@@ -970,100 +974,100 @@ mod calendar_facade_unit_tests {
 				Arc::new(event_facade),
 			);
 
-			let timestamp_start = DateTime::from_seconds(1753761600);
-			let timestamp_end = DateTime::from_seconds(1753826400);
-			let timestamp_today = DateTime::from_seconds(1753740000);
+			let timestamp_start = TimestampMillis::from_seconds(1753761600);
+			let timestamp_end = TimestampMillis::from_seconds(1753826400);
+			let timestamp_today = TimestampMillis::from_seconds(1753740000);
 			let offset = 7200;
 			let negative_offset = -39600;
 
 			let events_at_27 = [CalendarEvent {
 				summary: "Single 27 ".to_string(),
-				startTime: DateTime::from_seconds(1753574400),
-				endTime: DateTime::from_seconds(1753660800),
+				startTime: TimestampMillis::from_seconds(1753574400),
+				endTime: TimestampMillis::from_seconds(1753660800),
 				..create_test_entity()
 			}];
 
 			let events_at_28 = [
 				CalendarEvent {
 					summary: "G Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800),
-					endTime: DateTime::from_seconds(1753747200),
+					startTime: TimestampMillis::from_seconds(1753660800),
+					endTime: TimestampMillis::from_seconds(1753747200),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "O Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800),
-					endTime: DateTime::from_seconds(1753747200),
+					startTime: TimestampMillis::from_seconds(1753660800),
+					endTime: TimestampMillis::from_seconds(1753747200),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800),
-					endTime: DateTime::from_seconds(1753747200),
+					startTime: TimestampMillis::from_seconds(1753660800),
+					endTime: TimestampMillis::from_seconds(1753747200),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800),
-					endTime: DateTime::from_seconds(1753747200),
+					startTime: TimestampMillis::from_seconds(1753660800),
+					endTime: TimestampMillis::from_seconds(1753747200),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Weekly Monday".to_string(),
-					startTime: DateTime::from_seconds(1753660800),
-					endTime: DateTime::from_seconds(1753747200),
+					startTime: TimestampMillis::from_seconds(1753660800),
+					endTime: TimestampMillis::from_seconds(1753747200),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Weekly Monday".to_string(),
-					startTime: DateTime::from_seconds(1753660800),
-					endTime: DateTime::from_seconds(1753747200),
+					startTime: TimestampMillis::from_seconds(1753660800),
+					endTime: TimestampMillis::from_seconds(1753747200),
 					..create_test_entity()
 				},
 			];
 
 			let event_that_spans_between_two_days_on_different_timezones = CalendarEvent {
 				summary: "Monday Afternoon till Tuesday morning on -11. Tuesday on +2".to_string(),
-				startTime: DateTime::from_seconds(1753776000),
-				endTime: DateTime::from_seconds(1753822000),
+				startTime: TimestampMillis::from_seconds(1753776000),
+				endTime: TimestampMillis::from_seconds(1753822000),
 				..create_test_entity()
 			};
 
 			let events_at_29 = [
 				CalendarEvent {
 					summary: "G Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200),
-					endTime: DateTime::from_seconds(1753833600),
+					startTime: TimestampMillis::from_seconds(1753747200),
+					endTime: TimestampMillis::from_seconds(1753833600),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "O Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200),
-					endTime: DateTime::from_seconds(1753833600),
+					startTime: TimestampMillis::from_seconds(1753747200),
+					endTime: TimestampMillis::from_seconds(1753833600),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200),
-					endTime: DateTime::from_seconds(1753833600),
+					startTime: TimestampMillis::from_seconds(1753747200),
+					endTime: TimestampMillis::from_seconds(1753833600),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200),
-					endTime: DateTime::from_seconds(1753833600),
+					startTime: TimestampMillis::from_seconds(1753747200),
+					endTime: TimestampMillis::from_seconds(1753833600),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Weekly Tuesday".to_string(),
-					startTime: DateTime::from_seconds(1753747200),
-					endTime: DateTime::from_seconds(1753833600),
+					startTime: TimestampMillis::from_seconds(1753747200),
+					endTime: TimestampMillis::from_seconds(1753833600),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Weekly Tuesday".to_string(),
-					startTime: DateTime::from_seconds(1753747200),
-					endTime: DateTime::from_seconds(1753833600),
+					startTime: TimestampMillis::from_seconds(1753747200),
+					endTime: TimestampMillis::from_seconds(1753833600),
 					..create_test_entity()
 				},
 				event_that_spans_between_two_days_on_different_timezones.clone(),
@@ -1072,46 +1076,46 @@ mod calendar_facade_unit_tests {
 			let events_at_30 = [
 				CalendarEvent {
 					summary: "G Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600),
-					endTime: DateTime::from_seconds(1753920000),
+					startTime: TimestampMillis::from_seconds(1753833600),
+					endTime: TimestampMillis::from_seconds(1753920000),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "O Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600),
-					endTime: DateTime::from_seconds(1753920000),
+					startTime: TimestampMillis::from_seconds(1753833600),
+					endTime: TimestampMillis::from_seconds(1753920000),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600),
-					endTime: DateTime::from_seconds(1753920000),
+					startTime: TimestampMillis::from_seconds(1753833600),
+					endTime: TimestampMillis::from_seconds(1753920000),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600),
-					endTime: DateTime::from_seconds(1753920000),
+					startTime: TimestampMillis::from_seconds(1753833600),
+					endTime: TimestampMillis::from_seconds(1753920000),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Weekly Wednesday".to_string(),
-					startTime: DateTime::from_seconds(1753228800),
-					endTime: DateTime::from_seconds(1753315200),
+					startTime: TimestampMillis::from_seconds(1753228800),
+					endTime: TimestampMillis::from_seconds(1753315200),
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Weekly Wednesday".to_string(),
-					startTime: DateTime::from_seconds(1753228800),
-					endTime: DateTime::from_seconds(1753315200),
+					startTime: TimestampMillis::from_seconds(1753228800),
+					endTime: TimestampMillis::from_seconds(1753315200),
 					..create_test_entity()
 				},
 			];
 
 			let events_at_31 = [CalendarEvent {
 				summary: "Single 31".to_string(),
-				startTime: DateTime::from_seconds(1753920000),
-				endTime: DateTime::from_seconds(1754006400),
+				startTime: TimestampMillis::from_seconds(1753920000),
+				endTime: TimestampMillis::from_seconds(1754006400),
 				..create_test_entity()
 			}];
 
@@ -1124,8 +1128,8 @@ mod calendar_facade_unit_tests {
 
 			let binding = CalendarEvent {
 				summary: "Monday Night".to_string(),
-				startTime: DateTime::from_seconds(1753722000),
-				endTime: DateTime::from_seconds(1753738200),
+				startTime: TimestampMillis::from_seconds(1753722000),
+				endTime: TimestampMillis::from_seconds(1753738200),
 				..create_test_entity()
 			};
 			events.push(&binding);
@@ -1204,100 +1208,100 @@ mod calendar_facade_unit_tests {
 				Arc::new(event_facade),
 			);
 
-			let timestamp_start = DateTime::from_seconds(1753675200); // Mon Jul 28 2025 04:00:00 GMT+0000
-			let timestamp_end = DateTime::from_seconds(1753912800); // Wed Jul 30 2025 22:00:00 GMT+0000
-			let timestamp_today = DateTime::from_seconds(1753653600); // Sun Jul 27 2025 22:00:00 GMT+0000
+			let timestamp_start = TimestampMillis::from_seconds(1753675200); // Mon Jul 28 2025 04:00:00 GMT+0000
+			let timestamp_end = TimestampMillis::from_seconds(1753912800); // Wed Jul 30 2025 22:00:00 GMT+0000
+			let timestamp_today = TimestampMillis::from_seconds(1753653600); // Sun Jul 27 2025 22:00:00 GMT+0000
 			let offset = 7200;
 			let negative_offset = -39600;
 
 			let events_at_27 = [CalendarEvent {
 				summary: "Single 27 ".to_string(),
-				startTime: DateTime::from_seconds(1753574400), // Sun Jul 27 2025 00:00:00 GMT+0000
-				endTime: DateTime::from_seconds(1753660800),   // Mon Jul 28 2025 00:00:00 GMT+0000
+				startTime: TimestampMillis::from_seconds(1753574400), // Sun Jul 27 2025 00:00:00 GMT+0000
+				endTime: TimestampMillis::from_seconds(1753660800),   // Mon Jul 28 2025 00:00:00 GMT+0000
 				..create_test_entity()
 			}];
 
 			let events_at_28 = [
 				CalendarEvent {
 					summary: "G Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "O Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Single 28".to_string(),
-					startTime: DateTime::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Weekly Monday".to_string(),
-					startTime: DateTime::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Weekly Monday".to_string(),
-					startTime: DateTime::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753660800), // Mon Jul 28 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753747200),   // Tue Jul 29 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 			];
 
 			let event_that_spans_between_two_days_on_different_timezones = CalendarEvent {
 				summary: "Monday Afternoon till Tuesday morning on -11. Tuesday on +2".to_string(),
-				startTime: DateTime::from_seconds(1753776000), // Tue Jul 29 2025 08:00:00 GMT+0000
-				endTime: DateTime::from_seconds(1753822000),   // Tue Jul 29 2025 20:46:40 GMT+0000
+				startTime: TimestampMillis::from_seconds(1753776000), // Tue Jul 29 2025 08:00:00 GMT+0000
+				endTime: TimestampMillis::from_seconds(1753822000),   // Tue Jul 29 2025 20:46:40 GMT+0000
 				..create_test_entity()
 			};
 
 			let events_at_29 = [
 				CalendarEvent {
 					summary: "G Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "O Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Single 29".to_string(),
-					startTime: DateTime::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Weekly Tuesday".to_string(),
-					startTime: DateTime::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Weekly Tuesday".to_string(),
-					startTime: DateTime::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753747200), // Tue Jul 29 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753833600),   // Wed Jul 30 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				event_that_spans_between_two_days_on_different_timezones.clone(),
@@ -1306,34 +1310,34 @@ mod calendar_facade_unit_tests {
 			let events_at_30 = [
 				CalendarEvent {
 					summary: "G Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "O Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "-11 Island Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 				CalendarEvent {
 					summary: "Single 30".to_string(),
-					startTime: DateTime::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
-					endTime: DateTime::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
+					startTime: TimestampMillis::from_seconds(1753833600), // Wed Jul 30 2025 00:00:00 GMT+0000
+					endTime: TimestampMillis::from_seconds(1753920000),   // Thu Jul 31 2025 00:00:00 GMT+0000
 					..create_test_entity()
 				},
 			];
 
 			let events_at_31 = [CalendarEvent {
 				summary: "Single 31".to_string(),
-				startTime: DateTime::from_seconds(1753920000), // Thu Jul 31 2025 00:00:00 GMT+0000
-				endTime: DateTime::from_seconds(1754006400),   // Fri Aug 01 2025 00:00:00 GMT+0000
+				startTime: TimestampMillis::from_seconds(1753920000), // Thu Jul 31 2025 00:00:00 GMT+0000
+				endTime: TimestampMillis::from_seconds(1754006400),   // Fri Aug 01 2025 00:00:00 GMT+0000
 				..create_test_entity()
 			}];
 
@@ -1346,8 +1350,8 @@ mod calendar_facade_unit_tests {
 
 			let binding = CalendarEvent {
 				summary: "Monday Night".to_string(),
-				startTime: DateTime::from_seconds(1753722000), // Mon Jul 28 2025 17:00:00 GMT+0000
-				endTime: DateTime::from_seconds(1753738200),   // Mon Jul 28 2025 21:30:00 GMT+0000
+				startTime: TimestampMillis::from_seconds(1753722000), // Mon Jul 28 2025 17:00:00 GMT+0000
+				endTime: TimestampMillis::from_seconds(1753738200),   // Mon Jul 28 2025 21:30:00 GMT+0000
 				..create_test_entity()
 			};
 			events.push(&binding);
@@ -1877,8 +1881,8 @@ mod calendar_facade_unit_tests {
 		const SHORT_LIST_ID: &str = "short-list";
 		const LONG_LIST_ID: &str = "long-list";
 
-		const START: DateTime = DateTime::from_seconds(1777593600); // 2026-05-01 00:00:00 UTC
-		const END: DateTime = DateTime::from_seconds(1778112000); // 2026-05-07 00:00:00 UTC
+		const START: TimestampMillis = TimestampMillis::from_seconds(1777593600); // 2026-05-01 00:00:00 UTC
+		const END: TimestampMillis = TimestampMillis::from_seconds(1778112000); // 2026-05-07 00:00:00 UTC
 
 		fn create_test_facade(
 			mut mock_crypto_entity_client: MockCryptoEntityClient,
@@ -1939,8 +1943,8 @@ mod calendar_facade_unit_tests {
 					element_id: CustomId::from_custom_string("repeating-event-id"),
 				}),
 				summary: "Daily repeating event".to_string(),
-				startTime: utc_datetime(2025, Month::January, 1, 18, 0),
-				endTime: utc_datetime(2025, Month::January, 1, 18, 30),
+				startTime: utc_timestamp(2025, Month::January, 1, 18, 0),
+				endTime: utc_timestamp(2025, Month::January, 1, 18, 30),
 				repeatRule: Some(CalendarRepeatRule {
 					frequency: RepeatPeriod::Daily as i64,
 					interval: 1,
@@ -1967,10 +1971,10 @@ mod calendar_facade_unit_tests {
 
 			let calendar_facade = create_test_facade(mock_crypto_entity_client);
 
-			let end_date: DateTime = utc_datetime(2026, Month::May, 11, 18, 30);
+			let end: TimestampMillis = utc_timestamp(2026, Month::May, 11, 18, 30);
 
 			let result = calendar_facade
-				.get_calendar_events(&GeneratedId(CALENDAR_ID.to_owned()), START, end_date)
+				.get_calendar_events(&GeneratedId(CALENDAR_ID.to_owned()), START, end)
 				.await
 				.unwrap();
 
@@ -1993,7 +1997,7 @@ mod calendar_facade_unit_tests {
 			assert_eq!(expected_times.len(), result.long_events.len());
 
 			for (i, (year, month, day)) in expected_times.iter().enumerate() {
-				let expected_start = utc_datetime(*year, *month, *day, 18, 0);
+				let expected_start = utc_timestamp(*year, *month, *day, 18, 0);
 				assert_eq!(
 					expected_start, result.long_events[i].startTime,
 					"Event {} should start on {}-{:?}-{}",
@@ -2010,8 +2014,8 @@ mod calendar_facade_unit_tests {
 					element_id: CustomId::from_custom_string("repeating-event-id"),
 				}),
 				summary: "Advanced Repeating Event".to_string(),
-				startTime: utc_datetime(2023, Month::May, 3, 1, 0),
-				endTime: utc_datetime(2023, Month::May, 3, 2, 0),
+				startTime: utc_timestamp(2023, Month::May, 3, 1, 0),
+				endTime: utc_timestamp(2023, Month::May, 3, 2, 0),
 				repeatRule: Some(CalendarRepeatRule {
 					frequency: RepeatPeriod::Monthly as i64,
 					interval: 1,
@@ -2044,11 +2048,11 @@ mod calendar_facade_unit_tests {
 			let calendar_facade = create_test_facade(mock_crypto_entity_client);
 
 			// Regression case: the bug was observed with this query range.
-			let start_date = utc_datetime(2026, Month::September, 1, 16, 19);
-			let end_date = utc_datetime(2026, Month::September, 14, 0, 0);
+			let start = utc_timestamp(2026, Month::September, 1, 16, 19);
+			let end = utc_timestamp(2026, Month::September, 14, 0, 0);
 
 			let result = calendar_facade
-				.get_calendar_events(&GeneratedId(CALENDAR_ID.to_owned()), start_date, end_date)
+				.get_calendar_events(&GeneratedId(CALENDAR_ID.to_owned()), start, end)
 				.await
 				.unwrap();
 
@@ -2059,29 +2063,35 @@ mod calendar_facade_unit_tests {
 
 			assert_eq!(
 				result.long_events[0].startTime,
-				utc_datetime(2026, Month::September, 2, 1, 0),
+				utc_timestamp(2026, Month::September, 2, 1, 0),
 				"First occurrence should be Wednesday, September 2, 2026 at 01:00 UTC",
 			);
 
 			assert_eq!(
 				result.long_events[0].endTime,
-				utc_datetime(2026, Month::September, 2, 2, 0),
+				utc_timestamp(2026, Month::September, 2, 2, 0),
 			);
 
 			assert_eq!(
 				result.long_events[1].startTime,
-				utc_datetime(2026, Month::September, 9, 1, 0),
+				utc_timestamp(2026, Month::September, 9, 1, 0),
 				"Second occurrence should be Wednesday, September 9, 2026 at 01:00 UTC",
 			);
 
 			assert_eq!(
 				result.long_events[1].endTime,
-				utc_datetime(2026, Month::September, 9, 2, 0),
+				utc_timestamp(2026, Month::September, 9, 2, 0),
 			);
 		}
 
-		fn utc_datetime(year: i32, month: Month, day: u8, hour: u8, minute: u8) -> DateTime {
-			DateTime::from_seconds(
+		fn utc_timestamp(
+			year: i32,
+			month: Month,
+			day: u8,
+			hour: u8,
+			minute: u8,
+		) -> TimestampMillis {
+			TimestampMillis::from_seconds(
 				Date::from_calendar_date(year, month, day)
 					.unwrap()
 					.with_time(Time::from_hms(hour, minute, 0).unwrap())

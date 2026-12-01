@@ -12,7 +12,7 @@ pub struct CustomerAccountPosting {
 	#[serde(rename = "81")]
 	pub r#type: i64,
 	#[serde(rename = "82")]
-	pub valueDate: DateTime,
+	pub valueDate: TimestampMillis,
 	#[serde(rename = "83")]
 	pub invoiceNumber: Option<String>,
 	#[serde(rename = "84")]

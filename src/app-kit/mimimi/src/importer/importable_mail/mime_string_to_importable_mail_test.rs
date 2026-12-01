@@ -3,7 +3,7 @@
 use crate::importer::importable_mail::{ImportableMail, MailContact};
 use mail_parser::decoders::base64::base64_decode;
 use mail_parser::{MessageParser, MimeHeaders};
-use tutasdk::date::DateTime;
+use tutasdk::date::TimestampMillis;
 
 fn parse_mail(msg: &str) -> ImportableMail {
 	ImportableMail::from_parsed_message(&MessageParser::default().parse(msg).unwrap())
@@ -50,7 +50,7 @@ Content-Type: multipart/mixed; boundary=frontier
 		vec!["sadf@tutanota.de".to_string(), "1234564@web.de".to_string()],
 	);
 	assert_eq!(Some("1234564@web.de".to_string()), m.in_reply_to);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(msg, m.headers_string);
 }
 
@@ -95,7 +95,7 @@ US-ASCII:  !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcde
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!(m.subject, "Hello",);
 	assert_eq!("US-ASCII:  !\"#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", m.html_body_text);
-	assert_eq!(m.date, Some(DateTime::from_millis(1730991244000)));
+	assert_eq!(m.date, Some(TimestampMillis::from_millis(1730991244000)));
 }
 
 #[test]
@@ -113,7 +113,7 @@ Tutanota: äüöß€*#\{³|@"##;
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!("Hello", m.subject);
 	assert_eq!("Tutanota: äüöß€*#\\{³|@", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 }
 
 #[test]
@@ -133,7 +133,7 @@ Tutanota: äüöß€*#\{³|@"##;
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!("Hello", m.subject);
 	assert_eq!("Tutanota: äüöß€*#\\{³|@", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 }
 
 #[test]
@@ -152,7 +152,7 @@ Tutanota: =C3=A4=C3=BC=C3=B6=C3=9F=E2=82=AC*#\{=C2=B3|@"##;
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!("Tutanota: äüöß€*#\\{³|@", m.html_body_text);
 	assert_eq!("Hello", m.subject);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 }
 
 #[test]
@@ -171,7 +171,7 @@ VHV0YW5vdGE6IMOkw7zDtsOf4oKsKiNce8KzfEA="##;
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!("Hello", m.subject);
 	assert_eq!("Tutanota: äüöß€*#\\{³|@", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 }
 
 #[test]
@@ -190,7 +190,7 @@ VHV0YW5vdGE6IMOkw7zDtsOf4oKsKiNce8KzfEA"##; // skip the padding "=" to force an 
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!("Hello", m.subject);
 	assert_eq!("Tutanota: äüöß€*#\\{³", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 }
 
 #[test]
@@ -321,7 +321,7 @@ Content-type: text/html; charset=UTF-8
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(
 		"<html><body><b><small>Hello äöüß</small></b><br></body></html>",
 		m.html_body_text
@@ -384,7 +384,7 @@ Content-type: text/html; charset=UTF-8;
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!("Hello", m.subject);
 	assert_eq!(
 		"<html><body><b><small>Hello äöüß</small></b><br></body></html>",
@@ -456,7 +456,7 @@ Hello äöüß
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
 	assert_eq!(m.subject, "parent message");
 	assert_eq!(m.html_body_text, "normal message");
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 
 	assert_eq!(m.attachments.len(), 1);
 	let attachment = &m.attachments[0];
@@ -509,7 +509,7 @@ c2Vjb25kIGF0dGFjaG1lbnQ=
 	assert_eq!(m.subject, "multiple attachments");
 
 	assert_eq!("Hello äöüß", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(m.attachments.len(), 3);
 	let [a1, a2, a3] = m.attachments.try_into().unwrap();
 
@@ -595,7 +595,7 @@ Zmlyc3QgYXR0YWNobWVudA==
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(1, m.attachments.len());
 
 	let attached = parse_mail(
@@ -645,7 +645,7 @@ Abc, die Katze lief im Schnee ! äöü?ß !
 
 	assert_eq!("text attachment", m.subject);
 	assert_eq!("Tutanota: äüöß€*#\\{³|@", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 
 	assert_eq!(1, m.attachments.len());
 	let a1 = &m.attachments[0];
@@ -679,7 +679,7 @@ Content-Disposition: attachment; filename=a1.html;
 
 	assert_eq!(m.subject, "html attachment");
 	assert_eq!(m.html_body_text, "Tutanota: äüöß€*#\\{³|@");
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 
 	assert_eq!(m.attachments.len(), 1);
 	let a1 = &m.attachments[0];
@@ -718,7 +718,7 @@ Abc, die Katze liegt im Schnee ! äöü?ß !
 		"Tutanota: äüöß€*#\\{³|@<br>Abc, die Katze liegt im Schnee ! äöü?ß !<br>",
 		m.html_body_text
 	);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(0, m.attachments.len());
 }
 
@@ -746,7 +746,7 @@ Content-type: text/html; charset=UTF-8
 
 	assert_eq!("multiple text/html parts concatenated", m.subject);
 	assert_eq!("<html><body><b><small>Hello äöüß</small></b><br></body></html><html><body><b><small>Test Test</small></b><br></body></html>", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(0, m.attachments.len());
 }
 
@@ -781,7 +781,7 @@ Abc, die Katze lief im Schnee ! äöü?ß !
 		m.subject
 	);
 	assert_eq!("<html><body><b><small>Hello äöüß</small></b><br></body></html><html><body><b><small>Test Test</small></b><br></body></html>Abc, die Katze lief im Schnee ! äöü?ß !<br>", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(0, m.attachments.len());
 }
 
@@ -815,7 +815,7 @@ Content-type: text/html; charset=UTF-8
 		m.subject
 	);
 	assert_eq!("Abc, die Katze lief im Schnee ! äöü?ß !<br><html><body><b><small>Hello äöüß</small></b><br></body></html><html><body><b><small>Test Test</small></b><br></body></html>", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(0, m.attachments.len());
 }
 
@@ -833,7 +833,7 @@ Abc, die Katze lief im Schnee ! äöü?ß ! "#;
 
 	assert_eq!("text attachment", m.subject);
 	assert_eq!("", m.html_body_text);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 
 	assert_eq!(m.attachments.len(), 1);
 	let a1 = &m.attachments[0];
@@ -858,7 +858,7 @@ Abc, die Katze lief im Schnee ! äöü?ß ! "#;
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(1, m.attachments.len());
 	assert_eq!("aöi.pdf", &m.attachments[0].meta_data.filename);
 }
@@ -877,7 +877,7 @@ Zmlyc3QgYXR0YWNobWVudA=="#;
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 
 	assert_eq!(1, m.attachments.len());
 	let indirect_attachment = &m.attachments[0];
@@ -905,7 +905,7 @@ Zmlyc3QgYXR0YWNobWVudA=="#;
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 
 	assert_eq!(1, m.attachments.len());
 	let indirect_attachment = &m.attachments[0];
@@ -934,7 +934,7 @@ SGFsbG8=
 
 	assert_eq!(m.from_addresses, vec![("A", "a@tutanota.de").into()]);
 	assert_eq!(m.to_addresses, vec![("B", "b@tutanota.de").into()]);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 	assert_eq!(1, m.attachments.len());
 }
 
@@ -956,7 +956,7 @@ Date: Thu, 7 Nov 2024 15:54:04 +0100"#;
 			("", "e@f.example.de").into()
 		]
 	);
-	assert_eq!(Some(DateTime::from_millis(1730991244000)), m.date);
+	assert_eq!(Some(TimestampMillis::from_millis(1730991244000)), m.date);
 }
 
 #[test]

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
 use thiserror::Error;
 
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::element_value::{ElementValue, ParsedEntity};
 use crate::entities::entity_facade::ID_FIELD;
 use crate::json_element::{JsonElement, RawEntity};
@@ -597,7 +597,9 @@ impl JsonSerializer {
 					type_ref: type_model.into(),
 					field: value_name.to_owned(),
 				})?;
-				Ok(ElementValue::Date(DateTime::from_millis(system_time)))
+				Ok(ElementValue::Date(TimestampMillis::from_millis(
+					system_time,
+				)))
 			},
 			(ValueType::Boolean, JsonElement::String(v)) => match v.as_str() {
 				"0" => Ok(ElementValue::Bool(false)),
@@ -847,7 +849,7 @@ mod tests {
 
 		let entity_to_serialize = HelloEncOutput {
 			answer: "".to_string(),
-			timestamp: DateTime::from_millis(0),
+			timestamp: TimestampMillis::from_millis(0),
 		};
 
 		let instance_mapper = InstanceMapper::new(type_provider.clone());

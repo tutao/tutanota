@@ -1,7 +1,7 @@
 use base64::alphabet::Alphabet;
 use base64::engine::GeneralPurpose;
 
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::{
 	element_value::ElementValue, CustomId, GeneratedId, IdTupleCustom, IdTupleGenerated, TypeRef,
 };
@@ -45,7 +45,7 @@ pub const BASE64_EXT: GeneralPurpose =
 
 /// Generates an event UID using a given timestamp and the calendar id
 #[must_use]
-pub fn generate_event_uid(calendar_id: &GeneratedId, timestamp: DateTime) -> String {
+pub fn generate_event_uid(calendar_id: &GeneratedId, timestamp: TimestampMillis) -> String {
 	format!("{}{}@tuta.com", calendar_id, timestamp.as_millis())
 }
 

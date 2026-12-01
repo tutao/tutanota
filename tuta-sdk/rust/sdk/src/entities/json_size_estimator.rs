@@ -517,7 +517,7 @@ fn plain_base64_size_with_pad(bytes: &[u8]) -> usize {
 #[cfg(test)]
 mod tests {
 	use super::{enc_base64_size_with_pad, estimate_json_size, SizeEstimatingSerializer};
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::{CustomId, GeneratedId, IdTupleCustom, IdTupleGenerated, TypeRef};
 	use serde::Serialize;
 	use std::collections::HashMap;
@@ -547,7 +547,7 @@ mod tests {
 			estimate_json_size(&foo)
 		);
 
-		let foo2: FooBarBaz<IdTupleGenerated, IdTupleCustom, DateTime> = FooBarBaz {
+		let foo2: FooBarBaz<IdTupleGenerated, IdTupleCustom, TimestampMillis> = FooBarBaz {
 			field_a: IdTupleGenerated {
 				list_id: GeneratedId("moo".to_string()),
 				element_id: GeneratedId("wuff".to_string()),
@@ -556,7 +556,7 @@ mod tests {
 				list_id: GeneratedId("meow".to_string()),
 				element_id: CustomId("123".to_string()),
 			},
-			field_c: DateTime::from_millis(1753355555555),
+			field_c: TimestampMillis::from_millis(1753355555555),
 		};
 
 		assert_eq!(
@@ -644,7 +644,7 @@ mod tests {
 	fn estimate_date_size() {
 		assert_eq!(
 			"123456".len(),
-			DateTime::from_millis(123456)
+			TimestampMillis::from_millis(123456)
 				.serialize(&mut SizeEstimatingSerializer)
 				.unwrap()
 		);

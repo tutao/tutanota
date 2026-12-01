@@ -225,7 +225,7 @@ pub struct Contact {
 	#[serde(rename = "75")]
 	pub role: String,
 	#[serde(rename = "76")]
-	pub oldBirthdayDate: Option<DateTime>,
+	pub oldBirthdayDate: Option<TimestampMillis>,
 	#[serde(rename = "77")]
 	pub comment: String,
 	#[serde(rename = "79")]
@@ -361,7 +361,7 @@ pub struct Mail {
 	#[serde(rename = "105")]
 	pub subject: String,
 	#[serde(rename = "107")]
-	pub receivedDate: DateTime,
+	pub receivedDate: TimestampMillis,
 	#[serde(rename = "108")]
 	pub state: i64,
 	#[serde(rename = "109")]
@@ -377,7 +377,7 @@ pub struct Mail {
 	#[serde(rename = "866")]
 	pub listUnsubscribe: bool,
 	#[serde(rename = "896")]
-	pub movedTime: Option<DateTime>,
+	pub movedTime: Option<TimestampMillis>,
 	#[serde(rename = "1021")]
 	pub phishingStatus: i64,
 	#[serde(rename = "1022")]
@@ -395,7 +395,7 @@ pub struct Mail {
 	#[serde(rename = "1769")]
 	pub processNeeded: bool,
 	#[serde(rename = "1784")]
-	pub sendAt: Option<DateTime>,
+	pub sendAt: Option<TimestampMillis>,
 	#[serde(rename = "1814")]
 	pub serverClassificationData: Option<String>,
 	#[serde(rename = "1839")]
@@ -443,7 +443,7 @@ pub struct MailBox {
 	#[serde(rename = "129")]
 	pub _format: i64,
 	#[serde(rename = "569")]
-	pub lastInfoDate: DateTime,
+	pub lastInfoDate: TimestampMillis,
 	#[serde(rename = "590")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "591")]
@@ -1352,7 +1352,7 @@ pub struct SendDraftData {
 	#[serde(with = "serde_bytes")]
 	pub sessionEncEncryptionAuthStatus: Option<Vec<u8>>,
 	#[serde(rename = "1809")]
-	pub sendAt: Option<DateTime>,
+	pub sendAt: Option<TimestampMillis>,
 	#[serde(rename = "1822")]
 	pub allowUndo: bool,
 	#[serde(rename = "553")]
@@ -1386,7 +1386,7 @@ pub struct SendDraftReturn {
 	#[serde(rename = "559")]
 	pub messageId: String,
 	#[serde(rename = "560")]
-	pub sentDate: DateTime,
+	pub sentDate: TimestampMillis,
 	#[serde(rename = "561")]
 	pub notifications: Vec<NotificationMail>,
 	#[serde(rename = "562")]
@@ -1605,7 +1605,7 @@ pub struct CustomerAccountCreateData {
 	#[serde(rename = "650")]
 	pub authToken: String,
 	#[serde(rename = "651")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "652")]
 	pub lang: String,
 	#[serde(rename = "654")]
@@ -1658,7 +1658,7 @@ pub struct UserAccountCreateData {
 	#[serde(rename = "664")]
 	pub _format: i64,
 	#[serde(rename = "665")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "666")]
 	pub userData: UserAccountUserData,
 	#[serde(rename = "667")]
@@ -1890,9 +1890,9 @@ pub struct CalendarEvent {
 	#[serde(rename = "941")]
 	pub description: String,
 	#[serde(rename = "942")]
-	pub startTime: DateTime,
+	pub startTime: TimestampMillis,
 	#[serde(rename = "943")]
-	pub endTime: DateTime,
+	pub endTime: TimestampMillis,
 	#[serde(rename = "944")]
 	pub location: String,
 	#[serde(rename = "988")]
@@ -1905,7 +1905,7 @@ pub struct CalendarEvent {
 	#[serde(rename = "1090")]
 	pub invitedConfidentially: Option<bool>,
 	#[serde(rename = "1320")]
-	pub recurrenceId: Option<DateTime>,
+	pub recurrenceId: Option<TimestampMillis>,
 	#[serde(rename = "1401")]
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "1812")]
@@ -2539,9 +2539,9 @@ pub struct OutOfOfficeNotification {
 	#[serde(rename = "1137")]
 	pub enabled: bool,
 	#[serde(rename = "1138")]
-	pub startDate: Option<DateTime>,
+	pub startDate: Option<TimestampMillis>,
 	#[serde(rename = "1139")]
-	pub endDate: Option<DateTime>,
+	pub endDate: Option<TimestampMillis>,
 	#[serde(rename = "1140")]
 	pub notifications: Vec<OutOfOfficeNotificationMessage>,
 }
@@ -2984,7 +2984,7 @@ pub struct MailDetails {
 	#[serde(rename = "1283")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "1284")]
-	pub sentDate: DateTime,
+	pub sentDate: TimestampMillis,
 	#[serde(rename = "1289")]
 	pub authStatus: i64,
 	#[serde(rename = "1285")]
@@ -3710,7 +3710,7 @@ pub struct ImportMailData {
 	#[serde(rename = "1535")]
 	pub compressedBodyText: String,
 	#[serde(rename = "1536")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 	#[serde(rename = "1537")]
 	pub state: i64,
 	#[serde(rename = "1538")]
@@ -3958,7 +3958,7 @@ pub struct SupportTopic {
 	#[serde(rename = "1619")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "1620")]
-	pub lastUpdated: DateTime,
+	pub lastUpdated: TimestampMillis,
 	#[serde(rename = "1621")]
 	pub issueEN: String,
 	#[serde(rename = "1622")]
@@ -5574,7 +5574,7 @@ pub struct ImportedMailDetails {
 	#[serde(rename = "2166")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "2167")]
-	pub sentDate: DateTime,
+	pub sentDate: TimestampMillis,
 	#[serde(rename = "2168")]
 	pub replyTos: Vec<EncryptedMailAddress>,
 	#[serde(rename = "2169")]
@@ -5636,7 +5636,7 @@ pub struct ImportedMail {
 	#[serde(rename = "2183")]
 	pub subject: String,
 	#[serde(rename = "2184")]
-	pub receivedDate: DateTime,
+	pub receivedDate: TimestampMillis,
 	#[serde(rename = "2185")]
 	pub state: i64,
 	#[serde(rename = "2186")]

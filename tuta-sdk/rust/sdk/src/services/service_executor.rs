@@ -403,7 +403,7 @@ mod tests {
 	use crate::crypto::crypto_facade::CryptoFacade;
 	use crate::crypto::crypto_facade::ResolvedSessionKey;
 	use crate::crypto::AES_256_KEY_SIZE;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::element_value::ElementValue;
 	use crate::entities::entity_facade::MockEntityFacade;
 	use crate::entities::Entity;
@@ -434,7 +434,7 @@ mod tests {
 
 		assert_eq!(
 			Ok(HelloUnEncOutput {
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 				answer: "Response to some request".to_string(),
 			}),
 			result
@@ -454,7 +454,7 @@ mod tests {
 
 		assert_eq!(
 			Ok(HelloUnEncOutput {
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 				answer: "Response to some request".to_string(),
 			}),
 			result
@@ -474,7 +474,7 @@ mod tests {
 
 		assert_eq!(
 			Ok(HelloUnEncOutput {
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 				answer: "Response to some request".to_string(),
 			}),
 			result
@@ -494,7 +494,7 @@ mod tests {
 
 		assert_eq!(
 			Ok(HelloUnEncOutput {
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 				answer: "Response to some request".to_string(),
 			}),
 			result
@@ -521,7 +521,7 @@ mod tests {
 		assert_eq!(
 			Ok(HelloEncOutput {
 				answer: "my secret response".to_string(),
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 			}),
 			result
 		);
@@ -547,7 +547,7 @@ mod tests {
 		assert_eq!(
 			Ok(HelloEncOutput {
 				answer: "my secret response".to_string(),
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 			}),
 			result
 		);
@@ -573,7 +573,7 @@ mod tests {
 		assert_eq!(
 			Ok(HelloEncOutput {
 				answer: "my secret response".to_string(),
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 			}),
 			result
 		);
@@ -600,7 +600,7 @@ mod tests {
 		assert_eq!(
 			Ok(HelloEncOutput {
 				answer: "my secret response".to_string(),
-				timestamp: DateTime::from_millis(3000),
+				timestamp: TimestampMillis::from_millis(3000),
 			}),
 			result
 		);
@@ -834,7 +834,7 @@ mod tests {
 				);
 				entity.insert(
 					timestamp_attribute_id.to_owned(),
-					ElementValue::Date(DateTime::from_millis(3000)),
+					ElementValue::Date(TimestampMillis::from_millis(3000)),
 				);
 				Ok(entity.clone())
 			},

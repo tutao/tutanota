@@ -1,21 +1,21 @@
-use crate::date::date_time::DateTime;
+use crate::date::timestamp_millis::TimestampMillis;
 
 pub trait DateProvider: Send + Sync {
-	fn now(&self) -> DateTime;
+	fn now(&self) -> TimestampMillis;
 }
 
 pub struct SystemDateProvider;
 
 impl DateProvider for SystemDateProvider {
-	fn now(&self) -> DateTime {
-		DateTime::from_system_time(std::time::SystemTime::now())
+	fn now(&self) -> TimestampMillis {
+		TimestampMillis::from_system_time(std::time::SystemTime::now())
 	}
 }
 
 #[cfg(test)]
 pub mod stub {
 	use super::DateProvider;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 
 	pub(crate) struct DateProviderStub {
 		value: u64,
@@ -33,8 +33,8 @@ pub mod stub {
 	}
 
 	impl DateProvider for DateProviderStub {
-		fn now(&self) -> DateTime {
-			DateTime::from_millis(self.value)
+		fn now(&self) -> TimestampMillis {
+			TimestampMillis::from_millis(self.value)
 		}
 	}
 }
