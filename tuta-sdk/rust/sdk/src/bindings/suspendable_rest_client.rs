@@ -1,7 +1,7 @@
 use crate::bindings::rest_client::{
 	HttpMethod, RestClient, RestClientError, RestClientOptions, RestResponse,
 };
-use crate::date::{DateProvider, DateTime};
+use crate::date::{DateProvider, TimestampMillis};
 use crate::rest_error::HttpError;
 use std::cmp::PartialEq;
 use std::sync::Arc;
@@ -19,7 +19,7 @@ pub enum SuspensionBehavior {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Suspension {
-	until: DateTime,
+	until: TimestampMillis,
 }
 
 /// a wrapper around the RestClient provided by the environment that respects
@@ -131,7 +131,7 @@ impl RestClient for SuspendableRestClient {
 
 /// extract a suspension from a rest response.
 #[must_use]
-pub fn get_suspension(now: DateTime, response: &RestResponse) -> Option<Suspension> {
+pub fn get_suspension(now: TimestampMillis, response: &RestResponse) -> Option<Suspension> {
 	if matches!(response.status, 200..=299) {
 		return None;
 	}
@@ -145,7 +145,7 @@ pub fn get_suspension(now: DateTime, response: &RestResponse) -> Option<Suspensi
 		} => {
 			let suspension_time_ms = suspension_time_sec.map(|sec| sec * 1000)?;
 			Some(Suspension {
-				until: DateTime::from_millis(now.as_millis() + suspension_time_ms),
+				until: TimestampMillis::from_millis(now.as_millis() + suspension_time_ms),
 			})
 		},
 		_ => None,
@@ -154,7 +154,7 @@ pub fn get_suspension(now: DateTime, response: &RestResponse) -> Option<Suspensi
 
 /// tests sleep_until SystemTime against SystemTime::now to figure out how long
 /// to wait until we reach sleep_until. returns None if sleep_until is in the past.
-fn get_sleep_time(now: DateTime, sleep_until: DateTime) -> Option<Duration> {
+fn get_sleep_time(now: TimestampMillis, sleep_until: TimestampMillis) -> Option<Duration> {
 	if sleep_until > now {
 		Some(Duration::from_millis(
 			sleep_until.as_millis() - now.as_millis(),
@@ -175,7 +175,7 @@ mod tests {
 	};
 	use crate::bindings::test_rest_client::TestRestClient;
 	use crate::date::date_provider::stub::DateProviderStub;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::rest_error::RETRY_AFTER_HEADER;
 	use std::collections::HashMap;
 	use std::sync::Arc;
@@ -193,7 +193,7 @@ mod tests {
 
 	#[test]
 	fn get_suspension_returns_suspension_on_too_many_requests_error() {
-		let now = DateTime::from_millis(0);
+		let now = TimestampMillis::from_millis(0);
 		let response = RestResponse {
 			status: 429,
 			headers: HashMap::from([(String::from(RETRY_AFTER_HEADER), String::from("60"))]),
@@ -201,14 +201,14 @@ mod tests {
 		};
 		let actual_suspension = get_suspension(now, &response).unwrap();
 		let expected_suspension = Suspension {
-			until: DateTime::from_millis(now.as_millis() + 60_000),
+			until: TimestampMillis::from_millis(now.as_millis() + 60_000),
 		};
 		assert_eq!(actual_suspension, expected_suspension);
 	}
 
 	#[test]
 	fn get_suspension_returns_suspension_on_service_unavailable_error() {
-		let now = DateTime::from_millis(0);
+		let now = TimestampMillis::from_millis(0);
 		let response = RestResponse {
 			status: 503,
 			headers: HashMap::from([(String::from(RETRY_AFTER_HEADER), String::from("20"))]),
@@ -216,37 +216,37 @@ mod tests {
 		};
 		let actual_suspension = get_suspension(now, &response).unwrap();
 		let expected_suspension = Suspension {
-			until: DateTime::from_millis(now.as_millis() + 20_000),
+			until: TimestampMillis::from_millis(now.as_millis() + 20_000),
 		};
 		assert_eq!(actual_suspension, expected_suspension);
 	}
 
 	#[test]
 	fn get_sleep_time_returns_correct_duration_if_sleep_until_in_future() {
-		let now = DateTime::from_millis(0);
-		let sleep_until = DateTime::from_millis(1000);
+		let now = TimestampMillis::from_millis(0);
+		let sleep_until = TimestampMillis::from_millis(1000);
 		let maybe_duration = get_sleep_time(now, sleep_until);
 		assert_eq!(maybe_duration, Some(Duration::from_millis(1000)));
 	}
 	#[test]
 	fn get_sleep_time_returns_none_if_sleep_until_equals_now() {
-		let now = DateTime::from_millis(0);
-		let sleep_until = DateTime::from_millis(0);
+		let now = TimestampMillis::from_millis(0);
+		let sleep_until = TimestampMillis::from_millis(0);
 		let maybe_duration = get_sleep_time(now, sleep_until);
 		assert_eq!(maybe_duration, None);
 	}
 
 	#[test]
 	fn get_sleep_time_returns_none_if_sleep_until_in_past() {
-		let now = DateTime::from_millis(1000);
-		let sleep_until = DateTime::from_millis(0);
+		let now = TimestampMillis::from_millis(1000);
+		let sleep_until = TimestampMillis::from_millis(0);
 		let maybe_duration = get_sleep_time(now, sleep_until);
 		assert_eq!(maybe_duration, None);
 	}
 
 	#[tokio::test]
 	async fn respects_too_many_requests_with_retry_after() {
-		let now = DateTime::from_millis(0);
+		let now = TimestampMillis::from_millis(0);
 		let mut test_rest_client = TestRestClient::new("http://localhost:9000");
 		let suspend_url = "/suspend";
 		let test_url = "/test";
@@ -276,7 +276,7 @@ mod tests {
 		let maybe_suspension = get_suspension(now, &suspension_rest_response);
 		assert_eq!(
 			Some(Suspension {
-				until: DateTime::from_millis(1_000),
+				until: TimestampMillis::from_millis(1_000),
 			}),
 			maybe_suspension
 		);
@@ -301,7 +301,7 @@ mod tests {
 
 	#[tokio::test]
 	async fn respects_service_unavailable_error_with_retry_after() {
-		let now = DateTime::from_millis(0);
+		let now = TimestampMillis::from_millis(0);
 		let mut test_rest_client = TestRestClient::new("http://localhost:9000");
 		let suspend_url = "/suspend";
 		let test_url = "/test";
@@ -332,7 +332,7 @@ mod tests {
 		let maybe_suspension = get_suspension(now, &suspension_rest_response);
 		assert_eq!(
 			Some(Suspension {
-				until: DateTime::from_millis(1_000),
+				until: TimestampMillis::from_millis(1_000),
 			}),
 			maybe_suspension
 		);

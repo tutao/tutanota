@@ -1,4 +1,4 @@
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::element_value::{ElementValue, ParsedEntity};
 use crate::entities::generated::sys::BucketKey;
 use crate::entities::generated::tutanota::{Mail, MailAddress};
@@ -29,7 +29,7 @@ pub fn generate_email_entity(
 			list_id: GeneratedId("O1RT1m6-0R-0".to_string()),
 			element_id: GeneratedId("O1RT2Dj----0".to_string()),
 		}),
-		receivedDate: DateTime::from_millis(1470039025474),
+		receivedDate: TimestampMillis::from_millis(1470039025474),
 		confidential,
 		subject,
 		firstRecipient: Some(MailAddress {

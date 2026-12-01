@@ -488,7 +488,7 @@ mod tests {
 	use crate::crypto::rsa::RSAKeyPair;
 	use crate::crypto::{TutaCryptKeyPairs, X25519PublicKey};
 	use crate::crypto_entity_client::CryptoEntityClient;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::entities::entity_facade::{EntityFacadeImpl, MockEntityFacade, ID_FIELD};
 	use crate::entities::generated::sys::{AccountingInfo, BucketKey};
 	use crate::entities::generated::tutanota::Mail;
@@ -623,7 +623,10 @@ mod tests {
 
 		let result: Mail = crypto_entity_client.load(&mail_id).await.unwrap();
 
-		assert_eq!(DateTime::from_millis(1470039025474), result.receivedDate);
+		assert_eq!(
+			TimestampMillis::from_millis(1470039025474),
+			result.receivedDate
+		);
 		assert_eq!(is_confidential, result.confidential);
 		assert_eq!(SUBJECT.to_owned(), result.subject);
 		assert_eq!(SENDER_NAME.to_owned(), result.sender.name);
@@ -758,7 +761,10 @@ mod tests {
 
 		let result: Mail = crypto_entity_client.load(&mail_id).await.unwrap();
 
-		assert_eq!(DateTime::from_millis(1470039025474), result.receivedDate);
+		assert_eq!(
+			TimestampMillis::from_millis(1470039025474),
+			result.receivedDate
+		);
 		assert_eq!(is_confidential, result.confidential);
 		assert_eq!(SUBJECT.to_owned(), result.subject);
 		assert_eq!(SENDER_NAME.to_owned(), result.sender.name);
@@ -902,7 +908,10 @@ mod tests {
 
 		let result: Mail = crypto_entity_client.load(&mail_id).await.unwrap();
 
-		assert_eq!(DateTime::from_millis(1470039025474), result.receivedDate);
+		assert_eq!(
+			TimestampMillis::from_millis(1470039025474),
+			result.receivedDate
+		);
 		assert_eq!(is_confidential, result.confidential);
 		assert_eq!(SUBJECT.to_owned(), result.subject);
 		assert_eq!(SENDER_NAME.to_owned(), result.sender.name);
@@ -1041,7 +1050,10 @@ mod tests {
 
 		let result: Mail = crypto_entity_client.load(&mail_id).await.unwrap();
 
-		assert_eq!(DateTime::from_millis(1470039025474), result.receivedDate);
+		assert_eq!(
+			TimestampMillis::from_millis(1470039025474),
+			result.receivedDate
+		);
 		assert_eq!(is_confidential, result.confidential);
 		assert_eq!(SUBJECT.to_owned(), result.subject);
 		assert_eq!(SENDER_NAME.to_owned(), result.sender.name);
@@ -1178,7 +1190,10 @@ mod tests {
 
 		let result: Mail = crypto_entity_client.load(&mail_id).await.unwrap();
 
-		assert_eq!(DateTime::from_millis(1470039025474), result.receivedDate);
+		assert_eq!(
+			TimestampMillis::from_millis(1470039025474),
+			result.receivedDate
+		);
 		assert_eq!(is_confidential, result.confidential);
 		assert_eq!(SUBJECT.to_owned(), result.subject);
 		assert_eq!(SENDER_NAME.to_owned(), result.sender.name);
@@ -1317,7 +1332,10 @@ mod tests {
 
 		let result: Mail = crypto_entity_client.load(&mail_id).await.unwrap();
 
-		assert_eq!(DateTime::from_millis(1470039025474), result.receivedDate);
+		assert_eq!(
+			TimestampMillis::from_millis(1470039025474),
+			result.receivedDate
+		);
 		assert_eq!(is_confidential, result.confidential);
 		assert_eq!(SUBJECT.to_owned(), result.subject);
 		assert_eq!(SENDER_NAME.to_owned(), result.sender.name);
