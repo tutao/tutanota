@@ -436,7 +436,13 @@ export async function initUserController({
 	])
 	let customerGroupRoot: CustomerGroupRoot | null = null
 	if (customer !== null) {
-		customerGroupRoot = await entityClient.load(CustomerGroupRootTypeRef, idToElementId(assertNotNull(customer._ownerGroup)))
+		try {
+			customerGroupRoot = await entityClient.load(CustomerGroupRootTypeRef, idToElementId(assertNotNull(customer._ownerGroup)))
+		} catch (e) {
+			if (!(e instanceof NotFoundError)) {
+				throw e
+			}
+		}
 	}
 	return new UserController(
 		user,
