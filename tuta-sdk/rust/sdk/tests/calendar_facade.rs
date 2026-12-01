@@ -5,7 +5,7 @@ use tutasdk::date::calendar_facade::{
 	CalendarFacade, DEFAULT_CALENDAR_COLOR, DEFAULT_CALENDAR_NAME, DEFAULT_LONG_EVENT_NAME,
 	DEFAULT_SHORT_EVENT_NAME,
 };
-use tutasdk::date::DateTime;
+use tutasdk::date::TimestampMillis;
 use tutasdk::net::native_rest_client::NativeRestClient;
 use tutasdk::{GeneratedId, Sdk};
 
@@ -91,8 +91,8 @@ async fn load_calendar_events() {
 	let events = calendar_facade
 		.get_calendar_events(
 			default_private_calendar_id,
-			DateTime::from_millis(start_date * 1000),
-			DateTime::from_millis(end_date * 1000),
+			TimestampMillis::from_millis(start_date * 1000),
+			TimestampMillis::from_millis(end_date * 1000),
 		)
 		.await
 		.unwrap();
@@ -127,8 +127,8 @@ async fn load_birthday_events() {
 	let events = calendar_facade
 		.get_calendar_events(
 			&GeneratedId("clientOnly_birthdays".to_string()),
-			DateTime::from_millis(start_date * 1000),
-			DateTime::from_millis(end_date * 1000),
+			TimestampMillis::from_millis(start_date * 1000),
+			TimestampMillis::from_millis(end_date * 1000),
 		)
 		.await
 		.unwrap();

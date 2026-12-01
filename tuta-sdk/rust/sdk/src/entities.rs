@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-pub use crate::date::DateTime;
+pub use crate::date::TimestampMillis;
 use crate::element_value::ElementValue;
 pub use crate::IdTupleCustom;
 pub use crate::IdTupleGenerated;
