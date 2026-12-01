@@ -36,6 +36,7 @@ import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
 import { DrawerMenuAttrs } from "../../../common/gui/nav/DrawerMenu.js"
 import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView.js"
 import { showEditFolderDialog } from "./EditFolderDialog.js"
+import { canImportIntoFolder, importEmlFilesIntoFolder, partitionEmlFiles } from "./EmlImport.js"
 import { MailFoldersView } from "./MailFoldersView.js"
 import { FolderColumnView } from "../../../common/gui/FolderColumnView.js"
 import { SidebarSection } from "../../../../ui/SidebarSection.js"
@@ -74,9 +75,9 @@ import { MailViewerViewModel } from "./MailViewerViewModel"
 import { MoveMode } from "../model/MailModel"
 import { UndoModel } from "../../UndoModel"
 import { PosRect } from "../../../../ui/utils/PosRect"
-import { Mail, MailSet } from "@tutao/entities/tutanota"
-import { MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
-import { elementIdToId, getElementId, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
+import { ImportedFileMailTypeRef, ImportFileMailState, Mail, MailSet, MailSetEntryTypeRef } from "@tutao/entities/tutanota"
+import { FileImportStatus, MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
+import { elementIdPart, elementIdToId, getElementId, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
 import { getMailFolderType, isFolder, isFolderReadOnly, isPermanentDeleteAllowedForFolder } from "../MailUtils"
 import { windowFacade } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
@@ -610,10 +611,11 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 				},
 				ondrop: (ev: DragEvent) => {
 					if (isNewMailActionAvailable() && ev.dataTransfer?.files && ev.dataTransfer.files.length > 0) {
-						this.handleFileDrop({
+						const fileDrop: FileDropData = {
 							dropType: DropType.ExternalFile,
 							files: fileListToArray(ev.dataTransfer.files),
-						})
+						}
+						this.handleFileDrop(fileDrop)
 					}
 
 					// prevent in any case because firefox tries to open
@@ -1393,40 +1395,33 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 		}
 	}
 
+	/** Shows the mail that was imported from an .eml file in the folder it was imported into. */
+	private async showImportedMail(finalState: ImportFileMailState) {
+		if (parseInt(finalState.status) !== FileImportStatus.Finished || parseInt(finalState.successfulMails) === 0) return
+
+		const [importedMail] = await locator.entityClient.loadAll(ImportedFileMailTypeRef, finalState.importedMails)
+		if (importedMail == null) return
+		const mailSetEntry = await locator.entityClient.load(MailSetEntryTypeRef, importedMail.mailSetEntry)
+		await this.mailViewModel.showMailWithMailSetId(elementIdPart(finalState.targetFolder), elementIdPart(mailSetEntry.mail))
+	}
+
 	private async handeFolderFileDrop(dropData: FileDropData, mailboxDetail: MailboxDetail, mailFolder: MailSet) {
-		function droppedOnlyMailFiles(files: Array<File>): boolean {
-			// there's similar logic on the AttachmentBubble, but for natively shared files.
-			return files.every((f) => f.name.endsWith(".eml") || f.name.endsWith(".mbox"))
+		// importing needs the native importer, in the browser everything is attached as before
+		const { eml, other } =
+			EnvProvider.get().isDesktop() && canImportIntoFolder(mailFolder) ? partitionEmlFiles(dropData.files) : { eml: [], other: dropData.files }
+
+		if (isNotEmpty(other)) {
+			await this.handleFileDrop({ ...dropData, files: other })
 		}
-
-		await this.handleFileDrop(dropData)
-
-		// DnD mail importing is disabled for now as the MailImporter might not have
-		// been initialized yet.
-		//
-		// // importing mails is currently only allowed on plan LEGEND and UNLIMITED
-		// const currentPlanType = await locator.logins.getUserController().getPlanType()
-		// const isHighestTierPlan = HighestTierPlans.includes(currentPlanType)
-		//
-		// let importAction: { text: TranslationText; value: boolean } = {
-		// 	text: "import_action",
-		// 	value: true,
-		// }
-		// let attachFilesAction: { text: TranslationText; value: boolean } = {
-		// 	text: "attachFiles_action",
-		// 	value: false,
-		// }
-		// const willImport =
-		// 	isHighestTierPlan && droppedOnlyMailFiles(dropData.files) && (await Dialog.choice("emlOrMboxInSharingFiles_msg", [importAction, attachFilesAction]))
-		//
-		// if (!willImport) {
-		// 	await this.handleFileDrop(dropData)
-		// } else if (mailFolder._ownerGroup && this.mailImporter) {
-		// 	await this.mailImporter.onStartBtnClick(
-		// 		mailFolder,
-		// 		dropData.files.map((file) => window.nativeApp.getPathForFile(file)),
-		// 	)
-		// }
+		if (isNotEmpty(eml)) {
+			const finalState = await importEmlFilesIntoFolder(
+				eml.map((file) => window.nativeApp.getPathForFile(file)),
+				mailFolder,
+			)
+			if (finalState != null && eml.length === 1) {
+				await this.showImportedMail(finalState)
+			}
+		}
 	}
 
 	private async showNewMailDialog(): Promise<void> {

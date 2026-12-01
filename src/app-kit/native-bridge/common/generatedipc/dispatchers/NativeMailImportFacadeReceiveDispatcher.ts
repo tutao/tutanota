@@ -32,6 +32,10 @@ export class NativeMailImportFacadeReceiveDispatcher {
 				const mailboxId: string = arg[0]
 				return this.facade.setAsyncErrorHook(mailboxId)
 			}
+			case "parseEml": {
+				const emlContent: Uint8Array<ArrayBuffer> = arg[0]
+				return this.facade.parseEml(emlContent)
+			}
 		}
 	}
 }

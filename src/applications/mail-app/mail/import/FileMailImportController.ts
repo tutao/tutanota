@@ -33,6 +33,11 @@ type ActiveImport = {
 	remoteStateId: IdTuple
 	uiStatus: UiImportStatus
 	progressMonitor: EstimatingProgressMonitor
+	/**
+	 * called once when this import is finished or canceled, with the final state of the server.
+	 * Called with null if the import ran into an error and is interrupted, so that whoever waits for it does not wait forever.
+	 */
+	onFinished?: (finalState: ImportFileMailState | null) => unknown
 }
 
 export class FileMailImportController {
@@ -175,6 +180,9 @@ export class FileMailImportController {
 			if (isFinalisedImport(remoteStatus)) {
 				this.resetStatus()
 				this.updateFinalisedImport(activeImport.mailboxId, elementIdPart(serverState._id), serverState)
+				Promise.resolve(activeImport.onFinished?.(serverState)).catch((e) =>
+					console.error("[FileMailImportController] error in the import finished handler", e),
+				)
 			} else {
 				activeImport.uiStatus = importStatusToUiImportStatus(remoteStatus)
 				const newTotalWork = parseInt(serverState.totalMails)
@@ -233,10 +241,18 @@ export class FileMailImportController {
 		}
 	}
 
+	private notifyFinished(activeImport: ActiveImport, finalState: ImportFileMailState | null) {
+		const onFinished = activeImport.onFinished
+		// only notify once
+		activeImport.onFinished = undefined
+		Promise.resolve(onFinished?.(finalState)).catch((e) => console.error("[FileMailImportController] error in the import finished handler", e))
+	}
+
 	private async handleError(err: MailImportError) {
 		if (this.activeImport) {
 			this.activeImport.uiStatus = UiImportStatus.Paused
 			this.activeImport.progressMonitor.pauseEstimation()
+			this.notifyFinished(this.activeImport, null)
 		}
 
 		if (this.activeImport) {
@@ -262,8 +278,9 @@ export class FileMailImportController {
 	/**
 	 * Call to the nativeMailImportFacade in worker to start a mail import from .eml or .mbox files.
 	 * @param fileUris to the .eml/.mbox files to import mails from
+	 * @param onFinished called when this import is finished, with the final state of the import, or with null if it was interrupted by an error
 	 */
-	async onStartBtnClick(fileUris: Array<string>) {
+	async onStartBtnClick(fileUris: Array<string>, onFinished?: (finalState: ImportFileMailState | null) => unknown) {
 		if (isEmpty(fileUris)) return
 		if (!this.shouldRenderStartButton()) throw new ProgrammingError("can't change state to starting")
 
@@ -283,6 +300,7 @@ export class FileMailImportController {
 			remoteStateId: [GENERATED_MIN_ID, GENERATED_MIN_ID],
 			uiStatus: UiImportStatus.Starting,
 			progressMonitor,
+			onFinished,
 		}
 		this.activeImport?.progressMonitor?.continueEstimation()
 		m.redraw()

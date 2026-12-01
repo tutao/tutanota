@@ -67,6 +67,15 @@
 				}
 			],
 			"ret": "void"
+		},
+		"parseEml": {
+			"doc": "Parse the contents of an .eml file so that it can be displayed. Nothing is imported or stored. The body of the result is not sanitized.",
+			"arg": [
+				{
+					"emlContent": "bytes"
+				}
+			],
+			"ret": "ParsedEml"
 		}
 	}
 }

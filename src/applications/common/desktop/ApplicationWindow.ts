@@ -77,6 +77,8 @@ export class ApplicationWindow {
 		private readonly remoteBridge: RemoteBridge,
 		noAutoLogin?: boolean | null,
 		preloadOverridePath?: string,
+		/** if set, this window is a standalone viewer for the .eml file at this path and not a regular app window */
+		readonly emlPath: string | null = null,
 	) {
 		this.lastSearchPromiseReject = noOp
 		const isMac = process.platform === "darwin"
@@ -261,6 +263,8 @@ export class ApplicationWindow {
 	private async loadInitialUrl(noAutoLogin: boolean) {
 		const initialUrl = await this.getInitialUrl({
 			noAutoLogin,
+			// the web app redirects to the viewer which does not need a login
+			...(this.emlPath != null ? { r: "/eml" } : {}),
 		})
 		await this.updateBackgroundColor()
 

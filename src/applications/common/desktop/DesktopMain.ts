@@ -511,6 +511,12 @@ async function startupInstance(components: Components) {
 			app.whenReady().then(() => desktopUtils.handleMailto(wm, url))
 		}
 	})
+	// macOS passes opened files here and not as command line arguments
+	app.on("open-file", (e, path) => {
+		e.preventDefault()
+		if (!path.toLowerCase().endsWith(".eml")) return
+		app.whenReady().then(() => desktopUtils.openEmlFiles(wm, [path]))
+	})
 	app.on("will-quit", () => tfs.clear())
 	await app.whenReady()
 	await onAppReady(components)
@@ -533,9 +539,11 @@ async function onAppReady(components: Components) {
 	})
 	// only create a window if there are none (may already have created one, e.g. for mailto handling)
 	// also don't show the window when we're an autolaunched tray app
-	const w = await wm.getLastFocused(!((await conf.getVar(DesktopConfigKey.runAsTrayApp)) && opts.wasAutoLaunched))
+	// when we were started to read .eml files we don't need a window for the mailbox, it is created when needed
+	await desktopUtils.openEmlFiles(wm, desktopUtils.emlArgs)
+	const w = desktopUtils.emlArgs.length > 0 ? null : await wm.getLastFocused(!((await conf.getVar(DesktopConfigKey.runAsTrayApp)) && opts.wasAutoLaunched))
 	log.debug("default mailto handler:", app.isDefaultProtocolClient("mailto"))
-	if (process.env.ELECTRON_START_WITH_DEV_TOOLS === "true") {
+	if (w != null && process.env.ELECTRON_START_WITH_DEV_TOOLS === "true") {
 		w._browserWindow.webContents.openDevTools({ mode: "detach" })
 	}
 	await main(components)

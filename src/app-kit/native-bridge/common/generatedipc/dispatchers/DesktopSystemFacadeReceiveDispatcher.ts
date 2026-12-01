@@ -23,6 +23,12 @@ export class DesktopSystemFacadeReceiveDispatcher {
 				const path: string = arg[0]
 				return this.facade.pathToFileUrl(path)
 			}
+			case "getEmlWindowFile": {
+				return this.facade.getEmlWindowFile()
+			}
+			case "importEmlFromWindow": {
+				return this.facade.importEmlFromWindow()
+			}
 		}
 	}
 }

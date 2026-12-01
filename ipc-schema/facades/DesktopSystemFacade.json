@@ -30,6 +30,16 @@
 				}
 			],
 			"ret": "string"
+		},
+		"getEmlWindowFile": {
+			"doc": "Reads the .eml file that the sending window was opened for. Fails if the sending window is not a standalone .eml window.",
+			"arg": [],
+			"ret": "DataFile"
+		},
+		"importEmlFromWindow": {
+			"doc": "Asks the main app window to import the .eml file of the sending .eml window. The user has to log in there if they are not logged in already.",
+			"arg": [],
+			"ret": "void"
 		}
 	}
 }

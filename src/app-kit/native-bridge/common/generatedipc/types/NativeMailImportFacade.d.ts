@@ -1,6 +1,7 @@
 /* generated file, don't edit. */
 
 import { UnencryptedCredentials } from "../types/UnencryptedCredentials"
+import { ParsedEml } from "../types/ParsedEml"
 /**
  * Facade implemented by the native desktop client enabling mail imports from files.
  */
@@ -31,4 +32,9 @@ export interface NativeMailImportFacade {
 	 * await to receive any errors and import state changes that must be handled locally
 	 */
 	setAsyncErrorHook(mailboxId: string): Promise<void>
+
+	/**
+	 * Parse the contents of an .eml file so that it can be displayed. Nothing is imported or stored. The body of the result is not sanitized.
+	 */
+	parseEml(emlContent: Uint8Array<ArrayBuffer>): Promise<ParsedEml>
 }

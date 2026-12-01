@@ -46,7 +46,7 @@ export class WindowManager {
 	private _contextMenu!: DesktopContextMenu
 	private readonly _electron: ElectronExports
 	private themeFacade!: DesktopThemeFacade
-	private readonly _newWindowFactory: (noAutoLogin?: boolean) => Promise<ApplicationWindow>
+	private readonly _newWindowFactory: (noAutoLogin?: boolean, emlPath?: string) => Promise<ApplicationWindow>
 	private _currentBounds: WindowBounds
 	private remoteBridge!: RemoteBridge
 
@@ -79,7 +79,7 @@ export class WindowManager {
 		this._notifier = notifier
 		this._electron = electron
 
-		this._newWindowFactory = (noAutoLogin) => this._newWindow(electron, localShortcut, noAutoLogin ?? null)
+		this._newWindowFactory = (noAutoLogin, emlPath) => this._newWindow(electron, localShortcut, noAutoLogin ?? null, emlPath ?? null)
 		// this is the old default for window placement & scale
 		// should never be used because the config now contains
 		// a new default value.
@@ -104,9 +104,14 @@ export class WindowManager {
 		this.remoteBridge = remoteBridge
 	}
 
-	async newWindow(showWhenReady: boolean, noAutoLogin?: boolean): Promise<ApplicationWindow> {
+	/** Opens a standalone window that shows the .eml file at {@param emlPath}. It does not need a login. */
+	async openEmlWindow(emlPath: string): Promise<ApplicationWindow> {
+		return this.newWindow(true, true, emlPath)
+	}
+
+	async newWindow(showWhenReady: boolean, noAutoLogin?: boolean, emlPath?: string): Promise<ApplicationWindow> {
 		await this.loadStartingBounds()
-		const w: ApplicationWindow = await this._newWindowFactory(noAutoLogin)
+		const w: ApplicationWindow = await this._newWindowFactory(noAutoLogin, emlPath)
 		windows.unshift(w)
 
 		w.on("close", async (e) => {
@@ -247,8 +252,9 @@ export class WindowManager {
 		return windows
 	}
 
+	/** The last focused window of the app, not counting the standalone .eml windows. */
 	async getLastFocused(show: boolean): Promise<ApplicationWindow> {
-		let w = windows[windows.length - 1]
+		let w = windows.findLast((w) => w.emlPath == null)
 
 		if (!w) {
 			w = await this.newWindow(show)
@@ -268,7 +274,8 @@ export class WindowManager {
 	}
 
 	async findWindowWithUserId(userId: string): Promise<ApplicationWindow> {
-		return windows.find((w) => w.getUserId() === userId) ?? windows.find((w) => w.getUserId() === null) ?? this.newWindow(true, true)
+		const appWindows = windows.filter((w) => w.emlPath == null)
+		return appWindows.find((w) => w.getUserId() === userId) ?? appWindows.find((w) => w.getUserId() === null) ?? this.newWindow(true, true)
 	}
 
 	/**
@@ -283,6 +290,8 @@ export class WindowManager {
 	 * The WindowManagers scale will be retained even if the window bounds have a different scale.
 	 */
 	saveWindowBounds = debounce(100, (w: ApplicationWindow) => {
+		// the viewer windows should not influence where the app opens
+		if (w.emlPath != null) return
 		const bounds = w.getBounds()
 		const displayRect = screen.getDisplayMatching(bounds.rect).bounds
 
@@ -313,7 +322,12 @@ export class WindowManager {
 		this.saveCurrentBounds()
 	}
 
-	private async _newWindow(electron: ElectronExports, localShortcut: LocalShortcutManager, noAutoLogin: boolean | null): Promise<ApplicationWindow> {
+	private async _newWindow(
+		electron: ElectronExports,
+		localShortcut: LocalShortcutManager,
+		noAutoLogin: boolean | null,
+		emlPath: string | null,
+	): Promise<ApplicationWindow> {
 		const absoluteWebAssetsPath = this._electron.app.getAppPath()
 		const icon = await this.icon.getAsync()
 
@@ -328,6 +342,7 @@ export class WindowManager {
 			this.remoteBridge,
 			noAutoLogin,
 			this.preloadOverride,
+			emlPath,
 		)
 	}
 }

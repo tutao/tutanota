@@ -3,6 +3,11 @@ import { WindowManager } from "./DesktopWindowManager.js"
 import { ApplicationWindow } from "./ApplicationWindow.js"
 import { Socketeer } from "./Socketeer.js"
 import { pathToFileURL } from "node:url"
+import path from "node:path"
+import fs from "node:fs"
+import type { DataFile } from "../../../entities/tutanota/Utils.js"
+import { createDataFile } from "../api/worker/utils/DataFile.js"
+import { ProgrammingError } from "@tutao/app-env"
 
 export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 	constructor(
@@ -30,5 +35,21 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 
 	async pathToFileUrl(path: string): Promise<string> {
 		return pathToFileURL(path).toString()
+	}
+
+	async getEmlWindowFile(): Promise<DataFile> {
+		const emlPath = this.window.emlPath
+		if (emlPath == null) throw new ProgrammingError("not an eml window")
+		const data = await fs.promises.readFile(emlPath)
+		return createDataFile(path.basename(emlPath), "message/rfc822", new Uint8Array(data))
+	}
+
+	async importEmlFromWindow(): Promise<void> {
+		const emlPath = this.window.emlPath
+		if (emlPath == null) throw new ProgrammingError("not an eml window")
+		// the import needs a login, the app window takes care of it
+		const appWindow = await this.wm.getLastFocused(true)
+		appWindow.focus()
+		await appWindow.commonNativeFacade.handleFileImport([emlPath])
 	}
 }

@@ -25,6 +25,8 @@ type ViewResolvers = {
 	calendarSearch: RouteResolver
 	driveSearch: RouteResolver
 	driveFileShare: RouteResolver
+	/** standalone viewer for .eml files in the desktop mail app, other apps don't have it */
+	eml?: RouteResolver
 }
 
 export function applicationPaths({
@@ -49,6 +51,7 @@ export function applicationPaths({
 	calendarSearch,
 	driveSearch,
 	driveFileShare,
+	eml,
 }: ViewResolvers): ApplicationPaths {
 	return {
 		"/login": login,
@@ -91,11 +94,12 @@ export function applicationPaths({
 		"/webauthn": webauthn,
 		"/webauthnmobile": webauthnmobile,
 		"/drivefile/:shareId": driveFileShare,
+		...(eml ? { "/eml": eml } : {}),
 	}
 }
 
 export function getPathBases(): Array<string> {
-	const paths = Object.keys(applicationPaths({} as any))
+	const paths = Object.keys(applicationPaths({ eml: {} } as any))
 	const uniquePathBases = new Set(paths.map((path) => path.split("/")[1]))
 	return Array.from(uniquePathBases)
 }

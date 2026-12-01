@@ -19,4 +19,7 @@ export class NativeMailImportFacadeSendDispatcher implements NativeMailImportFac
 	async setAsyncErrorHook(...args: Parameters<NativeMailImportFacade["setAsyncErrorHook"]>) {
 		return this.transport.invokeNative("ipc", ["NativeMailImportFacade", "setAsyncErrorHook", ...args])
 	}
+	async parseEml(...args: Parameters<NativeMailImportFacade["parseEml"]>) {
+		return this.transport.invokeNative("ipc", ["NativeMailImportFacade", "parseEml", ...args])
+	}
 }

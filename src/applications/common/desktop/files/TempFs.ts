@@ -121,13 +121,19 @@ export class TempFs {
 	 * @param contents the contents of the file to write
 	 * @param subfolder the subfolder of the tmp files to write to
 	 * @param option the options for write file as encoding and file permissions
+	 * @param extension appended to the generated file name, e.g. ".eml". Must be safe to use in a file name.
 	 * @returns URL to the written file
 	 */
-	async writeToDisk(contents: string | Uint8Array, subfolder: TmpSub, option?: { encoding: BufferEncoding; mode: number }): Promise<string> {
+	async writeToDisk(
+		contents: string | Uint8Array,
+		subfolder: TmpSub,
+		option?: { encoding: BufferEncoding; mode: number },
+		extension: string = "",
+	): Promise<string> {
 		const tmpPath = path.join(this.getTutanotaTempPath(), subfolder)
 		await this.fs.promises.mkdir(tmpPath, { recursive: true })
 
-		const filename = this.generateFilename()
+		const filename = this.generateFilename() + extension
 		const filePath = path.join(tmpPath, filename)
 
 		await this.fs.promises.writeFile(filePath, contents, option)

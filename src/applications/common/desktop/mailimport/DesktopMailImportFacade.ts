@@ -1,5 +1,5 @@
 import { ImporterApi, ImportErrorKind, ImportOkKind, MailImportErrorMessage, MailImportMessage, PreparationError, TutaCredentials } from "@tutao/mimimi"
-import { NativeMailImportFacade, UnencryptedCredentials } from "@tutao/native-bridge/generatedIpc/types"
+import { NativeMailImportFacade, ParsedEml, UnencryptedCredentials } from "@tutao/native-bridge/generatedIpc/types"
 import { assertNotNull, clear, defer, DeferredObject } from "@tutao/utils"
 import { ElectronExports } from "../ElectronExportTypes.js"
 import { ImportErrorCategories, MailImportError } from "../../api/common/error/MailImportError.js"
@@ -196,6 +196,32 @@ export class DesktopMailImportFacade implements NativeMailImportFacade {
 			this.currentListeners.set(mailboxId, newListeners)
 		}
 		return promise
+	}
+
+	async parseEml(emlContent: Uint8Array): Promise<ParsedEml> {
+		let parsed
+		try {
+			parsed = ImporterApi.parseEml(Buffer.from(emlContent))
+		} catch (e) {
+			throw new MailImportError(mimimiErrorToImportErrorData(e))
+		}
+		return {
+			subject: parsed.subject,
+			body: parsed.body,
+			headers: parsed.headers,
+			date: parsed.date ?? null,
+			from: parsed.from,
+			to: parsed.to,
+			cc: parsed.cc,
+			bcc: parsed.bcc,
+			replyTo: parsed.replyTo,
+			attachments: parsed.attachments.map((attachment) => ({
+				fileName: attachment.fileName,
+				mimeType: attachment.mimeType,
+				contentId: attachment.contentId ?? null,
+				content: new Uint8Array(attachment.content),
+			})),
+		}
 	}
 
 	private processMimimiMessage(mailboxId: string, message: MailImportMessage) {

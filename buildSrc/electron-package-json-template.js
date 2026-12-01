@@ -49,6 +49,15 @@ export default async function generateTemplate({ nameSuffix, version, updateUrl,
 				role: "Editor",
 			},
 		],
+		// lets the OS offer the app for opening .eml files (Windows registry, macOS Info.plist). On Linux see DesktopIntegratorLinux.
+		fileAssociations: [
+			{
+				ext: "eml",
+				name: "Email message",
+				mimeType: "message/rfc822",
+				role: "Viewer",
+			},
+		],
 		forceCodeSigning: sign,
 		publish: updateUrl
 			? {

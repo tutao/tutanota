@@ -22,4 +22,10 @@ export class DesktopSystemFacadeSendDispatcher implements DesktopSystemFacade {
 	async pathToFileUrl(...args: Parameters<DesktopSystemFacade["pathToFileUrl"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "pathToFileUrl", ...args])
 	}
+	async getEmlWindowFile(...args: Parameters<DesktopSystemFacade["getEmlWindowFile"]>) {
+		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "getEmlWindowFile", ...args])
+	}
+	async importEmlFromWindow(...args: Parameters<DesktopSystemFacade["importEmlFromWindow"]>) {
+		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "importEmlFromWindow", ...args])
+	}
 }

@@ -1,5 +1,6 @@
 /* generated file, don't edit. */
 
+import { DataFile } from "../types/DataFile"
 export interface DesktopSystemFacade {
 	openNewWindow(): Promise<void>
 
@@ -19,4 +20,14 @@ export interface DesktopSystemFacade {
 	requestVideoPermission(): Promise<boolean>
 
 	pathToFileUrl(path: string): Promise<string>
+
+	/**
+	 * Reads the .eml file that the sending window was opened for. Fails if the sending window is not a standalone .eml window.
+	 */
+	getEmlWindowFile(): Promise<DataFile>
+
+	/**
+	 * Asks the main app window to import the .eml file of the sending .eml window. The user has to log in there if they are not logged in already.
+	 */
+	importEmlFromWindow(): Promise<void>
 }

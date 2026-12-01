@@ -355,7 +355,10 @@ export class DesktopFileFacade implements FileFacade {
 
 	// this is only used to write decrypted data into our tmp
 	async writeTempDataFile(file: DataFile): Promise<string> {
-		return await this.tfs.writeToDisk(file.data, "decrypted")
+		// keep the extension of the file so that things reading it back can tell what it is, e.g. the mail importer only takes .eml and .mbox
+		const extension = this.path.extname(file.name)
+		const safeExtension = /^\.[a-zA-Z0-9]{1,16}$/.test(extension) ? extension : ""
+		return await this.tfs.writeToDisk(file.data, "decrypted", undefined, safeExtension)
 	}
 
 	// This write data to app dir and return full path

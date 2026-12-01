@@ -90,6 +90,24 @@ o.spec("DesktopFileFacade", function () {
 		})
 	})
 
+	o.spec("writeTempDataFile", function () {
+		o("keeps the extension of the file so it can be recognized, e.g. by the mail importer", async function () {
+			when(path.extname(matchers.anything())).thenDo((name: string) => nodePath.extname(name))
+			const dataFile = createDataFile("mail.eml", "message/rfc822", new Uint8Array([1]))
+			when(tfs.writeToDisk(dataFile.data, "decrypted", undefined, ".eml")).thenResolve("file:///tmp/abc.eml")
+
+			o(await ff.writeTempDataFile(dataFile)).equals("file:///tmp/abc.eml")
+		})
+
+		o("does not use an extension that is not safe for a file name", async function () {
+			when(path.extname(matchers.anything())).thenDo((name: string) => nodePath.extname(name))
+			const dataFile = createDataFile("mail.e m/../l", "message/rfc822", new Uint8Array([1]))
+			when(tfs.writeToDisk(dataFile.data, "decrypted", undefined, "")).thenResolve("file:///tmp/abc")
+
+			o(await ff.writeTempDataFile(dataFile)).equals("file:///tmp/abc")
+		})
+	})
+
 	o.spec("download", function () {
 		o("no error", async function () {
 			const headers = { v: "foo", accessToken: "bar" }

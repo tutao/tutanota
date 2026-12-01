@@ -1,4 +1,5 @@
 import path from "node:path"
+import fs from "node:fs"
 import type { NativeImage, Rectangle } from "electron"
 import { delay, LazyLoaded } from "@tutao/utils"
 import { log } from "./DesktopLog"
@@ -17,6 +18,8 @@ export const TUTA_PROTOCOL_NOTIFICATION_ACTION = "notification"
 
 export class DesktopUtils {
 	private mailtoArg: string | null
+	/** .eml files the app was started with, they are opened in their own windows */
+	readonly emlArgs: ReadonlyArray<string>
 
 	constructor(
 		private readonly process: NodeJS.Process,
@@ -26,6 +29,14 @@ export class DesktopUtils {
 		private readonly registry: LazyLoaded<WindowsRegistryFacade>,
 	) {
 		this.mailtoArg = findMailToUrlInArgv(this.process.argv)
+		this.emlArgs = findEmlPathsInArgv(this.process.argv)
+	}
+
+	/** Opens every .eml file in its own window. */
+	async openEmlFiles(wm: WindowManager, emlPaths: ReadonlyArray<string>): Promise<void> {
+		for (const emlPath of emlPaths) {
+			await wm.openEmlWindow(emlPath)
+		}
 	}
 
 	/**
@@ -119,6 +130,12 @@ export class DesktopUtils {
 		if (await this.tfs.singleInstanceLockOverridden()) {
 			this.electron.app.quit()
 		} else {
+			const emlPaths = findEmlPathsInArgv(args)
+			if (emlPaths.length > 0 && findMailToUrlInArgv(args) == null) {
+				// the user only wants to read the files, there is no need to bring up the other windows
+				await this.openEmlFiles(wm, emlPaths)
+				return
+			}
 			if (wm.getAll().length === 0) {
 				await wm.newWindow(true)
 			} else {
@@ -282,4 +299,9 @@ export function isRectContainedInRect(closestRect: Rectangle, lastBounds: Rectan
 
 function findMailToUrlInArgv(argv: readonly string[]): string | null {
 	return argv.find((arg) => arg.startsWith("mailto")) ?? null
+}
+
+/** @return paths of existing .eml files from the command line arguments */
+export function findEmlPathsInArgv(argv: readonly string[]): string[] {
+	return argv.filter((arg) => arg.toLowerCase().endsWith(".eml") && fs.existsSync(arg) && fs.statSync(arg).isFile())
 }

@@ -35,6 +35,7 @@ use tutasdk::{ApiCallError, CustomId, GeneratedId, IdTupleGenerated, LoggedInSdk
 pub mod messages;
 
 mod attachment_importer;
+pub mod eml_preview;
 pub mod file_reader;
 mod filename_producer;
 pub mod importable_mail;

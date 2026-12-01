@@ -3,6 +3,7 @@ import { EventController } from "../common/api/main/EventController.js"
 import { MailSearchModel } from "./search/model/MailSearchModel.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
 import { MinimizedMailEditorViewModel } from "./mail/model/MinimizedMailEditorViewModel.js"
+import { type EmlParser, NativeEmlParser, UnsupportedEmlParser } from "./mail/view/EmlParser.js"
 import { ContactModel } from "../common/contactsFunctionality/ContactModel.js"
 import { EntityClient } from "../../platform-kit/network/EntityClient.js"
 import { ProgressTracker } from "../common/api/main/ProgressTracker.js"
@@ -189,6 +190,8 @@ class MailLocator implements CommonLocator {
 	mailboxModel!: MailboxModel
 	mailModel!: MailModel
 	minimizedMailModel!: MinimizedMailEditorViewModel
+	// the native parser on desktop. A TypeScript implementation can be used where there is no native one.
+	emlParser: EmlParser = new UnsupportedEmlParser()
 	contactModel!: ContactModel
 	entityClient!: EntityClient
 	progressTracker!: ProgressTracker
@@ -1110,6 +1113,9 @@ class MailLocator implements CommonLocator {
 						desktopInterfaces.nativeMailImportFacade,
 						openSettingsHandler,
 					)
+					this.emlParser = new NativeEmlParser(desktopInterfaces.nativeMailImportFacade, () =>
+						import("../common/misc/HtmlSanitizer").then(({ getHtmlSanitizer }) => getHtmlSanitizer()),
+					)
 					this.exportFacade = desktopInterfaces.exportFacade
 					this.oauthFacade = desktopInterfaces.desktopOauthWindowFacade
 
@@ -1286,7 +1292,13 @@ class MailLocator implements CommonLocator {
 		const areAllFilesICS = files.every((file) => file.mimeType === CALENDAR_MIME_TYPE)
 		const areAllFilesMail = files.every((file) => file.mimeType === MAIL_MIME_TYPES.EML || file.mimeType === MAIL_MIME_TYPES.MBOX)
 
-		if (areAllFilesVCard) {
+		if (areAllFilesMail) {
+			const { importEmlFilesIntoFolder } = await import("./mail/view/EmlImport.js")
+			await importEmlFilesIntoFolder(
+				files.map((file) => file.location),
+				null,
+			)
+		} else if (areAllFilesVCard) {
 			const importer = await this.contactImporter()
 			const { parseContacts } = await import("./contacts/ContactImporter.js")
 			// For now, we just handle .vcf files, so we don't need to care about the file type

@@ -940,6 +940,16 @@ import("../../ui/translations/en.js")
 				},
 				mailLocator.logins,
 			),
+			eml: EnvProvider.get().isDesktop()
+				? makeOldViewResolver(
+						async () => {
+							const { EmlWindowView } = await import("./mail/view/EmlWindowView.js")
+							return new EmlWindowView()
+						},
+						{ requireLogin: false, cacheView: false },
+						mailLocator.logins,
+					)
+				: undefined,
 			webauthnmobile: makeViewResolver<
 				MobileWebauthnAttrs,
 				MobileWebauthnView,
