@@ -170,7 +170,7 @@ o.spec("KeyVerificationModelTest", function () {
 	})
 
 	o.spec("test requestCameraPermission() on desktop macOS", function () {
-		const desktopEnv: EnvType = { ...env, mode: Mode.Darwin }
+		const desktopEnv: Partial<EnvType> = { mode: Mode.Darwin }
 
 		o("permission already given", async function () {
 			when(desktopSystemFacade.requestVideoPermission()).thenResolve(true)

@@ -1,7 +1,8 @@
 /**
  * This file contains some utilities used from various build scripts in this directory.
  */
-import fs from "node:fs/promises"
+import fsAsync from "node:fs/promises"
+import { existsSync } from "node:fs"
 import path, { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import stream from "node:stream"
@@ -17,7 +18,11 @@ let measureStartTime
  * @returns {Promise<string>}
  */
 export async function getTutanotaAppVersion() {
-	const packageJson = JSON.parse(await fs.readFile(path.join(__dirname, "..", "package.json"), "utf8"))
+	let rootDir = path.join(__dirname)
+	while (!existsSync(path.join(rootDir, "package.json"))) {
+		rootDir = path.join(rootDir, "..")
+	}
+	const packageJson = JSON.parse(await fsAsync.readFile(path.join(rootDir, "package.json"), "utf8"))
 	return packageJson.version.trim()
 }
 
@@ -72,7 +77,7 @@ export class LogWriter extends stream.Writable {
  * @returns {Promise<boolean>}
  */
 export async function fileExists(filePath) {
-	return fs
+	return fsAsync
 		.stat(filePath)
 		.then((stats) => stats.isFile())
 		.catch(() => false)
@@ -150,7 +155,7 @@ export async function runStep(name, cmd) {
  * @return {Promise<void>}
  */
 export function writeFile(targetFile, content) {
-	return fs.mkdir(path.dirname(targetFile), { recursive: true }).then(() => fs.writeFile(targetFile, content, "utf-8"))
+	return fsAsync.mkdir(path.dirname(targetFile), { recursive: true }).then(() => fsAsync.writeFile(targetFile, content, "utf-8"))
 }
 
 /**

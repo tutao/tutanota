@@ -1,5 +1,4 @@
 import * as env from "../buildSrc/env.js"
-import { preludeEnvPlugin } from "../buildSrc/env.js"
 import fs from "fs-extra"
 import path, { dirname } from "node:path"
 import { renderHtml } from "../buildSrc/LaunchHtml.js"
@@ -106,7 +105,6 @@ export async function runTestBuild({ clean, ci }) {
 				"memcpy", // optional dep of oxmsg
 			],
 			plugins: [
-				preludeEnvPlugin(localEnv),
 				resolveLibs(".."),
 				nodeGypPlugin({
 					rootDir: projectRoot,

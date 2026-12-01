@@ -240,7 +240,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 		const platform = canonicalPlatform.toLowerCase()
 
 		const inputOptions = {
-			input: ["src/applications/common/desktop/DesktopMain.ts", "src/applications/common/desktop/sqlworker.ts"],
+			input: ["./src/applications/common/desktop/DesktopBootstrap.ts", "src/applications/common/desktop/sqlworker-bootstrap.ts"],
 			platform: "node",
 			external: [
 				"electron",

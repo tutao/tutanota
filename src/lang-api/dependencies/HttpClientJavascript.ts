@@ -1,4 +1,4 @@
-import { newPromise, Nullable, uint8ArrayToArrayBuffer } from "../../platform-kit/utils"
+import { newPromise, Nullable, uint8ArrayToArrayBuffer } from "@tutao/utils"
 import { isNotNull, isNull, TimeoutId, TypeChecks } from "../common"
 import {
 	HttpClient,
