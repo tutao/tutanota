@@ -164,10 +164,8 @@ class EditOutOfOfficeNotificationDialog implements Component<EditOutOfOfficeNoti
 		const { model, defaultMessageEditor, organizationMessageEditor } = vnode.attrs
 		const defaultEnabled = model.isDefaultMessageEnabled()
 		const organizationEnabled = model.isOrganizationMessageEnabled()
-		const startOfTheWeekOffset = getStartOfTheWeekOffsetForUser(locator.logins.getUserController().userSettingsGroupRoot)
 		return [
 			this.renderEnabled(model),
-			m(".mt-16", this.renderRecipientsAndTimeRange(model, startOfTheWeekOffset)),
 			organizationEnabled
 				? this.renderMessageCard(
 						model.enabled(),
@@ -189,11 +187,11 @@ class EditOutOfOfficeNotificationDialog implements Component<EditOutOfOfficeNoti
 
 	private renderEnabled(model: EditOutOfOfficeNotificationDialogModel): Children {
 		const label = model.enabled() ? lang.getTranslationText("activated_label") : lang.getTranslationText("deactivated_label")
-		return m(
-			Card,
-			{ classes: ["mt-16"], style: { padding: px(size.spacing_16) } },
+		const startOfTheWeekOffset = getStartOfTheWeekOffsetForUser(locator.logins.getUserController().userSettingsGroupRoot)
+		return m(Card, { classes: ["mt-16"], style: { padding: px(size.spacing_16) } }, [
 			m(Switch, { checked: model.enabled(), onclick: model.enabled, ariaLabel: label, togglePillPosition: "right", variant: "expanded" }, label),
-		)
+			model.enabled() ? m(".mt-16", this.renderRecipientsAndTimeRange(model, startOfTheWeekOffset)) : null,
+		])
 	}
 
 	private renderMessageCard(enabled: boolean, title: string, subject: Stream<string>, editor: HtmlEditor): Children {
@@ -220,7 +218,7 @@ class EditOutOfOfficeNotificationDialog implements Component<EditOutOfOfficeNoti
 						OUT_OF_OFFICE_SUBJECT_PREFIX,
 					),
 			}),
-			m(editor),
+			m(".mt-16", m(editor)),
 		])
 	}
 
@@ -261,71 +259,63 @@ class EditOutOfOfficeNotificationDialog implements Component<EditOutOfOfficeNoti
 
 	private renderRecipientsAndTimeRange(model: EditOutOfOfficeNotificationDialogModel, startOfTheWeekOffset: number): Children {
 		const outOfOfficeTimeRangeMsg = lang.getTranslationText("outOfOfficeTimeRange_msg")
-		return m(
-			Card,
-			{
-				style: {
-					padding: px(size.spacing_16),
-				},
-			},
-			[
-				m(".flex.col.gap-16", [
-					this.renderRecipients(model),
-					m(
-						Switch,
-						{
-							checked: model.timeRangeEnabled(),
-							onclick: model.timeRangeEnabled,
-							disabled: !model.enabled(),
-							ariaLabel: outOfOfficeTimeRangeMsg,
-							togglePillPosition: "right",
-							variant: "expanded",
-						},
-						outOfOfficeTimeRangeMsg,
-					),
-				]),
-				model.timeRangeEnabled()
-					? m(".flex.gap-16.mt-8", [
+		return [
+			m(".flex.col.gap-16", [
+				this.renderRecipients(model),
+				m(
+					Switch,
+					{
+						checked: model.timeRangeEnabled(),
+						onclick: model.timeRangeEnabled,
+						disabled: !model.enabled(),
+						ariaLabel: outOfOfficeTimeRangeMsg,
+						togglePillPosition: "right",
+						variant: "expanded",
+					},
+					outOfOfficeTimeRangeMsg,
+				),
+			]),
+			model.timeRangeEnabled()
+				? m(".flex.gap-16.mt-8", [
+						m(
+							".flex-grow",
+							m(DatePicker, {
+								date: model.startDate(),
+								onDateSelected: model.startDate,
+								disabled: !model.enabled(),
+								label: lang.getTranslation("dateFrom_label"),
+								nullSelectionText: "emptyString_msg",
+								startOfTheWeekOffset,
+							}),
+						),
+						m(".flex-grow.flex.items-center", [
 							m(
 								".flex-grow",
 								m(DatePicker, {
-									date: model.startDate(),
-									onDateSelected: model.startDate,
+									// no date means the end is unlimited
+									date: model.indefiniteTimeRange() ? null : model.endDate(),
+									onDateSelected: (date) => {
+										model.endDate(date)
+										model.indefiniteTimeRange(false)
+									},
+									label: lang.getTranslation("dateTo_label"),
 									disabled: !model.enabled(),
-									label: lang.getTranslation("dateFrom_label"),
-									nullSelectionText: "emptyString_msg",
+									nullSelectionText: "unlimited_label",
 									startOfTheWeekOffset,
 								}),
 							),
-							m(".flex-grow.flex.items-center", [
-								m(
-									".flex-grow",
-									m(DatePicker, {
-										// no date means the end is unlimited
-										date: model.indefiniteTimeRange() ? null : model.endDate(),
-										onDateSelected: (date) => {
-											model.endDate(date)
-											model.indefiniteTimeRange(false)
-										},
-										label: lang.getTranslation("dateTo_label"),
+							!model.indefiniteTimeRange()
+								? m(IconButton, {
+										label: "unlimited_label",
+										icon: Icons.X,
+										click: () => model.indefiniteTimeRange(true),
 										disabled: !model.enabled(),
-										nullSelectionText: "unlimited_label",
-										startOfTheWeekOffset,
-									}),
-								),
-								!model.indefiniteTimeRange()
-									? m(IconButton, {
-											label: "unlimited_label",
-											icon: Icons.X,
-											click: () => model.indefiniteTimeRange(true),
-											disabled: !model.enabled(),
-											size: ButtonSize.Compact,
-										})
-									: null,
-							]),
-						])
-					: null,
-			],
-		)
+										size: ButtonSize.Compact,
+									})
+								: null,
+						]),
+					])
+				: null,
+		]
 	}
 }

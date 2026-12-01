@@ -19,7 +19,7 @@ import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons"
 import { Dialog } from "../../../ui/base/Dialog"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { PayloadTooLargeError, PreconditionFailedError } from "../../../platform-kit/rest-client/error"
-import { ofClass } from "../../../platform-kit/utils"
+import { isEmpty, ofClass } from "../../../platform-kit/utils"
 import { EmailSignatureContext, EmailSignatureSetting } from "../mail/signature/Signature"
 import { getUsedCompanyEmailSignatureFields } from "../mail/signature/CompanyEmailSignature"
 import { MessageBanner } from "../../../ui/base/MessageBanner"
@@ -153,7 +153,7 @@ export class SignatureSettingsViewer implements UpdatableSettingsViewer {
 
 	private renderAddCustomSignatureButton() {
 		return m(
-			".mt-16.flex-wrap.flex-end.gap-8",
+			`${isEmpty(this.model.customEmailSignatures) ? ".mt-16" : ".mt-24"}.flex-wrap.flex-end.gap-8.mr-8`,
 			m(PrimaryButton, {
 				label: "addSignature_action",
 				width: "flex",

@@ -161,7 +161,7 @@ export class InboxRuleSettingsViewer implements UpdatableSettingsViewer {
 								),
 					),
 					m(
-						".mt-16.flex-wrap.flex-end.gap-8",
+						`${hasRules ? ".mt-24" : ".mt-16"}.flex-wrap.flex-end.gap-8`,
 						hasRules
 							? m(SecondaryButton, {
 									label: "reapplyInboxRules_action",
