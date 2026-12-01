@@ -709,6 +709,7 @@ export default {
 		"emlDropped_msg": "Du hast eine E-Mail-Datei abgelegt. Möchtest du sie an eine neue E-Mail anhängen oder ansehen?",
 		"emlFromFile_msg": "Diese E-Mail wird aus einer Datei angezeigt. Sie befindet sich nicht in deinem Postfach.",
 		"emlImporting_msg": "E-Mail wird importiert ...",
+		"emlManyWindows_msg": "Diese Datei enthält {1} E-Mails. Jede davon wird in einem eigenen Fenster geöffnet. Möchtest du fortfahren?",
 		"emlOrMboxInSharingFiles_msg": "Eine oder mehrere E-Mail-Dateien wurden erkannt. Möchtest du diese importieren oder an eine E-Mail anhängen?",
 		"emptyIcsFile_msg": "Die Datei war leer. Keine Ereignisse zu importieren.",
 		"emptyShortcut_msg": "Der Shortcut ist leer",

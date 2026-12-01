@@ -7,7 +7,7 @@ import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { AvailablePlanType, HighestTierPlans, isHighestTierPlan } from "../../../../entities/sys/Utils.js"
 import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs.js"
 import { mailLocator } from "../../mailLocator.js"
-import { isEmlFile } from "./EmlFile.js"
+import { isEmlFile, isMboxFile } from "./EmlFile.js"
 import { showEmlImportTargetDialog } from "./EmlImportDialog.js"
 
 /** Mails cannot be imported into these folders, see the import settings for the reason. */
@@ -15,12 +15,12 @@ export function canImportIntoFolder(folder: MailSet): boolean {
 	return folder.folderType !== MailSetKind.INBOX && folder.folderType !== MailSetKind.SCHEDULED
 }
 
-/** Splits dropped files into .eml files and everything else. */
+/** Splits dropped files into .eml and .mbox files, which are imported, and everything else. */
 export function partitionEmlFiles<T extends { name: string; type: string }>(files: ReadonlyArray<T>): { eml: T[]; other: T[] } {
 	const eml: T[] = []
 	const other: T[] = []
 	for (const file of files) {
-		;(isEmlFile(file) ? eml : other).push(file)
+		;(isEmlFile(file) || isMboxFile(file) ? eml : other).push(file)
 	}
 	return { eml, other }
 }

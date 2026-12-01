@@ -709,6 +709,7 @@ export default {
 		"emlDropped_msg": "You dropped an email file. Would you like to attach it to a new email or view it?",
 		"emlFromFile_msg": "This email is shown from a file. It is not in your mailbox.",
 		"emlImporting_msg": "Importing email ...",
+		"emlManyWindows_msg": "This file contains {1} emails. Each of them will be opened in its own window. Do you want to continue?",
 		"emlOrMboxInSharingFiles_msg": "One or more email files were detected. Would you like to import or attach them?",
 		"emptyIcsFile_msg": "The file was empty. No events to import.",
 		"emptyShortcut_msg": "Please provide a shortcut for the template",

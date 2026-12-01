@@ -1548,6 +1548,7 @@ export type TranslationKeyType =
 	| "emlDropped_msg"
 	| "emlFromFile_msg"
 	| "emlImporting_msg"
+	| "emlManyWindows_msg"
 	| "emlOrMboxInSharingFiles_msg"
 	| "emails_label"
 	| "email_label"

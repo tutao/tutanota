@@ -37,6 +37,7 @@ import { DrawerMenuAttrs } from "../../../common/gui/nav/DrawerMenu.js"
 import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView.js"
 import { showEditFolderDialog } from "./EditFolderDialog.js"
 import { canImportIntoFolder, importEmlFilesIntoFolder, partitionEmlFiles } from "./EmlImport.js"
+import { isMboxFile } from "./EmlFile.js"
 import { MailFoldersView } from "./MailFoldersView.js"
 import { FolderColumnView } from "../../../common/gui/FolderColumnView.js"
 import { SidebarSection } from "../../../../ui/SidebarSection.js"
@@ -1418,7 +1419,8 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 				eml.map((file) => window.nativeApp.getPathForFile(file)),
 				mailFolder,
 			)
-			if (finalState != null && eml.length === 1) {
+			// an .mbox holds many mails, there is no single one to show
+			if (finalState != null && eml.length === 1 && !isMboxFile(eml[0])) {
 				await this.showImportedMail(finalState)
 			}
 		}
