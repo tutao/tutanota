@@ -2684,3 +2684,4 @@ export type TranslationKeyType =
 	| "recentTextColors_label"
 	| "lowContrastColor_msg"
 	| "editAsHtml_action"
+	| "here_label"

@@ -132,7 +132,11 @@ export class InboxRuleSettingsViewer implements UpdatableSettingsViewer {
 						m(TitleSection, {
 							icon: Icons.FunnelOutline,
 							title: lang.getTranslationText("inboxRuleManagement_label"),
-							subTitle: m.trust(lang.getTranslationText("inboxRuleManagement_text")),
+							subTitle: m.trust(
+								lang.getTranslation("inboxRuleManagement_text", {
+									"{link}": `<a target="_blank" rel="noopener noreferrer" href="https://tuta.com/support/howto#inbox-rules">${lang.getTranslationText("here_label")}</a>`,
+								}).text,
+							),
 						}),
 						this.isUsingLegacyInboxRules
 							? [

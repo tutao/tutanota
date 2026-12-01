@@ -2645,7 +2645,7 @@ export default {
 		"toggleSpamStrictMode_msg": "E-Mails, bei denen die Authentifizierung fehlgeschlagen ist (E-Mails mit Warnhinweis), immer als Spam markieren.",
 		"spamFiltering_label": "Spam-Filter",
 		"strictSpamFiltering_label": "Strenge Spam-Filterung",
-		"spamFilteringSettingsInfo_msg": "Alle eingehenden E-Mails werden von einem selbstlernenden Spam-Filter geprüft. Du kannst den Filter verbessern, indem du E-Mails in den oder aus dem Spam-Ordner verschiebst. Der Spam-Filter wird mit der Zeit besser, wenn du Fehler meldest. Weitere Informationen findest du <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://tuta.com/support#spam\">hier</a>.",
+		"spamFilteringSettingsInfo_msg": "Alle eingehenden E-Mails werden von einem selbstlernenden Spam-Filter geprüft. Du kannst den Filter verbessern, indem du E-Mails in den oder aus dem Spam-Ordner verschiebst. Der Spam-Filter wird mit der Zeit besser, wenn du Fehler meldest. Weitere Informationen findest du {link}.",
 		"spamFilterLastRetrained_msg": "Zuletzt neu trainiert am {date}",
 		"retrainSpamFilter_action": "Spam-Filter neu trainieren",
 		"retrainSpamFilter_msg": "Das Neutrainieren deines Spam-Filters betrifft nur dieses Gerät.",
@@ -2686,5 +2686,6 @@ export default {
 		"recentTextColors_label": "Zuletzt verwendete Farben",
 		"lowContrastColor_msg": "Diese Farbe ist auf hellem oder dunklem Hintergrund möglicherweise schlecht lesbar.",
 		"editAsHtml_action": "Als HTML bearbeiten",
+		"here_label": "hier",
 	}
 }

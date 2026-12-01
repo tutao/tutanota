@@ -457,7 +457,14 @@ export async function show(
 							fill: theme.on_surface_variant,
 						},
 					}),
-					m(".smaller.mt-16", m.trust(lang.getTranslationText("inboxRuleExplainer_msg"))),
+					m(
+						".smaller.mt-16",
+						m.trust(
+							lang.getTranslation("inboxRuleExplainer_msg", {
+								"{link}": `<a target="_blank" rel="noopener noreferrer" href="https://tuta.com/support/howto#inbox-rules">${lang.getTranslationText("here_label")}</a>`,
+							}).text,
+						),
+					),
 				]),
 				renderName(),
 				m(".uppercase.b.mt-32.content-fg", lang.getTranslationText("inboxRuleConditions_label")),

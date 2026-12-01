@@ -92,7 +92,11 @@ export class SpamFilteringSettingsViewer implements UpdatableSettingsViewer {
 					m(TitleSection, {
 						icon: Icons.BugOutline,
 						title: lang.getTranslationText("spamFiltering_label"),
-						subTitle: m.trust(lang.getTranslationText("spamFilteringSettingsInfo_msg")),
+						subTitle: m.trust(
+							lang.getTranslation("spamFilteringSettingsInfo_msg", {
+								"{link}": `<a target="_blank" rel="noopener noreferrer" href="https://tuta.com/support#spam">${lang.getTranslationText("here_label")}</a>`,
+							}).text,
+						),
 					}),
 					this.mailboxSpamSettings.map((mailbox) => this.renderMailboxSection(mailbox, isSingleMailbox)),
 					this.renderRetrainSpamFilterButton(),
