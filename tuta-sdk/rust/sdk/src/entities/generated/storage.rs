@@ -220,7 +220,7 @@ pub struct BlobServerAccessInfo {
 	#[serde(rename = "159")]
 	pub blobAccessToken: String,
 	#[serde(rename = "192")]
-	pub expires: DateTime,
+	pub expires: TimestampMillis,
 	#[serde(rename = "209")]
 	pub tokenKind: i64,
 	#[serde(rename = "160")]

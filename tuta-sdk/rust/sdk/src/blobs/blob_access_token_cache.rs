@@ -84,7 +84,7 @@ mod tests {
 		can_be_used_for_another_request, BlobAccessTokenCache, BlobWriteTokenKey,
 	};
 	use crate::date::date_provider::stub::DateProviderStub;
-	use crate::date::DateTime;
+	use crate::date::TimestampMillis;
 	use crate::entities::generated::storage::BlobServerAccessInfo;
 	use crate::tutanota_constants::ArchiveDataType;
 	use crate::util::test_utils::create_test_entity;
@@ -99,7 +99,7 @@ mod tests {
 			ArchiveDataType::Attachments,
 		);
 		let test_token = BlobServerAccessInfo {
-			expires: DateTime::from_millis(10),
+			expires: TimestampMillis::from_millis(10),
 			..create_test_entity()
 		};
 		cache.insert(key.clone(), test_token.clone());
@@ -138,12 +138,12 @@ mod tests {
 			ArchiveDataType::Attachments,
 		);
 		let expired_token = BlobServerAccessInfo {
-			expires: DateTime::from_millis(10),
+			expires: TimestampMillis::from_millis(10),
 			..create_test_entity()
 		};
 		cache.insert(key.clone(), expired_token.clone());
 		let new_token = BlobServerAccessInfo {
-			expires: DateTime::from_millis(30),
+			expires: TimestampMillis::from_millis(30),
 			..create_test_entity()
 		};
 		let expected_token = new_token.clone();
@@ -158,14 +158,14 @@ mod tests {
 		let date_provider = DateProviderStub::new(10);
 		assert!(!can_be_used_for_another_request(
 			&BlobServerAccessInfo {
-				expires: DateTime::from_millis(10),
+				expires: TimestampMillis::from_millis(10),
 				..create_test_entity()
 			},
 			&date_provider
 		));
 		assert!(can_be_used_for_another_request(
 			&BlobServerAccessInfo {
-				expires: DateTime::from_millis(11),
+				expires: TimestampMillis::from_millis(11),
 				..create_test_entity()
 			},
 			&date_provider
@@ -180,7 +180,7 @@ mod tests {
 			ArchiveDataType::Attachments,
 		);
 		let expired_token = BlobServerAccessInfo {
-			expires: DateTime::from_millis(10),
+			expires: TimestampMillis::from_millis(10),
 			..create_test_entity()
 		};
 		cache.insert(key.clone(), expired_token.clone());

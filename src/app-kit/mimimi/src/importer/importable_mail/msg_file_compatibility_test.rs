@@ -8,7 +8,7 @@ use mail_parser::decoders::base64::base64_decode;
 use serde::Deserialize;
 use std::collections::HashSet;
 use std::io::Read;
-use tutasdk::date::DateTime;
+use tutasdk::date::TimestampMillis;
 
 #[test]
 fn mime_tools_test_messages() {
@@ -171,7 +171,7 @@ impl From<ExpectedMessage> for ImportableMail {
 				.collect(),
 			date: expected_message
 				.sent_date
-				.map(|timestamp| DateTime::from_millis(timestamp as u64)),
+				.map(|timestamp| TimestampMillis::from_millis(timestamp as u64)),
 			different_envelope_sender: None,
 			from_addresses: {
 				let sender = expected_message.sender;

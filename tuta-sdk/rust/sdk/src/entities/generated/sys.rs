@@ -116,9 +116,9 @@ pub struct GroupInfo {
 	#[serde(rename = "22")]
 	pub mailAddress: Option<String>,
 	#[serde(rename = "23")]
-	pub created: DateTime,
+	pub created: TimestampMillis,
 	#[serde(rename = "24")]
-	pub deleted: Option<DateTime>,
+	pub deleted: Option<TimestampMillis>,
 	#[serde(rename = "983")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "984")]
@@ -285,7 +285,7 @@ pub struct Login {
 	#[serde(rename = "52")]
 	pub _format: i64,
 	#[serde(rename = "53")]
-	pub time: DateTime,
+	pub time: TimestampMillis,
 	#[serde(rename = "993")]
 	pub _ownerGroup: Option<GeneratedId>,
 }
@@ -342,14 +342,14 @@ pub struct VariableExternalAuthInfo {
 	#[serde(with = "serde_bytes")]
 	pub loggedInVerifier: Option<Vec<u8>>,
 	#[serde(rename = "72")]
-	pub loggedInTimestamp: Option<DateTime>,
+	pub loggedInTimestamp: Option<TimestampMillis>,
 	#[serde(rename = "73")]
 	#[serde(with = "serde_bytes")]
 	pub loggedInIpAddressHash: Option<Vec<u8>>,
 	#[serde(rename = "74")]
 	pub sentCount: i64,
 	#[serde(rename = "75")]
-	pub lastSentTimestamp: DateTime,
+	pub lastSentTimestamp: TimestampMillis,
 	#[serde(rename = "76")]
 	pub authUpdateCounter: i64,
 	#[serde(rename = "995")]
@@ -636,7 +636,7 @@ pub struct AccountingInfo {
 	#[serde(rename = "147")]
 	pub _format: i64,
 	#[serde(rename = "592")]
-	pub lastInvoiceTimestamp: Option<DateTime>,
+	pub lastInvoiceTimestamp: Option<TimestampMillis>,
 	#[serde(rename = "593")]
 	pub lastInvoiceNbrOfSentSms: i64,
 	#[serde(rename = "762")]
@@ -667,7 +667,7 @@ pub struct AccountingInfo {
 	#[serde(rename = "1312")]
 	pub paypalBillingAgreement: Option<String>,
 	#[serde(rename = "1499")]
-	pub _modified: DateTime,
+	pub _modified: TimestampMillis,
 	#[serde(rename = "2223")]
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "2690")]
@@ -707,15 +707,15 @@ pub struct CustomerInfo {
 	#[serde(rename = "154")]
 	pub domain: String,
 	#[serde(rename = "155")]
-	pub creationTime: DateTime,
+	pub creationTime: TimestampMillis,
 	#[serde(rename = "156")]
-	pub testEndTime: Option<DateTime>,
+	pub testEndTime: Option<TimestampMillis>,
 	#[serde(rename = "157")]
-	pub activationTime: Option<DateTime>,
+	pub activationTime: Option<TimestampMillis>,
 	#[serde(rename = "597")]
 	pub registrationMailAddress: String,
 	#[serde(rename = "639")]
-	pub deletionTime: Option<DateTime>,
+	pub deletionTime: Option<TimestampMillis>,
 	#[serde(rename = "640")]
 	pub deletionReason: Option<String>,
 	#[serde(rename = "650")]
@@ -747,7 +747,7 @@ pub struct CustomerInfo {
 	#[serde(rename = "2732")]
 	pub adAttributionCampaignId: Option<String>,
 	#[serde(rename = "2781")]
-	pub renewalReminderSentForSubscriptionEnd: Option<DateTime>,
+	pub renewalReminderSentForSubscriptionEnd: Option<TimestampMillis>,
 	#[serde(rename = "158")]
 	pub customer: GeneratedId,
 	#[serde(rename = "159")]
@@ -911,7 +911,7 @@ pub struct VersionInfo {
 	#[serde(rename = "244")]
 	pub referenceList: Option<GeneratedId>,
 	#[serde(rename = "245")]
-	pub timestamp: DateTime,
+	pub timestamp: TimestampMillis,
 	#[serde(rename = "246")]
 	pub operation: String,
 	#[serde(rename = "247")]
@@ -1083,7 +1083,7 @@ pub struct UserDataDelete {
 	#[serde(rename = "406")]
 	pub restore: bool,
 	#[serde(rename = "879")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "407")]
 	pub user: GeneratedId,
 }
@@ -1327,7 +1327,7 @@ pub struct Version {
 	#[serde(rename = "482")]
 	pub version: GeneratedId,
 	#[serde(rename = "483")]
-	pub timestamp: DateTime,
+	pub timestamp: TimestampMillis,
 	#[serde(rename = "484")]
 	pub operation: String,
 	#[serde(rename = "485")]
@@ -1584,7 +1584,7 @@ pub struct PushIdentifier {
 	#[serde(rename = "1029")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "1248")]
-	pub lastNotificationDate: Option<DateTime>,
+	pub lastNotificationDate: Option<TimestampMillis>,
 	#[serde(rename = "1476")]
 	pub disabled: bool,
 	#[serde(rename = "1497")]
@@ -1593,7 +1593,7 @@ pub struct PushIdentifier {
 	#[serde(rename = "1498")]
 	pub displayName: String,
 	#[serde(rename = "1704")]
-	pub lastUsageTime: DateTime,
+	pub lastUsageTime: TimestampMillis,
 	#[serde(rename = "2241")]
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "2426")]
@@ -1678,7 +1678,7 @@ pub struct CustomerProperties {
 	#[serde(rename = "661")]
 	pub externalUserWelcomeMessage: String,
 	#[serde(rename = "975")]
-	pub lastUpgradeReminder: Option<DateTime>,
+	pub lastUpgradeReminder: Option<TimestampMillis>,
 	#[serde(rename = "985")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "2025")]
@@ -1903,11 +1903,11 @@ pub struct Booking {
 	#[serde(rename = "715")]
 	pub _area: i64,
 	#[serde(rename = "716")]
-	pub createDate: DateTime,
+	pub createDate: TimestampMillis,
 	#[serde(rename = "717")]
 	pub paymentMonths: i64,
 	#[serde(rename = "718")]
-	pub endDate: Option<DateTime>,
+	pub endDate: Option<TimestampMillis>,
 	#[serde(rename = "719")]
 	pub paymentInterval: i64,
 	#[serde(rename = "1004")]
@@ -2065,7 +2065,7 @@ pub struct SwitchAccountTypePostIn {
 	#[serde(rename = "774")]
 	pub accountType: i64,
 	#[serde(rename = "775")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "1310")]
 	pub plan: i64,
 	#[serde(rename = "2123")]
@@ -2222,7 +2222,7 @@ pub struct PriceServiceData {
 	#[serde(rename = "844")]
 	pub _format: i64,
 	#[serde(rename = "846")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "845")]
 	pub priceRequest: Option<PriceRequestData>,
 }
@@ -2290,7 +2290,7 @@ pub struct PriceServiceReturn {
 	#[serde(rename = "860")]
 	pub _format: i64,
 	#[serde(rename = "861")]
-	pub periodEndDate: DateTime,
+	pub periodEndDate: TimestampMillis,
 	#[serde(rename = "862")]
 	pub currentPeriodAddedPrice: Option<i64>,
 	#[serde(rename = "863")]
@@ -2541,7 +2541,7 @@ pub struct AuditLogEntry {
 	#[serde(rename = "1111")]
 	pub modifiedEntity: String,
 	#[serde(rename = "1112")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 	#[serde(rename = "2227")]
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "2706")]
@@ -2812,11 +2812,11 @@ pub struct Session {
 	#[serde(rename = "1198")]
 	pub clientIdentifier: String,
 	#[serde(rename = "1199")]
-	pub loginTime: DateTime,
+	pub loginTime: TimestampMillis,
 	#[serde(rename = "1200")]
 	pub loginIpAddress: Option<String>,
 	#[serde(rename = "1201")]
-	pub lastAccessTime: DateTime,
+	pub lastAccessTime: TimestampMillis,
 	#[serde(rename = "1202")]
 	#[serde(with = "serde_bytes")]
 	pub accessKey: Option<Vec<u8>>,
@@ -3049,9 +3049,9 @@ pub struct WhitelabelChild {
 	#[serde(rename = "1264")]
 	pub mailAddress: String,
 	#[serde(rename = "1265")]
-	pub createdDate: DateTime,
+	pub createdDate: TimestampMillis,
 	#[serde(rename = "1266")]
-	pub deletedDate: Option<DateTime>,
+	pub deletedDate: Option<TimestampMillis>,
 	#[serde(rename = "1267")]
 	pub comment: String,
 	#[serde(rename = "2230")]
@@ -3179,7 +3179,7 @@ pub struct OrderProcessingAgreement {
 	#[serde(rename = "1334")]
 	pub customerAddress: String,
 	#[serde(rename = "1335")]
-	pub signatureDate: DateTime,
+	pub signatureDate: TimestampMillis,
 	#[serde(rename = "2231")]
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "2718")]
@@ -3344,7 +3344,7 @@ pub struct UpgradePriceServiceData {
 	#[serde(rename = "1457")]
 	pub _format: i64,
 	#[serde(rename = "1458")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "1459")]
 	pub campaign: Option<String>,
 	#[serde(rename = "2077")]
@@ -3566,7 +3566,7 @@ pub struct CertificateInfo {
 	#[serde(rename = "1501")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "1502")]
-	pub expiryDate: Option<DateTime>,
+	pub expiryDate: Option<TimestampMillis>,
 	#[serde(rename = "1503")]
 	pub state: i64,
 	#[serde(rename = "1504")]
@@ -3768,9 +3768,9 @@ pub struct AlarmNotification {
 	#[serde(rename = "1567")]
 	pub summary: String,
 	#[serde(rename = "1568")]
-	pub eventStart: DateTime,
+	pub eventStart: TimestampMillis,
 	#[serde(rename = "1569")]
-	pub eventEnd: DateTime,
+	pub eventEnd: TimestampMillis,
 	#[serde(rename = "1570")]
 	pub alarmInfo: AlarmInfo,
 	#[serde(rename = "1571")]
@@ -3994,7 +3994,7 @@ pub struct PaymentErrorInfo {
 	#[serde(rename = "1633")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "1634")]
-	pub errorTime: DateTime,
+	pub errorTime: TimestampMillis,
 	#[serde(rename = "1635")]
 	pub errorCode: String,
 	#[serde(rename = "1636")]
@@ -4024,9 +4024,9 @@ pub struct InvoiceItem {
 	#[serde(rename = "1646")]
 	pub totalPrice: i64,
 	#[serde(rename = "1647")]
-	pub startDate: Option<DateTime>,
+	pub startDate: Option<TimestampMillis>,
 	#[serde(rename = "1648")]
-	pub endDate: Option<DateTime>,
+	pub endDate: Option<TimestampMillis>,
 	#[serde(rename = "1649")]
 	pub singleType: bool,
 
@@ -4060,7 +4060,7 @@ pub struct Invoice {
 	#[serde(rename = "1657")]
 	pub r#type: i64,
 	#[serde(rename = "1658")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 	#[serde(rename = "1659")]
 	pub paymentMethod: i64,
 	#[serde(rename = "1660")]
@@ -4337,7 +4337,7 @@ pub struct GiftCard {
 	#[serde(rename = "1778")]
 	pub message: String,
 	#[serde(rename = "1779")]
-	pub orderDate: DateTime,
+	pub orderDate: TimestampMillis,
 	#[serde(rename = "1993")]
 	pub migrated: bool,
 	#[serde(rename = "2238")]
@@ -4756,9 +4756,9 @@ pub struct CustomerAccountTerminationRequest {
 	#[serde(rename = "2010")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "2012")]
-	pub terminationDate: DateTime,
+	pub terminationDate: TimestampMillis,
 	#[serde(rename = "2013")]
-	pub terminationRequestDate: DateTime,
+	pub terminationRequestDate: TimestampMillis,
 	#[serde(rename = "2011")]
 	pub customer: GeneratedId,
 }
@@ -4778,7 +4778,7 @@ pub struct CustomerAccountTerminationPostIn {
 	#[serde(rename = "2016")]
 	pub _format: i64,
 	#[serde(rename = "2017")]
-	pub terminationDate: Option<DateTime>,
+	pub terminationDate: Option<TimestampMillis>,
 	#[serde(rename = "2313")]
 	pub surveyData: Option<SurveyData>,
 }
@@ -5009,7 +5009,7 @@ pub struct DateWrapper {
 	#[serde(rename = "2074")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "2075")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 
 	#[serde(default)]
 	pub _errors: Errors,
@@ -5140,9 +5140,9 @@ pub struct InvoiceDataItem {
 	#[serde(rename = "2167")]
 	pub totalPrice: i64,
 	#[serde(rename = "2168")]
-	pub startDate: Option<DateTime>,
+	pub startDate: Option<TimestampMillis>,
 	#[serde(rename = "2169")]
-	pub endDate: Option<DateTime>,
+	pub endDate: Option<TimestampMillis>,
 }
 
 impl Entity for InvoiceDataItem {
@@ -5164,7 +5164,7 @@ pub struct InvoiceDataGetOut {
 	#[serde(rename = "2173")]
 	pub invoiceType: i64,
 	#[serde(rename = "2174")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 	#[serde(rename = "2175")]
 	pub paymentMethod: i64,
 	#[serde(rename = "2176")]
@@ -6593,13 +6593,13 @@ pub struct SubscriptionRevocationRequest {
 	#[serde(rename = "2764")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "2766")]
-	pub revocationRequestDate: DateTime,
+	pub revocationRequestDate: TimestampMillis,
 	#[serde(rename = "2767")]
 	pub isRefundProcessed: bool,
 	#[serde(rename = "2768")]
-	pub latestDowngradeFailedNotification: Option<DateTime>,
+	pub latestDowngradeFailedNotification: Option<TimestampMillis>,
 	#[serde(rename = "2769")]
-	pub downgradeGracePeriodEnd: Option<DateTime>,
+	pub downgradeGracePeriodEnd: Option<TimestampMillis>,
 	#[serde(rename = "2765")]
 	pub customer: GeneratedId,
 }
@@ -6988,7 +6988,7 @@ pub struct DateWrapperTransferAggregatedType {
 	#[serde(rename = "2884")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "2885")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 
 	#[serde(default)]
 	pub _errors: Errors,
@@ -7163,9 +7163,9 @@ pub struct AlarmNotificationTransferAggregatedType {
 	#[serde(rename = "2922")]
 	pub summary: String,
 	#[serde(rename = "2923")]
-	pub eventStart: DateTime,
+	pub eventStart: TimestampMillis,
 	#[serde(rename = "2924")]
-	pub eventEnd: DateTime,
+	pub eventEnd: TimestampMillis,
 	#[serde(rename = "2925")]
 	pub alarmInfo: AlarmInfoTransferAggregatedType,
 	#[serde(rename = "2926")]
