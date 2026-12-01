@@ -21,7 +21,6 @@ export function showCustomSignatureEditor(
 	return newPromise((resolve) => {
 		let name = existing?.name ?? ""
 		const editor = new HtmlEditor(getHtmlSanitizer())
-			.setModeSwitcher("userEmailSignature_label")
 			.showBorders()
 			.setMinHeight(200)
 			.setValue(existing?.value ?? "")

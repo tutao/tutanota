@@ -3,11 +3,11 @@ import stream from "mithril/stream"
 import { Editor } from "./Editor.js"
 import type { MaybeTranslation, TranslationKey } from "../utils/LanguageViewModel"
 import { lang } from "../utils/LanguageViewModel"
-import { px } from "../size"
+import { component_size, px, size } from "../size"
 import { assertNotNull } from "../../platform-kit/utils"
-import { DropDownSelectorNew } from "../base/DropDownSelectorNew.js"
 import { RichTextToolbar, RichTextToolbarAttrs } from "../base/RichTextToolbar.js"
 import { HtmlSanitizerInterface } from "../utils/HtmlSanitizerInterface"
+import { Checkbox } from "../base/Checkbox"
 
 export enum HtmlEditorMode {
 	HTML = "html",
@@ -28,7 +28,6 @@ export class HtmlEditor implements Component {
 	private value = stream("")
 	private htmlMonospace = true
 	private areRelativeLinksAllowed = false
-	private modeSwitcherLabel: MaybeTranslation | null = null
 	private toolbarEnabled = false
 	private toolbarAttrs: Omit<RichTextToolbarAttrs, "editor"> = {}
 	private staticLineAmount: number | null = null // Static amount of lines the editor shall allow at all times
@@ -59,13 +58,12 @@ export class HtmlEditor implements Component {
 	}
 
 	view(): Children {
-		const modeSwitcherLabel = this.modeSwitcherLabel
 		let borderClasses =
-			".mt-16" +
+			(this.mode === HtmlEditorMode.WYSIWYG ? "" : ".mt-16") +
 			(this.backgroundClass ? "." + this.backgroundClass : "") +
 			(this._showBorders ? (this.active && this.editor.isEnabled() ? ".editor-border-active.border-radius" : ".editor-border.border-radius.") : "")
 
-		const renderedInjections = this.injections?.() ?? null
+		const toolbarRow = this.renderToolbarRow(this.injections?.() ?? null)
 
 		const getPlaceholder = () =>
 			!this.active && this.isEmpty()
@@ -81,35 +79,12 @@ export class HtmlEditor implements Component {
 				: null
 
 		return m(".html-editor" + (this.mode === HtmlEditorMode.WYSIWYG ? ".text-break" : ""), { class: this.editor.isEnabled() ? "" : "disabled" }, [
-			modeSwitcherLabel != null
-				? m(DropDownSelectorNew, {
-						label: modeSwitcherLabel,
-						items: [
-							{ name: lang.get("richText_label"), value: HtmlEditorMode.WYSIWYG },
-							{ name: lang.get("htmlSourceCode_label"), value: HtmlEditorMode.HTML },
-						],
-						selectedValue: this.mode,
-						selectionChangedHandler: (mode: HtmlEditorMode) => {
-							this.mode = mode
-							this.setValue(this.value())
-							this.initializeEditorListeners()
-						},
-					})
-				: null,
 			this.label ? m(".small.mt-24.mb-8", lang.getTranslationText(this.label)) : null,
 			m(borderClasses, [
 				getPlaceholder(),
+				toolbarRow,
 				this.mode === HtmlEditorMode.WYSIWYG
 					? m(".wysiwyg.rel.overflow-hidden.selectable", [
-							this.editor.isEnabled() && (this.toolbarEnabled || renderedInjections)
-								? [
-										m(".flex-end.sticky.pb-4", [
-											this.toolbarEnabled ? m(RichTextToolbar, Object.assign({ editor: this.editor }, this.toolbarAttrs)) : null,
-											renderedInjections,
-										]),
-										m("hr.hr.mb-8"),
-									]
-								: null,
 							m(this.editor, {
 								oncreate: () => {
 									this.editor.initialized.promise.then(() => this.editor.setHTML(this.value()))
@@ -159,6 +134,40 @@ export class HtmlEditor implements Component {
 		])
 	}
 
+	private renderToolbarRow(renderedInjections: Children): Children {
+		if (!this.editor.isEnabled() || !(this.toolbarEnabled || renderedInjections)) {
+			return null
+		}
+		return [
+			m(".flex.sticky.pb-4", { style: { minHeight: px(component_size.button_height_compact + size.spacing_4 * 2 + size.spacing_4) } }, [
+				this.renderHtmlEditingCheckbox(),
+				m(".flex-end", { style: { marginLeft: "auto" } }, [
+					this.toolbarEnabled && this.mode === HtmlEditorMode.WYSIWYG
+						? m(RichTextToolbar, Object.assign({ editor: this.editor }, this.toolbarAttrs))
+						: null,
+					renderedInjections,
+				]),
+			]),
+			m("hr.hr.mb-8"),
+		]
+	}
+
+	private renderHtmlEditingCheckbox(): Children {
+		return m("label.flex.items-center.align-self-center.gap-8.mr-8.small.click.flash.noselect", { style: { whiteSpace: "nowrap" } }, [
+			m(Checkbox, {
+				label: () => lang.getTranslationText("editAsHtml_action"),
+				checked: this.mode === HtmlEditorMode.HTML,
+				onChecked: (checked) => this.setHtmlEditing(checked),
+			}),
+		])
+	}
+
+	private setHtmlEditing(enabled: boolean) {
+		this.mode = enabled ? HtmlEditorMode.HTML : HtmlEditorMode.WYSIWYG
+		this.setValue(this.value())
+		this.initializeEditorListeners()
+	}
+
 	insertAtCursor(text: string): this {
 		if (this.mode === HtmlEditorMode.WYSIWYG) {
 			if (!this.active) {
@@ -206,11 +215,6 @@ export class HtmlEditor implements Component {
 		} else {
 			this.value(assertNotNull(this.domTextArea).value)
 		}
-	}
-
-	setModeSwitcher(label: MaybeTranslation): this {
-		this.modeSwitcherLabel = label
-		return this
 	}
 
 	showBorders(): HtmlEditor {

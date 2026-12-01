@@ -2685,5 +2685,6 @@ export default {
 		"formatTextColor_action": "Change text color",
 		"recentTextColors_label": "Recent colors",
 		"lowContrastColor_msg": "This color may be hard to read on a light or a dark background.",
+		"editAsHtml_action": "Edit as HTML",
 	}
 }

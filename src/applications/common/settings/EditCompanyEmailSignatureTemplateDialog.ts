@@ -34,7 +34,6 @@ export async function showCompanyEmailSignatureTemplateDialog(existingTemplate: 
 	const editor = new HtmlEditor(htmlSanitizer)
 		.setMinHeight(250)
 		.showBorders()
-		.setModeSwitcher("companySignature_label")
 		.setValue(existingTemplate?.signatureTemplate ?? getDefaultCompanyEmailSignatureTemplate())
 		.enableToolbar()
 		.setToolbarOptions({

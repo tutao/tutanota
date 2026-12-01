@@ -107,7 +107,6 @@ export function show(existingTemplate: NotificationMailTemplate | null, customer
 	const editor = new HtmlEditor(getHtmlSanitizer())
 		.setMinHeight(400)
 		.showBorders()
-		.setModeSwitcher("mailBody_label")
 		.setValue(template.body)
 		.enableToolbar()
 		.setToolbarOptions({
