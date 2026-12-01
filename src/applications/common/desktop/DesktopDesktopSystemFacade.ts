@@ -50,6 +50,6 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 		// the import needs a login, the app window takes care of it
 		const appWindow = await this.wm.getLastFocused(true)
 		appWindow.focus()
-		await appWindow.commonNativeFacade.handleFileImport([emlPath])
+		await appWindow.commonNativeFacade.handleFileImport([pathToFileURL(emlPath).toString()])
 	}
 }

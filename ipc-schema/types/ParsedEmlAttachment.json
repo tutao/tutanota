@@ -1,0 +1,11 @@
+{
+	"name": "ParsedEmlAttachment",
+	"type": "struct",
+	"doc": "An attachment of a mail parsed from an .eml file.",
+	"fields": {
+		"fileName": "string",
+		"mimeType": "string",
+		"contentId": "string?",
+		"content": "bytes"
+	}
+}

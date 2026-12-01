@@ -1,0 +1,17 @@
+{
+	"name": "ParsedEml",
+	"type": "struct",
+	"doc": "A mail parsed from an .eml file for display only. It is not stored anywhere. The body is not sanitized.",
+	"fields": {
+		"subject": "string",
+		"body": "string",
+		"headers": "string",
+		"date": "number?",
+		"from": "List<ParsedEmlContact>",
+		"to": "List<ParsedEmlContact>",
+		"cc": "List<ParsedEmlContact>",
+		"bcc": "List<ParsedEmlContact>",
+		"replyTo": "List<ParsedEmlContact>",
+		"attachments": "List<ParsedEmlAttachment>"
+	}
+}

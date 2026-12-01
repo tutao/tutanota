@@ -1,0 +1,9 @@
+{
+	"name": "ParsedEmlContact",
+	"type": "struct",
+	"doc": "A sender or recipient of a mail parsed from an .eml file.",
+	"fields": {
+		"mailAddress": "string",
+		"name": "string"
+	}
+}
