@@ -2638,7 +2638,6 @@ export type TranslationKeyType =
 	| "accessGone_msg"
 	| "ratingBusinessContact_msg"
 	| "ratingBusinessContactLinkText_msg"
-	| "emptyString_msg"
 	| "toggleSpamStrictMode_label"
 	| "toggleSpamStrictMode_msg"
 	| "spamFiltering_label"
@@ -2685,3 +2684,4 @@ export type TranslationKeyType =
 	| "lowContrastColor_msg"
 	| "editAsHtml_action"
 	| "here_label"
+	| "emptyString_msg"
