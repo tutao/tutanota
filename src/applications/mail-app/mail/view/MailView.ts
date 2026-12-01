@@ -260,6 +260,13 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 													}
 												}
 
+												if (EnvProvider.get().isDesktop()) {
+													actions.openInNewWindow = async () => {
+														const { openMailInNewWindow } = await import("./MailPopout.js")
+														await openMailInNewWindow(mail)
+													}
+												}
+
 												if (this.mailViewModel.mailModel.isInternalUser()) {
 													// If is internal user, can manage labels and spam
 													actions.label = (dom: HTMLElement) =>

@@ -910,6 +910,7 @@ export type TranslationKeyType =
 	| "open_action"
 	| "openTemplatePopup_msg"
 	| "openNewWindow_action"
+	| "openMailInNewWindow_action"
 	| "openMailApp_msg"
 	| "openKnowledgebase_action"
 	| "openCamera_action"

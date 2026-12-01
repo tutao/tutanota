@@ -1,5 +1,5 @@
 import { app, dialog, NativeImage, Rectangle, screen } from "electron"
-import type { UserInfo } from "./ApplicationWindow"
+import type { PopoutContent, UserInfo } from "./ApplicationWindow"
 import { ApplicationWindow } from "./ApplicationWindow"
 import type { DesktopConfig } from "./config/DesktopConfig"
 import { DesktopTray } from "./tray/DesktopTray"
@@ -46,7 +46,7 @@ export class WindowManager {
 	private _contextMenu!: DesktopContextMenu
 	private readonly _electron: ElectronExports
 	private themeFacade!: DesktopThemeFacade
-	private readonly _newWindowFactory: (noAutoLogin?: boolean, emlPath?: string) => Promise<ApplicationWindow>
+	private readonly _newWindowFactory: (noAutoLogin?: boolean, emlPath?: string, popout?: PopoutContent) => Promise<ApplicationWindow>
 	private _currentBounds: WindowBounds
 	private remoteBridge!: RemoteBridge
 
@@ -79,7 +79,8 @@ export class WindowManager {
 		this._notifier = notifier
 		this._electron = electron
 
-		this._newWindowFactory = (noAutoLogin, emlPath) => this._newWindow(electron, localShortcut, noAutoLogin ?? null, emlPath ?? null)
+		this._newWindowFactory = (noAutoLogin, emlPath, popout) =>
+			this._newWindow(electron, localShortcut, noAutoLogin ?? null, emlPath ?? null, popout ?? null)
 		// this is the old default for window placement & scale
 		// should never be used because the config now contains
 		// a new default value.
@@ -109,9 +110,14 @@ export class WindowManager {
 		return this.newWindow(true, true, emlPath)
 	}
 
-	async newWindow(showWhenReady: boolean, noAutoLogin?: boolean, emlPath?: string): Promise<ApplicationWindow> {
+	/** Opens a standalone window that shows a mail that is already loaded in {@param popout.source}. It does not need a login. */
+	async openPopoutWindow(popout: PopoutContent): Promise<ApplicationWindow> {
+		return this.newWindow(true, true, undefined, popout)
+	}
+
+	async newWindow(showWhenReady: boolean, noAutoLogin?: boolean, emlPath?: string, popout?: PopoutContent): Promise<ApplicationWindow> {
 		await this.loadStartingBounds()
-		const w: ApplicationWindow = await this._newWindowFactory(noAutoLogin, emlPath)
+		const w: ApplicationWindow = await this._newWindowFactory(noAutoLogin, emlPath, popout)
 		windows.unshift(w)
 
 		w.on("close", async (e) => {
@@ -254,7 +260,7 @@ export class WindowManager {
 
 	/** The last focused window of the app, not counting the standalone .eml windows. */
 	async getLastFocused(show: boolean): Promise<ApplicationWindow> {
-		let w = windows.findLast((w) => w.emlPath == null)
+		let w = windows.findLast((w) => !w.isStandalone)
 
 		if (!w) {
 			w = await this.newWindow(show)
@@ -274,7 +280,7 @@ export class WindowManager {
 	}
 
 	async findWindowWithUserId(userId: string): Promise<ApplicationWindow> {
-		const appWindows = windows.filter((w) => w.emlPath == null)
+		const appWindows = windows.filter((w) => !w.isStandalone)
 		return appWindows.find((w) => w.getUserId() === userId) ?? appWindows.find((w) => w.getUserId() === null) ?? this.newWindow(true, true)
 	}
 
@@ -291,7 +297,7 @@ export class WindowManager {
 	 */
 	saveWindowBounds = debounce(100, (w: ApplicationWindow) => {
 		// the viewer windows should not influence where the app opens
-		if (w.emlPath != null) return
+		if (w.isStandalone) return
 		const bounds = w.getBounds()
 		const displayRect = screen.getDisplayMatching(bounds.rect).bounds
 
@@ -327,6 +333,7 @@ export class WindowManager {
 		localShortcut: LocalShortcutManager,
 		noAutoLogin: boolean | null,
 		emlPath: string | null,
+		popout: PopoutContent | null,
 	): Promise<ApplicationWindow> {
 		const absoluteWebAssetsPath = this._electron.app.getAppPath()
 		const icon = await this.icon.getAsync()
@@ -343,6 +350,7 @@ export class WindowManager {
 			noAutoLogin,
 			this.preloadOverride,
 			emlPath,
+			popout,
 		)
 	}
 }

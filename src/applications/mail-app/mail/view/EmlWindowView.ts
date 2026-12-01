@@ -5,6 +5,7 @@ import { InfoBanner } from "../../../../ui/base/InfoBanner.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { Dialog } from "../../../../ui/base/Dialog.js"
 import { progressIcon } from "../../../../ui/base/Icon.js"
+import { isFileReference } from "../../../../entities/tutanota/Utils.js"
 import { isNotNull } from "../../../../platform-kit/utils"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { isDarkTheme, theme } from "../../../../ui/theme.js"
@@ -24,6 +25,8 @@ export class EmlWindowView implements TopLevelView {
 	private showExternalContent = false
 	private forceLightMode = false
 	private showImportBanner = true
+	/** a mail of the mailbox that was popped out of the app window, it does not need to be imported and is not "from a file" */
+	private fromMailbox = false
 
 	constructor() {
 		this.view = this.view.bind(this)
@@ -32,8 +35,11 @@ export class EmlWindowView implements TopLevelView {
 
 	private async load() {
 		try {
-			const file = await mailLocator.desktopSystemFacade.getEmlWindowFile()
-			const mail = await mailLocator.emlParser.parse(file)
+			const { desktopSystemFacade, emlParser } = mailLocator
+			// either a mail that is already loaded in another window or a file
+			const popout = await desktopSystemFacade.getPopoutMail()
+			this.fromMailbox = popout != null
+			const mail = popout != null ? await emlParser.fromPopoutMail(popout) : await emlParser.parse(await desktopSystemFacade.getEmlWindowFile())
 			document.title = mail.subject
 			this.loadState = { state: "loaded", mail }
 		} catch (e) {
@@ -63,8 +69,15 @@ export class EmlWindowView implements TopLevelView {
 					showExternalContent: this.showExternalContent,
 					forceLightMode: this.forceLightMode,
 					banners: this.renderBanners(loadState.mail),
-					openAttachment: (attachment) => mailLocator.fileController.openDataFile(attachment),
-					saveAttachment: (attachment) => mailLocator.fileController.saveDataFile(attachment),
+					// the bytes of the attachments of a mail from a mailbox are not here, the window that the mail comes from gets them
+					openAttachment: (attachment) =>
+						isFileReference(attachment)
+							? mailLocator.desktopSystemFacade.openPopoutAttachment(attachment.location)
+							: mailLocator.fileController.openDataFile(attachment),
+					saveAttachment: (attachment) =>
+						isFileReference(attachment)
+							? mailLocator.desktopSystemFacade.savePopoutAttachment(attachment.location)
+							: mailLocator.fileController.saveDataFile(attachment),
 				})
 		}
 	}
@@ -88,14 +101,14 @@ export class EmlWindowView implements TopLevelView {
 						})
 					: null,
 				m(".flex-grow"),
-				m(IconButton, { icon: Icons.CloudDownloadFilled, label: "import_action", click: () => this.importMail() }),
+				this.fromMailbox ? null : m(IconButton, { icon: Icons.CloudDownloadFilled, label: "import_action", click: () => this.importMail() }),
 			],
 		)
 	}
 
 	/** The warnings in the header of the mail. Add new ones here. */
 	private renderBanners(mail: EmlMail): Children[] {
-		return [this.showImportBanner ? this.renderImportBanner() : null, this.renderExternalContentBanner(mail)].filter(isNotNull)
+		return [this.showImportBanner && !this.fromMailbox ? this.renderImportBanner() : null, this.renderExternalContentBanner(mail)].filter(isNotNull)
 	}
 
 	private renderExternalContentBanner(mail: EmlMail): Children | null {

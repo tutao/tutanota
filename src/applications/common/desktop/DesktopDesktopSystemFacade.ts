@@ -1,4 +1,4 @@
-import { DesktopSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
+import { DesktopSystemFacade, PopoutMail } from "@tutao/native-bridge/generatedIpc/types"
 import { WindowManager } from "./DesktopWindowManager.js"
 import { ApplicationWindow } from "./ApplicationWindow.js"
 import { Socketeer } from "./Socketeer.js"
@@ -42,6 +42,28 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 		if (emlPath == null) throw new ProgrammingError("not an eml window")
 		const data = await fs.promises.readFile(emlPath)
 		return createDataFile(path.basename(emlPath), "message/rfc822", new Uint8Array(data))
+	}
+
+	async openMailInNewWindow(mail: PopoutMail): Promise<void> {
+		await this.wm.openPopoutWindow({ mail, source: this.window })
+	}
+
+	async getPopoutMail(): Promise<PopoutMail | null> {
+		return this.window.popout?.mail ?? null
+	}
+
+	async openPopoutAttachment(attachmentId: string): Promise<void> {
+		await this.getPopoutSource().desktopFacade.openMailAttachment(attachmentId, false)
+	}
+
+	async savePopoutAttachment(attachmentId: string): Promise<void> {
+		await this.getPopoutSource().desktopFacade.openMailAttachment(attachmentId, true)
+	}
+
+	private getPopoutSource(): ApplicationWindow {
+		const popout = this.window.popout
+		if (popout == null) throw new ProgrammingError("not a pop-out window")
+		return popout.source
 	}
 
 	async importEmlFromWindow(): Promise<void> {

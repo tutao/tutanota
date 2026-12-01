@@ -1,5 +1,6 @@
 /* generated file, don't edit. */
 
+import { PopoutMail } from "../types/PopoutMail"
 import { DesktopSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
 
 export class DesktopSystemFacadeReceiveDispatcher {
@@ -25,6 +26,21 @@ export class DesktopSystemFacadeReceiveDispatcher {
 			}
 			case "getEmlWindowFile": {
 				return this.facade.getEmlWindowFile()
+			}
+			case "openMailInNewWindow": {
+				const mail: PopoutMail = arg[0]
+				return this.facade.openMailInNewWindow(mail)
+			}
+			case "getPopoutMail": {
+				return this.facade.getPopoutMail()
+			}
+			case "openPopoutAttachment": {
+				const attachmentId: string = arg[0]
+				return this.facade.openPopoutAttachment(attachmentId)
+			}
+			case "savePopoutAttachment": {
+				const attachmentId: string = arg[0]
+				return this.facade.savePopoutAttachment(attachmentId)
 			}
 			case "importEmlFromWindow": {
 				return this.facade.importEmlFromWindow()

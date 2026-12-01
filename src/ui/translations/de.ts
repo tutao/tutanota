@@ -1515,6 +1515,7 @@ export default {
 		"onlyOneFreeAccount_msg": "Nur 1 gratis Account pro Person",
 		"onlyPrivateAccountFeature_msg": "Gutscheine können nur von privaten Accounts eingelöst werden.",
 		"onlyPrivateComputer_msg": "Wähle diese Option nur bei der Verwendung eines privaten Geräts.",
+		"openMailInNewWindow_action": "In neuem Fenster öffnen",
 		"open_action": "Öffnen",
 		"openAgreement_action": "Vertrag öffnen",
 		"openCamera_action": "Kamera",

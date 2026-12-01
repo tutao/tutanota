@@ -12,7 +12,7 @@ import { log } from "./DesktopLog"
 import { parseUrlOrNull } from "./PathUtils"
 import type { LocalShortcutManager } from "./electron-localshortcut/LocalShortcut"
 import { DesktopThemeFacade } from "./DesktopThemeFacade"
-import { CommonNativeFacade, DesktopFacade, MigrationSyncFacade } from "@tutao/native-bridge/generatedIpc/types"
+import { CommonNativeFacade, DesktopFacade, MigrationSyncFacade, PopoutMail } from "@tutao/native-bridge/generatedIpc/types"
 import { CalendarOpenAction } from "@tutao/native-bridge/generatedIpc/enums"
 import { RemoteBridge, WindowCleanup } from "./ipc/RemoteBridge.js"
 import { InterWindowEventFacadeSendDispatcher } from "@tutao/native-bridge/generatedIpc/dispatchers"
@@ -44,6 +44,13 @@ const TAG = "[ApplicationWindow]"
 
 const VIRTUAL_APP_URL_BASE = "asset://app"
 const VIRTUAL_APP_URL = VIRTUAL_APP_URL_BASE + "/index-desktop.html"
+
+/** A mail of the mailbox that is shown in a standalone window, see {@link ApplicationWindow.popout} */
+export type PopoutContent = {
+	readonly mail: PopoutMail
+	/** the app window the mail was popped out of, it is the one that can load the attachments */
+	readonly source: ApplicationWindow
+}
 
 export class ApplicationWindow {
 	// these depend on window and are initialized later
@@ -79,6 +86,8 @@ export class ApplicationWindow {
 		preloadOverridePath?: string,
 		/** if set, this window is a standalone viewer for the .eml file at this path and not a regular app window */
 		readonly emlPath: string | null = null,
+		/** if set, this window is a standalone viewer for a mail that is already loaded in another window */
+		readonly popout: PopoutContent | null = null,
 	) {
 		this.lastSearchPromiseReject = noOp
 		const isMac = process.platform === "darwin"
@@ -264,7 +273,7 @@ export class ApplicationWindow {
 		const initialUrl = await this.getInitialUrl({
 			noAutoLogin,
 			// the web app redirects to the viewer which does not need a login
-			...(this.emlPath != null ? { r: "/eml" } : {}),
+			...(this.isStandalone ? { r: "/eml" } : {}),
 		})
 		await this.updateBackgroundColor()
 
@@ -586,6 +595,11 @@ export class ApplicationWindow {
 	setContextMenuHandler(handler: (arg0: ContextMenuParams) => void) {
 		const wc = this._browserWindow.webContents
 		wc.on("context-menu", (e, params) => handler(params))
+	}
+
+	/** a viewer for a single mail, not a regular app window */
+	get isStandalone(): boolean {
+		return this.emlPath != null || this.popout != null
 	}
 
 	getUserId(): Id | null {

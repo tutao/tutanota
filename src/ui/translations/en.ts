@@ -1515,6 +1515,7 @@ export default {
 		"onlyOneFreeAccount_msg": "Only 1 free Account per person",
 		"onlyPrivateAccountFeature_msg": "Gift cards may only be redeemed by personal accounts.",
 		"onlyPrivateComputer_msg": "Only choose this option if you are using a private device.",
+		"openMailInNewWindow_action": "Open in new window",
 		"open_action": "Open",
 		"openAgreement_action": "Open agreement",
 		"openCamera_action": "Camera",

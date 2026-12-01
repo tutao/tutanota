@@ -58,6 +58,8 @@ export type MailViewerToolbarActions = {
 	unread?: (() => unknown) | null
 	markSpam?: (() => unknown) | null
 	markNotSpam?: (() => unknown) | null
+	/** desktop only */
+	openInNewWindow?: (() => unknown) | null
 }
 
 // There are actions that should only show in the more actions section of the toolbar
@@ -425,6 +427,14 @@ export function getMailActionAttrs(mailViewerActions: MailViewerToolbarActions):
 			label: "markUnread_action",
 			click: mailViewerActions.unread,
 			icon: Icons.EyeCrossedFilled,
+		})
+	}
+
+	if (mailViewerActions.openInNewWindow) {
+		actionAttrs.push({
+			label: "openMailInNewWindow_action",
+			click: mailViewerActions.openInNewWindow,
+			icon: Icons.DuplicateFilled,
 		})
 	}
 
