@@ -5,8 +5,7 @@ type CoordinatePair = {
 	y: number
 }
 
-const MIN_ZOOM: number = 1.0
-const MAX_ZOOM: number = 3.0
+const MAX_ZOOM_FACTOR: number = 3
 
 /**
  * This class handles pinch of a given HTMLElement (zoomable) inside another HTMLElement (viewport). If that zoomable HTMLElement is zoomed in it is possible to drag it (with a new finger gesture)
@@ -77,6 +76,8 @@ export class PinchZoom {
 	// The element we are zooming
 	private readonly zoomable: HTMLElement
 
+	private zoomBounds = { min: 1.0, max: 3.0 }
+
 	/**
 	 * Creates a PinchZoom object and immediately starts recognizing and reacting to zoom, drag and tab gestures.
 	 * @precondition zoomable.x <= viewport.x && zoomable.y <= viewport.y && zoomable.x2 >= viewport.x2 && zoomable.y2 >= viewport.y2
@@ -96,7 +97,6 @@ export class PinchZoom {
 			this.zoomable.style.overflowWrap = "anywhere"
 		}
 
-		this.update({ x: 0, y: 0 }) // transform origin needs to be initially set. can lead to wrong transform origins otherwise
 		this.zoomable.style.touchAction = "pan-y pan-x" // makes zooming smooth
 		this.zoomable.style.minWidth = "100%" // for correct zooming behavior the content of the zoomable should match the zoomable
 		this.zoomable.style.width = "fit-content" // prevents overflowing issues
@@ -118,7 +118,7 @@ export class PinchZoom {
 							return
 						}
 
-						const scale = (MIN_ZOOM + MAX_ZOOM) / 2
+						const scale = (this.minZoom + this.maxZoom) / 2
 						const translationAndOrigin = this.calculateSessionsTranslationAndTransformOrigin({
 							x: e.changedTouches[0].clientX,
 							y: e.changedTouches[0].clientY,
@@ -186,7 +186,7 @@ export class PinchZoom {
 		if (this.onTouchMoveListener) {
 			this.zoomable.removeEventListener("ontouchmove", this.onTouchMoveListener)
 		}
-		this.currentScale = MIN_ZOOM
+		this.currentScale = this.minZoom
 		this.viewportResizeObserver.disconnect()
 		this.reset()
 	}
@@ -250,8 +250,24 @@ export class PinchZoom {
 	 * Reset all transformations.
 	 */
 	private reset() {
-		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, { x: 0, y: 0 }, 1).newTransformOrigin
+		this.recomputeZoomBounds()
+		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, { x: 0, y: 0 }, this.minZoom).newTransformOrigin
 		this.update(newTransformOrigin)
+	}
+
+	private recomputeZoomBounds() {
+		const maxWidth = this.viewport.getBoundingClientRect().width
+
+		const oldOverflow = this.viewport.style.overflow
+		this.viewport.style.overflow = "auto"
+		const scrollWidth = this.viewport.scrollWidth
+		this.viewport.style.overflow = oldOverflow
+
+		const min = Math.min(maxWidth / scrollWidth, 1)
+		this.zoomBounds = {
+			min,
+			max: min * MAX_ZOOM_FACTOR,
+		}
 	}
 
 	/**
@@ -469,7 +485,7 @@ export class PinchZoom {
 		}
 
 		// keep the zooming factor within the defined boundaries
-		newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale))
+		newScale = Math.max(this.minZoom, Math.min(this.maxZoom, newScale))
 
 		const targetedOutcome = this.simulateTransformation(
 			viewportRect.x2 - viewportRect.x,
@@ -543,6 +559,14 @@ export class PinchZoom {
 	}
 
 	private isZoomed(): boolean {
-		return this.currentScale !== MIN_ZOOM
+		return this.currentScale !== this.minZoom
+	}
+
+	private get minZoom(): number {
+		return this.zoomBounds.min
+	}
+
+	private get maxZoom(): number {
+		return this.zoomBounds.max
 	}
 }
