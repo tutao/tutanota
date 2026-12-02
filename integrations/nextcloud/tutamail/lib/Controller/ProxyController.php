@@ -16,6 +16,7 @@ use OCP\IURLGenerator;
 class ProxyController extends Controller
 {
 
+	public const PROXY_AUTHORIZATION_HEADER = 'X-Tuta-Authorization';
 	private IClientService $clientService;
 	private IURLGenerator $urlGenerator;
 	public static array $ALLOWED_ORIGINS = [
@@ -99,7 +100,8 @@ class ProxyController extends Controller
 				'GET, POST, PUT, DELETE, OPTIONS, PROPFIND, MKCOL, MOVE, COPY');
 		$response->addHeader('Access-Control-Allow-Headers',
 				'Authorization, Content-Type, Depth, Destination, Overwrite, '
-				. 'OCS-APIRequest, X-Requested-With, requesttoken, if-none-match, X-NC-WebDAV-Auto-Mkcol');
+				. 'OCS-APIRequest, X-Requested-With, requesttoken, if-none-match, X-NC-WebDAV-Auto-Mkcol, '
+				. self::PROXY_AUTHORIZATION_HEADER);
 		$response->addHeader('Access-Control-Max-Age', '3600');
 		$response->addHeader('Vary', 'Origin');
 		$response->setStatus(Http::STATUS_NO_CONTENT);
@@ -129,6 +131,10 @@ class ProxyController extends Controller
 
 		// Remove headers that shouldn't be proxied verbatim
 		unset($headers['Host'], $headers['Origin']);
+		if (isset($headers[self::PROXY_AUTHORIZATION_HEADER])) {
+			$headers['Authorization'] = $headers[self::PROXY_AUTHORIZATION_HEADER];
+			unset($headers[self::PROXY_AUTHORIZATION_HEADER]);
+		}
 		$headers['User-Agent'] = 'Tuta App'; // identify as Tuta for the AppToken
 		// Overwrite client-supplied X-Forwarded-For. getRemoteAddress() resolves through this
 		// Nextcloud instance's own trusted_proxies config when present; without

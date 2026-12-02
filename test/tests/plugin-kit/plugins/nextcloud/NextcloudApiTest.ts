@@ -1,6 +1,6 @@
 import o, { assertThrows } from "@tutao/otest"
 import { matchers, object, verify, when } from "testdouble"
-import { NextcloudApi } from "../../../../../src/plugin-kit/plugins/nextcloud/NextcloudApi"
+import { NextcloudApi, PROXY_AUTHORIZATION_HEADER } from "../../../../../src/plugin-kit/plugins/nextcloud/NextcloudApi"
 import { NextcloudPlugin } from "../../../../../src/plugin-kit/plugins/nextcloud/NextcloudPlugin"
 import { PluginHostApi } from "../../../../../src/plugin-kit/sdk/hostApi/PluginHostApi"
 import { CustomerConfigPluginError, GeneralPluginError } from "../../../../../src/plugin-kit/sdk/PluginError"
@@ -180,7 +180,7 @@ o.spec("NextcloudApiTest", () => {
 					davUrl,
 					HttpMethod.GET,
 					null,
-					{ Authorization: EXPECTED_AUTH_HEADER, "OCS-APIRequest": "true" },
+					{ [PROXY_AUTHORIZATION_HEADER]: EXPECTED_AUTH_HEADER, "OCS-APIRequest": "true" },
 					MediaType.Binary,
 					matchers.isA(Number),
 					null,
@@ -272,7 +272,7 @@ o.spec("NextcloudApiTest", () => {
 			o.check(headersCaptor.value).deepEquals({
 				"If-None-Match": "*",
 				"X-NC-WebDAV-Auto-Mkcol": 1,
-				Authorization: EXPECTED_AUTH_HEADER,
+				[PROXY_AUTHORIZATION_HEADER]: EXPECTED_AUTH_HEADER,
 				"OCS-APIRequest": "true",
 			})
 		})
@@ -328,7 +328,7 @@ o.spec("NextcloudApiTest", () => {
 					roomUrl,
 					HttpMethod.POST,
 					null,
-					{ "OCS-APIRequest": "true", Accept: "application/json", Authorization: EXPECTED_AUTH_HEADER },
+					{ "OCS-APIRequest": "true", Accept: "application/json", [PROXY_AUTHORIZATION_HEADER]: EXPECTED_AUTH_HEADER },
 					MediaType.Json,
 					matchers.isA(Number),
 					null,
@@ -391,6 +391,60 @@ o.spec("NextcloudApiTest", () => {
 			await directApi.createTalkRoom("Room 1")
 
 			verify(requestOf(expectedUrl, HttpMethod.POST))
+		})
+
+		o.test("sends the credentials in the proxy authorization header when proxying", async () => {
+			const roomUrl = "https://nc.example.com/index.php/apps/tutamail/api/v1/proxy/ocs/v2.php/apps/spreed/api/v4/room?roomType=3&roomName=Room 1"
+			when(requestOf(roomUrl, HttpMethod.POST)).thenResolve(jsonResponse(200, { ocs: { data: { token: "t" } } }))
+
+			await api.createTalkRoom("Room 1")
+
+			const headersCaptor = matchers.captor()
+			const anything = matchers.anything
+			verify(
+				httpClient.request(
+					roomUrl,
+					HttpMethod.POST,
+					anything(),
+					headersCaptor.capture(),
+					anything(),
+					anything(),
+					anything(),
+					anything(),
+					anything(),
+					anything(),
+				),
+			)
+			o.check(headersCaptor.value[PROXY_AUTHORIZATION_HEADER]).equals(EXPECTED_AUTH_HEADER)
+			o.check("Authorization" in headersCaptor.value).equals(false)
+		})
+
+		o.test("sends the credentials in the Authorization header when not proxying", async () => {
+			const directApi = new NextcloudApi("https://nc.example.com", hostApi, "other.example.com", nextcloudPlugin)
+			;(directApi as any).nextCloudCredentials = { loginName: "u", server: "s", appPassword: "p" }
+			const expectedUrl = "https://nc.example.com/ocs/v2.php/apps/spreed/api/v4/room?roomType=3&roomName=Room 1"
+			when(requestOf(expectedUrl, HttpMethod.POST)).thenResolve(jsonResponse(200, { ocs: { data: { token: "t" } } }))
+
+			await directApi.createTalkRoom("Room 1")
+
+			const headersCaptor = matchers.captor()
+			const anything = matchers.anything
+			verify(
+				httpClient.request(
+					expectedUrl,
+					HttpMethod.POST,
+					anything(),
+					headersCaptor.capture(),
+					anything(),
+					anything(),
+					anything(),
+					anything(),
+					anything(),
+					anything(),
+				),
+			)
+			o.check(headersCaptor.value.Authorization).equals(EXPECTED_AUTH_HEADER)
+			o.check(PROXY_AUTHORIZATION_HEADER in headersCaptor.value).equals(false)
 		})
 	})
 
