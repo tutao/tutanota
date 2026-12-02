@@ -210,7 +210,7 @@ impl EventFacade {
 		};
 
 		let max_occurrence_count: Option<u64>;
-		let end_date: Option<DateTime>;
+		let end_date: Option<TimestampMillis>;
 		match end_type {
 			EndType::Never => {
 				max_occurrence_count = None;
@@ -233,7 +233,7 @@ impl EventFacade {
 			EndType::UntilDate => {
 				max_occurrence_count = None;
 				if is_all_day_event {
-					end_date = Some(EventFacade::get_all_day_time(&DateTime::from_millis(
+					end_date = Some(EventFacade::get_all_day_time(&TimestampMillis::from_millis(
 						end_value.unwrap(),
 					))?)
 				} else {
