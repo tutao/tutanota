@@ -15,7 +15,7 @@ import de.tutao.tutasdk.CalendarEventAttendee
 import de.tutao.tutasdk.CalendarEventsList
 import de.tutao.tutasdk.CalendarFacade
 import de.tutao.tutasdk.CalendarRenderData
-import de.tutao.tutasdk.DateTime
+import de.tutao.tutasdk.TimestampMillis
 import de.tutao.tutasdk.ElementValue
 import de.tutao.tutasdk.GeneratedId
 import de.tutao.tutasdk.IdTupleGenerated
@@ -366,8 +366,8 @@ fun createTestCalendarEvent(
 	id: IdTuple?,
 	summary: String = "",
 	description: String = "",
-	startTime: DateTime = Date().time.toULong(),
-	endTime: DateTime = Date().time.toULong(),
+	startTime: TimestampMillis = Date().time.toULong(),
+	endTime: TimestampMillis = Date().time.toULong(),
 	location: String = "",
 	sequence: Long = 0L,
 	alarmInfos: List<IdTupleGenerated> = listOf(),
