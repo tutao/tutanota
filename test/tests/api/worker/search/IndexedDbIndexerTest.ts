@@ -7,7 +7,7 @@ import o, { mock } from "@tutao/otest"
 import { createTestEntity, makePopulatedClientModelInfo } from "../../../TestUtils.js"
 import { EventQueue, QueuedBatch } from "../../../../../src/app-kit/local-store/event/EventQueue.js"
 import { MembershipRemovedError } from "../../../../../src/applications/common/api/common/error/MembershipRemovedError.js"
-import { defer, downcast, freshVersioned, promiseMap } from "../../../../../src/platform-kit/utils"
+import { defer, downcast, promiseMap } from "../../../../../src/platform-kit/utils"
 import {
 	Aes,
 	Aes256Key,
@@ -43,6 +43,7 @@ import { GroupType } from "../../../../../src/entities/sys/Utils"
 import { WebMailIndexer } from "../../../../../src/applications/mail-app/workerUtils/index/WebMailIndexer"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
+import { freshVersioned } from "../../../../../src/platform-kit/crypto/CryptoUtils"
 
 const SERVER_TIME = new Date("1994-06-08").getTime()
 const serverDateProvider: DateProvider = {

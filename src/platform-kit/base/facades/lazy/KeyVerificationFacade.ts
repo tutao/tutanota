@@ -1,6 +1,6 @@
 import { KeyVerificationMismatchError } from "../../../network/error/KeyVerificationMismatchError"
 import { EncryptionKeyVerificationState, EnvProvider, IdentityKeySourceOfTrust, ProgrammingError } from "@tutao/app-env"
-import { concat, isNotNull, uint8ArrayToHex, Versioned } from "@tutao/utils"
+import { concat, isNotNull, uint8ArrayToHex } from "@tutao/utils"
 import {
 	ed25519PublicKeyToBytes,
 	PublicKey,
@@ -9,6 +9,7 @@ import {
 	sha256Hash,
 	SigningKeyPairType,
 	SigningPublicKey,
+	Versioned,
 } from "@tutao/crypto"
 import { PublicKeySignatureFacade } from "../../base-crypto/PublicKeySignatureFacade"
 import { PublicIdentityKeyProvider } from "../../base-crypto/PublicIdentityKeyProvider"

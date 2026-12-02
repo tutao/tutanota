@@ -4,8 +4,6 @@ import { KeyVerificationFacade } from "../../../../src/platform-kit/base/facades
 import { MobileSystemFacade } from "../../../../src/app-kit/native-bridge/common/generatedipc/types/MobileSystemFacade.js"
 import { KeyVerificationUsageTestUtils } from "../../../../src/applications/common/settings/keymanagement/KeyVerificationUsageTestUtils"
 import { matchers, object, verify, when } from "testdouble"
-
-import { Versioned } from "../../../../src/platform-kit/utils"
 import { PermissionType } from "../../../../src/app-kit/native-bridge/common/generatedipc/types/PermissionType.js"
 import { QRCode } from "jsqr"
 import { PublicIdentityKeyProvider } from "../../../../src/platform-kit/base/base-crypto/PublicIdentityKeyProvider"
@@ -19,7 +17,7 @@ import {
 } from "../../../../src/platform-kit/app-env"
 import { DesktopSystemFacade } from "../../../../src/app-kit/native-bridge/common/generatedipc/types/DesktopSystemFacade.js"
 import { SigningPublicKey } from "../../../../src/platform-kit/crypto/encryption/Ed25519"
-import { PublicKeyIdentifierType } from "../../../../src/platform-kit/crypto"
+import { PublicKeyIdentifierType, Versioned } from "../../../../src/platform-kit/crypto"
 import { TrustDBEntry } from "../../../../src/platform-kit/base/base-crypto/persistence/IdentityKeyTrustDatabase"
 import { Singletons } from "../../../../src/platform-kit/singletons/singleton"
 

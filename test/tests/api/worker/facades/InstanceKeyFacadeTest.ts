@@ -38,6 +38,7 @@ import {
 	PublicKeyIdentifierType,
 	random,
 	SymmetricCipherUtils,
+	KeyVersion,
 	VersionedAes256Key,
 	VersionedEncryptedKey,
 	VersionedKey,
@@ -46,7 +47,7 @@ import { TypeModelResolver } from "../../../../../src/platform-kit/instance-pipe
 import { EntityClient } from "../../../../../src/platform-kit/network/EntityClient"
 import { CryptoFacade, RecipientKeyData } from "../../../../../src/platform-kit/base/base-crypto/CryptoFacade"
 import { ProgrammingError, SessionType } from "../../../../../src/platform-kit/app-env"
-import { assertNotNull, KeyVersion, Nullable } from "../../../../../src/platform-kit/utils"
+import { assertNotNull, Nullable } from "../../../../../src/platform-kit/utils"
 import { GroupType } from "../../../../../src/entities/sys/Utils"
 import { AdminKeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/AdminKeyLoaderFacade"
 import { IServiceExecutor } from "../../../../../src/platform-kit/network/ServiceRequest"

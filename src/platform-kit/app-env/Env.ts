@@ -130,7 +130,7 @@ export class EnvProvider {
 	}
 
 	public isNextCloudPlugin(): boolean {
-		return env.integrationPlatform === IntegrationPlatform.Nextcloud
+		return this.env.integrationPlatform === IntegrationPlatform.Nextcloud
 	}
 
 	public getPathPrefix(): string {

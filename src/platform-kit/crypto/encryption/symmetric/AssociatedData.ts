@@ -1,5 +1,5 @@
 import { SymmetricCipherVersion } from "./SymmetricCipherVersion"
-import { BrandedType, TsBrand } from "../../../utils/TsUtils"
+import { BrandedType, TsBrand } from "@tutao/lang-api"
 import { Nullable } from "@tutao/utils"
 
 export interface AssociatedData {

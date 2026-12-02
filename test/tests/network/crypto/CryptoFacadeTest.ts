@@ -1,5 +1,5 @@
 import o, { spy } from "@tutao/otest"
-import { arrayEquals, assertNotNull, hexToUint8Array, KeyVersion, neverNull, noOp, utf8Uint8ArrayToString, Versioned } from "../../../../src/platform-kit/utils"
+import { arrayEquals, assertNotNull, hexToUint8Array, neverNull, noOp, utf8Uint8ArrayToString } from "../../../../src/platform-kit/utils"
 import { CryptoFacade } from "../../../../src/platform-kit/base/base-crypto/CryptoFacade.js"
 import {
 	CryptoProtocolVersion,
@@ -21,6 +21,7 @@ import {
 	CryptoWrapper,
 	KeyEncryption,
 	keyToUint8Array,
+	KeyVersion,
 	kyberPrivateKeyToBytes,
 	kyberPublicKeyToBytes,
 	PQKeyPairs,
@@ -32,6 +33,7 @@ import {
 	rsaPublicKeyToHex,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
+	Versioned,
 	X25519,
 	X25519KeyPair,
 	X25519PublicKey,

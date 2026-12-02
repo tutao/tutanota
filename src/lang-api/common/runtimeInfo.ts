@@ -1,5 +1,5 @@
 import { isNotNull } from "./functional"
-import { TypeChecks } from "./types/utility"
+import { TypeChecks } from "./types/TypeChecks"
 
 export class RuntimeInfo {
 	public static readonly _isWorker: boolean = TypeChecks.isObject(globalThis.WorkerGlobalScope) && self instanceof WorkerGlobalScope

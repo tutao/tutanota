@@ -1,5 +1,5 @@
-import { KeyVersion } from "./TsUtils"
-import { isNotNull, TypeChecks, Nullable, downcast } from "@tutao/lang-api"
+import { downcast, isNotNull, Nullable, TypeChecks } from "@tutao/lang-api"
+
 export {
 	TypeChecks,
 	isNotNull,
@@ -16,26 +16,6 @@ export {
 	Thunk,
 	Nullable,
 } from "@tutao/lang-api"
-
-export function isKeyVersion(version: number): version is KeyVersion {
-	// we do not check the upper boundary (100) because this is just a limitation of the type system not a real one
-	return Number.isInteger(version) && version >= 0
-}
-
-/**
- * A group key and its version.
- */
-export type Versioned<T> = {
-	object: T
-	version: KeyVersion
-}
-
-/**
- * Create a versioned object with version 0
- */
-export function freshVersioned<T>(object: T): Versioned<T> {
-	return { object, version: 0 }
-}
 
 export async function asyncFind<T>(array: ReadonlyArray<T>, finder: (item: T, index: number, arrayLength: number) => Promise<boolean>): Promise<Nullable<T>> {
 	for (let i = 0; i < array.length; i++) {

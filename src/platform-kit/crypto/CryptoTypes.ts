@@ -1,6 +1,6 @@
-import { KeyVersion, Nullable, Versioned } from "@tutao/utils"
+import { Nullable } from "@tutao/utils"
 import { Aes256Key, AesKey } from "./encryption/symmetric/AesKey"
-import { BrandedType, TsBrand } from "../utils/TsUtils"
+import { BrandedType, Enumerate, TsBrand } from "@tutao/lang-api"
 
 export const enum HkdfKeyDerivationDomains {
 	UserGroupKeyDistributionKey = "userGroupKeyDistributionKey",
@@ -79,4 +79,24 @@ export type EncryptedKeyWithVersions = {
 	bytes: Uint8Array<ArrayBuffer>
 	encryptingKeyVersion: KeyVersion
 	encryptedKeyVersion: KeyVersion
+}
+
+/**
+ * A key version must be an integer between 0 and 100.
+ *
+ * The constraint to < 100 is arbitrary and must be changed when we rotate keys more often.
+ */
+export type KeyVersion = Enumerate<100>
+
+export function isKeyVersion(version: number): version is KeyVersion {
+	// we do not check the upper boundary (100) because this is just a limitation of the type system not a real one
+	return Number.isInteger(version) && version >= 0
+}
+
+/**
+ * A group key and its version.
+ */
+export type Versioned<T> = {
+	object: T
+	version: KeyVersion
 }

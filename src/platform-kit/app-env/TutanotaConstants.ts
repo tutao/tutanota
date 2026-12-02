@@ -1,5 +1,4 @@
 import { TimeConstants } from "./TimeConstants.js"
-import { EnvProvider } from "./Env"
 import { Nullable, TsMath, TsObject } from "@tutao/lang-api"
 
 export class TutanotaConstants {
@@ -70,8 +69,8 @@ export class TutanotaConstants {
 	public static readonly PLAN_SELECTOR_SELECTED_BOX_SCALE: string = "1.03"
 	public static readonly DEFAULT_CALENDAR_COLOR: string = "2196f3"
 
-	public static readonly METERED_CONNECTION_DOWNLOAD_LIMIT_IN_BYTES = 50_000_000
-	public static readonly MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES = 250_000_000
+	public static readonly METERED_CONNECTION_DOWNLOAD_LIMIT_IN_BYTES: number = 50_000_000
+	public static readonly MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES: number = 250_000_000
 
 	/**
 	 * We pick a max word frequency of 2^5 so that we can compress it together

@@ -4,20 +4,7 @@ import { RecipientsNotFoundError } from "../../network/error/RecipientsNotFoundE
 import { EntityClient } from "../../network/EntityClient.js"
 import { getUserGroupMemberships } from "../../network/GroupUtils.js"
 import { CryptoProtocolVersion, EnvProvider, GroupKeyRotationType, RolloutType, SessionType, TutanotaError } from "@tutao/app-env"
-import {
-	assertNotNull,
-	downcast,
-	getFirstOrThrow,
-	groupBy,
-	isEmpty,
-	isNotEmpty,
-	isNotNull,
-	KeyVersion,
-	lazyAsync,
-	Nullable,
-	promiseMap,
-	Versioned,
-} from "@tutao/utils"
+import { assertNotNull, downcast, getFirstOrThrow, groupBy, isEmpty, isNotEmpty, isNotNull, lazyAsync, Nullable, promiseMap } from "@tutao/utils"
 import {
 	Aes256Key,
 	AesKey,
@@ -30,10 +17,12 @@ import {
 	HkdfKeyDerivationDomains,
 	isVersionedPqPublicKey,
 	keyToUint8Array,
+	KeyVersion,
 	PQKeyPairs,
 	PQPublicKeys,
 	PublicKey,
 	PublicKeyIdentifierType,
+	Versioned,
 	uint8ArrayToKey,
 	VersionedAes256Key,
 	VersionedEncryptedKey,

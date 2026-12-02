@@ -7,6 +7,7 @@ import {
 	Ed25519PrivateKey,
 	Ed25519PublicKey,
 	KeyEncryption,
+	KeyVersion,
 	kyberPublicKeyToBytes,
 	PQKeyPairs,
 	PQPublicKeys,
@@ -18,11 +19,11 @@ import {
 	RsaX25519PublicKey,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
+	Versioned,
 	X25519,
 } from "../../../../../src/platform-kit/crypto"
 
 import { Ed25519Facade } from "../../../../../src/platform-kit/base/base-crypto/Ed25519Facade"
-import { KeyVersion, Versioned } from "../../../../../src/platform-kit/utils"
 import { PQFacade } from "../../../../../src/platform-kit/base/base-crypto/PQFacade"
 import { WASMKyberFacade } from "../../../../../src/platform-kit/base/base-crypto/KyberFacade"
 import { RSA_TEST_KEYPAIR } from "../../../api/worker/facades/RsaPqPerformanceTest"

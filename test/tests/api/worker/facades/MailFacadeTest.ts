@@ -10,7 +10,7 @@ import { BlobFacade } from "../../../../../src/applications/common/api/worker/fa
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade"
 import { NativeFileApp } from "../../../../../src/app-kit/native-bridge/common/FileApp.js"
 import { LoginFacade } from "../../../../../src/platform-kit/base/facades/LoginFacade.js"
-import { downcast, KeyVersion, lazyNumberRange } from "../../../../../src/platform-kit/utils"
+import { downcast, lazyNumberRange } from "../../../../../src/platform-kit/utils"
 import { createTestEntity } from "../../../TestUtils.js"
 import { KeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/KeyLoaderFacade.js"
 import PublicEncryptionKeyProvider from "../../../../../src/platform-kit/base/base-crypto/PublicEncryptionKeyProvider.js"
@@ -24,6 +24,7 @@ import {
 	random,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
+	KeyVersion,
 	VersionedEncryptedKey,
 } from "../../../../../src/platform-kit/crypto"
 import { RecipientsNotFoundError } from "../../../../../src/platform-kit/network/error/RecipientsNotFoundError"

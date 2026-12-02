@@ -4,14 +4,12 @@ import {
 	downcast,
 	first,
 	isNotNull,
-	KeyVersion,
 	lazy,
 	neverNull,
 	ofClass,
 	promiseMap,
 	stringToUtf8Uint8Array,
 	uint8ArrayToBase64,
-	Versioned,
 } from "@tutao/utils"
 import { CryptoProtocolVersion, EncryptionAuthStatus, EnvProvider, PresentableKeyVerificationState, ProgrammingError } from "@tutao/app-env"
 import {
@@ -39,6 +37,7 @@ import {
 	isVersionedPqPublicKey,
 	KeyEncryption,
 	keyToUint8Array,
+	KeyVersion,
 	OwnerKeyProvider,
 	PublicKey,
 	PublicKeyIdentifier,
@@ -46,6 +45,7 @@ import {
 	SessionKeyProvider,
 	sha256Hash,
 	SymmetricCipherUtils,
+	Versioned,
 	validateKdfNonceLength,
 	VersionedEncryptedKey,
 	VersionedKey,
