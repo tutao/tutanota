@@ -4,11 +4,12 @@ import { KdfNonce, keyToUint8Array, uint8ArrayTo256Key, uint8ArrayToKey } from "
 import { sha256Hash } from "../../hashes/Sha256.js"
 import { sha512Hash } from "../../hashes/Sha512.js"
 import { blake3Kdf } from "../../hashes/Blake3.js"
-import { concat, KeyVersion, Nullable } from "@tutao/utils"
+import { concat, Nullable } from "@tutao/utils"
 import {
 	AEAD_FROM_GROUP_KEY_AND_NONCE_DERIVATION_OF_INSTANCE_KEY,
 	AEAD_FROM_INSTANCE_KEY_DERIVATION,
 	AEAD_FROM_SESSION_KEY_DERIVATION,
+	KeyVersion,
 	VersionedAes256Key,
 	VersionedKey,
 } from "../../CryptoTypes"

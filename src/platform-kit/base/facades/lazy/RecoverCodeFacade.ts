@@ -1,4 +1,4 @@
-import { assertNotNull, KeyVersion, uint8ArrayToHex } from "@tutao/utils"
+import { assertNotNull, uint8ArrayToHex } from "@tutao/utils"
 import { LoginFacade } from "../LoginFacade.js"
 import { EnvProvider } from "@tutao/app-env"
 import {
@@ -10,6 +10,7 @@ import {
 	CryptoWrapper,
 	KeyEncryption,
 	keyToUint8Array,
+	KeyVersion,
 	VersionedKey,
 } from "@tutao/crypto"
 import { EntityClient } from "../../../network/EntityClient.js"

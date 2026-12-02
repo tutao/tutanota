@@ -39,7 +39,6 @@ import {
 	byteLength,
 	defer,
 	flatMap,
-	freshVersioned,
 	getUrlDomain,
 	groupBy,
 	isEmpty,
@@ -200,6 +199,7 @@ import { InboxRuleModel } from "../../../../../mail-app/mail/model/InboxRuleMode
 import { isNull } from "../../../../../../platform-kit/utils/Utils"
 import { Singletons } from "../../../../../../platform-kit/singletons/singleton"
 import { TsIterable } from "@tutao/lang-api"
+import { freshVersioned } from "../../../../../../platform-kit/crypto/CryptoUtils"
 
 EnvProvider.assertWorkerOrNode()
 type Attachments = ReadonlyArray<File | DataFile | FileReference>

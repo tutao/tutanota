@@ -26,12 +26,10 @@ import {
 	deepEqual,
 	DeepEquals,
 	isNotNull,
-	KeyVersion,
 	lazy,
 	Nullable,
 	stringToUtf8Uint8Array,
 	utf8Uint8ArrayToString,
-	Versioned,
 } from "@tutao/utils"
 import { CryptoError, SessionKeyNotFoundError } from "@tutao/crypto/error"
 import {
@@ -41,6 +39,7 @@ import {
 	InstanceDecryptor,
 	InstanceKeyProvider,
 	KdfNonce,
+	KeyVersion,
 	OwnerKeyProvider,
 	PartialSubKeyInfo,
 	PartialSubKeyInfoAeadWithInstanceKey,
@@ -53,6 +52,7 @@ import {
 	SymmetricCipherFacade,
 	SymmetricCipherVersion,
 	SymmetricEncryptionScheme,
+	Versioned,
 	validateKdfNonceLength,
 	VersionedKey,
 } from "@tutao/crypto"

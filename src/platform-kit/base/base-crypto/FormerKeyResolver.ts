@@ -1,6 +1,6 @@
 import { EntityClient } from "../../network/EntityClient"
-import { base64UrlCustomIdToString, isNull, KeyVersion, Nullable, stringToBase64UrlCustomId } from "@tutao/utils"
-import { assert256BitVersionedKey, KeyEncryption, VersionedAes256Key, VersionedKey } from "@tutao/crypto"
+import { base64UrlCustomIdToString, isNull, Nullable, stringToBase64UrlCustomId } from "@tutao/utils"
+import { assert256BitVersionedKey, KeyEncryption, KeyVersion, VersionedAes256Key, VersionedKey } from "@tutao/crypto"
 import { cryptoUtils } from "../../../platform-kit/crypto"
 import { GroupKey, GroupKeyTypeRef, InstanceKey, InstanceKeyTypeRef } from "@tutao/entities/sys"
 import { getElementId, isSameSingleId, isSameTypeRef, ListElementEntity, TypeRef } from "@tutao/meta"

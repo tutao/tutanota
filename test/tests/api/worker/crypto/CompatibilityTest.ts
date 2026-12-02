@@ -47,6 +47,7 @@ import {
 	validateKdfNonceLength,
 	verifyHmacSha256,
 	verifyHmacSha256Async,
+	Versioned,
 	X25519,
 } from "../../../../../src/platform-kit/crypto"
 import {
@@ -54,14 +55,12 @@ import {
 	byteArraysToBytes,
 	bytesToByteArrays,
 	filterInt,
-	freshVersioned,
 	hexToUint8Array,
 	neverNull,
 	stringToUtf8Uint8Array,
 	uint8ArrayToBase64,
 	uint8ArrayToHex,
 	utf8Uint8ArrayToString,
-	Versioned,
 } from "../../../../../src/platform-kit/utils"
 import testData from "./CompatibilityTestData.json"
 import { matchers, object, when } from "testdouble"
@@ -80,6 +79,7 @@ import { uncompress } from "../../../../../src/platform-kit/instance-pipeline/Co
 import { uint8ArrayTo128Key, uint8ArrayTo256Key } from "@tutao/crypto/symmetric-cipher-utils"
 import { AssociatedData } from "../../../../../src/platform-kit/crypto/encryption/symmetric/AssociatedData"
 import { InstanceTypeId, makeKeyDerivationContext } from "../../../../../src/platform-kit/instance-pipeline/InstanceTypeContext"
+import { freshVersioned } from "../../../../../src/platform-kit/crypto/CryptoUtils"
 
 const originalRandom = random.generateRandomData
 

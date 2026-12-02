@@ -19,6 +19,7 @@ import {
 	PublicKeyIdentifier,
 	PublicKeyIdentifierType,
 	SymmetricCipherUtils,
+	KeyVersion,
 	VersionedAes256Key,
 	VersionedKey,
 } from "@tutao/crypto"
@@ -50,7 +51,7 @@ import {
 	User,
 	UserGroupRootTypeRef,
 } from "@tutao/entities/sys"
-import { assertNotNull, groupBy, isEmpty, isNotNull, isNull, KeyVersion, Nullable } from "@tutao/utils"
+import { assertNotNull, groupBy, isEmpty, isNotNull, isNull, Nullable } from "@tutao/utils"
 import { EntityClient } from "../../network/EntityClient"
 import { GroupType } from "../../../entities/sys/Utils"
 import { CryptoFacade } from "./CryptoFacade"

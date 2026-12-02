@@ -1,4 +1,3 @@
-import { KeyVersion } from "@tutao/utils"
 import { KdfNonce } from "../../encryption/symmetric/SymmetricCipherUtils"
 import { AesCbcFacade } from "../../encryption/symmetric/AesCbcFacade"
 import { AeadFacade } from "../../encryption/symmetric/AeadFacade"
@@ -11,14 +10,14 @@ import {
 	AesCbcDecryptor,
 	ValueDecryptor,
 } from "./ValueDecryptor"
-import { isNull, isNotNull, Nullable } from "@tutao/lang-api"
+import { isNotNull, isNull, Nullable } from "@tutao/lang-api"
 import {
 	ParsedCiphertextAeadWithInstanceKey,
 	ParsedCiphertextAeadWithSessionKey,
 	ParsedCiphertextAesCbc,
 	parseVersionedCiphertext,
 } from "../../encryption/symmetric/ParsedCiphertext"
-import { VersionedAes256Key, VersionedKey } from "../../CryptoTypes"
+import { KeyVersion, VersionedAes256Key, VersionedKey } from "../../CryptoTypes"
 import { InstanceSubKeyCache } from "./SubKeyCache"
 import { AesKey, SessionKeyProvider } from "../../encryption/symmetric/AesKey"
 import { AssociatedData, KeyDerivationContext } from "../../encryption/symmetric/AssociatedData"

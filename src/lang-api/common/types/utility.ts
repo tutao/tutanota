@@ -4,40 +4,15 @@ export abstract class TsBrand {
 export type BrandedType<T, B extends TsBrand> = { __brand: B } & T
 
 export type Nullable<T> = T | null
-export class TypeChecks {
-	public static isString(s: any): s is string {
-		return typeof s === "string"
-	}
 
-	public static isNumber(n: any): n is number {
-		return typeof n === "number"
-	}
+/**
+ * Integer constraint from 0 to n (using tail-recursion elimination)
+ */
+export type Enumerate<N extends number, Acc extends number[] = []> = Acc["length"] extends N ? Acc[number] : Enumerate<N, [...Acc, Acc["length"]]>
 
-	public static isBoolean(b: any): b is boolean {
-		return typeof b === "boolean"
-	}
-
-	public static isFunction(f: any): boolean {
-		return typeof f === "function"
-	}
-
-	public static isObject(o: any): boolean {
-		return typeof o === "object"
-	}
-
-	public static hasProperty(propertyName: string, parentObj: any = globalThis): boolean {
-		return typeof parentObj[propertyName] !== "undefined"
-	}
-
-	public static getTypeOf(a: any): string {
-		return typeof a
-	}
-
-	public static isStrictlyUndefined(o: any) {
-		return o === undefined
-	}
-
-	public static isStrictlyNull(o: any) {
-		return o === null
-	}
-}
+/** specifies a set of keys to be required, even if they're originally optional on a type.
+ * requires nullable fields to be non-null, this may not be desired for all use cases.
+ * Use "RequireNullable<K, T>" for cases where null is a meaningful value.
+ *
+ * `Require<"uid", Partial<CalendarEvent>>` */
+export type Require<K extends keyof T, T> = T & { [P in K]-?: NonNullable<T[P]> }

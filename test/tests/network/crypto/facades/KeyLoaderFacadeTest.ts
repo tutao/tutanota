@@ -8,6 +8,7 @@ import {
 	AesKey,
 	cryptoUtils,
 	KeyEncryption,
+	KeyVersion,
 	kyberPrivateKeyToBytes,
 	kyberPublicKeyToBytes,
 	PQKeyPairs,
@@ -19,7 +20,7 @@ import {
 	VersionedKey,
 	X25519,
 } from "../../../../../src/platform-kit/crypto"
-import { freshVersioned, hexToUint8Array, KeyVersion, stringToBase64UrlCustomId } from "../../../../../src/platform-kit/utils"
+import { hexToUint8Array, stringToBase64UrlCustomId } from "../../../../../src/platform-kit/utils"
 import { createTestEntity } from "../../../TestUtils.js"
 import { EntityClient } from "../../../../../src/platform-kit/network/EntityClient.js"
 import { matchers, object, reset, verify, when } from "testdouble"
@@ -50,6 +51,7 @@ import { FormerKeyResolver } from "../../../../../src/platform-kit/base/base-cry
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
 import { ServiceEncryptionParamProvider } from "../../../../../src/platform-kit/base/base-crypto/ServiceEncryptionParamProvider"
+import { freshVersioned } from "../../../../../src/platform-kit/crypto/CryptoUtils"
 
 o.spec("KeyLoaderFacadeTest", function () {
 	let symmetricCipherUtils: SymmetricCipherUtils

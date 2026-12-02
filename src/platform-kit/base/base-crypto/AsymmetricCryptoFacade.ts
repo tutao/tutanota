@@ -20,17 +20,19 @@ import {
 	isVersionedRsaOrRsaX25519PublicKey,
 	isVersionedRsaX25519PublicKey,
 	keyToUint8Array,
+	KeyVersion,
 	PQPublicKeys,
 	PublicKey,
 	PublicKeyIdentifier,
 	RsaPrivateKey,
+	Versioned,
 	uint8ArrayToKey,
 	X25519KeyPair,
 	X25519PublicKey,
 } from "@tutao/crypto"
 import { PQFacade } from "./PQFacade.js"
 import { CryptoError } from "@tutao/crypto/error"
-import { arrayEquals, assertNotNull, isNotNull, KeyVersion, lazy, Nullable, Versioned } from "@tutao/utils"
+import { arrayEquals, assertNotNull, isNotNull, lazy, Nullable } from "@tutao/utils"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
 import { IServiceExecutor } from "../../network/ServiceRequest.js"
 import PublicEncryptionKeyProvider from "./PublicEncryptionKeyProvider.js"

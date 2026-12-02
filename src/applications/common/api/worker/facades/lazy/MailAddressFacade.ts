@@ -2,11 +2,11 @@ import { EnvProvider, ProgrammingError } from "@tutao/app-env"
 import { IServiceExecutor } from "../../../../../../platform-kit/network/ServiceRequest.js"
 import { UserFacade } from "../../../../../../platform-kit/base/facades/UserFacade.js"
 import { EntityClient } from "../../../../../../platform-kit/network/EntityClient.js"
-import { assertNotNull, DateProvider, delay, findAndRemove, getFirstOrThrow, KeyVersion, ofClass } from "@tutao/utils"
+import { assertNotNull, DateProvider, delay, findAndRemove, getFirstOrThrow, ofClass } from "@tutao/utils"
 import { getEnabledMailAddressesForGroupInfo } from "../../../../../../platform-kit/network/GroupUtils.js"
 import { PreconditionFailedError } from "@tutao/rest-client/error"
 import { AdminKeyLoaderFacade } from "../../../../../../platform-kit/base/base-crypto/AdminKeyLoaderFacade"
-import { VersionedKey } from "@tutao/crypto"
+import { KeyVersion, VersionedKey } from "@tutao/crypto"
 import {
 	ChangePrimaryAddressService_PUT,
 	createChangePrimaryAddressServicePutIn,

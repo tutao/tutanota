@@ -23,6 +23,7 @@ import {
 	random,
 	RsaPublicKey,
 	SymmetricCipherUtils,
+	Versioned,
 	VersionedAes256Key,
 	VersionedEncryptedKey,
 	VersionedKey,
@@ -48,7 +49,7 @@ import {
 } from "../../../../../src/platform-kit/app-env"
 
 import { CryptoFacade, RecipientKeyData } from "../../../../../src/platform-kit/base/base-crypto/CryptoFacade.js"
-import { assertNotNull, concat, findAllAndRemove, lazyAsync, lazyMemoized, Versioned } from "../../../../../src/platform-kit/utils"
+import { assertNotNull, concat, findAllAndRemove, lazyAsync, lazyMemoized } from "../../../../../src/platform-kit/utils"
 import { RecoverCodeFacade } from "../../../../../src/platform-kit/base/facades/lazy/RecoverCodeFacade.js"
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade.js"
 import { ShareFacade } from "../../../../../src/platform-kit/base/facades/lazy/ShareFacade.js"

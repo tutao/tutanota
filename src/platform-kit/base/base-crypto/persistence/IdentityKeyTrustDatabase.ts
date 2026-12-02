@@ -1,5 +1,5 @@
-import { Nullable, Versioned } from "@tutao/utils"
-import { SigningPublicKey } from "@tutao/crypto"
+import { Nullable } from "@tutao/utils"
+import { SigningPublicKey, Versioned } from "@tutao/crypto"
 import { IdentityKeySourceOfTrust } from "@tutao/app-env"
 
 export type TrustDBEntry = {

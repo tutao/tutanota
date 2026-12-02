@@ -4,7 +4,7 @@ import {
 	IndexedDbConfigurationDatabase,
 	updateEncryptionMetadata,
 } from "../../../../../src/applications/common/api/worker/facades/lazy/IndexedDbConfigurationDatabase.js"
-import { downcast, KeyVersion } from "../../../../../src/platform-kit/utils"
+import { downcast } from "../../../../../src/platform-kit/utils"
 import { DbStub } from "../search/DbStub.js"
 import {
 	Aes,
@@ -17,6 +17,7 @@ import {
 	random,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
+	KeyVersion,
 	VersionedKey,
 	X25519,
 } from "../../../../../src/platform-kit/crypto"
