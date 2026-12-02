@@ -176,13 +176,17 @@ export class SendMailModel {
 	private confidential: boolean
 	private sendAt: Date | null = null
 	private emailSignatures: LazyLoaded<EmailSignature[]> = new LazyLoaded(async () => {
-		const { loadCustomEmailSignatures, getDefaultEmailSignature, isCompanyEmailSignature } = await import("../../mail-app/mail/signature/Signature")
-		const defaultTutaSignature: EmailSignature[] = !this.logins.isEnabled(FeatureType.DisableDefaultSignature) ? [getDefaultEmailSignature()] : []
-		const loaded = await loadCustomEmailSignatures(this.entity, this.user())
-		return loaded
-			.filter(isCompanyEmailSignature)
-			.concat(defaultTutaSignature)
-			.concat(loaded.filter((signature) => !isCompanyEmailSignature(signature)))
+		if (this.user().isInternalUser()) {
+			const { loadCustomEmailSignatures, getDefaultEmailSignature, isCompanyEmailSignature } = await import("../../mail-app/mail/signature/Signature")
+			const defaultTutaSignature: EmailSignature[] = !this.logins.isEnabled(FeatureType.DisableDefaultSignature) ? [getDefaultEmailSignature()] : []
+			const loaded = await loadCustomEmailSignatures(this.entity, this.user())
+			return loaded
+				.filter(isCompanyEmailSignature)
+				.concat(defaultTutaSignature)
+				.concat(loaded.filter((signature) => !isCompanyEmailSignature(signature)))
+		} else {
+			return []
+		}
 	})
 	// contains either Files from Tutanota or DataFiles of locally loaded files. these map 1:1 to the _attachmentButtons
 	private attachments: Array<Attachment> = []

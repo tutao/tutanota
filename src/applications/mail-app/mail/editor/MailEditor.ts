@@ -877,7 +877,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				// Toolbar icons, ordered: confidential, light theme toggle, knowledgebase, schedule, text toolbar, attach
 				// schedule, text toolbar, attach are always there and should not move around when the others appear
 				m(".row.flex-end.mb-4.mt-8.ml-between-4.items-center", [
-					signatureSelectButton,
+					model.user().isInternalUser() ? signatureSelectButton : null,
 					showConfidentialButton ? m(ToggleButton, confidentialButtonAttrs) : null,
 					isDarkTheme()
 						? m(IconButton, {
