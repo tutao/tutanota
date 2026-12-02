@@ -1,5 +1,5 @@
-import { isNotNull, KeyVersion, Nullable } from "@tutao/utils"
-import { PublicKeyIdentifier, PublicKeyIdentifierType } from "@tutao/crypto"
+import { isNotNull, Nullable } from "@tutao/utils"
+import { PublicKeyIdentifier, PublicKeyIdentifierType, KeyVersion } from "@tutao/crypto"
 import { SYSTEM_GROUP_MAIL_ADDRESS } from "../../../../entities/sys/Utils"
 import { MaybeSignedPublicKey } from "../MaybeSignedPublicKey"
 

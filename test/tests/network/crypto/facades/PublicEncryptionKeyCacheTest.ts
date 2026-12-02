@@ -1,11 +1,10 @@
 import o from "@tutao/otest"
 import { object } from "testdouble"
-import { KeyVersion } from "../../../../../src/platform-kit/utils"
 
 import { createTestEntity } from "../../../TestUtils"
 import { PublicEncryptionKeyCache } from "../../../../../src/platform-kit/base/base-crypto/persistence/PublicEncryptionKeyCache"
 
-import { PublicKeyIdentifier, PublicKeyIdentifierType } from "../../../../../src/platform-kit/crypto"
+import { PublicKeyIdentifier, PublicKeyIdentifierType, KeyVersion } from "../../../../../src/platform-kit/crypto"
 
 import { PublicKeySignatureTypeRef } from "@tutao/entities/sys"
 import { SYSTEM_GROUP_MAIL_ADDRESS } from "../../../../../src/entities/sys/Utils"

@@ -1,5 +1,5 @@
 import { EnvProvider } from "@tutao/app-env"
-import { freshVersioned, getFirstOrThrow, isNotNull, neverNull, Nullable } from "@tutao/utils"
+import { getFirstOrThrow, isNotNull, neverNull, Nullable } from "@tutao/utils"
 import { CounterFacade } from "../../../network/CounterFacade.js"
 import { EntityClient } from "../../../network/EntityClient.js"
 import { IServiceExecutor } from "../../../network/ServiceRequest.js"
@@ -43,6 +43,7 @@ import { CacheManager, UserAndGroup } from "../../base-crypto/persistence/CacheM
 import { DEFAULT_EXTRA_SERVICE_PARAMS } from "../../../instance-pipeline/RestClientOptions"
 import { elementIdToId, idToElementId } from "@tutao/meta"
 import { isNull } from "../../../utils/Utils"
+import { freshVersioned } from "../../../crypto/CryptoUtils"
 
 EnvProvider.assertWorkerOrNode()
 

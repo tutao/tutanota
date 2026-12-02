@@ -1,4 +1,5 @@
-import { Nullable, TypeChecks } from "./types/utility"
+import { Nullable, TypeChecks } from "@tutao/lang-api"
+
 /*
  * Base class for all errors in Tutanota. Provides the handling of error stacks for chrome (captureStackTrace) and others.
  *

@@ -1,11 +1,10 @@
 import o, { assertThrows } from "@tutao/otest"
 import { KeyCache } from "../../../../../src/platform-kit/base/base-crypto/persistence/KeyCache.js"
 import { createTestEntity } from "../../../TestUtils.js"
-import { random, SymmetricCipherUtils, VersionedKey } from "../../../../../src/platform-kit/crypto"
+import { random, SymmetricCipherUtils, KeyVersion, VersionedKey } from "../../../../../src/platform-kit/crypto"
 import * as restError from "../../../../../src/platform-kit/rest-client/error"
 import { LoginIncompleteError } from "../../../../../src/platform-kit/rest-client/error"
 import { object } from "testdouble"
-import { KeyVersion } from "../../../../../src/platform-kit/utils"
 import { CryptoError } from "../../../../../src/platform-kit/crypto/error"
 
 import { GroupMembershipTypeRef, UserTypeRef } from "@tutao/entities/sys"

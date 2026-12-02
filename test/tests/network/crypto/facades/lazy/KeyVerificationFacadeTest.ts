@@ -1,7 +1,7 @@
 import o, { assertThrows } from "@tutao/otest"
 import { KeyVerificationFacade } from "../../../../../../src/platform-kit/base/facades/lazy/KeyVerificationFacade"
 import { matchers, object, verify, when } from "testdouble"
-import { concat, hexToUint8Array, uint8ArrayToHex, Versioned } from "../../../../../../src/platform-kit/utils"
+import { concat, hexToUint8Array, uint8ArrayToHex } from "../../../../../../src/platform-kit/utils"
 import { EncryptionKeyVerificationState, IdentityKeySourceOfTrust, ProgrammingError } from "../../../../../../src/platform-kit/app-env"
 import {
 	bytesToEd25519PublicKey,
@@ -10,6 +10,7 @@ import {
 	PublicKeyIdentifierType,
 	sha256Hash,
 	SigningKeyPairType,
+	Versioned,
 } from "../../../../../../src/platform-kit/crypto"
 import testData from "../../../../api/worker/crypto/CompatibilityTestData.json"
 import { createTestEntity } from "../../../../TestUtils"

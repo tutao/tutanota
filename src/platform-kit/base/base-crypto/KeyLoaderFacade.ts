@@ -11,9 +11,11 @@ import {
 	EncryptedRsaKeyPairs,
 	EncryptedRsaX25519KeyPairs,
 	isRsaOrRsaX25519KeyPair,
+	KeyVersion,
+	Versioned,
 	VersionedKey,
 } from "@tutao/crypto"
-import { assertNotNull, downcast, isNotNull, KeyVersion, lazyAsync, Nullable, promiseMap, Versioned } from "@tutao/utils"
+import { assertNotNull, downcast, isNotNull, lazyAsync, Nullable, promiseMap } from "@tutao/utils"
 import { UserFacade } from "../facades/UserFacade.js"
 import { NotFoundError } from "@tutao/rest-client/error"
 import { elementIdToId, Entity, getElementId, idToElementId, isSameSingleId } from "../../meta"

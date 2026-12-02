@@ -5,7 +5,7 @@ import { sha256Hash } from "../../hashes/Sha256.js"
 import sjcl from "../../internal/sjcl.js"
 import { Aes128Key, Aes256Key, AesKey, AesKeyLength, BitArray, getKeyLengthInBytes } from "./AesKey.js"
 import { InitializationVectorVariant } from "./ParsedCiphertext"
-import { BrandedType, TsBrand } from "../../../utils/TsUtils"
+import { BrandedType, TsBrand } from "@tutao/lang-api"
 
 export class InitializationVector {
 	constructor(

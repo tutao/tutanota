@@ -1,7 +1,15 @@
 import { IServiceExecutor } from "../../network/ServiceRequest.js"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
-import { bytesToEd25519PublicKey, cryptoUtils, PublicKeyIdentifier, PublicKeyIdentifierType, SigningKeyPairType, SigningPublicKey } from "@tutao/crypto"
-import { isNotNull, Nullable, Versioned } from "@tutao/utils"
+import {
+	bytesToEd25519PublicKey,
+	cryptoUtils,
+	PublicKeyIdentifier,
+	PublicKeyIdentifierType,
+	SigningKeyPairType,
+	SigningPublicKey,
+	Versioned,
+} from "@tutao/crypto"
+import { isNotNull, Nullable } from "@tutao/utils"
 import { NotFoundError } from "@tutao/rest-client/error"
 import { EntityClient } from "../../network/EntityClient"
 import { brandKeyMac, KeyAuthenticationFacade, SystemMapKind } from "../../network/KeyAuthenticationFacade"

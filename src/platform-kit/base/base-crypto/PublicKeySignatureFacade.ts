@@ -1,5 +1,5 @@
 import { Ed25519Facade } from "./Ed25519Facade"
-import { byteArraysToBytes, bytesToByteArrays, KeyVersion, Versioned } from "@tutao/utils"
+import { byteArraysToBytes, bytesToByteArrays } from "@tutao/utils"
 import { InvalidDataError } from "@tutao/rest-client/error"
 import { Nullable } from "@tutao/lang-api"
 import {
@@ -15,11 +15,13 @@ import {
 	isRsaPublicKey,
 	isRsaX25519KeyPair,
 	isRsaX25519PublicKey,
+	KeyVersion,
 	kyberPublicKeyToBytes,
 	PQPublicKeys,
 	PublicKey,
 	rsaPublicKeyToBytes,
 	RsaX25519PublicKey,
+	Versioned,
 } from "@tutao/crypto"
 import { EnvProvider } from "@tutao/app-env"
 import { asPublicKeySignatureType, PublicKeySignatureType } from "./Constants"

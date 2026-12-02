@@ -7,18 +7,7 @@ import { doBlobRequestWithRetry, EntityMigrator, EntityRestClient, tryServers } 
 import { CryptoFacade } from "../../../src/platform-kit/base/base-crypto/CryptoFacade.js"
 import { explain, func, instance, matchers, object, verify, when } from "testdouble"
 import { UserFacade } from "../../../src/platform-kit/base/facades/UserFacade.js"
-import {
-	arrayEquals,
-	deepEqual,
-	downcast,
-	KeyVersion,
-	Mapper,
-	noOp,
-	Nullable,
-	ofClass,
-	promiseMap,
-	stringToUtf8Uint8Array,
-} from "../../../src/platform-kit/utils"
+import { arrayEquals, deepEqual, downcast, Mapper, noOp, Nullable, ofClass, promiseMap, stringToUtf8Uint8Array } from "../../../src/platform-kit/utils"
 import { ProgrammingError } from "../../../src/platform-kit/app-env"
 import { BlobAccessTokenFacade } from "../../../src/platform-kit/network/BlobAccessTokenFacade.js"
 import { clientInitializedTypeModelResolver, createTestEntity, instancePipelineFromTypeModelResolver, removeOriginals } from "../TestUtils.js"
@@ -48,6 +37,7 @@ import {
 	SymmetricCipherUtils,
 	SymmetricCipherVersion,
 	SymmetricEncryptionScheme,
+	KeyVersion,
 	VersionedKey,
 	X25519,
 } from "../../../src/platform-kit/crypto"

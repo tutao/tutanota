@@ -18,6 +18,7 @@ import {
 	SubKeyInfoWithSessionKeyCbcThenHmac,
 	SymmetricCipherUtils,
 	SymmetricCipherVersion,
+	KeyVersion,
 	VersionedAes256Key,
 	VersionedKey,
 } from "../../../src/platform-kit/crypto"
@@ -27,7 +28,6 @@ import {
 	arrayEquals,
 	assertNotNull,
 	base64ToUint8Array,
-	KeyVersion,
 	neverNull,
 	noOp,
 	stringToUtf8Uint8Array,

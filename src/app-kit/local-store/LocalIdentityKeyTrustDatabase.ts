@@ -1,6 +1,6 @@
 import { EnvProvider, IdentityKeySourceOfTrust, ProgrammingError, SessionType } from "@tutao/app-env"
-import { bytesToEd25519PublicKey, cryptoUtils, ed25519PublicKeyToBytes, SigningKeyPairType, SigningPublicKey } from "@tutao/crypto"
-import { lazy, Versioned } from "@tutao/utils"
+import { bytesToEd25519PublicKey, cryptoUtils, ed25519PublicKeyToBytes, SigningKeyPairType, SigningPublicKey, Versioned } from "@tutao/crypto"
+import { lazy } from "@tutao/utils"
 import { sql } from "./Sql"
 import { SqlCipherFacade } from "@tutao/native-bridge/generatedIpc/types"
 import type { OfflineStorageTable } from "./OfflineStorage"

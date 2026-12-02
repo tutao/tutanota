@@ -1,5 +1,5 @@
 import { EnvProvider, ProgrammingError, TutanotaError } from "@tutao/app-env"
-import { assertNotNull, isNotNull, KeyVersion, lazyAsync } from "@tutao/utils"
+import { assertNotNull, isNotNull, lazyAsync } from "@tutao/utils"
 import { EntityClient } from "../../network/EntityClient.js"
 import { UserFacade } from "../facades/UserFacade.js"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
@@ -10,6 +10,7 @@ import {
 	cryptoUtils,
 	CryptoWrapper,
 	PublicKeyIdentifierType,
+	KeyVersion,
 	VersionedAes256Key,
 	VersionedEncryptedKey,
 	VersionedKey,
