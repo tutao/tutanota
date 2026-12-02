@@ -23,8 +23,10 @@ export class CustomSignatureMigrationPostLoginAction implements PostLoginAction 
 	}
 
 	async onFullLoginSuccess(_: LoggedInEvent): Promise<void> {
-		await this.migrateLegacyCustomSignature()
-		await this.initializeCompanyEmailSignatureValues()
+		if (this.logins.getUserController().isInternalUser()) {
+			await this.migrateLegacyCustomSignature()
+			await this.initializeCompanyEmailSignatureValues()
+		}
 	}
 
 	private async migrateLegacyCustomSignature(): Promise<void> {
