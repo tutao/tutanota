@@ -67,20 +67,56 @@ public protocol SwReadonlyArray<T>: Sendable, Sequence where Self.T == Self.Elem
   func sort(_ sortingFn: (T, T) throws -> SwNumber) rethrows -> SwArray<T>
 
   func reverse() -> SwArray<T>
+
+  func reduce<R>(
+    _ callbackFn: (
+      _ accumulator: R, _ currentValue: T, _ currentIndex: SwNumber, _ array: SwArray<T>
+    ) throws -> R, _ initialValue: T
+  ) rethrows -> R
+
+  func reduce(
+    _ callbackFn: (
+      _ accumulator: T, _ currentValue: T, _ currentIndex: SwNumber, _ array: SwArray<T>
+    ) throws -> T
+  ) rethrows -> T
+
+  func reduce<R>(
+    _ callbackFn: (
+      _ accumulator: R, _ currentValue: T, _ currentIndex: SwNumber
+    ) throws -> R, _ initialValue: T
+  ) rethrows -> R
+
+  func reduce(
+    _ callbackFn: (
+      _ accumulator: T, _ currentValue: T, _ currentIndex: SwNumber
+    ) throws -> T
+  ) rethrows -> T
+
+  func reduce<R>(
+    _ callbackFn: (
+      _ accumulator: R, _ currentValue: T
+    ) throws -> R, _ initialValue: T
+  ) rethrows -> R
+
+  func reduce(
+    _ callbackFn: (
+      _ accumulator: T, _ currentValue: T
+    ) throws -> T
+  ) rethrows -> T
 }
 
 extension SwReadonlyArray {
-    func indexOf(_ searchElement: T) -> SwNumber {
-        return self.indexOf(searchElement, SwNumber(0))
-    }
+  func indexOf(_ searchElement: T) -> SwNumber {
+    return self.indexOf(searchElement, SwNumber(0))
+  }
 
-    func slice(_ start: SwNumber) throws -> SwArray<T> {
-        return try self.slice(start, nil)
-    }
+  func slice(_ start: SwNumber) throws -> SwArray<T> {
+    return try self.slice(start, nil)
+  }
 
-    func splice(_ start: SwNumber) throws -> SwArray<T> {
-        return try self.splice(start, nil)
-    }
+  func splice(_ start: SwNumber) throws -> SwArray<T> {
+    return try self.splice(start, nil)
+  }
 }
 
 public final class SwArray<T>: @unchecked Sendable, Sequence, SwReadonlyArray {
@@ -227,6 +263,54 @@ public final class SwArray<T>: @unchecked Sendable, Sequence, SwReadonlyArray {
   }
 
   public func reverse() -> SwArray<T> {
+    fatalError("not yet implemented!")
+  }
+
+  public func reduce<R>(
+    _ callbackFn: (
+      _ accumulator: R, _ currentValue: T, _ currentIndex: SwNumber, _ array: SwArray<T>
+    ) throws -> R, _ initialValue: T
+  ) rethrows -> R {
+    fatalError("not yet implemented!")
+  }
+
+  public func reduce(
+    _ callbackFn: (
+      _ accumulator: T, _ currentValue: T, _ currentIndex: SwNumber, _ array: SwArray<T>
+    ) throws -> T
+  ) rethrows -> T {
+    fatalError("not yet implemented!")
+  }
+
+  public func reduce<R>(
+    _ callbackFn: (
+      _ accumulator: R, _ currentValue: T, _ currentIndex: SwNumber
+    ) throws -> R, _ initialValue: T
+  ) rethrows -> R {
+    fatalError("not yet implemented!")
+  }
+
+  public func reduce(
+    _ callbackFn: (
+      _ accumulator: T, _ currentValue: T, _ currentIndex: SwNumber
+    ) throws -> T
+  ) rethrows -> T {
+    fatalError("not yet implemented!")
+  }
+
+  public func reduce<R>(
+    _ callbackFn: (
+      _ accumulator: R, _ currentValue: T
+    ) throws -> R, _ initialValue: T
+  ) rethrows -> R {
+    fatalError("not yet implemented!")
+  }
+
+  public func reduce(
+    _ callbackFn: (
+      _ accumulator: T, _ currentValue: T
+    ) throws -> T
+  ) rethrows -> T {
     fatalError("not yet implemented!")
   }
 }

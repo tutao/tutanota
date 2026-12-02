@@ -130,6 +130,30 @@ class KtArray<T>(private val inner: MutableList<T>) : Iterable<T> {
 		return KtArray(this.inner.flatMap { transform(it) }.toMutableList())
 	}
 
+	fun <R> reduce(callbackFn: (accumulator: R, currentValue: T, currentIndex: KtNumber, array: KtArray<T>) -> R, initialValue: R): R {
+		return callbackFn(initialValue, this.inner[0], KtNumber(0), this)
+	}
+
+	fun reduce(callbackFn: (accumulator: T, currentValue: T, currentIndex: KtNumber, array: KtArray<T>) -> T): T {
+		return callbackFn(this.inner[0], this.inner[0], KtNumber(0), this)
+	}
+
+	fun <R> reduce(callbackFn: (accumulator: R, currentValue: T, currentIndex: KtNumber) -> R, initialValue: R): R {
+		return callbackFn(initialValue, this.inner[0], KtNumber(0))
+	}
+
+	fun reduce(callbackFn: (accumulator: T, currentValue: T, currentIndex: KtNumber) -> T): T {
+		return callbackFn(this.inner[0], this.inner[0], KtNumber(0))
+	}
+
+	fun <R> reduce(callbackFn: (accumulator: R, currentValue: T) -> R, initialValue: R): R {
+		return callbackFn(initialValue, this.inner[0])
+	}
+
+	fun reduce(callbackFn: (accumulator: T, currentValue: T) -> T): T {
+		return callbackFn(this.inner[0], this.inner[0])
+	}
+
 	override fun iterator(): Iterator<T> {
 		return inner.iterator()
 	}
