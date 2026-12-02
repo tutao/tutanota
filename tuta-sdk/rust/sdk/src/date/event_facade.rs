@@ -1367,24 +1367,18 @@ impl EventFacade {
 		}
 
 		// Calculate next event to avoid creating events too far ahead in the future
-		let next_event = match date.checked_add(Duration::weeks(1)) {
-			Some(new_date) => new_date,
-			None => {
-				return Err(ApiCallError::internal(format!(
-					"Failed to add {} weeks to {}",
-					1, date
-				)))
-			},
+		let Some(next_event) = date.checked_add(Duration::weeks(1)) else {
+			return Err(ApiCallError::internal(format!(
+				"Failed to add {} weeks to {}",
+				1, date
+			)));
 		};
 
-		let next_week = match interval_start.checked_add(Duration::weeks(1)) {
-			Some(next_week) => next_week,
-			_ => {
-				return Err(ApiCallError::internal(format!(
-					"Failed to add {} weeks to {}",
-					1, interval_start
-				)))
-			},
+		let Some(next_week) = interval_start.checked_add(Duration::weeks(1)) else {
+			return Err(ApiCallError::internal(format!(
+				"Failed to add {} weeks to {}",
+				1, interval_start
+			)));
 		};
 
 		if new_date >= next_week {
@@ -1457,7 +1451,7 @@ impl EventFacade {
 	fn finish_rules(
 		&self,
 		dates: Vec<PrimitiveDateTime>,
-		valid_months: &Vec<u8>,
+		valid_months: &[u8],
 		event_start: TimestampMillis,
 		time_zone: &Tz,
 	) -> Vec<PrimitiveDateTime> {
@@ -1476,7 +1470,7 @@ impl EventFacade {
 		clean_dates = clean_dates
 			.iter()
 			.filter(|date| {
-				TimestampMillis::from_primitive_date_time(*date, time_zone) >= event_start
+				TimestampMillis::from_primitive_date_time(date, time_zone) >= event_start
 			})
 			.copied()
 			.collect();
