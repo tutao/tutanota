@@ -66,7 +66,6 @@ export function showEditCompanyEmailSignatureDialog(props: TutanotaProperties, s
 						classes: ["mt-16", "scroll"],
 						style: {
 							minHeight: px(75),
-							maxHeight: px(300),
 						},
 					},
 					m.trust(applyDarkThemeFixToSignatureHtml(createCompanyEmailSignatureHtml(signatureTemplate, getValuesAsHtml(values)) ?? "")),
