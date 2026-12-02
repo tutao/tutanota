@@ -166,7 +166,7 @@ export function getSelectedEmailSignatureName(body: string): string | null {
 	return getAppliedSignatureElement(template.content)?.getAttribute(EMAIL_SIGNATURE_MARKER_ATTRIBUTE) ?? null
 }
 
-export function replaceEmailSignature(body: string, signature: EmailSignature | null, keepExistingContent: boolean = false): string {
+export function replaceEmailSignature(body: string, signature: EmailSignature | null): string {
 	const template = document.createElement("template")
 	template.innerHTML = body
 	const existing = getAppliedSignatureElements(template.content)
@@ -177,9 +177,6 @@ export function replaceEmailSignature(body: string, signature: EmailSignature | 
 		}
 		if (!signature) {
 			first.remove()
-		} else if (keepExistingContent) {
-			first.removeAttribute(EMAIL_SIGNATURE_MARKER_ATTRIBUTE)
-			first.insertAdjacentHTML("afterend", LINE_BREAK + markEmailSignature(signature))
 		} else {
 			first.setAttribute(EMAIL_SIGNATURE_MARKER_ATTRIBUTE, signature.name)
 			first.innerHTML = signature.value

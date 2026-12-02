@@ -239,8 +239,6 @@ export class MailEditor implements Component<MailEditorAttrs> {
 	// we don't want to show the banner.
 	private blockedExternalContent: number = 0
 	private shouldCollapseQuotedReply: boolean = true
-	// html of the applied signature right after it was inserted, used to detect edits made by the user
-	private appliedSignatureHtml: string | null = null
 	private collapsedReply: HTMLElement | null = null
 	private forceLightMode: boolean = false
 
@@ -536,16 +534,6 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			signatureElement.innerHTML = applyDarkThemeFixToSignatureHtml(signatureElement.innerHTML)
 		}
 		this.editor.setHTML(template.innerHTML)
-		this.saveAppliedSignatureHtml()
-	}
-
-	private isAppliedSignatureModified(): boolean {
-		const applied = getAppliedSignatureElement(this.editor.getDOM())
-		return applied != null && applied.innerHTML !== this.appliedSignatureHtml
-	}
-
-	private saveAppliedSignatureHtml() {
-		this.appliedSignatureHtml = getAppliedSignatureElement(this.editor.getDOM())?.innerHTML ?? null
 	}
 
 	private getBodyHtml(editorDom: HTMLElement): string {
@@ -660,7 +648,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 						childAttrs: async () => {
 							const applySignature = (signature: EmailSignature | null) => {
 								// the user changed the signature that is currently applied, so we must not throw their changes away
-								this.setEditorHtml(replaceEmailSignature(this.sendMailModel.getBody(), signature, this.isAppliedSignatureModified()))
+								this.setEditorHtml(replaceEmailSignature(this.sendMailModel.getBody(), signature))
 								this.sendMailModel.setBody(this.getBodyHtml(this.editor.getDOM()))
 							}
 							return availableEmailSignatures
@@ -1027,11 +1015,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			blockExternalContent: this.blockExternalContent,
 		})
 
-		const wasSignatureModified = this.isAppliedSignatureModified()
 		this.editor.setHTML(sanitized.html)
-		if (!wasSignatureModified) {
-			this.saveAppliedSignatureHtml()
-		}
 	}
 
 	private processInlineImages() {

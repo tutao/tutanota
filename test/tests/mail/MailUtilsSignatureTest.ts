@@ -158,12 +158,6 @@ o.spec("MailUtilsSignatureTest", function () {
 		)
 		o(replaceEmailSignature(body, null)).equals("123" + LINE_BREAK)
 	})
-	o("replace - keep modified existing signature", function () {
-		const body = "123" + LINE_BREAK + markedSignature("first", "abc edited", EmailSignatureType.CUSTOM)
-		o(replaceEmailSignature(body, signature("second", "def", EmailSignatureType.CUSTOM), true)).equals(
-			"123" + LINE_BREAK + "<div>abc edited</div>" + LINE_BREAK + markedSignature("second", "def", EmailSignatureType.CUSTOM),
-		)
-	})
 	o("replace - existing signature updates marker name", function () {
 		o(replaceEmailSignature(markedSignature("first", "abc", EmailSignatureType.CUSTOM), signature("second", "def", EmailSignatureType.COMPANY))).equals(
 			markedSignature("second", "def", EmailSignatureType.CUSTOM),
