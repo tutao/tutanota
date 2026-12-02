@@ -8,6 +8,7 @@ import {
 	createCompanyEmailSignature,
 	EmailSignature,
 	EmailSignatureContext,
+	getSelectedEmailSignatureName,
 	markEmailSignature,
 	markQuoteInfoLine,
 	prependEmailSignature,
@@ -185,6 +186,23 @@ o.spec("MailUtilsSignatureTest", function () {
 		const quote = markQuoteInfoLine("date by sender:") + '<blockquote class="tutanota_quote">q</blockquote>'
 		o(replaceEmailSignature(quote, signature("Custom", "def", EmailSignatureType.CUSTOM))).equals(
 			LINE_BREAK + markedSignature("Custom", "def", EmailSignatureType.CUSTOM) + LINE_BREAK + LINE_BREAK + quote,
+		)
+	})
+	o("replace - signatures inside of a quoted mail are not touched", function () {
+		const quotedSignature = markedSignature("Other", "quoted", EmailSignatureType.CUSTOM)
+		const quote = `<blockquote class="tutanota_quote">text${quotedSignature}</blockquote>`
+		const ownBody = "123" + LINE_BREAK + markedSignature("Custom", "abc", EmailSignatureType.CUSTOM) + LINE_BREAK + quote
+		o(replaceEmailSignature(ownBody, signature("Custom", "def", EmailSignatureType.CUSTOM))).equals(
+			"123" + LINE_BREAK + markedSignature("Custom", "def", EmailSignatureType.CUSTOM) + LINE_BREAK + quote,
+		)
+		o(replaceEmailSignature(ownBody, null)).equals("123" + LINE_BREAK + LINE_BREAK + quote)
+		o(getSelectedEmailSignatureName(ownBody)).equals("Custom")
+	})
+	o("replace - a signature only inside of a quoted mail is not the applied signature", function () {
+		const quote = `<blockquote class="tutanota_quote">${markedSignature("Other", "quoted", EmailSignatureType.CUSTOM)}</blockquote>`
+		o(getSelectedEmailSignatureName("123" + quote)).equals(null)
+		o(replaceEmailSignature("123" + quote, signature("Custom", "def", EmailSignatureType.CUSTOM))).equals(
+			"123" + quote + LINE_BREAK + markedSignature("Custom", "def", EmailSignatureType.CUSTOM),
 		)
 	})
 	o("prepend - no signature", function () {

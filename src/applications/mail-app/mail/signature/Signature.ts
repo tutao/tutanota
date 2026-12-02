@@ -11,6 +11,7 @@ import { EmailSignatureType } from "../../../../entities/tutanota/Utils"
 import { isSameId } from "@tutao/meta"
 import { isDarkTheme } from "../../../../ui/theme"
 import { applyDarkThemeFix } from "../view/MailGuiUtils"
+import { first } from "@tutao/utils"
 
 EnvProvider.assertMainOrNode()
 
@@ -150,8 +151,12 @@ export function appendEmailSignature(
 	}
 }
 
+function getAppliedSignatureElements(root: ParentNode): Element[] {
+	return Array.from(root.querySelectorAll(`[${EMAIL_SIGNATURE_MARKER_ATTRIBUTE}]`)).filter((element) => element.closest("blockquote.tutanota_quote") === null)
+}
+
 export function getAppliedSignatureElement(root: ParentNode): Element | null {
-	return root.querySelector(`[${EMAIL_SIGNATURE_MARKER_ATTRIBUTE}]`)
+	return first(getAppliedSignatureElements(root))
 }
 
 export function getSelectedEmailSignatureName(body: string): string | null {
@@ -164,9 +169,9 @@ export function getSelectedEmailSignatureName(body: string): string | null {
 export function replaceEmailSignature(body: string, signature: EmailSignature | null, keepExistingContent: boolean = false): string {
 	const template = document.createElement("template")
 	template.innerHTML = body
-	const existing = template.content.querySelectorAll(`[${EMAIL_SIGNATURE_MARKER_ATTRIBUTE}]`)
+	const existing = getAppliedSignatureElements(template.content)
 	if (existing.length > 0) {
-		const [first, ...rest] = Array.from(existing)
+		const [first, ...rest] = existing
 		for (const element of rest) {
 			element.remove()
 		}
