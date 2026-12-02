@@ -1,5 +1,5 @@
 import { EnvProvider, ProgrammingError, TutanotaError } from "@tutao/app-env"
-import { assertNotNull, isNotNull, KeyVersion, lazyAsync, Nullable } from "@tutao/utils"
+import { assertNotNull, isNotNull, KeyVersion, lazyAsync } from "@tutao/utils"
 import { EntityClient } from "../../network/EntityClient.js"
 import { UserFacade } from "../facades/UserFacade.js"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
@@ -9,9 +9,7 @@ import {
 	AesKey,
 	cryptoUtils,
 	CryptoWrapper,
-	KeyEncryption,
 	PublicKeyIdentifierType,
-	SessionKeyDecryptor,
 	VersionedAes256Key,
 	VersionedEncryptedKey,
 	VersionedKey,
@@ -23,6 +21,7 @@ import { elementIdToId, Entity, idToElementId } from "@tutao/meta"
 import { isNull } from "../../utils/Utils"
 import { ServiceEncryptionParams } from "../../instance-pipeline/RestClientOptions"
 import { ServiceEncryptionParamProvider } from "./ServiceEncryptionParamProvider"
+import { Nullable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -202,20 +201,19 @@ export class AdminKeyLoaderFacade {
 
 	public async assembleServiceEncryptionParamsForPut(
 		ownerGroup: string,
-		viaUser: string | null,
+		viaUser: Nullable<string>,
 		entity: Entity,
 		aeadCipherVersion: AeadCipherVersion = AeadCipherVersion.WithInstanceKey,
 	): Promise<ServiceEncryptionParams> {
 		const ownerKeyVersion = cryptoUtils.parseKeyVersion(entity._ownerKeyVersion ?? "0")
 		const ownerKeyToDecryptSessionKey: VersionedKey = {
-			object:
-				viaUser !== null
-					? await this.getGroupKeyViaUser(ownerGroup, ownerKeyVersion, viaUser)
-					: await this.getGroupKeyViaAdminEncGKey(ownerGroup, ownerKeyVersion),
+			object: isNotNull(viaUser)
+				? await this.getGroupKeyViaUser(ownerGroup, ownerKeyVersion, viaUser)
+				: await this.getGroupKeyViaAdminEncGKey(ownerGroup, ownerKeyVersion),
 			version: ownerKeyVersion,
 		}
 		const resolveCurrentOwnerKey: () => Promise<VersionedKey> = () =>
-			viaUser !== null ? this.getCurrentGroupKeyViaUser(ownerGroup, viaUser) : this.getCurrentGroupKeyViaAdminEncGKey(ownerGroup)
+			isNotNull(viaUser) ? this.getCurrentGroupKeyViaUser(ownerGroup, viaUser) : this.getCurrentGroupKeyViaAdminEncGKey(ownerGroup)
 		return this.serviceEncryptionParamProvider.assembleServiceEncryptionParamsForVersionedGroupKey(
 			ownerKeyToDecryptSessionKey,
 			resolveCurrentOwnerKey,
@@ -225,11 +223,12 @@ export class AdminKeyLoaderFacade {
 
 	public async assembleServiceEncryptionParamsForPost(
 		ownerGroup: string,
-		viaUser: string | null,
+		viaUser: Nullable<string>,
 		aeadCipherVersion: AeadCipherVersion = AeadCipherVersion.WithInstanceKey,
 	): Promise<ServiceEncryptionParams> {
-		const currentKey =
-			viaUser !== null ? await this.getCurrentGroupKeyViaUser(ownerGroup, viaUser) : await this.getCurrentGroupKeyViaAdminEncGKey(ownerGroup)
+		const currentKey = isNotNull(viaUser)
+			? await this.getCurrentGroupKeyViaUser(ownerGroup, viaUser)
+			: await this.getCurrentGroupKeyViaAdminEncGKey(ownerGroup)
 		return this.serviceEncryptionParamProvider.assembleServiceEncryptionParamsForCurrentGroupKey(currentKey, aeadCipherVersion)
 	}
 }

@@ -151,7 +151,7 @@ export class ApplicationTypesFacade {
 		return uint8ArrayToBase64(applicationTypesHash.slice(0, 5))
 	}
 
-	public getApplicationTypesHash(): ApplicationTypesHash | null {
+	public getApplicationTypesHash(): Nullable<ApplicationTypesHash> {
 		return this.serverModelInfo.getApplicationTypesHash()
 	}
 

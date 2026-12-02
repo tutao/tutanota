@@ -1,5 +1,5 @@
 import { AppName, AttributeId, ModelAssociation, ModelValue } from "@tutao/meta"
-import { Nullable } from "@tutao/utils"
+import { isNotNull, Nullable } from "@tutao/utils"
 
 /**
  * When encrypting values with AEAD, we need to pass the attribute path as part of the associated data. This is not trivial
@@ -26,7 +26,7 @@ abstract class Path {
 		readonly hasBeenCutOff: boolean,
 		pathElement: string,
 	) {
-		if (parent != null) {
+		if (isNotNull(parent)) {
 			this.path = `${parent.path}${pathElement}`
 		} else {
 			this.path = pathElement
@@ -58,7 +58,7 @@ export class AssociationPath extends Path {
 	}
 
 	static fromInstancePath(parent: InstancePath, modelAssociation: ModelAssociation): AssociationPath {
-		const isInDataTransferAggregation = modelAssociation.transferredAttributeId != null
+		const isInDataTransferAggregation = isNotNull(modelAssociation.transferredAttributeId)
 		const needsToGetCutOff = isInDataTransferAggregation && !parent.hasBeenCutOff
 		return new AssociationPath(parent.app, needsToGetCutOff ? null : parent, isInDataTransferAggregation, getId(modelAssociation).toString())
 	}
@@ -70,7 +70,7 @@ export class AssociationPath extends Path {
 
 export class ValuePath extends Path {
 	static fromInstancePath(parent: InstancePath, modelValue: ModelValue): ValuePath {
-		const isInDataTransferAggregation = modelValue.transferredAttributeId != null
+		const isInDataTransferAggregation = isNotNull(modelValue.transferredAttributeId)
 		const needsToGetCutOff = isInDataTransferAggregation && !parent.hasBeenCutOff
 		return new ValuePath(parent.app, needsToGetCutOff ? null : parent, isInDataTransferAggregation, getId(modelValue).toString())
 	}

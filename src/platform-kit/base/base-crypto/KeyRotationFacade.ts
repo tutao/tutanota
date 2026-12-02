@@ -260,7 +260,7 @@ export class KeyRotationFacade {
 	 */
 	async processPendingKeyRotation(pendingKeyRotations: PendingKeyRotation, user: User, pwKey: Nullable<Aes256Key>): Promise<void> {
 		// first admin, then user and then user area
-		const adminOrUserGroupKeyRotationWasExecuted = pendingKeyRotations.adminOrUserGroupKeyRotation != null
+		const adminOrUserGroupKeyRotationWasExecuted = isNotNull(pendingKeyRotations.adminOrUserGroupKeyRotation)
 		if (isNotNull(pendingKeyRotations.adminOrUserGroupKeyRotation) && isNotNull(pwKey)) {
 			const groupKeyRotationType = assertEnumValue(GroupKeyRotationType, pendingKeyRotations.adminOrUserGroupKeyRotation.groupKeyRotationType)
 			switch (groupKeyRotationType) {

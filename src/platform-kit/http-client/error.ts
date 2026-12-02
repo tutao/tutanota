@@ -1,5 +1,5 @@
 import { TutanotaError } from "@tutao/app-env"
-import { filterInt } from "@tutao/utils"
+import { filterInt, isNotNull } from "@tutao/utils"
 import { Nullable, TutanotaErrorWithData } from "@tutao/lang-api"
 
 export class HttpClientError extends TutanotaError implements TutanotaErrorWithData<Nullable<string>> {
@@ -218,7 +218,7 @@ export class SuspensionError extends HttpClientError {
 	) {
 		super("SuspensionError", message, suspensionTime)
 
-		if (suspensionTime != null && Number.isNaN(filterInt(suspensionTime))) {
+		if (isNotNull(suspensionTime) && Number.isNaN(filterInt(suspensionTime))) {
 			throw new Error("invalid suspension time value (NaN)")
 		}
 	}

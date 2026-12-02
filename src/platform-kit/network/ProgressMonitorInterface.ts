@@ -1,10 +1,12 @@
+import { Nullable } from "@tutao/lang-api"
+
 export type ProgressMonitorId = number
 
 export type ProgressListener = (percentageCompleted: number) => unknown
 
 export interface ProgressMonitorInterface {
 	totalWork: number
-	readonly progressMonitorId: Promise<ProgressMonitorId> | null
+	readonly progressMonitorId: Nullable<Promise<ProgressMonitorId>>
 
 	/**
 	 * @param amount of work completed in the current step
@@ -28,7 +30,7 @@ export interface ProgressMonitorInterface {
 export class ProgressMonitor implements ProgressMonitorInterface {
 	workCompleted: number
 	totalWork: number
-	progressMonitorId: Promise<number> | null
+	progressMonitorId: Nullable<Promise<number>>
 
 	constructor(
 		totalWork: number,
@@ -71,7 +73,7 @@ export class ProgressMonitor implements ProgressMonitorInterface {
 
 export class NoopProgressMonitor implements ProgressMonitorInterface {
 	totalWork: number = 0
-	progressMonitorId: Promise<number> | null = null
+	progressMonitorId: Nullable<Promise<number>> = null
 
 	workDone(amount: number): void {}
 

@@ -50,7 +50,7 @@ import {
 	User,
 	UserGroupRootTypeRef,
 } from "@tutao/entities/sys"
-import { assertNotNull, groupBy, isEmpty, KeyVersion, Nullable } from "@tutao/utils"
+import { assertNotNull, groupBy, isEmpty, isNotNull, isNull, KeyVersion, Nullable } from "@tutao/utils"
 import { EntityClient } from "../../network/EntityClient"
 import { GroupType } from "../../../entities/sys/Utils"
 import { CryptoFacade } from "./CryptoFacade"
@@ -86,14 +86,14 @@ export class InstanceKeyFacade {
 	}
 
 	private async getInstanceKeyImpl(instance: PersistentEntity, version: Nullable<KeyVersion>): Promise<VersionedAes256Key> {
-		if (instance._ownerGroup == null) {
+		if (isNull(instance._ownerGroup)) {
 			throw new ProgrammingError("owner group missing for instance.")
 		}
 		// we may have to create the kdfNonce here if we are sharing an old instance that has not been updated in a while
 		const kdfNonce = await this.entityClient.ensureKdfNonce(instance)
 
 		let groupKey: VersionedKey
-		if (version == null) {
+		if (isNull(version)) {
 			//also works for non-admin
 			groupKey = await this.adminKeyLoaderFacade.getCurrentGroupKeyViaAdminEncGKey(instance._ownerGroup)
 		} else {
@@ -136,7 +136,7 @@ export class InstanceKeyFacade {
 		const instancesToMigrateReferenceData = await this.requestInstancesForInstanceKeySharing(instanceKeySharingType)
 		const groupedReferenceData = groupBy(instancesToMigrateReferenceData, (referenceData) => {
 			const groupingKey = [referenceData.typeInfo.application, referenceData.typeInfo.typeId]
-			if (referenceData.instanceListId != null) {
+			if (isNotNull(referenceData.instanceListId)) {
 				groupingKey.push(referenceData.instanceListId)
 			}
 			return groupingKey.join("/")
@@ -233,10 +233,10 @@ export class InstanceKeyFacade {
 		if (!Object.values(clientTypeModel.associations).some((a) => a.name === formerInstanceKeysProperty)) {
 			throw new ProgrammingError("instance is of type that is not shared.")
 		}
-		if (instance._ownerGroup == null) {
+		if (isNull(instance._ownerGroup)) {
 			throw new ProgrammingError("owner group missing for instance.")
 		}
-		if (instance._permissions == null) {
+		if (isNull(instance._permissions)) {
 			throw new ProgrammingError("permissions missing for instance.")
 		}
 		const ownerGroup = await this.entityClient.load(GroupTypeRef, idToElementId(instance._ownerGroup))
@@ -251,7 +251,7 @@ export class InstanceKeyFacade {
 		const permissions = await this.entityClient.loadAll(PermissionTypeRef, instance._permissions, null, opts)
 
 		for (const permission of permissions) {
-			if (permission.instanceKeyVersion != null && cryptoUtils.parseKeyVersion(permission.instanceKeyVersion) === currentGroupKeyVersion) {
+			if (isNotNull(permission.instanceKeyVersion) && cryptoUtils.parseKeyVersion(permission.instanceKeyVersion) === currentGroupKeyVersion) {
 				continue //there's nothing to do
 			}
 			const permissionOwnerGroupId = permission._ownerGroup ?? elementIdPart(permission._id)
@@ -273,7 +273,7 @@ export class InstanceKeyFacade {
 				}
 			}
 			const sessionKey = await this.cryptoFacade.resolveSessionKey(instance)
-			if (permissionOwnerGroupKey != null) {
+			if (isNotNull(permissionOwnerGroupKey)) {
 				await this.addSymmetricPermissionData(permissionOwnerGroupKey, currentInstanceKey, instance, permission, permissionData, sessionKey)
 			} else {
 				await this.addAsymmetricPermissionData(instance._ownerGroup, currentInstanceKey, permissionOwnerGroupId, permission, permissionData, sessionKey)
@@ -286,7 +286,7 @@ export class InstanceKeyFacade {
 		// @ts-ignore
 		const formerInstanceKeysRef: Nullable<InstanceKeysRef> = (instance[formerInstanceKeysProperty] as InstanceKeysRef) ?? null
 		let numberOfExistingFormerInstanceKeys = 0
-		if (formerInstanceKeysRef != null) {
+		if (isNotNull(formerInstanceKeysRef)) {
 			const listOfLastFormerKey: InstanceKey[] = await this.entityClient.loadRange(
 				InstanceKeyTypeRef,
 				formerInstanceKeysRef.list,
@@ -310,7 +310,7 @@ export class InstanceKeyFacade {
 	): Promise<void> {
 		const bucketKey = this.cryptoWrapper.aes256RandomKey()
 		const bucketEncInstanceKey = this.cryptoWrapper.encryptKey(bucketKey, currentInstanceKey.object)
-		const bucketEncSessionKey = sessionKey == null ? null : this.cryptoWrapper.encryptKey(bucketKey, sessionKey)
+		const bucketEncSessionKey = isNull(sessionKey) ? null : this.cryptoWrapper.encryptKey(bucketKey, sessionKey)
 
 		const recipientIdentifier: PublicKeyIdentifier = { identifier: permissionOwnerGroupId, identifierType: PublicKeyIdentifierType.GROUP_ID }
 		const recipientKeyData = await this.cryptoFacade.encryptBucketKeyForInternalRecipient(
@@ -320,7 +320,7 @@ export class InstanceKeyFacade {
 			[], // errors will be handled if recipientKeyData is null
 			[],
 		)
-		if (recipientKeyData != null && recipientKeyData.pubEncRecipientKeyData != null) {
+		if (isNotNull(recipientKeyData) && isNotNull(recipientKeyData.pubEncRecipientKeyData)) {
 			permissionData.push(
 				createInstanceKeyPermissionData({
 					instanceKeyVersion: String(currentInstanceKey.version),
@@ -346,7 +346,7 @@ export class InstanceKeyFacade {
 	): Promise<void> {
 		const symEncInstanceKey = this.cryptoWrapper.encryptKeyWithVersionedKey(permissionOwnerGroupKey, currentInstanceKey.object)
 		// at some point we will only use instance keys
-		const symEncSessionKey = sessionKey == null ? null : this.cryptoWrapper.encryptKey(permissionOwnerGroupKey.object, sessionKey)
+		const symEncSessionKey = isNull(sessionKey) ? null : this.cryptoWrapper.encryptKey(permissionOwnerGroupKey.object, sessionKey)
 		permissionData.push(
 			createInstanceKeyPermissionData({
 				instanceKeyVersion: String(currentInstanceKey.version),
@@ -427,7 +427,7 @@ export class InstanceKeyFacade {
  */
 export function composeRestClientOptionsToGetAllPermissions(instance: PersistentEntity): EntityRestClientLoadOptions {
 	const opts = { ...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS }
-	if (opts.queryParams == null) {
+	if (isNull(opts.queryParams)) {
 		opts.queryParams = {}
 	}
 	opts.queryParams = { ...opts.queryParams, permissionParentInstanceReference: `${getTypeString(instance._type)}/${stringifyId(instance._id)}` }

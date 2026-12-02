@@ -15,7 +15,7 @@ export interface Credentials {
 
 	/** Session#accessKey encrypted password. Is set when session is persisted. */
 	encryptedPassword: Nullable<Base64>
-	encryptedPassphraseKey: Uint8Array<ArrayBuffer> | null
+	encryptedPassphraseKey: Nullable<Uint8Array<ArrayBuffer>>
 	accessToken: Base64Url
 	userId: Id
 	type: CredentialType

@@ -56,7 +56,7 @@ export interface SessionAndInstanceKeyResolver {
 
 	resolveSessionKeyWithOwnerKey(ownerKeyProvider: Nullable<AesKey>, migratedEntity: Entity): Promise<Nullable<AesKey>>
 
-	resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider: OwnerKeyProvider | null, migratedEntity: Entity): Promise<Nullable<AesKey>>
+	resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider: Nullable<OwnerKeyProvider>, migratedEntity: Entity): Promise<Nullable<AesKey>>
 
 	/**
 	 * Returns the session key for the provided service response:
@@ -65,7 +65,7 @@ export interface SessionAndInstanceKeyResolver {
 	 * @param instance The unencrypted (client-side) or encrypted (server-side) instance
 	 *
 	 */
-	resolveServiceSessionKey(instance: EntityAdapter): Promise<AesKey | null>
+	resolveServiceSessionKey(instance: EntityAdapter): Promise<Nullable<AesKey>>
 
 	/**
 	 * Return an instance key provider if possible and needed for the instance.
@@ -83,7 +83,7 @@ export interface SessionAndInstanceKeyResolver {
  * we should extract the cacheStorage and/or offlineStorage into a separate package and reuse the ` CacheStorage ` interface
  */
 export interface GetOrPutInstance {
-	getParsed(typeRef: TypeRef<Entity>, listId: Id | null, id: Id): Promise<DecryptedParsedInstance | null>
+	getParsed(typeRef: TypeRef<Entity>, listId: Nullable<Id>, id: Id): Promise<Nullable<DecryptedParsedInstance>>
 
 	put(typeRef: TypeRef<Entity>, instance: DecryptedParsedInstance): Promise<void>
 }
@@ -119,7 +119,7 @@ export class PatchMerger {
 		listId: Nullable<Id>,
 		elementId: Id,
 		patches: Array<Patch>,
-	): Promise<DecryptedParsedInstance | null> {
+	): Promise<Nullable<DecryptedParsedInstance>> {
 		const parsedInstance = await this.cacheStorage.getParsed(instanceType, listId, elementId)
 		if (isNotNull(parsedInstance)) {
 			const typeModel = await this.typeModelResolver.resolveServerTypeReference(instanceType)
@@ -185,7 +185,7 @@ export class PatchMerger {
 	): Promise<boolean> {
 		try {
 			const pathList: Array<string> = patch.attributePath.split("/")
-			const pathResult: PathResult | null = await this.traversePath(parsedInstance, typeModel, pathList)
+			const pathResult: Nullable<PathResult> = await this.traversePath(parsedInstance, typeModel, pathList)
 			if (isNull(pathResult)) {
 				return false
 			}
@@ -341,7 +341,7 @@ export class PatchMerger {
 		}
 	}
 
-	private async parseValueOnPatch(pathResult: PathResult, value: string | null): Promise<EncryptedParsedValue> {
+	private async parseValueOnPatch(pathResult: PathResult, value: Nullable<string>): Promise<EncryptedParsedValue> {
 		const { typeModel, attributeId } = pathResult
 
 		const isValue = isNotNull(typeModel.values[attributeId])
@@ -419,7 +419,7 @@ export class PatchMerger {
 		}, [])
 	}
 
-	private async traversePath(parsedInstance: DecryptedParsedInstance, serverTypeModel: ServerTypeModel, path: Array<string>): Promise<PathResult | null> {
+	private async traversePath(parsedInstance: DecryptedParsedInstance, serverTypeModel: ServerTypeModel, path: Array<string>): Promise<Nullable<PathResult>> {
 		const pathItem = path.shift() ?? null
 		if (isNull(pathItem)) {
 			throw new PatchOperationError("Invalid attributePath, expected non-empty attributePath")

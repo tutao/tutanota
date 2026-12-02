@@ -1,6 +1,6 @@
 import { CryptoError } from "@tutao/crypto/error"
 import { VersionedAes256Key, VersionedKey } from "../../CryptoTypes"
-import { lazyAsync, Nullable } from "@tutao/utils"
+import { isNull, lazyAsync, Nullable } from "@tutao/utils"
 
 export type BitArray = number[]
 
@@ -65,5 +65,5 @@ export type SessionKeyProvider = lazyAsync<AesKey>
  * @param sessionKey a session key that you already had lying around for whatever reason
  */
 export function sessionKeyProviderFromAvailableSessionKey(sessionKey: Nullable<AesKey>): Nullable<SessionKeyProvider> {
-	return sessionKey == null ? null : async (): Promise<AesKey> => sessionKey
+	return isNull(sessionKey) ? null : async (): Promise<AesKey> => sessionKey
 }

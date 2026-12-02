@@ -149,7 +149,7 @@ export function sortCompareById<T extends ListElement>(entity1: T, entity2: T, e
  * @returns True if the ids are the same, false otherwise
  */
 export function isSameId<I extends AnyEntityId>(id1: Nullable<I>, id2: Nullable<I>): boolean {
-	if (id1 === null || id2 === null) {
+	if (isNull(id1) || isNull(id2)) {
 		return false
 	} else if (isNotNull(id1[0]) && isNotNull(id2[0])) {
 		return isSameIdTuple([id1[0], id1[1]], [id2[0], id2[1]])
@@ -159,12 +159,12 @@ export function isSameId<I extends AnyEntityId>(id1: Nullable<I>, id2: Nullable<
 }
 
 export function isSameSingleId<T extends Nullable<Id>>(id1: T, id2: T): boolean {
-	if (id1 === null || id2 === null) return false
+	if (isNull(id1) || isNull(id2)) return false
 	return id1 === id2
 }
 
 export function isSameIdTuple(id1: Nullable<IdTuple>, id2: Nullable<IdTuple>): boolean {
-	if (id1 === null || id2 === null) return false
+	if (isNull(id1) || isNull(id2)) return false
 	else return id1[0] === id2[0] && id1[1] === id2[1]
 }
 
@@ -435,7 +435,7 @@ export const TECHNICAL_FIELDS = ["_original", "_errors", "isAdapter"]
 
 export function isCustomIdType(typeModel: TypeModel): boolean {
 	const _idValue = get_IdValue(typeModel)
-	return _idValue !== null && _idValue.type === ValueTypeEnum.CustomId
+	return isNotNull(_idValue) && _idValue.type === ValueTypeEnum.CustomId
 }
 
 /**
