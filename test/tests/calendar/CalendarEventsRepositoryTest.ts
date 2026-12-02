@@ -1,5 +1,5 @@
 import o from "@tutao/otest"
-import { CalendarEventsRepository, DaysToEvents } from "../../../src/applications/common/calendar/date/CalendarEventsRepository"
+import { CalendarEventsRepository, DaysToEvents, YearAndMonth } from "../../../src/applications/common/calendar/date/CalendarEventsRepository"
 import { explain, matchers, object, when } from "testdouble"
 import { getTimeZone } from "../../../src/applications/common/calendar/date/CalendarUtils"
 import { EventController } from "../../../src/applications/common/api/main/EventController"
@@ -27,7 +27,6 @@ import { OperationType } from "../../../src/platform-kit/meta"
 import { GroupMembership, UserTypeRef } from "@tutao/entities/sys"
 import { EntityUpdateData, EntityUpdatesListener } from "../../../src/platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { ContactModel } from "../../../src/applications/common/contactsFunctionality/ContactModel"
-import { load } from "@fingerprintjs/botd"
 
 o.spec("CalendarEventRepositoryTest", function () {
 	const initialCalendarGroupId = "initialCalendarGroupId"
@@ -104,15 +103,15 @@ o.spec("CalendarEventRepositoryTest", function () {
 				calendarFacade.updateEventMap(monthRangeCaptor.capture(), calendarInfosCaptor.capture(), matchers.anything(), timeZoneCaptor.capture()),
 			).thenResolve(eventMap)
 
-			const monthsToLoad: [number, number][] = [
-				[2026, 1], // Month with 31 days
-				[2026, 4], // Month with 30 days
+			const monthsToLoad: YearAndMonth[] = [
+				{ year: 2026, month: 1 }, // Month with 31 days
+				{ year: 2026, month: 4 }, // Month with 30 days
 
-				[2026, 2], // February on a non leap-year
-				[2024, 2], // February on a leap-year
+				{ year: 2026, month: 2 }, // February on a non leap-year
+				{ year: 2024, month: 2 }, // February on a leap-year
 
-				[2026, 12], // Last month of year on a non leap-year
-				[2024, 12], // Last month of year on a leap-year
+				{ year: 2026, month: 12 }, // Last month of year on a non leap-year
+				{ year: 2024, month: 12 }, // Last month of year on a leap-year
 			]
 			await calendarEventsRepository.loadMonthsIfNeeded(monthsToLoad, null, null)
 
@@ -153,7 +152,11 @@ o.spec("CalendarEventRepositoryTest", function () {
 					daysToEventsMock,
 				)
 				// Making sure EventRepository.daysToEvents and EventRepository.loadedMonths is initialized
-				await calendarEventsRepository.loadMonthsIfNeeded([[dateFarFromEvent.getFullYear(), dateFarFromEvent.getMonth() + 1]], null, null)
+				await calendarEventsRepository.loadMonthsIfNeeded(
+					[{ year: dateFarFromEvent.getFullYear(), month: dateFarFromEvent.getMonth() + 1 }],
+					null,
+					null,
+				)
 
 				// Act
 				const calendarEventUpdate: EntityUpdateData = object()
@@ -192,7 +195,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 					daysToEventsMock,
 				)
 				// Making sure EventRepository.daysToEvents and EventRepository.loadedMonths is initialized
-				await calendarEventsRepository.loadMonthsIfNeeded([[eventStartYear, eventStartMonth]], null, null)
+				await calendarEventsRepository.loadMonthsIfNeeded([{ year: eventStartYear, month: eventStartMonth }], null, null)
 
 				// Act
 				const calendarEventUpdate: EntityUpdateData = object()
@@ -219,7 +222,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 					daysToEventsMock, // Provide a initialized Map with an empty day
 				)
 				// Making sure EventRepository.daysToEvents and EventRepository.loadedMonths is initialized
-				await calendarEventsRepository.loadMonthsIfNeeded([[eventStartDate.getFullYear(), eventStartDate.getMonth() + 1]], null, null)
+				await calendarEventsRepository.loadMonthsIfNeeded([{ year: eventStartDate.getFullYear(), month: eventStartDate.getMonth() + 1 }], null, null)
 
 				const newCalendarGroupId = "newCalendarGroupId"
 				const newCalendarInfo: CalendarInfo = object()
@@ -282,8 +285,8 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 				await calendarEventsRepository.loadMonthsIfNeeded(
 					[
-						[2026, 1],
-						[2026, 2],
+						{ year: 2026, month: 1 },
+						{ year: 2026, month: 2 },
 					],
 					null,
 					null,
@@ -454,7 +457,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			const eventMap: DaysToEvents = new Map()
 			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
 
-			await calendarEventsRepository.loadMonthsIfNeeded([[birthdayYear, birthdayMonth]], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: birthdayYear, month: birthdayMonth }], null, null)
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
@@ -483,7 +486,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			const expectedAge = 30
 			const loadedYear = birthdayYear + expectedAge
-			await calendarEventsRepository.loadMonthsIfNeeded([[loadedYear, birthdayMonth]], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: loadedYear, month: birthdayMonth }], null, null)
 
 			const eventsOnDay = eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
 			o.check(eventsOnDay?.length).equals(1)
@@ -508,7 +511,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 			const loadedYear = birthdayYear - 1
-			await calendarEventsRepository.loadMonthsIfNeeded([[loadedYear, birthdayMonth]], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: loadedYear, month: birthdayMonth }], null, null)
 
 			o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
 		})
@@ -536,7 +539,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			o.test("Test with months loaded before the contact creation", async function () {
 				for (let yearToLoad = birthdayYear + 1; yearToLoad <= maxLoadedYear; ++yearToLoad) {
-					await calendarEventsRepository.loadMonthsIfNeeded([[yearToLoad, birthdayMonth]], null, null)
+					await calendarEventsRepository.loadMonthsIfNeeded([{ year: yearToLoad, month: birthdayMonth }], null, null)
 				}
 
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
@@ -554,7 +557,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 				for (let year = birthdayYear + 1; year <= maxLoadedYear; ++year) {
-					await calendarEventsRepository.loadMonthsIfNeeded([[year, birthdayMonth]], null, null)
+					await calendarEventsRepository.loadMonthsIfNeeded([{ year, month: birthdayMonth }], null, null)
 
 					const eventsOnDay = eventMap.get(new Date(year, birthdayMonth - 1, birthdayDay).getTime())
 					o.check(eventsOnDay?.length).equals(1)
@@ -590,7 +593,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 				o.test("Test with months loaded before the contact creation", async function () {
 					for (const yearToLoad of years) {
-						await calendarEventsRepository.loadMonthsIfNeeded([[yearToLoad, birthdayMonth]], null, null)
+						await calendarEventsRepository.loadMonthsIfNeeded([{ year: yearToLoad, month: birthdayMonth }], null, null)
 					}
 
 					await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
@@ -608,7 +611,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 					await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 					for (const year of years) {
-						await calendarEventsRepository.loadMonthsIfNeeded([[year, birthdayMonth]], null, null)
+						await calendarEventsRepository.loadMonthsIfNeeded([{ year, month: birthdayMonth }], null, null)
 
 						let startOfDay = new Date(0)
 						startOfDay.setFullYear(year, birthdayMonth - 1, birthdayDay)
@@ -636,7 +639,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			const eventMap: DaysToEvents = new Map()
 			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
 
-			await calendarEventsRepository.loadMonthsIfNeeded([[birthdayYear, birthdayMonth]], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: birthdayYear, month: birthdayMonth }], null, null)
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
@@ -672,7 +675,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			})
 			o.test("for a birthday with a specified year", async function () {
 				for (let yearToLoad = birthdayYear; yearToLoad <= maxLoadedYear; ++yearToLoad) {
-					await calendarEventsRepository.loadMonthsIfNeeded([[yearToLoad, birthdayMonth]], null, null)
+					await calendarEventsRepository.loadMonthsIfNeeded([{ year: yearToLoad, month: birthdayMonth }], null, null)
 				}
 
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
@@ -688,7 +691,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			})
 			o.test("for a birthday with an unspecified year", async function () {
 				for (let yearToLoad = minLoadedYear; yearToLoad <= maxLoadedYear; ++yearToLoad) {
-					await calendarEventsRepository.loadMonthsIfNeeded([[yearToLoad, birthdayMonth]], null, null)
+					await calendarEventsRepository.loadMonthsIfNeeded([{ year: yearToLoad, month: birthdayMonth }], null, null)
 				}
 
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
@@ -730,7 +733,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
 
 			const loadedYear = 2026
-			await calendarEventsRepository.loadMonthsIfNeeded([[loadedYear, birthdayMonth]], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: loadedYear, month: birthdayMonth }], null, null)
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, aliceContact._id)
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, bobContact._id)
@@ -772,7 +775,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
 
 			const loadedYear = 2026
-			await calendarEventsRepository.loadMonthsIfNeeded([[loadedYear, birthdayMonth]], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: loadedYear, month: birthdayMonth }], null, null)
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, aliceContact._id)
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, bobContact._id)
@@ -807,8 +810,8 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
-			await calendarEventsRepository.loadMonthsIfNeeded([[birthdayYear, birthdayMonth]], null, null)
-			await calendarEventsRepository.loadMonthsIfNeeded([[birthdayYear, birthdayMonth]], null, null, true)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: birthdayYear, month: birthdayMonth }], null, null)
+			await calendarEventsRepository.loadMonthsIfNeeded([{ year: birthdayYear, month: birthdayMonth }], null, null, true)
 
 			const eventMapKey = new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime()
 			const eventsOnDay = eventMap.get(eventMapKey)

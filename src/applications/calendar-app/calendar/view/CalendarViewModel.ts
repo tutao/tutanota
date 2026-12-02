@@ -441,9 +441,9 @@ export class CalendarViewModel implements EventDragHandlerCallbacks {
 			await this.eventsRepository.loadMonthsIfNeeded(
 				// Year-month pairs provided in order of priority: the selected month should be loaded first
 				[
-					[selectedYear, selectedMonth],
-					[nextYear, nextMonth],
-					[previousYear, previousMonth],
+					{ year: selectedYear, month: selectedMonth },
+					{ year: nextYear, month: nextMonth },
+					{ year: previousYear, month: previousMonth },
 				],
 				this.abortController.signal,
 				progressMonitor,

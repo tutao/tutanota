@@ -6,7 +6,7 @@ import {
 	isSameExternalEvent,
 } from "../../../common/api/common/utils/CommonCalendarUtils"
 import { ParsedIcalFileContentData } from "../../../calendar-app/calendar/view/CalendarInvites"
-import { CalendarEventsRepository } from "../../../common/calendar/date/CalendarEventsRepository"
+import { CalendarEventsRepository, YearAndMonth } from "../../../common/calendar/date/CalendarEventsRepository"
 import m, { ChildArray, Children, ClassComponent, Vnode, VnodeDOM } from "mithril"
 import { base64ToBase64Url, getStartOfDay, isNotNull, partition, stringToBase64 } from "@tutao/utils"
 import { theme } from "../../../../ui/theme"
@@ -250,7 +250,7 @@ export async function loadEventsAroundInvite(
 	 * - Build an object that should contain the event before and after, these can be null, meaning that there's no event at the time
 	 */
 	const eventToAgenda: Map<string, InviteAgenda> = new Map()
-	const yearMonthPairsToLoad: [number, number][] = []
+	const monthsToLoad: YearAndMonth[] = []
 	for (const event of iCalContents.events) {
 		let startYear: number
 		let startMonth: number
@@ -271,19 +271,19 @@ export async function loadEventsAroundInvite(
 			endMonth = event.endTime.getMonth() + 1
 		}
 
-		if (!yearMonthPairsToLoad.some((yearMonth) => yearMonth[0] === startYear && yearMonth[1] === startMonth)) {
-			yearMonthPairsToLoad.push([startYear, startMonth])
+		if (!monthsToLoad.some(({ year, month }) => year === startYear && month === startMonth)) {
+			monthsToLoad.push({ year: startYear, month: startMonth })
 		}
 
-		if (!yearMonthPairsToLoad.some((yearMonth) => yearMonth[0] === endYear && yearMonth[1] === endMonth)) {
-			yearMonthPairsToLoad.push([endYear, endMonth])
+		if (!monthsToLoad.some(({ year, month }) => year === endYear && month === endMonth)) {
+			monthsToLoad.push({ year: endYear, month: endMonth })
 		}
 	}
 	const hasNewPaidPlan = await eventsRepository.canLoadBirthdaysCalendar()
 	if (hasNewPaidPlan) {
 		await eventsRepository.loadBirthdaysFromContacts()
 	}
-	await eventsRepository.loadMonthsIfNeeded(yearMonthPairsToLoad, null, null, forceReload)
+	await eventsRepository.loadMonthsIfNeeded(monthsToLoad, null, null, forceReload)
 	const events = eventsRepository.getDaysToEvents()() // Short and long events
 
 	for (const iCalEvent of iCalContents.events) {
