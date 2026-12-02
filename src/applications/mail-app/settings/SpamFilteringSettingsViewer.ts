@@ -22,7 +22,7 @@ import { getMailboxName, isUserMailbox } from "../../common/mailFunctionality/Sh
 import { elementIdToId, idToElementId, isSameId } from "@tutao/meta"
 import { formatDateTime } from "../../../ui/utils/Formatter"
 import { SpamFilterBehavior } from "../mail/model/SpamClassificationHandler"
-import { pMap } from "@tutao/utils"
+import { promiseMap } from "@tutao/utils"
 
 EnvProvider.assertMainOrNode()
 
@@ -45,7 +45,7 @@ export class SpamFilteringSettingsViewer implements UpdatableSettingsViewer {
 
 	private async init(): Promise<void> {
 		const mailboxDetails = await this.mailboxModel.getMailboxDetails()
-		const mailboxSpamSettings = await pMap(mailboxDetails, async (mailboxDetail) => ({
+		const mailboxSpamSettings = await promiseMap(mailboxDetails, async (mailboxDetail) => ({
 			mailboxDetail,
 			mailboxProperties: await this.mailboxModel.getMailboxProperties(mailboxDetail.mailboxGroupRoot),
 			expanded: true,

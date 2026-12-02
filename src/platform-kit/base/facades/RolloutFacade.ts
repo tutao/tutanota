@@ -1,7 +1,7 @@
 import { EnvProvider, ProgrammingError, RolloutType } from "@tutao/app-env"
 import { getAsEnumValue, NULL_ENTITY } from "../../meta"
 import { IServiceExecutor } from "../../network/ServiceRequest"
-import { assertNotNull, isNotNull, LazyLoaded } from "@tutao/utils"
+import { assertNotNull, isNotNull, isNull, LazyLoaded } from "@tutao/utils"
 import { RolloutService_GET } from "@tutao/entities/sys"
 
 EnvProvider.assertWorkerOrNode()
@@ -27,7 +27,7 @@ export class RolloutFacade {
 			const rolloutActions = new Map<RolloutType, RolloutAction>()
 			for (const rollout of result.rollouts) {
 				const rolloutType = getAsEnumValue(RolloutType, rollout.rolloutType)
-				if (rolloutType == null) {
+				if (isNull(rolloutType)) {
 					console.log(`Skipping unknown rollout type: ${rollout.rolloutType}`)
 					continue
 				}

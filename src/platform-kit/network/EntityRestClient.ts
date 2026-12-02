@@ -181,7 +181,7 @@ export class EntityRestClient implements EntityRestInterface {
 		const sessionKeyResolver = this.sessionKeyResolver()
 		const sessionKeyProvider = lazyMemoized(async (): Promise<AesKey> => {
 			const sessionKey = opts.sessionKey ?? (await sessionKeyResolver.resolveSessionKeyWithOwnerKeyProvider(opts.ownerKeyProvider, migratedEntity))
-			if (sessionKey == null) {
+			if (isNull(sessionKey)) {
 				throw new SessionKeyNotFoundError("session key not found")
 			}
 			return sessionKey
@@ -404,7 +404,7 @@ export class EntityRestClient implements EntityRestInterface {
 					entityAdapter,
 					ownerKeyProvider ?? this.instancePipeline.cryptoMapper.makeOwnerKeyProvider(entityAdapter._ownerGroup),
 					// if we already have a custom working ownerKeyProvider from EntityRestClientOptions we do not need an instanceKeyProvider
-					ownerKeyProvider == null ? await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter) : null,
+					isNull(ownerKeyProvider) ? await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter) : null,
 					ownerEncSessionKeyProvider,
 				)
 			},
@@ -430,7 +430,7 @@ export class EntityRestClient implements EntityRestInterface {
 
 				return await this._crypto.decryptSessionKey(ownerGroup, ownerEncSessionKey)
 			} else {
-				let sessionKey: AesKey | null
+				let sessionKey: Nullable<AesKey>
 				try {
 					sessionKey = serverTypeModel.encrypted
 						? await this.sessionKeyResolver().resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider, entityAdapter)
@@ -516,7 +516,7 @@ export class EntityRestClient implements EntityRestInterface {
 	 * @throws {ConnectionError} If an offline error is encountered during the process.
 	 * @throws {SetupMultipleError} If any other unrecoverable errors occur during setup.
 	 */
-	async setupMultiple<T extends PersistentEntity>(listId: Id | null, instances: Array<T>): Promise<Array<Id>> {
+	async setupMultiple<T extends PersistentEntity>(listId: Nullable<Id>, instances: Array<T>): Promise<Array<Id>> {
 		if (instances.length < 1) {
 			return []
 		}
@@ -693,7 +693,7 @@ export class EntityRestClient implements EntityRestInterface {
 			if (retryResult.status === "fulfilled") {
 				createdIds.push(...retryResult.value.createdIds)
 
-				if (retryResult.value.errors !== null) {
+				if (isNotNull(retryResult.value.errors)) {
 					errors.push(...retryResult.value.errors)
 					failedInstances.push(...(retryResult.value.failedInstances ?? []))
 				}
@@ -742,7 +742,7 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	private async getSubKeyInfoOnSetup<T extends PersistentEntity>(
-		ownerKey: VersionedKey | null,
+		ownerKey: Nullable<VersionedKey>,
 		instance: T,
 		clientTypeModel: ClientTypeModel,
 	): Promise<Nullable<SubKeyInfo>> {
@@ -841,12 +841,12 @@ export class EntityRestClient implements EntityRestInterface {
 
 	async _validateAndPrepareRestRequest(
 		typeRef: TypeRef<any>,
-		listId: Id | null,
-		elementId: Id | null,
+		listId: Nullable<Id>,
+		elementId: Nullable<Id>,
 		queryParams: Nullable<Dict>,
 		extraHeaders: Nullable<Dict>,
-		ownerKeyProvider: OwnerKeyProvider | null,
-		ownerKey: VersionedKey | null,
+		ownerKeyProvider: Nullable<OwnerKeyProvider>,
+		ownerKey: Nullable<VersionedKey>,
 		sessionKey: Nullable<AesKey>,
 	): Promise<PreparedRestRequestParams> {
 		const clientTypeModel = await this.typeModelResolver.resolveClientTypeReference(typeRef)
@@ -942,7 +942,7 @@ export class EntityRestClient implements EntityRestInterface {
  */
 export async function tryServers<T>(servers: BlobServerUrl[], mapper: Mapper<string, T>, errorMsg: string): Promise<T> {
 	let index = 0
-	let error: Error | null = null
+	let error: Nullable<Error> = null
 	for (const server of servers) {
 		try {
 			return await mapper(server.url, index)

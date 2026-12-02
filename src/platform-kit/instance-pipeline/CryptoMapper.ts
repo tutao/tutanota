@@ -66,7 +66,6 @@ import { isNull } from "@tutao/lang-api"
 import { AggregatePath, AssociationPath, InstancePath, RootPath, ValuePath } from "./EncryptionContextPath"
 import { ValueAssociatedData } from "./ValueAssociatedData"
 import { InstanceTypeId, makeKeyDerivationContext } from "./InstanceTypeContext"
-import { isNull } from "../utils/Utils.js"
 
 export interface SymmetricGroupKeyLoader {
 	loadSymGroupKey(groupId: Id, requestedVersion: KeyVersion, currentGroupKey: Nullable<VersionedKey>): Promise<AesKey>
@@ -155,7 +154,7 @@ export class CryptoMapper {
 		const serverTypeModel = encryptedInstance.ensureIncoming()
 		const decrypted: DecryptedParsedInstance = DecryptedParsedInstance.incomingFromServer(serverTypeModel)
 
-		if (serverTypeModel.targetTypeId != null && !instancePath.hasBeenCutOff) {
+		if (isNotNull(serverTypeModel.targetTypeId) && !instancePath.hasBeenCutOff) {
 			const keyDerivationContext = makeKeyDerivationContext({
 				app: serverTypeModel.app,
 				id: assertNotNull(serverTypeModel.targetTypeId),
@@ -352,7 +351,7 @@ export class CryptoMapper {
 		ownerKey: Nullable<VersionedKey>,
 	): Nullable<SubKeyProvider> {
 		if (subKeyFactory instanceof SubKeyProvider) {
-			if (clientTypeModel.targetTypeId != null && !instancePath.hasBeenCutOff) {
+			if (isNotNull(clientTypeModel.targetTypeId) && !instancePath.hasBeenCutOff) {
 				return this.makeSubKeyProviderForTransferAggregatedType(subKeyFactory, clientTypeModel, parsedInstance, ownerKey)
 			} else {
 				return subKeyFactory
@@ -384,17 +383,17 @@ export class CryptoMapper {
 
 		if (partialSubKeyInfo instanceof PartialSubKeyInfoWithSessionKey) {
 			const parsedValueOwnerEncSessionKey = parsedInstance.getAttributeByNameIfPresentOrNull("_ownerEncSessionKey")
-			if (parsedValueOwnerEncSessionKey == null || parsedValueOwnerEncSessionKey.isNull()) {
+			if (isNull(parsedValueOwnerEncSessionKey) || parsedValueOwnerEncSessionKey.isNull()) {
 				return null
 			}
 			const ownerEncSessionKey = parsedValueOwnerEncSessionKey.asByteArray()
 			newSubKeyInfo = partialSubKeyInfo.complete(ownerEncSessionKey)
 		} else if (partialSubKeyInfo instanceof PartialSubKeyInfoAeadWithInstanceKey) {
 			const parsedValueKdfNonce = parsedInstance.getAttributeByNameIfPresentOrNull("_kdfNonce")
-			if (parsedValueKdfNonce == null || parsedValueKdfNonce.isNull()) {
+			if (isNull(parsedValueKdfNonce) || parsedValueKdfNonce.isNull()) {
 				return null
 			}
-			if (ownerKey == null) {
+			if (isNull(ownerKey)) {
 				throw new ProgrammingError("The session key cannot be decrypted without the owner group key.")
 			}
 			const kdfNonce = validateKdfNonceLength(parsedValueKdfNonce.asByteArray())
@@ -691,7 +690,7 @@ export class DecryptedParsedInstance implements DeepEquals {
 
 	public getAttributeByNameIfPresentOrNull(attributeName: AttributeName): Nullable<DecryptedParsedValue> {
 		const attributeId = AttributeModel.getAttributeId(this.typeModel, attributeName)
-		if (attributeId == null) return null
+		if (isNull(attributeId)) return null
 		return this.getAttributeByIdOrNull(attributeId)
 	}
 
@@ -713,7 +712,7 @@ export class DecryptedParsedInstance implements DeepEquals {
 		return this
 	}
 
-	public hasError(attributeName: AttributeName | null = null): boolean {
+	public hasError(attributeName: Nullable<AttributeName> = null): boolean {
 		if (isNull(attributeName)) {
 			return Object.keys(this._errors).length > 0
 		} else {

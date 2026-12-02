@@ -5,6 +5,7 @@ import { RsaPrivateKey, RsaPublicKey } from "./RsaKeyPair.js"
 import { CryptoError } from "@tutao/crypto/error"
 import { sha256Hash } from "../hashes/Sha256.js"
 import { isNull } from "../../utils/Utils"
+import { Nullable } from "@tutao/lang-api"
 
 const RSA_KEY_LENGTH_BITS = 2048
 const RSA_PUBLIC_EXPONENT = 65537
@@ -266,7 +267,7 @@ export function encode(message: Uint8Array<ArrayBuffer>, keyLength: number, salt
 /**
  * clears an array to contain only zeros (0)
  */
-function _clear<TArray extends ArrayBufferLike>(array: Uint8Array<TArray> | null): void {
+function _clear<TArray extends ArrayBufferLike>(array: Nullable<Uint8Array<TArray>>): void {
 	if (isNull(array)) {
 		return
 	}
@@ -281,7 +282,7 @@ function _clear<TArray extends ArrayBufferLike>(array: Uint8Array<TArray> | null
  * @param length The length of the return value in bytes.
  */
 export function mgf1(seed: Uint8Array<ArrayBuffer>, length: number): Uint8Array<ArrayBuffer> {
-	let C: Uint8Array<ArrayBuffer> | null = null
+	let C: Nullable<Uint8Array<ArrayBuffer>> = null
 	let counter = 0
 	let T = new Uint8Array(0)
 

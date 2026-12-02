@@ -1,5 +1,6 @@
 import { assertNotNull, DeepEquals, downcast, isNotNull, isNull, Nullable } from "./Utils.js"
 import { TypeChecks } from "../app-env/TsTypeChecks.js"
+
 export { BrandedType, TsBrand } from "@tutao/lang-api"
 
 // This file is not transpiled
@@ -75,7 +76,7 @@ export function debounce<F extends (...args: any) => void>(timeout: number, toTh
  * but ones in the middle (which happen too often) are discarded.
  */
 export function debounceStart<F extends (...args: any) => void>(timeout: number, toThrottle: F): F {
-	let timeoutId: ReturnType<typeof setTimeout> | null = null
+	let timeoutId: Nullable<ReturnType<typeof setTimeout>> = null
 	let lastInvoked = 0
 	return downcast((...args: any) => {
 		if (Date.now() - lastInvoked < timeout) {
@@ -104,7 +105,7 @@ export function debounceStart<F extends (...args: any) => void>(timeout: number,
  * is being called repeatedly.
  */
 export function throttle<F extends (...args: any) => void>(periodMs: number, toThrottle: F): F {
-	let timeoutId: ReturnType<typeof setTimeout> | null = null
+	let timeoutId: Nullable<ReturnType<typeof setTimeout>> = null
 	let lastArgs: any[]
 
 	return ((...args: any) => {
@@ -136,9 +137,9 @@ export function throttle<F extends (...args: any) => void>(periodMs: number, toT
  * interval only 4 is called.
  */
 export function throttleStart<F extends (...args: any[]) => Promise<any>>(periodMs: number, toThrottle: F): F {
-	let lastArgs: any[] | null = null
+	let lastArgs: Nullable<any[]> = null
 	let scheduledTimeout: Nullable<TimeoutID> = null
-	let scheduledDefer: DeferredObject<ReturnType<F>> | null = null
+	let scheduledDefer: Nullable<DeferredObject<ReturnType<F>>> = null
 	return ((...args: any[]) => {
 		if (isNull(scheduledTimeout)) {
 			const result = toThrottle(...args)
@@ -165,7 +166,7 @@ export function throttleStart<F extends (...args: any[]) => Promise<any>>(period
  * original promise if it hasn't yet resolved. If it has, it will execute the function again and return its promise.
  */
 export function singleAsync<R>(fn: () => Promise<R>): () => Promise<R> {
-	let promise: Promise<R> | null = null
+	let promise: Nullable<Promise<R>> = null
 	return async () => {
 		if (isNotNull(promise)) {
 			return promise
@@ -180,7 +181,7 @@ export function singleAsync<R>(fn: () => Promise<R>): () => Promise<R> {
  * Returns an async function that will only be executed once. Subsequent calls will return the original promise
  */
 export function onceAsync<R>(fn: () => Promise<R>): () => Promise<R> {
-	let promise: Promise<R> | null = null
+	let promise: Nullable<Promise<R>> = null
 	return async () => {
 		if (isNotNull(promise)) {
 			return promise
@@ -197,7 +198,9 @@ export function onceAsync<R>(fn: () => Promise<R>): () => Promise<R> {
 
 export function deepEqual(a: any, b: any): boolean {
 	if (a === b) return true
-	if (xor(a === null, b === null) || xor(a === undefined, b === undefined)) return false
+	if (xor(TypeChecks.isStrictlyNull(a), TypeChecks.isStrictlyNull(b)) || xor(TypeChecks.isStrictlyUndefined(a), TypeChecks.isStrictlyUndefined(b))) {
+		return false
+	}
 
 	if (TypeChecks.isObject(a) && TypeChecks.isObject(b)) {
 		const aIsArgs = isArguments(a),

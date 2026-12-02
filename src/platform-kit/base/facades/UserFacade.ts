@@ -101,7 +101,7 @@ export class UserFacade extends LoggedInUserProvider {
 		await this.keyCache.removeOutdatedGroupKeys(user)
 	}
 
-	getUser(): User | null {
+	getUser(): Nullable<User> {
 		return this.user
 	}
 

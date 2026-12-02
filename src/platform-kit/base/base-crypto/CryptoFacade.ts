@@ -7,7 +7,6 @@ import {
 	KeyVersion,
 	lazy,
 	neverNull,
-	Nullable,
 	ofClass,
 	promiseMap,
 	stringToUtf8Uint8Array,
@@ -109,6 +108,7 @@ import { OutgoingServerJson } from "../../instance-pipeline/TypeMapper"
 import { isNull } from "../../utils/Utils"
 import { TypeChecks } from "../../app-env/TsTypeChecks"
 import { InstanceKeyProviderMaker } from "./InstanceKeyProviderMaker"
+import { Nullable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -132,7 +132,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		private readonly restClient: RestClientInterface,
 		private readonly serviceExecutor: IServiceExecutor,
 		private readonly instancePipeline: InstancePipeline,
-		private readonly cache: () => Promise<CacheManager> | null,
+		private readonly cache: () => Nullable<Promise<CacheManager>>,
 		private readonly symGroupKeyLoader: SymmetricGroupKeyLoader,
 		private readonly asymmetricCryptoFacade: AsymmetricCryptoFacade,
 		private readonly publicEncryptionKeyProvider: PublicEncryptionKeyProvider,
@@ -228,7 +228,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	}
 
 	/** Helper for the rare cases when we needed it on the client side. */
-	async resolveSessionKeyForInstanceBinary(instance: PersistentEntity): Promise<Uint8Array<ArrayBuffer> | null> {
+	async resolveSessionKeyForInstanceBinary(instance: PersistentEntity): Promise<Nullable<Uint8Array<ArrayBuffer>>> {
 		const key = await this.resolveSessionKey(instance)
 		return isNull(key) ? null : keyToUint8Array(key)
 	}
@@ -449,7 +449,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 
 	private async authenticateMainInstance(
 		encryptionAuthStatus: Nullable<EncryptionAuthStatus>,
-		pqMessageSenderKey: Uint8Array<ArrayBuffer> | null,
+		pqMessageSenderKey: Nullable<Uint8Array<ArrayBuffer>>,
 		pqMessageSenderKeyVersion: Nullable<KeyVersion>,
 		instance: PersistentEntity,
 		resolvedSessionKeyForInstance: SessionKeyProvider,

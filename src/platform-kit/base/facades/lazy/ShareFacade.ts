@@ -1,5 +1,5 @@
 import { EnvProvider, ShareCapability } from "@tutao/app-env"
-import { isNotNull, neverNull } from "@tutao/utils"
+import { isNotNull, isNull, neverNull } from "@tutao/utils"
 import { RecipientsNotFoundError } from "../../../network/error/RecipientsNotFoundError.js"
 import { cryptoUtils, CryptoWrapper, KeyEncryption, keyToUint8Array, SymmetricCipherUtils, uint8ArrayToKey, VersionedKey } from "@tutao/crypto"
 import { IServiceExecutor } from "../../../network/ServiceRequest.js"
@@ -74,10 +74,10 @@ export class ShareFacade {
 
 		// make sure the migration was run or do it now
 		const groupInfosWithoutFormerInstanceKeys: GroupInfo[] = []
-		if (userGroupInfo._formerInstanceKeys == null) {
+		if (isNull(userGroupInfo._formerInstanceKeys)) {
 			groupInfosWithoutFormerInstanceKeys.push(userGroupInfo)
 		}
-		if (sharedGroupInfo._formerInstanceKeys == null) {
+		if (isNull(sharedGroupInfo._formerInstanceKeys)) {
 			groupInfosWithoutFormerInstanceKeys.push(sharedGroupInfo)
 		}
 		await this.instanceKeyFacade.confirmAndPostInstanceKeysForSharedInstances(groupInfosWithoutFormerInstanceKeys)
@@ -131,7 +131,7 @@ export class ShareFacade {
 	async acceptGroupInvitation(invitation: ReceivedGroupInvitation): Promise<void> {
 		const userGroupInfo = await this.entityClient.load(GroupInfoTypeRef, this.userFacade.getLoggedInUser().userGroup.groupInfo)
 		// make sure the migration was run or do it now
-		if (userGroupInfo._formerInstanceKeys == null) {
+		if (isNull(userGroupInfo._formerInstanceKeys)) {
 			await this.instanceKeyFacade.confirmAndPostInstanceKeysForSharedInstances([userGroupInfo])
 		}
 		const userGroupInfoSessionKey = await this.cryptoFacade.resolveSessionKey(userGroupInfo)

@@ -1,5 +1,5 @@
 import { EntityClient } from "../../network/EntityClient"
-import { base64UrlCustomIdToString, KeyVersion, Nullable, stringToBase64UrlCustomId } from "@tutao/utils"
+import { base64UrlCustomIdToString, isNull, KeyVersion, Nullable, stringToBase64UrlCustomId } from "@tutao/utils"
 import { assert256BitVersionedKey, KeyEncryption, VersionedAes256Key, VersionedKey } from "@tutao/crypto"
 import { cryptoUtils } from "../../../platform-kit/crypto"
 import { GroupKey, GroupKeyTypeRef, InstanceKey, InstanceKeyTypeRef } from "@tutao/entities/sys"
@@ -80,7 +80,7 @@ export class FormerKeyResolver {
 			}
 		}
 
-		if (lastKey.version !== targetKeyVersion || lastKeyInstance == null) {
+		if (lastKey.version !== targetKeyVersion || isNull(lastKeyInstance)) {
 			throw new Error(`could not get version (last version is ${lastKey.version} of ${formerKeys.length} key(s) loaded from list ${formerKeysList})`)
 		}
 

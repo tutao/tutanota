@@ -1,18 +1,7 @@
 import { EnvProvider, Mode } from "../Env"
 import { BrowserData, BrowserType, DeviceType } from "./ClientConstants"
 import { AppType } from "../AppType"
-import {
-	assert,
-
-	console,
-	isNotNull,
-	isNull,
-	Nullable,
-	ProgrammingError,
-	RuntimeInfo,
-	TutanotaError,
-	TypeChecks,
-} from "@tutao/lang-api"
+import { assert, console, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, TutanotaError, TypeChecks } from "@tutao/lang-api"
 import { BotKind, FingerprintJs } from "@tutao/fingerprintJs"
 
 EnvProvider.assertMainOrNodeBoot()

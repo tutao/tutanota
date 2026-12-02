@@ -32,4 +32,12 @@ export class TypeChecks {
 	public static getTypeOf(a: any): string {
 		return typeof a
 	}
+
+	public static isStrictlyUndefined(o: any) {
+		return o === undefined
+	}
+
+	public static isStrictlyNull(o: any) {
+		return o === null
+	}
 }

@@ -1,6 +1,6 @@
 import { Randomizer } from "../../random/Randomizer.js"
 import { CryptoError } from "@tutao/crypto/error"
-import { base64ToBase64Url, base64ToUint8Array, hexToUint8Array, isNotNull, Nullable, uint8ArrayToArrayBuffer, uint8ArrayToBase64 } from "@tutao/utils"
+import { base64ToBase64Url, base64ToUint8Array, hexToUint8Array, isNotNull, isNull, Nullable, uint8ArrayToArrayBuffer, uint8ArrayToBase64 } from "@tutao/utils"
 import { sha256Hash } from "../../hashes/Sha256.js"
 import sjcl from "../../internal/sjcl.js"
 import { Aes128Key, Aes256Key, AesKey, AesKeyLength, BitArray, getKeyLengthInBytes } from "./AesKey.js"
@@ -138,7 +138,7 @@ export class SymmetricCipherUtils {
 export function validateInitializationVectorLength(initializationVector: Uint8Array<ArrayBuffer>): InitializationVector
 export function validateInitializationVectorLength(initializationVector: Nullable<Uint8Array<ArrayBuffer>>): Nullable<InitializationVector>
 export function validateInitializationVectorLength(initializationVector: Nullable<Uint8Array<ArrayBuffer>>): Nullable<InitializationVector> {
-	if (initializationVector === null) {
+	if (isNull(initializationVector)) {
 		return null
 	}
 	if (initializationVector.length !== INITIALIZATION_VECTOR_LENGTH_BYTES) {
@@ -150,7 +150,7 @@ export function validateInitializationVectorLength(initializationVector: Nullabl
 export function validateKdfNonceLength(kdfNonce: Uint8Array<ArrayBuffer>): KdfNonce
 export function validateKdfNonceLength(kdfNonce: Nullable<Uint8Array<ArrayBuffer>>): Nullable<KdfNonce>
 export function validateKdfNonceLength(kdfNonce: Nullable<Uint8Array<ArrayBuffer>>): Nullable<KdfNonce> {
-	if (kdfNonce === null) {
+	if (isNull(kdfNonce)) {
 		return null
 	}
 	if (kdfNonce.length !== KDF_NONCE_LENGTH_BYTES) {

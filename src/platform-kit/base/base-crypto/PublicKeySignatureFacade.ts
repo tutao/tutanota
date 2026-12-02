@@ -1,6 +1,7 @@
 import { Ed25519Facade } from "./Ed25519Facade"
 import { byteArraysToBytes, bytesToByteArrays, KeyVersion, Versioned } from "@tutao/utils"
 import { InvalidDataError } from "@tutao/rest-client/error"
+import { Nullable } from "@tutao/lang-api"
 import {
 	AsymmetricKeyPair,
 	cryptoUtils,
@@ -29,9 +30,9 @@ EnvProvider.assertWorkerOrNode()
 export type DeserializedPublicKeyForSigning = {
 	encryptionKeyPairVersion: KeyVersion
 	signatureType: PublicKeySignatureType
-	pubEccKey: Uint8Array<ArrayBuffer> | null
-	pubKyberKey: Uint8Array<ArrayBuffer> | null
-	pubRsaKey: Uint8Array<ArrayBuffer> | null
+	pubEccKey: Nullable<Uint8Array<ArrayBuffer>>
+	pubKyberKey: Nullable<Uint8Array<ArrayBuffer>>
+	pubRsaKey: Nullable<Uint8Array<ArrayBuffer>>
 }
 
 /**

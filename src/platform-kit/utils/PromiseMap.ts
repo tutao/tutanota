@@ -1,5 +1,4 @@
-import { TypeChecks } from "../app-env/TsTypeChecks"
-import { TsIterable, TsIterator } from "@tutao/lang-api"
+import { TsIterable, TsIterator, TypeChecks } from "@tutao/lang-api"
 
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 

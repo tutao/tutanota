@@ -10,7 +10,7 @@ import { isNotNull, Nullable } from "@tutao/lang-api"
 export class DatabaseKeyFactory {
 	constructor(private crypto: Nullable<DeviceEncryptionFacade>) {}
 
-	async generateKey(): Promise<Uint8Array<ArrayBuffer> | null> {
+	async generateKey(): Promise<Nullable<Uint8Array<ArrayBuffer>>> {
 		return isNotNull(this.crypto) ? this.crypto.generateKey() : null
 	}
 }

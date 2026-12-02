@@ -56,7 +56,7 @@ export class AesCbcDecryptor extends ValueDecryptor {
 
 	async getValue(): Promise<Uint8Array<ArrayBuffer>> {
 		const cipherVersion = this.parsedCiphertext.cipherVersion
-		if (this.sessionKeyProvider == null) {
+		if (isNull(this.sessionKeyProvider)) {
 			throw new ProgrammingError("needed a session key, but there is no session key provider")
 		}
 		const sessionKey = await this.sessionKeyProvider()
@@ -144,7 +144,7 @@ export class AeadWithSessionKeyDecryptor extends AeadValueDecryptor {
 		super(parsedCiphertext, symmetricKeyDeriver, instanceSubKeyCache, aeadFacade, keyDerivationContext, associatedData)
 	}
 	async getValue(): Promise<Uint8Array<ArrayBuffer>> {
-		if (this.sessionKeyProvider == null) {
+		if (isNull(this.sessionKeyProvider)) {
 			throw new ProgrammingError("needed a session key, but there is no session key provider")
 		}
 		const sessionKey = await this.sessionKeyProvider()

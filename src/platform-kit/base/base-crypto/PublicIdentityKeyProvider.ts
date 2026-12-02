@@ -45,7 +45,7 @@ export class PublicIdentityKeyProvider {
 	 * @throws CryptoError in case the MAC tag of the public key cannot be verified.
 	 * @return the requested identity key, or null if it is not available.
 	 */
-	async loadPublicIdentityKeyFromGroup(groupId: Id): Promise<Versioned<SigningPublicKey> | null> {
+	async loadPublicIdentityKeyFromGroup(groupId: Id): Promise<Nullable<Versioned<SigningPublicKey>>> {
 		const group = await this.entityClient.load(GroupTypeRef, idToElementId(groupId))
 		const groupIdentityKeyPair = group.identityKeyPair
 

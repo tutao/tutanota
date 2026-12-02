@@ -95,7 +95,7 @@ export class ServiceExecutor implements IServiceExecutor {
 			// TODO: remove this when AccountingInfo has been dealt with
 			if (service === PaymentDataService_PUT) {
 				const sessionKey = params?.sessionKey ?? null
-				if (sessionKey == null) {
+				if (isNull(sessionKey)) {
 					throw new ProgrammingError(`Must provide a session key for encrypting values for AccountingInfo in: ${service.fullServiceName}`)
 				}
 				return await this.instancePipeline.mapAndEncryptWithSubKeyInfo(

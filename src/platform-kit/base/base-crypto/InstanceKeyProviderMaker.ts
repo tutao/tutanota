@@ -2,7 +2,7 @@ import { UserFacade } from "../facades/UserFacade"
 import { EntityClient } from "../../network/EntityClient"
 import { EntityAdapter, InstanceKeyProviderMakerInterface, SymmetricGroupKeyLoader, TypeModelResolver } from "@tutao/instance-pipeline"
 import { cryptoUtils, CryptoWrapper, EncryptedKeyWithVersions, InstanceKeyProvider, VersionedAes256Key } from "@tutao/crypto"
-import { assertNotNull, KeyVersion, Nullable } from "@tutao/utils"
+import { assertNotNull, isNotNull, isNull, KeyVersion, Nullable } from "@tutao/utils"
 import { PersistentEntity } from "@tutao/meta"
 import { Permission, PermissionTypeRef } from "@tutao/entities/sys"
 import { PermissionType } from "../../../entities/sys/Utils"
@@ -29,7 +29,7 @@ export class InstanceKeyProviderMaker implements InstanceKeyProviderMakerInterfa
 	 */
 	async makeInstanceKeyProvider(instance: PersistentEntity): Promise<Nullable<InstanceKeyProvider>> {
 		const ownerGroupId = instance._ownerGroup
-		if (ownerGroupId == null || instance._permissions == null) {
+		if (isNull(ownerGroupId) || isNull(instance._permissions)) {
 			return null
 		}
 		if (this.userFacade.hasGroup(ownerGroupId)) {
@@ -59,7 +59,7 @@ export class InstanceKeyProviderMaker implements InstanceKeyProviderMakerInterfa
 			// @ts-ignore
 			formerInstanceKeysList = instance[formerInstanceKeysProperty]?.list ?? null
 		}
-		if (formerInstanceKeysList == null) {
+		if (isNull(formerInstanceKeysList)) {
 			return null
 		}
 		const permissions = await this.entityClient.loadAll(PermissionTypeRef, instance._permissions)
@@ -68,11 +68,11 @@ export class InstanceKeyProviderMaker implements InstanceKeyProviderMakerInterfa
 				(p) =>
 					// public permissions are not yet supported for decryption
 					(p.type === PermissionType.Public_Symmetric || p.type === PermissionType.Symmetric) &&
-					p._ownerGroup != null &&
+					isNotNull(p._ownerGroup) &&
 					this.userFacade.hasGroup(p._ownerGroup),
 			) ?? null
 
-		if (symmetricPermission == null || symmetricPermission.symKeyVersion == null || symmetricPermission.symEncInstanceKey == null) {
+		if (isNull(symmetricPermission) || isNull(symmetricPermission.symKeyVersion) || isNull(symmetricPermission.symEncInstanceKey)) {
 			return null
 		}
 

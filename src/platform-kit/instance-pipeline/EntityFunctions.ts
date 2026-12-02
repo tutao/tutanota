@@ -119,8 +119,8 @@ type ParsedModel = {
 
 export class ServerModelInfo {
 	private static instance: Nullable<ServerModelInfo>
-	public typeModels: ServerModels | null = null
-	private applicationTypesHash: ApplicationTypesHash | null = null
+	public typeModels: Nullable<ServerModels> = null
+	private applicationTypesHash: Nullable<ApplicationTypesHash> = null
 
 	private constructor(
 		private readonly clientModelInfo: ClientModelInfo,
@@ -165,7 +165,7 @@ export class ServerModelInfo {
 		this.applicationTypesHash = newHash
 	}
 
-	public getApplicationTypesHash(): ApplicationTypesHash | null {
+	public getApplicationTypesHash(): Nullable<ApplicationTypesHash> {
 		return this.applicationTypesHash
 	}
 
@@ -233,7 +233,7 @@ export class ServerModelInfo {
 		} as ServerTypeModel
 	}
 
-	private parseModelValues(valuesRecord: Record<number, unknown>, clientModelType: ClientTypeModel | null): Record<AttributeId, ModelValue> {
+	private parseModelValues(valuesRecord: Record<number, unknown>, clientModelType: Nullable<ClientTypeModel>): Record<AttributeId, ModelValue> {
 		let values = {}
 
 		for (const modelValueInfo of Object.values(valuesRecord)) {
@@ -295,7 +295,7 @@ export class ServerModelInfo {
 
 	private parseModelAssociations(
 		modelAssociations: Record<number, unknown>,
-		clientModelAssociation: ClientTypeModel | null,
+		clientModelAssociation: Nullable<ClientTypeModel>,
 	): Record<AttributeId, ModelAssociation> {
 		let associations = {}
 
@@ -365,7 +365,7 @@ export class ServerModelInfo {
 	}
 
 	private asNullableNumber(value: any): Nullable<number> {
-		if (value == null) return null
+		if (isNull(value)) return null
 		if (TypeChecks.isString(value) || TypeChecks.isNumber(value)) return parseInt(value.toString())
 		else throw new Error(`value ${value} is not number compatible`)
 	}
@@ -376,7 +376,7 @@ export class ServerModelInfo {
 		else throw new Error(`value: ${value} is not boolean compatible`)
 	}
 
-	private getClientModelType(appName: AppName, typeId: string): ClientTypeModel | null {
+	private getClientModelType(appName: AppName, typeId: string): Nullable<ClientTypeModel> {
 		const clientApp = this.clientModelInfo.typeModels[appName] ?? null
 		if (isNotNull(clientApp)) {
 			return clientApp[typeId] ?? null
@@ -398,7 +398,7 @@ export interface ClientTypeModelResolver {
 export interface ServerTypeModelResolver {
 	resolveServerTypeReference(typeRef: TypeRef<any>): Promise<ServerTypeModel>
 
-	getServerApplicationTypesModelHash(): ApplicationTypesHash | null
+	getServerApplicationTypesModelHash(): Nullable<ApplicationTypesHash>
 
 	setServerApplicationTypesModelHash(hash: ApplicationTypesHash): void
 }
@@ -421,7 +421,7 @@ export class TypeModelResolver implements ClientTypeModelResolver, ServerTypeMod
 		return this.serverModelInfo.resolveServerTypeReference(typeRef)
 	}
 
-	getServerApplicationTypesModelHash(): ApplicationTypesHash | null {
+	getServerApplicationTypesModelHash(): Nullable<ApplicationTypesHash> {
 		return this.serverModelInfo.getApplicationTypesHash()
 	}
 

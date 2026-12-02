@@ -11,7 +11,7 @@ import {
 	WebAssemblyArgument,
 } from "./WebAssemblyArgument"
 import { TypeChecks } from "../app-env/TsTypeChecks"
-import { Nullable } from "@tutao/lang-api"
+import { isNull, Nullable } from "@tutao/lang-api"
 
 /**
  * General interface for WASM exports, whether from native WASM or a fallback.
@@ -83,7 +83,7 @@ export function callWebAssemblyFunctionWithArguments<T>(func: (...args: number[]
 
 	try {
 		for (const arg of args) {
-			if (arg === null) {
+			if (isNull(arg)) {
 				// `NULL` in C is equal to 0
 				argsToPass.push(0)
 			} else if (arg instanceof NumberArgument) {
