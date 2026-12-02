@@ -18,7 +18,7 @@ export class MailIndexerPostLoginAction implements PostLoginAction {
 		if (event.sessionType === SessionType.Persistent) {
 			this.syncTracker.addSyncListener({
 				id: "MailIndexerPostLoginAction",
-				priority: ListenerPriority.HIGH,
+				priority: ListenerPriority.LOW,
 				targetStatus: CacheSyncStatus.OnlineSyncDone,
 				onSyncStatusChange: async () => {
 					await this.indexer.extendMailIndex(FULL_INDEXED_TIMESTAMP)

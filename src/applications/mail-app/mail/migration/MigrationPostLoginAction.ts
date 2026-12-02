@@ -47,7 +47,7 @@ export class MigrationPostLoginAction implements PostLoginAction {
 
 			this.syncTracker.addSyncListener({
 				id: "MigrationPostLoginAction",
-				priority: ListenerPriority.LOW,
+				priority: ListenerPriority.NORMAL,
 				targetStatus: CacheSyncStatus.OnlineSyncDone,
 				onSyncStatusChange: async () => {
 					await this.mailboxMigrationController.continueAllImportsAfterLogin()
