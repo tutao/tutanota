@@ -156,7 +156,7 @@ private struct LazyEventSequence: Sequence, IteratorProtocol {
 	fileprivate lazy var byRules = repeatRule.advancedRules.map { $0.toSDKRule() }
 	fileprivate lazy var sdkRepeatRule = EventRepeatRule(frequency: repeatRule.frequency.toSDKPeriod(), byRules: byRules)
 
-	var pendingOccurrenceTimestamps: [DateTime] = []
+	var pendingOccurrenceTimestamps: [TimestampMillis] = []
 
 	fileprivate var intervalNumber = 0
 	fileprivate var occurrenceNumber = 0
@@ -192,12 +192,13 @@ private struct LazyEventSequence: Sequence, IteratorProtocol {
 					)
 					return nil
 				}
-				var generatedEvents: [DateTime] = []
+				var generatedEvents: [TimestampMillis] = []
 				do {
 					generatedEvents = try eventFacade.generateFutureInstances(
 						date: expansionStartInMilis,
 						repeatRule: sdkRepeatRule,
-						progenitorDate: UInt64(seedEventStartDate.timeIntervalSince1970 * 1000)
+						progenitorDate: UInt64(seedEventStartDate.timeIntervalSince1970 * 1000),
+						timeZoneName: repeatRule.timeZone
 					)
 				} catch {
 					printLog(
