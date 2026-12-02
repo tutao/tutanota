@@ -296,7 +296,6 @@ class WidgetUIViewModelTest {
 		credentialsFacade,
 		cryptoFacade,
 		sdk,
-		Calendar.getInstance(),
 		BirthdayStrings("", "")
 	)
 
