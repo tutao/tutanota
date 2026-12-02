@@ -12,7 +12,78 @@ extension Sequence {
   }
 }
 
-public final class SwArray<T>: @unchecked Sendable, Sequence {
+public protocol SwReadonlyArray<T>: Sendable, Sequence where Self.T == Self.Element {
+  associatedtype T
+
+  static func from(_ items: T...) -> SwArray<T>
+
+  subscript(_ index: SwNumber) -> Nullable<T> { get set }
+
+  var length: SwNumber { get }
+
+  func at(_ index: SwNumber) throws -> Nullable<T>
+
+  func first() throws -> T
+  func second() throws -> T
+  func third() throws -> T
+
+  func atUnchecked(_ index: SwNumber) -> T
+
+  func find(_ predicate: (T, SwNumber, SwArray<T>) throws -> Bool) rethrows -> Nullable<T>
+  func find(_ predicate: (T, SwNumber) throws -> Bool) rethrows -> Nullable<T>
+  func find(_ predicate: (T) throws -> Bool) rethrows -> Nullable<T>
+
+  func includes(_ hay: SwString) throws -> Bool
+
+  func indexOf(_ searchElement: T, _ from: SwNumber) -> SwNumber
+
+  func push(_ item: T) -> SwNumber
+
+  func map<R>(_ mapper: (T) throws -> R) rethrows -> SwArray<R>
+
+  func flatMap<R>(_ mapper: (T) throws -> SwArray<R>) rethrows -> SwArray<R>
+
+  func filter(_ predicate: (T) throws -> Bool) rethrows -> SwArray<T>
+
+  func some(_ predicate: (T) throws -> Bool) rethrows -> Bool
+
+  func every(_ predicate: (T) throws -> Bool) rethrows -> Bool
+
+  func findIndex(_ predicate: (T) throws -> Bool) rethrows -> SwNumber
+
+  func slice(_ start: SwNumber, _ count: Nullable<SwNumber>) throws -> SwArray<T>
+
+  func splice(_ start: SwNumber, _ deleteCound: Nullable<SwNumber>, _ itemsToAdd: T...) throws
+    -> SwArray<T>
+
+  func join(_ s: SwString) throws -> SwString
+
+  func concat(_ other: SwArray<T>) -> SwArray<T>
+
+  func shift() throws -> Nullable<T>
+
+  func pop() throws -> Nullable<T>
+
+  func sort(_ sortingFn: (T, T) throws -> SwNumber) rethrows -> SwArray<T>
+
+  func reverse() -> SwArray<T>
+}
+
+extension SwReadonlyArray {
+    func indexOf(_ searchElement: T) -> SwNumber {
+        return self.indexOf(searchElement, SwNumber(0))
+    }
+
+    func slice(_ start: SwNumber) throws -> SwArray<T> {
+        return try self.slice(start, nil)
+    }
+
+    func splice(_ start: SwNumber) throws -> SwArray<T> {
+        return try self.splice(start, nil)
+    }
+}
+
+public final class SwArray<T>: @unchecked Sendable, Sequence, SwReadonlyArray {
   public typealias Element = T
   private var inner: [T]
 
@@ -87,7 +158,7 @@ public final class SwArray<T>: @unchecked Sendable, Sequence {
     fatalError("not yet implemented!")
   }
 
-  public func indexOf(_ searchElement: T, from: SwNumber = SwNumber(0)) -> SwNumber {
+  public func indexOf(_ searchElement: T, _ from: SwNumber = SwNumber(0)) -> SwNumber {
     return SwNumber(-1)
   }
 
@@ -155,12 +226,12 @@ public final class SwArray<T>: @unchecked Sendable, Sequence {
     fatalError("not yet implemented!")
   }
 
-  public func reverse() -> SwArray {
+  public func reverse() -> SwArray<T> {
     fatalError("not yet implemented!")
   }
 }
 
-public typealias TsReadonlyArray<T> = SwArray<T>
+public typealias TsReadonlyArray<T> = SwReadonlyArray<T>
 public typealias TsArray<T> = SwArray<T>
-public typealias SwList<T> = SwArray<T>
-public typealias TsList<T> = SwArray<T>
+public typealias SwList<T> = SwReadonlyArray<T>
+public typealias TsList<T> = SwReadonlyArray<T>
