@@ -140,7 +140,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 				undefined,
 			),
 			new SettingsFolder(
-				() => "userEmailSignature_label",
+				() => "signaturesSettings_label",
 				() => Icons.SignatureFilled,
 				"signatures",
 				() => new SignatureSettingsViewer(mailLocator.entityClient, mailLocator.logins),
