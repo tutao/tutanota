@@ -255,12 +255,9 @@ export class CalendarEventsRepository {
 	}
 
 	private async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>, eventOwnerGroupId: string) {
-		let calendarInfos: ReadonlyMap<Id, CalendarInfo> | null = null
 		for (const update of updates) {
 			if (isUpdateForTypeRef(CalendarEventTypeRef, update)) {
-				if (!calendarInfos) {
-					calendarInfos = await this.calendarModel.getCalendarInfos()
-				}
+				const calendarInfos = await this.calendarModel.getCalendarInfos()
 				await this.handleCalendarEventUpdate(update, eventOwnerGroupId, calendarInfos)
 			} else if (this.logins.getUserController().isUpdateForLoggedInUserInstance(update, eventOwnerGroupId)) {
 				// Possible accepting/leaving a shared calendar, check if memberships has changed
