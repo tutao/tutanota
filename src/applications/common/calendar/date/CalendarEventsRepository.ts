@@ -151,19 +151,7 @@ export class CalendarEventsRepository {
 				const monthRange = getMonthRange(mapKeyToYearAndMonth(mapKey))
 
 				if (eventWrapper.event.repeatRule != null) {
-					if (
-						!isBirthdayEvent(eventWrapper.event) &&
-						-DateTime.fromJSDate(eventWrapper.event.startTime).diffNow("year").years > LIMIT_PAST_EVENTS_YEARS
-					) {
-						console.log("repeating event is too far into the past", eventWrapper)
-						return
-					}
-
-					const newMap = this.cloneEvents()
-
-					addDaysForRecurringEvent(newMap, eventWrapper, monthRange, this.zone)
-
-					this.daysToEvents(newMap)
+					this.addDaysForRecurringEvent(eventWrapper, monthRange)
 				} else {
 					this.addDaysForEvent(eventWrapper, monthRange)
 				}
@@ -222,6 +210,19 @@ export class CalendarEventsRepository {
 
 		let filtered_events = new Map(Array.from(this.daysToEvents().entries()).map(mapExistingEvents))
 		this.daysToEvents(filtered_events)
+	}
+
+	private addDaysForRecurringEvent(eventWrapper: EventWrapper, monthRange: CalendarTimeRange): void {
+		if (!isBirthdayEvent(eventWrapper.event) && -DateTime.fromJSDate(eventWrapper.event.startTime).diffNow("year").years > LIMIT_PAST_EVENTS_YEARS) {
+			console.log("repeating event is too far into the past", eventWrapper)
+			return
+		}
+
+		const newMap = this.cloneEvents()
+
+		addDaysForRecurringEvent(newMap, eventWrapper, monthRange, this.zone)
+
+		this.daysToEvents(newMap)
 	}
 
 	private removeDaysForEvent(id: IdTuple): void {
