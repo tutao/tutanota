@@ -28,6 +28,9 @@ import { showCustomSignatureEditor } from "./EditSignatureDialog"
 import { showNotAvailableForFreeDialog } from "../../common/misc/SubscriptionDialogs"
 import { SignatureSettingsViewerModel } from "./SignatureSettingsViewerModel"
 import { showEditCompanyEmailSignatureDialog } from "./EditCompanyEmailSignatureDialog"
+import { Styles } from "../../../ui/styles"
+import { isMobile } from "@tensorflow/tfjs-core/dist/device_util"
+import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -153,7 +156,7 @@ export class SignatureSettingsViewer implements UpdatableSettingsViewer {
 
 	private renderAddCustomSignatureButton() {
 		return m(
-			`${isEmpty(this.model.customEmailSignatures) ? ".mt-16" : ".mt-24"}.flex-wrap.flex-end.gap-8.mr-8`,
+			`${isEmpty(this.model.customEmailSignatures) ? ".mt-16" : ".mt-24"}.flex-wrap.flex-end.gap-8${ClientDetector.get().isMobileDevice() ? "" : ".mr-8"}`,
 			m(PrimaryButton, {
 				label: "addSignature_action",
 				width: "flex",
