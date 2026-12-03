@@ -9,6 +9,7 @@ import type { MainInterface } from "../../src/applications/common/api/worker/wor
 import type { NativeInterface } from "../../src/app-kit/native-bridge/common/NativeInterface.js"
 import type { BrowserData } from "../../src/platform-kit/app-env/boot/ClientConstants.js"
 import { NamedClientModel } from "../../src/platform-kit/instance-pipeline"
+import { initClientModels } from "../../src/applications/common/api/common/ClientModelInfoInitializer.js"
 import { ClientPlatform } from "../../src/platform-kit/app-env/boot/ClientDetector.js"
 import { SessionType } from "../../src/platform-kit/app-env"
 import { MailboxGroupRootTypeRef, MailBoxTypeRef, MailTypeRef } from "../../src/entities/tutanota/TypeRefs.js"
@@ -22,20 +23,20 @@ import { usageModelInfo, usageTypeModels } from "../../src/entities/usage"
 import { accountingModelInfo, accountingTypeModels } from "../../src/entities/accounting"
 import { AppNameEnum } from "../../src/platform-kit/meta/TypeRef.js"
 import { lazyMemoized } from "../../src/platform-kit/utils"
-import { GENERATED_MAX_ID } from "../../src/platform-kit/meta/EntityUtils.js"
+import { GENERATED_MAX_ID, idToElementId } from "../../src/platform-kit/meta/EntityUtils.js"
 import { GroupType } from "../../src/entities/sys/Utils.js"
 import { LateInitializedCacheStorageImpl } from "../../src/app-kit/local-store/CacheStorageProxy.js"
 import { EphemeralCacheStorage } from "../../src/app-kit/local-store/EphemeralCacheStorage.js"
 import { CustomCacheHandlerMap } from "../../src/app-kit/local-store/CustomCacheHandler.js"
 import { NoOpLastProcessedEventBatchStorageFacade } from "../../src/applications/common/api/worker/LastProcessedEventBatchStorageFacade.js"
 import { loadWasmFromFileOrNetwork } from "../../src/platform-kit/utils/WebAssembly.js"
-import { type Argon2IDExports, generateKeyFromPassphraseArgon2id } from "../../src/platform-kit/crypto"
+import { type Argon2IDExports, generateKeyFromPassphraseArgon2id, random } from "../../src/platform-kit/crypto"
 import { RsaWeb } from "../../src/app-kit/native-bridge/worker/RsaImplementation.js"
 import { TutanotaEntityMigrator } from "../../src/applications/common/api/worker/TutanotaEntityMigrator.js"
 import { DefaultEntityRestCache } from "../../src/applications/common/api/worker/rest/DefaultEntityRestCache.js"
 import { DomainConfigProvider } from "../../src/applications/common/api/common/DomainConfigProvider.js"
 import { IdentityKeyTrustDatabase } from "../../src/platform-kit/base/base-crypto/persistence/IdentityKeyTrustDatabase"
-import { initClientModels } from "../../src/applications/common/api/common/ClientModelInfoInitializer"
+import { Singletons } from "../../src/platform-kit/singletons/singleton.js"
 
 export async function runPlatformKitExample() {
 	// ── argon2 facade (wasm from test/build/) ─────────────────────────────────────
@@ -79,6 +80,7 @@ export async function runPlatformKitExample() {
 		infoMessageHandler: { onInfoMessage() {} } as any,
 		syncTracker: { onSyncStarted() {}, onSyncCompleted() {} } as any,
 		uploadProgressListener: { onProgress() {} } as any,
+		inboxRuleModel: null,
 	}
 
 	const worker: NativeInterface & { sendError(e: Error): Promise<void>; getMainInterface(): MainInterface } = {
@@ -150,8 +152,9 @@ export async function runPlatformKitExample() {
 		identityKeyTrustDatabase,
 		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
 		argon2idFacade,
-		rsa: new RsaWeb(),
+		rsa: new RsaWeb(random),
 		fileFacade: null,
+		nativeCryptoFacade: null,
 		entityMigratorFactory: ({
 			cryptoWrapper,
 			user,
@@ -179,15 +182,8 @@ export async function runPlatformKitExample() {
 				keyEncryption,
 			),
 		entityRestCache: (entityRestClient, patchMerger, typeModelResolver, lastProcessed) =>
-			new DefaultEntityRestCache(
-				entityRestClient,
-				maybeUninitializedStorage,
-				typeModelResolver,
-				patchMerger,
-				lastProcessed,
-				mainInterface.wsConnectivityListener,
-				ephemeralStorageProvider,
-			),
+			new DefaultEntityRestCache(entityRestClient, maybeUninitializedStorage, typeModelResolver, patchMerger, lastProcessed),
+		envProvider: Singletons.envProvider(),
 	})
 
 	console.log("Logging in as map-free@tutanota.de...")
@@ -195,8 +191,8 @@ export async function runPlatformKitExample() {
 
 	console.log("Fetching INBOX...")
 	const mailGroupId = base.user.getGroupId(GroupType.Mail)
-	const mailboxGroupRoot = await base.cachingEntityClient.load(MailboxGroupRootTypeRef, mailGroupId)
-	const mailbox = await base.cachingEntityClient.load(MailBoxTypeRef, mailboxGroupRoot.mailbox)
+	const mailboxGroupRoot = await base.cachingEntityClient.load(MailboxGroupRootTypeRef, idToElementId(mailGroupId))
+	const mailbox = await base.cachingEntityClient.load(MailBoxTypeRef, idToElementId(mailboxGroupRoot.mailbox))
 
 	if (mailbox.currentMailBag == null) {
 		console.log("No current mail bag")
