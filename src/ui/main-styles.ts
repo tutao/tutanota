@@ -372,7 +372,7 @@ export class MainStyles {
 				"#shadow-mail-body": {
 					"container-type": "inline-size",
 				},
-				"#shadow-mail-body.break-pre pre": {
+				"#shadow-mail-body pre": {
 					"white-space": "pre-wrap",
 					"word-break": "normal",
 					"overflow-wrap": "anywhere",
