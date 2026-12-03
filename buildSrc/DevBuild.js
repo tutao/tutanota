@@ -85,8 +85,12 @@ export async function runDevBuild({ stage, host, clean, networkDebugging, debugg
 
 	await runStep("Build Webpart", async () => {
 		/** @type {EnvMode[]} */
-		const modes = ["Browser", "Android", "Ios", "Linux", "Darwin", "Win32"]
-		for (const mode of modes) {
+		const extraModes = []
+		const hostMode = getCanonicalPlatformName(process.platform)
+		if (hostMode === "Linux") extraModes.push("Android", "Browser")
+		else if (hostMode === "Darwin") extraModes.push("Ios", "Browser")
+		else if (hostMode === "Win32") extraModes.push("Android", "Browser")
+		for (const mode of extraModes) {
 			await prepareAssetsAndWriteWorkerBootstrap({ stage, mode, host, version, domainConfigs, networkDebugging, buildDir })
 		}
 
