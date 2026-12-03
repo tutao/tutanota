@@ -1,21 +1,21 @@
 package de.tutao.langApi.types
 
 interface NumberBasedEnum {
-	val __ts_value: KtNumber
+	val __ts_value: Int
 }
 
 interface StringBasedEnum {
-	val __ts_value: KtString
+	val __ts_value: String
 }
 
 class LangApiEnum {
 	companion object {
 		fun <E : StringBasedEnum> getStringEnumValue(value: E): KtString {
-			return value.__ts_value
+			return KtString(value.__ts_value)
 		}
 
 		fun <E : NumberBasedEnum> getNumericEnumValue(value: E): KtNumber {
-			return value.__ts_value
+			return KtNumber(value.__ts_value)
 		}
 	}
 }

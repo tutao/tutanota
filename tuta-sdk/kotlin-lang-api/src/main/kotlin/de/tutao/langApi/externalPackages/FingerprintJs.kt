@@ -7,9 +7,9 @@ import de.tutao.langApi.types.StringBasedEnum
 
 data class BotdResult(val bot: Boolean, val botKind: BotKind?)
 
-enum class BotKind(override val __ts_value: TsString) : StringBasedEnum {
-	Electron(KtString("electron")),
-	Unknown(KtString("unknown")),
+enum class BotKind(override val __ts_value: String) : StringBasedEnum {
+	Electron("electron"),
+	Unknown("unknown"),
 }
 
 class FingerprintJs {
