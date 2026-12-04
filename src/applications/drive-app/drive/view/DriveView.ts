@@ -84,7 +84,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 	private readonly mainColumn: ViewColumn
 
 	protected onNewUrl(args: Record<string, any>, requestedPath: string): void {
-		if (!this.driveViewModel.isDriveEnabledForCustomer()) {
+		if (!this.driveViewModel.isDriveSectionAvailable()) {
 			Dialog.message("driveNotEnabled_msg").then(() => {
 				WindowFacadeSingleton.windowFacade.reload({})
 			})

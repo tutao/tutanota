@@ -6,7 +6,7 @@ import { showQuickActionBar } from "./quickactions/QuickActionBar"
 import { LoginController } from "../api/main/LoginController"
 import { QuickActionsModel } from "./quickactions/QuickActionsModel"
 import { SessionType } from "../../../platform-kit/app-env/SessionType"
-import { isDriveEnabled } from "./DriveUtils"
+import { isDriveSectionAvailable } from "./DriveUtils"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
 
 export function setupNavShortcuts({ quickActionsModel, logins }: { quickActionsModel: () => Promise<QuickActionsModel>; logins: LoginController }) {
@@ -38,7 +38,7 @@ export function setupNavShortcuts({ quickActionsModel, logins }: { quickActionsM
 
 		{
 			key: Keys.P,
-			enabled: () => hasInAppNavigation() && isDriveEnabled(logins),
+			enabled: () => hasInAppNavigation() && isDriveSectionAvailable(logins),
 			exec: () => routeTo(DRIVE_PREFIX),
 			help: "driveView_action",
 		},

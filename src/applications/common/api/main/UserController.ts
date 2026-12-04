@@ -46,6 +46,7 @@ import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/i
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { OperationType } from "../../../../platform-kit/meta/EntityConstants"
 import { HttpUtils } from "@tutao/http-client"
+import { DriveGroupRoot, DriveGroupRootTypeRef } from "@tutao/entities/drive"
 
 EnvProvider.assertMainOrNode()
 
@@ -67,8 +68,10 @@ export class UserController {
 		private readonly serviceExecutor: IServiceExecutor,
 		private customer: Customer | null,
 		private customerGroupRoot: CustomerGroupRoot | null,
+		private driveGroupRoot: DriveGroupRoot | null,
 	) {
 		this.planConfig = null
+		this.driveGroupRoot = driveGroupRoot
 	}
 
 	get userId(): Id {
@@ -225,6 +228,10 @@ export class UserController {
 		return this.user.memberships.filter((membership) => membership.groupType === GroupType.ContactList)
 	}
 
+	getDriveGroupRoot(): DriveGroupRoot | null {
+		return this.driveGroupRoot
+	}
+
 	/**
 	 * Returns true if the given update is an update on the user instance of the logged in user and the update event is sent for the user group.
 	 * There are two updates for the user instance sent if the logged in user is an admin:, one for the user group and one for the admin group.
@@ -270,6 +277,8 @@ export class UserController {
 				this.customer = await this.reloadCustomer(CacheMode.WriteOnly).catch(() => this.customer)
 			} else if (isUpdateForTypeRef(CustomerGroupRootTypeRef, update)) {
 				this.customerGroupRoot = await this.entityClient.load(CustomerGroupRootTypeRef, idToElementId(update.instanceId))
+			} else if (isUpdateForTypeRef(DriveGroupRootTypeRef, update) && operation === OperationType.CREATE) {
+				this.driveGroupRoot = await this.entityClient.load(DriveGroupRootTypeRef, idToElementId(update.instanceId))
 			} else if (isUpdateForTypeRef(AccountingInfoTypeRef, update)) {
 				this.planConfig = null
 			}
@@ -449,6 +458,20 @@ export async function initUserController({
 			}
 		}
 	}
+
+	let driveGroupRoot: DriveGroupRoot | null = null
+	try {
+		const fileGroupMemberships = user.memberships.filter((membership) => membership.groupType === GroupType.File)
+		const fileGroupMembership = first(fileGroupMemberships)
+		if (fileGroupMembership != null) {
+			driveGroupRoot = await entityClient.load(DriveGroupRootTypeRef, idToElementId(fileGroupMembership.group))
+		}
+	} catch (e) {
+		if (!(e instanceof NotFoundError)) {
+			throw e
+		}
+	}
+
 	return new UserController(
 		user,
 		userGroupInfo,
@@ -462,5 +485,6 @@ export async function initUserController({
 		locator.serviceExecutor,
 		customer,
 		customerGroupRoot,
+		driveGroupRoot,
 	)
 }

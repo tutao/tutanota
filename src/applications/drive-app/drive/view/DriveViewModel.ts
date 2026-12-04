@@ -15,7 +15,7 @@ import { ListState } from "../../../../ui/base/List"
 import Stream from "mithril/stream"
 import { UserManagementFacade } from "../../../common/api/worker/facades/lazy/UserManagementFacade"
 import { LoginController } from "../../../common/api/main/LoginController"
-import { isDriveEnabled } from "../../../common/misc/DriveUtils"
+import { isDriveSectionAvailable } from "../../../common/misc/DriveUtils"
 import {
 	childFileFromEntry,
 	comparisonFunction,
@@ -212,8 +212,9 @@ export class DriveViewModel {
 	operationUpdates(): Stream<OperationUpdate | null> {
 		return this.driveModel.operationUpdates
 	}
-	isDriveEnabledForCustomer(): boolean {
-		return isDriveEnabled(this.loginController)
+
+	isDriveSectionAvailable(): boolean {
+		return isDriveSectionAvailable(this.loginController)
 	}
 
 	private newListModel(folder: DriveFolder): ListModel<FolderItem, Id> {

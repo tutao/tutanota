@@ -199,7 +199,6 @@ o.spec("SendMailModel", () => {
 			dateProvider,
 			mailboxProperties,
 			db,
-
 			async (mail: Mail) => {
 				return false
 			},

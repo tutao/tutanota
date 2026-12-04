@@ -4,7 +4,7 @@ import { font_size } from "../../../ui/size"
 import { CALENDAR_PREFIX, CONTACTS_PREFIX, DRIVE_PREFIX, MAIL_PREFIX, SEARCH_PREFIX } from "../../../ui/utils/RouteChange"
 import { FeatureType } from "../../../platform-kit/app-env"
 import { locator } from "../../common/api/main/CommonLocator.js"
-import { isDriveEnabled } from "../../common/misc/DriveUtils"
+import { isDriveSectionAvailable } from "../../common/misc/DriveUtils"
 import { Icons } from "../../../ui/base/icons/Icons"
 
 type Attrs = void
@@ -65,7 +65,7 @@ export class BottomNav implements Component<Attrs> {
 						fontSize,
 					})
 				: null,
-			isDriveEnabled(locator.logins)
+			isDriveSectionAvailable(locator.logins)
 				? m(NavButton, {
 						label: "driveView_action",
 						icon: () => Icons.DriveFilled,

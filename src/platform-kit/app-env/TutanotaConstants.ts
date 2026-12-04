@@ -235,6 +235,7 @@ export enum FeatureType {
 	SolutionPartner = "23",
 	ImapSyncMigration = "24",
 	RespectMxRecord = "25",
+	DrivePublicBeta = "26",
 }
 
 export const enum PaymentDataResultType {

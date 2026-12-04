@@ -4,7 +4,7 @@ import { Icons } from "../../../ui/base/icons/Icons"
 import { CALENDAR_PREFIX, CONTACTLIST_PREFIX, CONTACTS_PREFIX, DRIVE_PREFIX, MAIL_PREFIX } from "../../../ui/utils/RouteChange"
 import { locator } from "../../common/api/main/CommonLocator"
 import { FeatureType } from "@tutao/app-env"
-import { isDriveEnabled } from "../../common/misc/DriveUtils"
+import { isDriveSectionAvailable } from "../../common/misc/DriveUtils"
 
 export function renderHeaderButtons() {
 	// We assign click listeners to buttons to move focus correctly if the view is already open
@@ -36,7 +36,7 @@ export function renderHeaderButtons() {
 					click: () => m.route.get().startsWith(CALENDAR_PREFIX),
 				})
 			: null,
-		isDriveEnabled(locator.logins)
+		isDriveSectionAvailable(locator.logins)
 			? m(NavButton, {
 					label: "driveView_action",
 					icon: () => Icons.DriveFilled,
