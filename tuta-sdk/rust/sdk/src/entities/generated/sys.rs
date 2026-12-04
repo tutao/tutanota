@@ -175,6 +175,8 @@ pub struct GroupMembership {
 	pub groupInfo: IdTupleGenerated,
 	#[serde(rename = "230")]
 	pub groupMember: IdTupleGenerated,
+	#[serde(rename = "3086")]
+	pub assignedAdminScopes: Vec<IdTupleGenerated>,
 }
 
 impl Entity for GroupMembership {
@@ -241,6 +243,8 @@ pub struct Customer {
 	pub referralCode: Option<GeneratedId>,
 	#[serde(rename = "2815")]
 	pub plugins: Option<CustomerPlugins>,
+	#[serde(rename = "3085")]
+	pub adminScopes: Option<GeneratedId>,
 }
 
 impl Entity for Customer {
@@ -1399,6 +1403,8 @@ pub struct MembershipAddData {
 	pub symKeyVersion: i64,
 	#[serde(rename = "2277")]
 	pub groupKeyVersion: i64,
+	#[serde(rename = "3087")]
+	pub isLocalAdmin: Option<bool>,
 	#[serde(rename = "508")]
 	pub user: GeneratedId,
 	#[serde(rename = "509")]
@@ -2317,6 +2323,8 @@ impl Entity for PriceServiceReturn {
 pub struct MembershipRemoveData {
 	#[serde(rename = "868")]
 	pub _format: i64,
+	#[serde(rename = "3088")]
+	pub isLocalAdmin: Option<bool>,
 	#[serde(rename = "869")]
 	pub user: GeneratedId,
 	#[serde(rename = "870")]
@@ -7563,6 +7571,256 @@ impl Entity for CustomerGroupRoot {
 		TypeRef {
 			app: AppName::Sys,
 			type_id: TypeId::from(3018),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdministratedGroup {
+	#[serde(rename = "3027")]
+	pub _id: Option<IdTupleGenerated>,
+	#[serde(rename = "3028")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "3029")]
+	pub _format: i64,
+	#[serde(rename = "3030")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "3031")]
+	pub groupType: i64,
+	#[serde(rename = "3032")]
+	pub groupInfo: IdTupleGenerated,
+}
+
+impl Entity for AdministratedGroup {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3025),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScope {
+	#[serde(rename = "3035")]
+	pub _id: Option<IdTupleGenerated>,
+	#[serde(rename = "3036")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "3037")]
+	pub _format: i64,
+	#[serde(rename = "3038")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "3039")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "3040")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "3041")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "3042")]
+	pub name: String,
+	#[serde(rename = "3043")]
+	pub administratedUserGroups: GeneratedId,
+	#[serde(rename = "3044")]
+	pub administratedMailGroups: GeneratedId,
+	#[serde(rename = "3045")]
+	pub admins: Vec<GeneratedId>,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for AdminScope {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3033),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeTransferAggregatedType {
+	#[serde(rename = "3047")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "3048")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "3049")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "3050")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "3051")]
+	pub name: String,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for AdminScopeTransferAggregatedType {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3046),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeManagementPostIn {
+	#[serde(rename = "3053")]
+	pub _format: i64,
+	#[serde(rename = "3054")]
+	pub adminScope: AdminScopeTransferAggregatedType,
+}
+
+impl Entity for AdminScopeManagementPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3052),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeManagementPostOut {
+	#[serde(rename = "3056")]
+	pub _format: i64,
+	#[serde(rename = "3057")]
+	pub adminScope: IdTupleGenerated,
+}
+
+impl Entity for AdminScopeManagementPostOut {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3055),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeManagementDeleteIn {
+	#[serde(rename = "3059")]
+	pub _format: i64,
+	#[serde(rename = "3060")]
+	pub adminScope: IdTupleGenerated,
+}
+
+impl Entity for AdminScopeManagementDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3058),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeGroupManagementPostIn {
+	#[serde(rename = "3063")]
+	pub _format: i64,
+	#[serde(rename = "3064")]
+	pub adminScope: IdTupleGenerated,
+	#[serde(rename = "3065")]
+	pub targetGroup: GeneratedId,
+}
+
+impl Entity for AdminScopeGroupManagementPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3062),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeGroupManagementDeleteIn {
+	#[serde(rename = "3067")]
+	pub _format: i64,
+	#[serde(rename = "3068")]
+	pub adminScope: IdTupleGenerated,
+	#[serde(rename = "3069")]
+	pub targetGroup: GeneratedId,
+}
+
+impl Entity for AdminScopeGroupManagementDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3066),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeAssignmentPostIn {
+	#[serde(rename = "3072")]
+	pub _format: i64,
+	#[serde(rename = "3073")]
+	pub adminScope: IdTupleGenerated,
+	#[serde(rename = "3074")]
+	pub localAdminUser: GeneratedId,
+}
+
+impl Entity for AdminScopeAssignmentPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3071),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminScopeAssignmentDeleteIn {
+	#[serde(rename = "3076")]
+	pub _format: i64,
+	#[serde(rename = "3077")]
+	pub adminScope: IdTupleGenerated,
+	#[serde(rename = "3078")]
+	pub localAdminUser: GeneratedId,
+}
+
+impl Entity for AdminScopeAssignmentDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3075),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct AdminPromotionDemotionPutIn {
+	#[serde(rename = "3081")]
+	pub _format: i64,
+	#[serde(rename = "3082")]
+	pub promote: bool,
+	#[serde(rename = "3083")]
+	pub user: GeneratedId,
+}
+
+impl Entity for AdminPromotionDemotionPutIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3080),
 		}
 	}
 }

@@ -9,7 +9,7 @@ const typeModels = {
 	0: {
 		name: "KeyPair",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 0,
@@ -99,7 +99,7 @@ const typeModels = {
 	5: {
 		name: "Group",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 5,
@@ -326,7 +326,7 @@ const typeModels = {
 	14: {
 		name: "GroupInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 14,
@@ -490,7 +490,7 @@ const typeModels = {
 	25: {
 		name: "GroupMembership",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 25,
@@ -595,12 +595,22 @@ const typeModels = {
 				dependency: null,
 				transferredAttributeId: null,
 			},
+			3086: {
+				final: false,
+				name: "assignedAdminScopes",
+				id: 3086,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "Any",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
 		},
 	},
 	31: {
 		name: "Customer",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 31,
@@ -864,12 +874,22 @@ const typeModels = {
 				dependency: null,
 				transferredAttributeId: null,
 			},
+			3085: {
+				final: true,
+				name: "adminScopes",
+				id: 3085,
+				type: "LIST_ASSOCIATION",
+				cardinality: "ZeroOrOne",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
 		},
 	},
 	43: {
 		name: "AuthenticatedDevice",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 43,
@@ -921,7 +941,7 @@ const typeModels = {
 	48: {
 		name: "Login",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 48,
@@ -982,7 +1002,7 @@ const typeModels = {
 	54: {
 		name: "SecondFactorAuthentication",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 54,
@@ -1070,7 +1090,7 @@ const typeModels = {
 	66: {
 		name: "VariableExternalAuthInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 66,
@@ -1176,7 +1196,7 @@ const typeModels = {
 	77: {
 		name: "UserExternalAuthInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 77,
@@ -1248,7 +1268,7 @@ const typeModels = {
 	84: {
 		name: "User",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 84,
@@ -1485,7 +1505,7 @@ const typeModels = {
 	103: {
 		name: "ExternalUserReference",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 103,
@@ -1558,7 +1578,7 @@ const typeModels = {
 	110: {
 		name: "GroupRoot",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 110,
@@ -1641,7 +1661,7 @@ const typeModels = {
 	118: {
 		name: "BucketPermission",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 118,
@@ -1785,7 +1805,7 @@ const typeModels = {
 	129: {
 		name: "Bucket",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 129,
@@ -1821,7 +1841,7 @@ const typeModels = {
 	132: {
 		name: "Permission",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 132,
@@ -2002,7 +2022,7 @@ const typeModels = {
 	143: {
 		name: "AccountingInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 143,
@@ -2237,7 +2257,7 @@ const typeModels = {
 	148: {
 		name: "CustomerInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 148,
@@ -2628,7 +2648,7 @@ const typeModels = {
 	195: {
 		name: "SentGroupInvitation",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 195,
@@ -2719,7 +2739,7 @@ const typeModels = {
 	204: {
 		name: "MailAddressToGroup",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "ELEMENT_TYPE",
 		id: 204,
@@ -2782,7 +2802,7 @@ const typeModels = {
 	216: {
 		name: "GroupMember",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 216,
@@ -2874,7 +2894,7 @@ const typeModels = {
 	231: {
 		name: "RootInstance",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 231,
@@ -2935,7 +2955,7 @@ const typeModels = {
 	237: {
 		name: "VersionInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "LIST_ELEMENT_TYPE",
 		id: 237,
@@ -3062,7 +3082,7 @@ const typeModels = {
 	301: {
 		name: "SystemKeysReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 301,
@@ -3180,7 +3200,7 @@ const typeModels = {
 	316: {
 		name: "RegistrationServiceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 316,
@@ -3223,7 +3243,7 @@ const typeModels = {
 	326: {
 		name: "RegistrationReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 326,
@@ -3257,7 +3277,7 @@ const typeModels = {
 	341: {
 		name: "SendRegistrationCodeData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 341,
@@ -3318,7 +3338,7 @@ const typeModels = {
 	347: {
 		name: "SendRegistrationCodeReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 347,
@@ -3352,7 +3372,7 @@ const typeModels = {
 	351: {
 		name: "VerifyRegistrationCodeData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 351,
@@ -3395,7 +3415,7 @@ const typeModels = {
 	404: {
 		name: "UserDataDelete",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 404,
@@ -3449,7 +3469,7 @@ const typeModels = {
 	409: {
 		name: "PublicKeyGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 409,
@@ -3501,7 +3521,7 @@ const typeModels = {
 	412: {
 		name: "PublicKeyGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 412,
@@ -3573,7 +3593,7 @@ const typeModels = {
 	417: {
 		name: "SaltData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 417,
@@ -3607,7 +3627,7 @@ const typeModels = {
 	420: {
 		name: "SaltReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 420,
@@ -3650,7 +3670,7 @@ const typeModels = {
 	431: {
 		name: "AutoLoginDataGet",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 431,
@@ -3695,7 +3715,7 @@ const typeModels = {
 	435: {
 		name: "AutoLoginDataDelete",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 435,
@@ -3729,7 +3749,7 @@ const typeModels = {
 	438: {
 		name: "AutoLoginDataReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 438,
@@ -3763,7 +3783,7 @@ const typeModels = {
 	441: {
 		name: "AutoLoginPostReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 441,
@@ -3797,7 +3817,7 @@ const typeModels = {
 	445: {
 		name: "UpdatePermissionKeyData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 445,
@@ -3861,7 +3881,7 @@ const typeModels = {
 	462: {
 		name: "EntityUpdate",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 462,
@@ -3960,7 +3980,7 @@ const typeModels = {
 	480: {
 		name: "Version",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "AGGREGATED_TYPE",
 		id: 480,
@@ -4033,7 +4053,7 @@ const typeModels = {
 	487: {
 		name: "VersionData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 487,
@@ -4094,7 +4114,7 @@ const typeModels = {
 	493: {
 		name: "VersionReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 493,
@@ -4130,7 +4150,7 @@ const typeModels = {
 	505: {
 		name: "MembershipAddData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 505,
@@ -4176,6 +4196,15 @@ const typeModels = {
 				encrypted: false,
 				transferredAttributeId: null,
 			},
+			3087: {
+				final: false,
+				name: "isLocalAdmin",
+				id: 3087,
+				type: "Boolean",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
 		},
 		associations: {
 			508: {
@@ -4203,7 +4232,7 @@ const typeModels = {
 	534: {
 		name: "ChangePasswordPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 534,
@@ -4300,7 +4329,7 @@ const typeModels = {
 	541: {
 		name: "SecondFactorAuthData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 541,
@@ -4374,7 +4403,7 @@ const typeModels = {
 	546: {
 		name: "SecondFactorAuthAllowedReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 546,
@@ -4408,7 +4437,7 @@ const typeModels = {
 	584: {
 		name: "ResetPasswordPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 1,
 		type: "DATA_TRANSFER_TYPE",
 		id: 584,
@@ -4489,7 +4518,7 @@ const typeModels = {
 	599: {
 		name: "DomainMailAddressAvailabilityData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 2,
 		type: "DATA_TRANSFER_TYPE",
 		id: 599,
@@ -4523,7 +4552,7 @@ const typeModels = {
 	602: {
 		name: "DomainMailAddressAvailabilityReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 2,
 		type: "DATA_TRANSFER_TYPE",
 		id: 602,
@@ -4557,7 +4586,7 @@ const typeModels = {
 	625: {
 		name: "PushIdentifier",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 5,
 		type: "LIST_ELEMENT_TYPE",
 		id: 625,
@@ -4726,7 +4755,7 @@ const typeModels = {
 	635: {
 		name: "PushIdentifierList",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 5,
 		type: "AGGREGATED_TYPE",
 		id: 635,
@@ -4762,7 +4791,7 @@ const typeModels = {
 	641: {
 		name: "DeleteCustomerData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 5,
 		type: "DATA_TRANSFER_TYPE",
 		id: 641,
@@ -4863,7 +4892,7 @@ const typeModels = {
 	656: {
 		name: "CustomerProperties",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 6,
 		type: "ELEMENT_TYPE",
 		id: 656,
@@ -4982,7 +5011,7 @@ const typeModels = {
 	663: {
 		name: "ExternalPropertiesReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 6,
 		type: "DATA_TRANSFER_TYPE",
 		id: 663,
@@ -5046,7 +5075,7 @@ const typeModels = {
 	674: {
 		name: "RegistrationCaptchaServiceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 7,
 		type: "DATA_TRANSFER_TYPE",
 		id: 674,
@@ -5098,7 +5127,7 @@ const typeModels = {
 	678: {
 		name: "RegistrationCaptchaServiceReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 7,
 		type: "DATA_TRANSFER_TYPE",
 		id: 678,
@@ -5162,7 +5191,7 @@ const typeModels = {
 	684: {
 		name: "MailAddressAlias",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 8,
 		type: "AGGREGATED_TYPE",
 		id: 684,
@@ -5205,7 +5234,7 @@ const typeModels = {
 	688: {
 		name: "MailAddressAliasServiceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 8,
 		type: "DATA_TRANSFER_TYPE",
 		id: 688,
@@ -5250,7 +5279,7 @@ const typeModels = {
 	692: {
 		name: "MailAddressAliasServiceReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 8,
 		type: "DATA_TRANSFER_TYPE",
 		id: 692,
@@ -5311,7 +5340,7 @@ const typeModels = {
 	696: {
 		name: "DomainInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 696,
@@ -5366,7 +5395,7 @@ const typeModels = {
 	700: {
 		name: "BookingItem",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 700,
@@ -5454,7 +5483,7 @@ const typeModels = {
 	709: {
 		name: "Booking",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "LIST_ELEMENT_TYPE",
 		id: 709,
@@ -5599,7 +5628,7 @@ const typeModels = {
 	722: {
 		name: "BookingsRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 722,
@@ -5635,7 +5664,7 @@ const typeModels = {
 	728: {
 		name: "StringWrapper",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 728,
@@ -5669,7 +5698,7 @@ const typeModels = {
 	731: {
 		name: "CustomDomainReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 731,
@@ -5714,7 +5743,7 @@ const typeModels = {
 	735: {
 		name: "CustomDomainData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 735,
@@ -5759,7 +5788,7 @@ const typeModels = {
 	752: {
 		name: "InvoiceInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "ELEMENT_TYPE",
 		id: 752,
@@ -5940,7 +5969,7 @@ const typeModels = {
 	772: {
 		name: "SwitchAccountTypePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 772,
@@ -6040,7 +6069,7 @@ const typeModels = {
 	785: {
 		name: "MailAddressAliasServiceDataDelete",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 785,
@@ -6094,7 +6123,7 @@ const typeModels = {
 	790: {
 		name: "PaymentDataServiceGetReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 790,
@@ -6128,7 +6157,7 @@ const typeModels = {
 	793: {
 		name: "PaymentDataServicePutData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 793,
@@ -6245,7 +6274,7 @@ const typeModels = {
 	805: {
 		name: "PaymentDataServicePutReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 805,
@@ -6290,7 +6319,7 @@ const typeModels = {
 	836: {
 		name: "PriceRequestData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 836,
@@ -6369,7 +6398,7 @@ const typeModels = {
 	843: {
 		name: "PriceServiceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 843,
@@ -6414,7 +6443,7 @@ const typeModels = {
 	847: {
 		name: "PriceItemData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 847,
@@ -6475,7 +6504,7 @@ const typeModels = {
 	853: {
 		name: "PriceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "AGGREGATED_TYPE",
 		id: 853,
@@ -6538,7 +6567,7 @@ const typeModels = {
 	859: {
 		name: "PriceServiceReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 859,
@@ -6622,7 +6651,7 @@ const typeModels = {
 	867: {
 		name: "MembershipRemoveData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 9,
 		type: "DATA_TRANSFER_TYPE",
 		id: 867,
@@ -6638,6 +6667,15 @@ const typeModels = {
 				id: 868,
 				type: "Number",
 				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3088: {
+				final: false,
+				name: "isLocalAdmin",
+				id: 3088,
+				type: "Boolean",
+				cardinality: "ZeroOrOne",
 				encrypted: false,
 				transferredAttributeId: null,
 			},
@@ -6668,7 +6706,7 @@ const typeModels = {
 	917: {
 		name: "File",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 11,
 		type: "AGGREGATED_TYPE",
 		id: 917,
@@ -6720,7 +6758,7 @@ const typeModels = {
 	949: {
 		name: "EmailSenderListElement",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 13,
 		type: "AGGREGATED_TYPE",
 		id: 949,
@@ -6781,7 +6819,7 @@ const typeModels = {
 	954: {
 		name: "CustomerServerProperties",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 13,
 		type: "ELEMENT_TYPE",
 		id: 954,
@@ -6889,7 +6927,7 @@ const typeModels = {
 	961: {
 		name: "CreateCustomerServerPropertiesData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 13,
 		type: "DATA_TRANSFER_TYPE",
 		id: 961,
@@ -6932,7 +6970,7 @@ const typeModels = {
 	964: {
 		name: "CreateCustomerServerPropertiesReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 13,
 		type: "DATA_TRANSFER_TYPE",
 		id: 964,
@@ -6968,7 +7006,7 @@ const typeModels = {
 	988: {
 		name: "UserAreaGroups",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 17,
 		type: "AGGREGATED_TYPE",
 		id: 988,
@@ -7004,7 +7042,7 @@ const typeModels = {
 	1041: {
 		name: "DebitServicePutData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 18,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1041,
@@ -7029,7 +7067,7 @@ const typeModels = {
 	1079: {
 		name: "EntityEventBatch",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 20,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1079,
@@ -7092,7 +7130,7 @@ const typeModels = {
 	1101: {
 		name: "AuditLogEntry",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 22,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1101,
@@ -7237,7 +7275,7 @@ const typeModels = {
 	1114: {
 		name: "AuditLogRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 22,
 		type: "AGGREGATED_TYPE",
 		id: 1114,
@@ -7273,7 +7311,7 @@ const typeModels = {
 	1127: {
 		name: "WhitelabelConfig",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 22,
 		type: "ELEMENT_TYPE",
 		id: 1127,
@@ -7400,7 +7438,7 @@ const typeModels = {
 	1149: {
 		name: "BrandingDomainData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 22,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1149,
@@ -7479,7 +7517,7 @@ const typeModels = {
 	1155: {
 		name: "BrandingDomainDeleteData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 22,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1155,
@@ -7513,7 +7551,7 @@ const typeModels = {
 	1162: {
 		name: "U2fRegisteredDevice",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "AGGREGATED_TYPE",
 		id: 1162,
@@ -7583,7 +7621,7 @@ const typeModels = {
 	1169: {
 		name: "SecondFactor",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1169,
@@ -7673,7 +7711,7 @@ const typeModels = {
 	1178: {
 		name: "U2fKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "AGGREGATED_TYPE",
 		id: 1178,
@@ -7727,7 +7765,7 @@ const typeModels = {
 	1183: {
 		name: "U2fChallenge",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "AGGREGATED_TYPE",
 		id: 1183,
@@ -7772,7 +7810,7 @@ const typeModels = {
 	1187: {
 		name: "Challenge",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "AGGREGATED_TYPE",
 		id: 1187,
@@ -7827,7 +7865,7 @@ const typeModels = {
 	1191: {
 		name: "Session",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1191,
@@ -7981,7 +8019,7 @@ const typeModels = {
 	1206: {
 		name: "UserAuthentication",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "AGGREGATED_TYPE",
 		id: 1206,
@@ -8037,7 +8075,7 @@ const typeModels = {
 	1211: {
 		name: "CreateSessionData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1211,
@@ -8127,7 +8165,7 @@ const typeModels = {
 	1219: {
 		name: "CreateSessionReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1219,
@@ -8182,7 +8220,7 @@ const typeModels = {
 	1225: {
 		name: "U2fResponseData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "AGGREGATED_TYPE",
 		id: 1225,
@@ -8234,7 +8272,7 @@ const typeModels = {
 	1233: {
 		name: "SecondFactorAuthGetData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1233,
@@ -8268,7 +8306,7 @@ const typeModels = {
 	1236: {
 		name: "SecondFactorAuthGetReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 23,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1236,
@@ -8302,7 +8340,7 @@ const typeModels = {
 	1244: {
 		name: "OtpChallenge",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 24,
 		type: "AGGREGATED_TYPE",
 		id: 1244,
@@ -8338,7 +8376,7 @@ const typeModels = {
 	1249: {
 		name: "BootstrapFeature",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 24,
 		type: "AGGREGATED_TYPE",
 		id: 1249,
@@ -8372,7 +8410,7 @@ const typeModels = {
 	1253: {
 		name: "Feature",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 25,
 		type: "AGGREGATED_TYPE",
 		id: 1253,
@@ -8406,7 +8444,7 @@ const typeModels = {
 	1257: {
 		name: "WhitelabelChild",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 26,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1257,
@@ -8532,7 +8570,7 @@ const typeModels = {
 	1269: {
 		name: "WhitelabelChildrenRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 26,
 		type: "AGGREGATED_TYPE",
 		id: 1269,
@@ -8568,7 +8606,7 @@ const typeModels = {
 	1272: {
 		name: "WhitelabelParent",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 26,
 		type: "AGGREGATED_TYPE",
 		id: 1272,
@@ -8614,7 +8652,7 @@ const typeModels = {
 	1313: {
 		name: "CreditCard",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 30,
 		type: "AGGREGATED_TYPE",
 		id: 1313,
@@ -8684,7 +8722,7 @@ const typeModels = {
 	1321: {
 		name: "LocationServiceGetReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 30,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1321,
@@ -8718,7 +8756,7 @@ const typeModels = {
 	1326: {
 		name: "OrderProcessingAgreement",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 31,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1326,
@@ -8845,7 +8883,7 @@ const typeModels = {
 	1342: {
 		name: "SignOrderProcessingAgreementData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 31,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1342,
@@ -8888,7 +8926,7 @@ const typeModels = {
 	1349: {
 		name: "GeneratedIdWrapper",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 32,
 		type: "AGGREGATED_TYPE",
 		id: 1349,
@@ -8922,7 +8960,7 @@ const typeModels = {
 	1352: {
 		name: "SseConnectData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 32,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1352,
@@ -8967,7 +9005,7 @@ const typeModels = {
 	1364: {
 		name: "NotificationInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 32,
 		type: "AGGREGATED_TYPE",
 		id: 1364,
@@ -9021,7 +9059,7 @@ const typeModels = {
 	1407: {
 		name: "RecoverCode",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 36,
 		type: "ELEMENT_TYPE",
 		id: 1407,
@@ -9109,7 +9147,7 @@ const typeModels = {
 	1419: {
 		name: "ResetFactorsDeleteData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 36,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1419,
@@ -9161,7 +9199,7 @@ const typeModels = {
 	1456: {
 		name: "UpgradePriceServiceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 39,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1456,
@@ -9215,7 +9253,7 @@ const typeModels = {
 	1460: {
 		name: "PlanPrices",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 39,
 		type: "AGGREGATED_TYPE",
 		id: 1460,
@@ -9368,7 +9406,7 @@ const typeModels = {
 	1469: {
 		name: "UpgradePriceServiceReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 39,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1469,
@@ -9568,7 +9606,7 @@ const typeModels = {
 	1479: {
 		name: "RegistrationCaptchaServiceGetData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 40,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1479,
@@ -9676,7 +9714,7 @@ const typeModels = {
 	1483: {
 		name: "WebsocketEntityData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 41,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1483,
@@ -9748,7 +9786,7 @@ const typeModels = {
 	1488: {
 		name: "WebsocketCounterValue",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 41,
 		type: "AGGREGATED_TYPE",
 		id: 1488,
@@ -9791,7 +9829,7 @@ const typeModels = {
 	1492: {
 		name: "WebsocketCounterData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 41,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1492,
@@ -9854,7 +9892,7 @@ const typeModels = {
 	1500: {
 		name: "CertificateInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 44,
 		type: "AGGREGATED_TYPE",
 		id: 1500,
@@ -9917,7 +9955,7 @@ const typeModels = {
 	1517: {
 		name: "NotificationMailTemplate",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 45,
 		type: "AGGREGATED_TYPE",
 		id: 1517,
@@ -9969,7 +10007,7 @@ const typeModels = {
 	1532: {
 		name: "CalendarEventRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "AGGREGATED_TYPE",
 		id: 1532,
@@ -10012,7 +10050,7 @@ const typeModels = {
 	1536: {
 		name: "AlarmInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "AGGREGATED_TYPE",
 		id: 1536,
@@ -10066,7 +10104,7 @@ const typeModels = {
 	1541: {
 		name: "UserAlarmInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1541,
@@ -10156,7 +10194,7 @@ const typeModels = {
 	1549: {
 		name: "UserAlarmInfoListType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "AGGREGATED_TYPE",
 		id: 1549,
@@ -10192,7 +10230,7 @@ const typeModels = {
 	1553: {
 		name: "NotificationSessionKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "AGGREGATED_TYPE",
 		id: 1553,
@@ -10237,7 +10275,7 @@ const typeModels = {
 	1557: {
 		name: "RepeatRule",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "AGGREGATED_TYPE",
 		id: 1557,
@@ -10328,7 +10366,7 @@ const typeModels = {
 	1564: {
 		name: "AlarmNotification",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "AGGREGATED_TYPE",
 		id: 1564,
@@ -10430,7 +10468,7 @@ const typeModels = {
 	1576: {
 		name: "AlarmServicePost",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 48,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1576,
@@ -10496,7 +10534,7 @@ const typeModels = {
 	1581: {
 		name: "DnsRecord",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 49,
 		type: "AGGREGATED_TYPE",
 		id: 1581,
@@ -10548,7 +10586,7 @@ const typeModels = {
 	1586: {
 		name: "CustomDomainCheckGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 49,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1586,
@@ -10593,7 +10631,7 @@ const typeModels = {
 	1589: {
 		name: "CustomDomainCheckGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 49,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1589,
@@ -10658,7 +10696,7 @@ const typeModels = {
 	1595: {
 		name: "CloseSessionServicePost",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 50,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1595,
@@ -10703,7 +10741,7 @@ const typeModels = {
 	1602: {
 		name: "ReceivedGroupInvitation",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 52,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1602,
@@ -10875,7 +10913,7 @@ const typeModels = {
 	1618: {
 		name: "UserGroupRoot",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 52,
 		type: "ELEMENT_TYPE",
 		id: 1618,
@@ -10958,7 +10996,7 @@ const typeModels = {
 	1632: {
 		name: "PaymentErrorInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 52,
 		type: "AGGREGATED_TYPE",
 		id: 1632,
@@ -11010,7 +11048,7 @@ const typeModels = {
 	1641: {
 		name: "InvoiceItem",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 52,
 		type: "AGGREGATED_TYPE",
 		id: 1641,
@@ -11098,7 +11136,7 @@ const typeModels = {
 	1650: {
 		name: "Invoice",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 52,
 		type: "ELEMENT_TYPE",
 		id: 1650,
@@ -11325,7 +11363,7 @@ const typeModels = {
 	1693: {
 		name: "MissedNotification",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 53,
 		type: "ELEMENT_TYPE",
 		id: 1693,
@@ -11434,7 +11472,7 @@ const typeModels = {
 	1706: {
 		name: "Notification",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 55,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1706,
@@ -11534,7 +11572,7 @@ const typeModels = {
 	1723: {
 		name: "BrandingDomainGetReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 56,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1723,
@@ -11570,7 +11608,7 @@ const typeModels = {
 	1736: {
 		name: "RejectedSender",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 60,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1736,
@@ -11667,7 +11705,7 @@ const typeModels = {
 	1747: {
 		name: "RejectedSendersRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 60,
 		type: "AGGREGATED_TYPE",
 		id: 1747,
@@ -11703,7 +11741,7 @@ const typeModels = {
 	1755: {
 		name: "SecondFactorAuthDeleteData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 62,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1755,
@@ -11739,7 +11777,7 @@ const typeModels = {
 	1759: {
 		name: "TakeOverDeletedAddressData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 63,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1759,
@@ -11800,7 +11838,7 @@ const typeModels = {
 	1766: {
 		name: "WebsocketLeaderStatus",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 64,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1766,
@@ -11852,7 +11890,7 @@ const typeModels = {
 	1769: {
 		name: "GiftCard",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "LIST_ELEMENT_TYPE",
 		id: 1769,
@@ -11976,7 +12014,7 @@ const typeModels = {
 	1791: {
 		name: "GiftCardsRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "AGGREGATED_TYPE",
 		id: 1791,
@@ -12012,7 +12050,7 @@ const typeModels = {
 	1795: {
 		name: "GiftCardOption",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "AGGREGATED_TYPE",
 		id: 1795,
@@ -12046,7 +12084,7 @@ const typeModels = {
 	1798: {
 		name: "GiftCardGetReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1798,
@@ -12100,7 +12138,7 @@ const typeModels = {
 	1803: {
 		name: "GiftCardCreateData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1803,
@@ -12181,7 +12219,7 @@ const typeModels = {
 	1810: {
 		name: "GiftCardDeleteData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1810,
@@ -12217,7 +12255,7 @@ const typeModels = {
 	1813: {
 		name: "GiftCardCreateReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1813,
@@ -12253,7 +12291,7 @@ const typeModels = {
 	1817: {
 		name: "GiftCardRedeemData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1817,
@@ -12307,7 +12345,7 @@ const typeModels = {
 	1821: {
 		name: "GiftCardRedeemGetReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 65,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1821,
@@ -12371,7 +12409,7 @@ const typeModels = {
 	1828: {
 		name: "Braintree3ds2Request",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 66,
 		type: "AGGREGATED_TYPE",
 		id: 1828,
@@ -12423,7 +12461,7 @@ const typeModels = {
 	1833: {
 		name: "Braintree3ds2Response",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 66,
 		type: "AGGREGATED_TYPE",
 		id: 1833,
@@ -12466,7 +12504,7 @@ const typeModels = {
 	1837: {
 		name: "PaymentDataServicePostData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 66,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1837,
@@ -12502,7 +12540,7 @@ const typeModels = {
 	1861: {
 		name: "PaymentDataServiceGetData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 67,
 		type: "DATA_TRANSFER_TYPE",
 		id: 1861,
@@ -12545,7 +12583,7 @@ const typeModels = {
 	1869: {
 		name: "TypeInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 69,
 		type: "AGGREGATED_TYPE",
 		id: 1869,
@@ -12588,7 +12626,7 @@ const typeModels = {
 	1873: {
 		name: "ArchiveRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 69,
 		type: "AGGREGATED_TYPE",
 		id: 1873,
@@ -12622,7 +12660,7 @@ const typeModels = {
 	1876: {
 		name: "ArchiveType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 69,
 		type: "AGGREGATED_TYPE",
 		id: 1876,
@@ -12678,7 +12716,7 @@ const typeModels = {
 	1882: {
 		name: "Blob",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 69,
 		type: "AGGREGATED_TYPE",
 		id: 1882,
@@ -12730,7 +12768,7 @@ const typeModels = {
 	1899: {
 		name: "WebauthnResponseData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 71,
 		type: "AGGREGATED_TYPE",
 		id: 1899,
@@ -12791,7 +12829,7 @@ const typeModels = {
 	1990: {
 		name: "BlobReferenceTokenWrapper",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 74,
 		type: "AGGREGATED_TYPE",
 		id: 1990,
@@ -12825,7 +12863,7 @@ const typeModels = {
 	2005: {
 		name: "CustomerAccountTerminationRequest",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 79,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2005,
@@ -12906,7 +12944,7 @@ const typeModels = {
 	2015: {
 		name: "CustomerAccountTerminationPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 79,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2015,
@@ -12951,7 +12989,7 @@ const typeModels = {
 	2018: {
 		name: "CustomerAccountTerminationPostOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 79,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2018,
@@ -12987,7 +13025,7 @@ const typeModels = {
 	2026: {
 		name: "MailAddressAvailability",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 81,
 		type: "AGGREGATED_TYPE",
 		id: 2026,
@@ -13030,7 +13068,7 @@ const typeModels = {
 	2030: {
 		name: "MultipleMailAddressAvailabilityData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 81,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2030,
@@ -13075,7 +13113,7 @@ const typeModels = {
 	2033: {
 		name: "MultipleMailAddressAvailabilityReturn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 81,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2033,
@@ -13111,7 +13149,7 @@ const typeModels = {
 	2037: {
 		name: "InstanceSessionKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 82,
 		type: "AGGREGATED_TYPE",
 		id: 2037,
@@ -13201,7 +13239,7 @@ const typeModels = {
 	2043: {
 		name: "BucketKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 82,
 		type: "AGGREGATED_TYPE",
 		id: 2043,
@@ -13292,7 +13330,7 @@ const typeModels = {
 	2049: {
 		name: "UpdateSessionKeysPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 82,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2049,
@@ -13328,7 +13366,7 @@ const typeModels = {
 	2062: {
 		name: "ReferralCodeGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 84,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2062,
@@ -13364,7 +13402,7 @@ const typeModels = {
 	2065: {
 		name: "ReferralCodePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 84,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2065,
@@ -13389,7 +13427,7 @@ const typeModels = {
 	2067: {
 		name: "ReferralCodePostOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 84,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2067,
@@ -13425,7 +13463,7 @@ const typeModels = {
 	2073: {
 		name: "DateWrapper",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 85,
 		type: "AGGREGATED_TYPE",
 		id: 2073,
@@ -13459,7 +13497,7 @@ const typeModels = {
 	2095: {
 		name: "MailAddressAliasGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 86,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2095,
@@ -13495,7 +13533,7 @@ const typeModels = {
 	2104: {
 		name: "PlanConfiguration",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 87,
 		type: "AGGREGATED_TYPE",
 		id: 2104,
@@ -13637,7 +13675,7 @@ const typeModels = {
 	2115: {
 		name: "PlanServiceGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 87,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2115,
@@ -13673,7 +13711,7 @@ const typeModels = {
 	2150: {
 		name: "PublicKeyPutIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 92,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2150,
@@ -13727,7 +13765,7 @@ const typeModels = {
 	2162: {
 		name: "InvoiceDataItem",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 93,
 		type: "AGGREGATED_TYPE",
 		id: 2162,
@@ -13806,7 +13844,7 @@ const typeModels = {
 	2170: {
 		name: "InvoiceDataGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 93,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2170,
@@ -13950,7 +13988,7 @@ const typeModels = {
 	2185: {
 		name: "InvoiceDataGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 93,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2185,
@@ -13984,7 +14022,7 @@ const typeModels = {
 	2198: {
 		name: "ChangeKdfPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 95,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2198,
@@ -14063,7 +14101,7 @@ const typeModels = {
 	2255: {
 		name: "GroupKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 96,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2255,
@@ -14172,7 +14210,7 @@ const typeModels = {
 	2267: {
 		name: "GroupKeysRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 96,
 		type: "AGGREGATED_TYPE",
 		id: 2267,
@@ -14208,7 +14246,7 @@ const typeModels = {
 	2283: {
 		name: "KeyRotation",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 96,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2283,
@@ -14319,7 +14357,7 @@ const typeModels = {
 	2291: {
 		name: "KeyRotationsRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 96,
 		type: "AGGREGATED_TYPE",
 		id: 2291,
@@ -14355,7 +14393,7 @@ const typeModels = {
 	2295: {
 		name: "SurveyData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 98,
 		type: "AGGREGATED_TYPE",
 		id: 2295,
@@ -14434,7 +14472,7 @@ const typeModels = {
 	2315: {
 		name: "IdTupleWrapper",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 99,
 		type: "AGGREGATED_TYPE",
 		id: 2315,
@@ -14477,7 +14515,7 @@ const typeModels = {
 	2320: {
 		name: "UserGroupKeyDistribution",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "ELEMENT_TYPE",
 		id: 2320,
@@ -14547,7 +14585,7 @@ const typeModels = {
 	2328: {
 		name: "GroupKeyRotationData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "AGGREGATED_TYPE",
 		id: 2328,
@@ -14649,7 +14687,7 @@ const typeModels = {
 	2338: {
 		name: "GroupKeyRotationPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2338,
@@ -14685,7 +14723,7 @@ const typeModels = {
 	2342: {
 		name: "GroupKeyRotationInfoGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2342,
@@ -14730,7 +14768,7 @@ const typeModels = {
 	2346: {
 		name: "RecoverCodeData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "AGGREGATED_TYPE",
 		id: 2346,
@@ -14791,7 +14829,7 @@ const typeModels = {
 	2352: {
 		name: "UserGroupKeyRotationData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "AGGREGATED_TYPE",
 		id: 2352,
@@ -14929,7 +14967,7 @@ const typeModels = {
 	2364: {
 		name: "AdminGroupKeyRotationPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 101,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2364,
@@ -14995,7 +15033,7 @@ const typeModels = {
 	2369: {
 		name: "GroupKeyUpdate",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 102,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2369,
@@ -15103,7 +15141,7 @@ const typeModels = {
 	2380: {
 		name: "GroupKeyUpdatesRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 102,
 		type: "AGGREGATED_TYPE",
 		id: 2380,
@@ -15139,7 +15177,7 @@ const typeModels = {
 	2384: {
 		name: "PubEncKeyData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 102,
 		type: "AGGREGATED_TYPE",
 		id: 2384,
@@ -15247,7 +15285,7 @@ const typeModels = {
 	2391: {
 		name: "GroupKeyUpdateData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 102,
 		type: "AGGREGATED_TYPE",
 		id: 2391,
@@ -15310,7 +15348,7 @@ const typeModels = {
 	2398: {
 		name: "GroupMembershipKeyData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 102,
 		type: "AGGREGATED_TYPE",
 		id: 2398,
@@ -15373,7 +15411,7 @@ const typeModels = {
 	2404: {
 		name: "MembershipPutIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 102,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2404,
@@ -15409,7 +15447,7 @@ const typeModels = {
 	2427: {
 		name: "GroupMembershipUpdateData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 106,
 		type: "AGGREGATED_TYPE",
 		id: 2427,
@@ -15463,7 +15501,7 @@ const typeModels = {
 	2453: {
 		name: "AffiliatePartnerKpiMonthSummary",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 110,
 		type: "AGGREGATED_TYPE",
 		id: 2453,
@@ -15542,7 +15580,7 @@ const typeModels = {
 	2461: {
 		name: "AffiliatePartnerKpiServiceGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 110,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2461,
@@ -15605,7 +15643,7 @@ const typeModels = {
 	2471: {
 		name: "UserGroupKeyRotationPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 111,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2471,
@@ -15641,7 +15679,7 @@ const typeModels = {
 	2477: {
 		name: "KeyMac",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 111,
 		type: "AGGREGATED_TYPE",
 		id: 2477,
@@ -15704,7 +15742,7 @@ const typeModels = {
 	2497: {
 		name: "AppStoreSubscriptionGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 115,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2497,
@@ -15738,7 +15776,7 @@ const typeModels = {
 	2500: {
 		name: "AppStoreSubscriptionGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 115,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2500,
@@ -15772,7 +15810,7 @@ const typeModels = {
 	2510: {
 		name: "VerifierTokenServiceOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 117,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2510,
@@ -15806,7 +15844,7 @@ const typeModels = {
 	2517: {
 		name: "VerifierTokenServiceIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 117,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2517,
@@ -15840,7 +15878,7 @@ const typeModels = {
 	2521: {
 		name: "CalendarAdvancedRepeatRule",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 118,
 		type: "AGGREGATED_TYPE",
 		id: 2521,
@@ -15883,7 +15921,7 @@ const typeModels = {
 	2531: {
 		name: "AdminGroupKeyDistributionElement",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 120,
 		type: "AGGREGATED_TYPE",
 		id: 2531,
@@ -15929,7 +15967,7 @@ const typeModels = {
 	2536: {
 		name: "AdminGroupKeyRotationPutIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 120,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2536,
@@ -15975,7 +16013,7 @@ const typeModels = {
 	2540: {
 		name: "PubDistributionKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 120,
 		type: "AGGREGATED_TYPE",
 		id: 2540,
@@ -16039,7 +16077,7 @@ const typeModels = {
 	2546: {
 		name: "AdminGroupKeyRotationGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 120,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2546,
@@ -16085,7 +16123,7 @@ const typeModels = {
 	2563: {
 		name: "SurveyDataPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 127,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2563,
@@ -16130,7 +16168,7 @@ const typeModels = {
 	2567: {
 		name: "Patch",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 128,
 		type: "AGGREGATED_TYPE",
 		id: 2567,
@@ -16182,7 +16220,7 @@ const typeModels = {
 	2575: {
 		name: "IdentityKeyPair",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "AGGREGATED_TYPE",
 		id: 2575,
@@ -16254,7 +16292,7 @@ const typeModels = {
 	2582: {
 		name: "PublicKeySignature",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "AGGREGATED_TYPE",
 		id: 2582,
@@ -16315,7 +16353,7 @@ const typeModels = {
 	2590: {
 		name: "IdentityKeyGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2590,
@@ -16367,7 +16405,7 @@ const typeModels = {
 	2595: {
 		name: "IdentityKeyGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2595,
@@ -16410,7 +16448,7 @@ const typeModels = {
 	2599: {
 		name: "IdentityKeyPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2599,
@@ -16456,7 +16494,7 @@ const typeModels = {
 	2604: {
 		name: "Rollout",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "AGGREGATED_TYPE",
 		id: 2604,
@@ -16490,7 +16528,7 @@ const typeModels = {
 	2607: {
 		name: "RolloutGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 129,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2607,
@@ -16526,7 +16564,7 @@ const typeModels = {
 	2614: {
 		name: "PatchList",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 132,
 		type: "AGGREGATED_TYPE",
 		id: 2614,
@@ -16562,7 +16600,7 @@ const typeModels = {
 	2619: {
 		name: "CaptchaChallenge",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 134,
 		type: "AGGREGATED_TYPE",
 		id: 2619,
@@ -16605,7 +16643,7 @@ const typeModels = {
 	2629: {
 		name: "TimelockCaptchaGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 134,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2629,
@@ -16659,7 +16697,7 @@ const typeModels = {
 	2632: {
 		name: "TimelockCaptchaGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 134,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2632,
@@ -16711,7 +16749,7 @@ const typeModels = {
 	2641: {
 		name: "ClientPerformanceInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 137,
 		type: "AGGREGATED_TYPE",
 		id: 2641,
@@ -16745,7 +16783,7 @@ const typeModels = {
 	2650: {
 		name: "AbuseInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 139,
 		type: "AGGREGATED_TYPE",
 		id: 2650,
@@ -16788,7 +16826,7 @@ const typeModels = {
 	2672: {
 		name: "PartnerManagedCustomer",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 144,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2672,
@@ -16851,7 +16889,7 @@ const typeModels = {
 	2684: {
 		name: "AdAttribution",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 145,
 		type: "AGGREGATED_TYPE",
 		id: 2684,
@@ -16894,7 +16932,7 @@ const typeModels = {
 	2692: {
 		name: "OperationStatusUpdate",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 146,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2692,
@@ -16973,7 +17011,7 @@ const typeModels = {
 	2722: {
 		name: "UserAlarmInfoData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 149,
 		type: "AGGREGATED_TYPE",
 		id: 2722,
@@ -17055,7 +17093,7 @@ const typeModels = {
 	2733: {
 		name: "SubscriptionReference",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 150,
 		type: "AGGREGATED_TYPE",
 		id: 2733,
@@ -17107,7 +17145,7 @@ const typeModels = {
 	2740: {
 		name: "RenewalPreferenceServicePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 151,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2740,
@@ -17150,7 +17188,7 @@ const typeModels = {
 	2746: {
 		name: "InstanceKdfNonce",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 152,
 		type: "AGGREGATED_TYPE",
 		id: 2746,
@@ -17222,7 +17260,7 @@ const typeModels = {
 	2752: {
 		name: "UpdateKdfNoncePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 152,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2752,
@@ -17258,7 +17296,7 @@ const typeModels = {
 	2755: {
 		name: "UpdateKdfNoncePostOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 152,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2755,
@@ -17292,7 +17330,7 @@ const typeModels = {
 	2759: {
 		name: "SubscriptionRevocationRequest",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 153,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2759,
@@ -17391,7 +17429,7 @@ const typeModels = {
 	2771: {
 		name: "SubscriptionRevocationServicePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 153,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2771,
@@ -17427,7 +17465,7 @@ const typeModels = {
 	2783: {
 		name: "PlanTypeWrapper",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 155,
 		type: "AGGREGATED_TYPE",
 		id: 2783,
@@ -17461,7 +17499,7 @@ const typeModels = {
 	2798: {
 		name: "PluginConfiguration",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 156,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2798,
@@ -17549,7 +17587,7 @@ const typeModels = {
 	2808: {
 		name: "UserPlugins",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 156,
 		type: "AGGREGATED_TYPE",
 		id: 2808,
@@ -17585,7 +17623,7 @@ const typeModels = {
 	2812: {
 		name: "CustomerPlugins",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 156,
 		type: "AGGREGATED_TYPE",
 		id: 2812,
@@ -17621,7 +17659,7 @@ const typeModels = {
 	2816: {
 		name: "GiftCardTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2816,
@@ -17691,7 +17729,7 @@ const typeModels = {
 	2823: {
 		name: "GiftCardRedeemTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2823,
@@ -17761,7 +17799,7 @@ const typeModels = {
 	2833: {
 		name: "InstanceKey",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2833,
@@ -17831,7 +17869,7 @@ const typeModels = {
 	2841: {
 		name: "InstanceKeysRef",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2841,
@@ -17867,7 +17905,7 @@ const typeModels = {
 	2844: {
 		name: "InstanceKeyPermissionData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2844,
@@ -17949,7 +17987,7 @@ const typeModels = {
 	2852: {
 		name: "FormerInstanceKeyData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2852,
@@ -18001,7 +18039,7 @@ const typeModels = {
 	2857: {
 		name: "InstanceReferenceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2857,
@@ -18055,7 +18093,7 @@ const typeModels = {
 	2862: {
 		name: "InstanceKeyInstanceData",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2862,
@@ -18111,7 +18149,7 @@ const typeModels = {
 	2867: {
 		name: "InstanceKeyPermissionServicePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2867,
@@ -18156,7 +18194,7 @@ const typeModels = {
 	2871: {
 		name: "InstanceKeyPermissionServiceGetIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2871,
@@ -18201,7 +18239,7 @@ const typeModels = {
 	2875: {
 		name: "InstanceKeyPermissionServiceGetOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2875,
@@ -18237,7 +18275,7 @@ const typeModels = {
 	2883: {
 		name: "DateWrapperTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2883,
@@ -18271,7 +18309,7 @@ const typeModels = {
 	2886: {
 		name: "CalendarEventRefTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2886,
@@ -18314,7 +18352,7 @@ const typeModels = {
 	2890: {
 		name: "AlarmInfoTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2890,
@@ -18368,7 +18406,7 @@ const typeModels = {
 	2895: {
 		name: "UserAlarmInfoTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2895,
@@ -18440,7 +18478,7 @@ const typeModels = {
 	2902: {
 		name: "CalendarAdvancedRepeatRuleTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2902,
@@ -18483,7 +18521,7 @@ const typeModels = {
 	2906: {
 		name: "RepeatRuleTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2906,
@@ -18574,7 +18612,7 @@ const typeModels = {
 	2915: {
 		name: "NotificationSessionKeyTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2915,
@@ -18619,7 +18657,7 @@ const typeModels = {
 	2919: {
 		name: "AlarmNotificationTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2919,
@@ -18721,7 +18759,7 @@ const typeModels = {
 	2929: {
 		name: "NotificationTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 157,
 		type: "AGGREGATED_TYPE",
 		id: 2929,
@@ -18784,7 +18822,7 @@ const typeModels = {
 	2937: {
 		name: "OAuthToken",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "AGGREGATED_TYPE",
 		id: 2937,
@@ -18845,7 +18883,7 @@ const typeModels = {
 	2943: {
 		name: "OAuthTokenTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "AGGREGATED_TYPE",
 		id: 2943,
@@ -18906,7 +18944,7 @@ const typeModels = {
 	2949: {
 		name: "UserMigrationCredential",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "AGGREGATED_TYPE",
 		id: 2949,
@@ -18960,7 +18998,7 @@ const typeModels = {
 	2954: {
 		name: "UserMigrationCredentialTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "AGGREGATED_TYPE",
 		id: 2954,
@@ -19014,7 +19052,7 @@ const typeModels = {
 	2959: {
 		name: "UserMigrationInfo",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "LIST_ELEMENT_TYPE",
 		id: 2959,
@@ -19123,7 +19161,7 @@ const typeModels = {
 	2971: {
 		name: "UserMigrationInfoTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "AGGREGATED_TYPE",
 		id: 2971,
@@ -19195,7 +19233,7 @@ const typeModels = {
 	2979: {
 		name: "UserMigrationServicePostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2979,
@@ -19231,7 +19269,7 @@ const typeModels = {
 	2982: {
 		name: "UserMigrationServicePostOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 158,
 		type: "DATA_TRANSFER_TYPE",
 		id: 2982,
@@ -19267,7 +19305,7 @@ const typeModels = {
 	2993: {
 		name: "CompanyEmailSignatureTemplate",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 160,
 		type: "ELEMENT_TYPE",
 		id: 2993,
@@ -19355,7 +19393,7 @@ const typeModels = {
 	3003: {
 		name: "CompanyEmailSignatureTemplateTransferAggregatedType",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 160,
 		type: "AGGREGATED_TYPE",
 		id: 3003,
@@ -19416,7 +19454,7 @@ const typeModels = {
 	3009: {
 		name: "CompanyEmailSignatureManagementPostIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 160,
 		type: "DATA_TRANSFER_TYPE",
 		id: 3009,
@@ -19452,7 +19490,7 @@ const typeModels = {
 	3012: {
 		name: "CompanyEmailSignatureManagementPostOut",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 160,
 		type: "DATA_TRANSFER_TYPE",
 		id: 3012,
@@ -19488,7 +19526,7 @@ const typeModels = {
 	3015: {
 		name: "CompanyEmailSignatureManagementDeleteIn",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 160,
 		type: "DATA_TRANSFER_TYPE",
 		id: 3015,
@@ -19513,7 +19551,7 @@ const typeModels = {
 	3018: {
 		name: "CustomerGroupRoot",
 		app: "sys",
-		version: 160,
+		version: 161,
 		since: 160,
 		type: "ELEMENT_TYPE",
 		id: 3018,
@@ -19568,6 +19606,595 @@ const typeModels = {
 				type: "ELEMENT_ASSOCIATION",
 				cardinality: "ZeroOrOne",
 				refTypeId: 2993,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3025: {
+		name: "AdministratedGroup",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "LIST_ELEMENT_TYPE",
+		id: 3025,
+		rootId: "A3N5cwAL0Q",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3027: {
+				final: true,
+				name: "_id",
+				id: 3027,
+				type: "GeneratedId",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3028: {
+				final: true,
+				name: "_permissions",
+				id: 3028,
+				type: "GeneratedId",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3029: {
+				final: false,
+				name: "_format",
+				id: 3029,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3030: {
+				final: true,
+				name: "_ownerGroup",
+				id: 3030,
+				type: "GeneratedId",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3031: {
+				final: true,
+				name: "groupType",
+				id: 3031,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3032: {
+				final: false,
+				name: "groupInfo",
+				id: 3032,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 14,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3033: {
+		name: "AdminScope",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "LIST_ELEMENT_TYPE",
+		id: 3033,
+		rootId: "A3N5cwAL2Q",
+		versioned: false,
+		encrypted: true,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3035: {
+				final: true,
+				name: "_id",
+				id: 3035,
+				type: "GeneratedId",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3036: {
+				final: true,
+				name: "_permissions",
+				id: 3036,
+				type: "GeneratedId",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3037: {
+				final: false,
+				name: "_format",
+				id: 3037,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3038: {
+				final: true,
+				name: "_ownerGroup",
+				id: 3038,
+				type: "GeneratedId",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3039: {
+				final: true,
+				name: "_ownerEncSessionKey",
+				id: 3039,
+				type: "Bytes",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3040: {
+				final: true,
+				name: "_ownerKeyVersion",
+				id: 3040,
+				type: "Number",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3041: {
+				final: true,
+				name: "_kdfNonce",
+				id: 3041,
+				type: "Bytes",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3042: {
+				final: false,
+				name: "name",
+				id: 3042,
+				type: "String",
+				cardinality: "One",
+				encrypted: true,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3043: {
+				final: true,
+				name: "administratedUserGroups",
+				id: 3043,
+				type: "LIST_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 3025,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+			3044: {
+				final: true,
+				name: "administratedMailGroups",
+				id: 3044,
+				type: "LIST_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 3025,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+			3045: {
+				final: false,
+				name: "admins",
+				id: 3045,
+				type: "ELEMENT_ASSOCIATION",
+				cardinality: "Any",
+				refTypeId: 84,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3046: {
+		name: "AdminScopeTransferAggregatedType",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "AGGREGATED_TYPE",
+		id: 3046,
+		rootId: "A3N5cwAL5g",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: 3033,
+		values: {
+			3047: {
+				final: true,
+				name: "_id",
+				id: 3047,
+				type: "CustomId",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3048: {
+				final: true,
+				name: "_ownerEncSessionKey",
+				id: 3048,
+				type: "Bytes",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: 3039,
+			},
+			3049: {
+				final: true,
+				name: "_ownerKeyVersion",
+				id: 3049,
+				type: "Number",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: 3040,
+			},
+			3050: {
+				final: true,
+				name: "_kdfNonce",
+				id: 3050,
+				type: "Bytes",
+				cardinality: "ZeroOrOne",
+				encrypted: false,
+				transferredAttributeId: 3041,
+			},
+			3051: {
+				final: false,
+				name: "name",
+				id: 3051,
+				type: "String",
+				cardinality: "One",
+				encrypted: true,
+				transferredAttributeId: 3042,
+			},
+		},
+		associations: {},
+	},
+	3052: {
+		name: "AdminScopeManagementPostIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3052,
+		rootId: "A3N5cwAL7A",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3053: {
+				final: false,
+				name: "_format",
+				id: 3053,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3054: {
+				final: false,
+				name: "adminScope",
+				id: 3054,
+				type: "AGGREGATION",
+				cardinality: "One",
+				refTypeId: 3046,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3055: {
+		name: "AdminScopeManagementPostOut",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3055,
+		rootId: "A3N5cwAL7w",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3056: {
+				final: false,
+				name: "_format",
+				id: 3056,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3057: {
+				final: false,
+				name: "adminScope",
+				id: 3057,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3058: {
+		name: "AdminScopeManagementDeleteIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3058,
+		rootId: "A3N5cwAL8g",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3059: {
+				final: false,
+				name: "_format",
+				id: 3059,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3060: {
+				final: false,
+				name: "adminScope",
+				id: 3060,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3062: {
+		name: "AdminScopeGroupManagementPostIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3062,
+		rootId: "A3N5cwAL9g",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3063: {
+				final: false,
+				name: "_format",
+				id: 3063,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3064: {
+				final: false,
+				name: "adminScope",
+				id: 3064,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+			3065: {
+				final: false,
+				name: "targetGroup",
+				id: 3065,
+				type: "ELEMENT_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 5,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3066: {
+		name: "AdminScopeGroupManagementDeleteIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3066,
+		rootId: "A3N5cwAL-g",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3067: {
+				final: false,
+				name: "_format",
+				id: 3067,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3068: {
+				final: false,
+				name: "adminScope",
+				id: 3068,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+			3069: {
+				final: false,
+				name: "targetGroup",
+				id: 3069,
+				type: "ELEMENT_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 5,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3071: {
+		name: "AdminScopeAssignmentPostIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3071,
+		rootId: "A3N5cwAL_w",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3072: {
+				final: false,
+				name: "_format",
+				id: 3072,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3073: {
+				final: false,
+				name: "adminScope",
+				id: 3073,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+			3074: {
+				final: false,
+				name: "localAdminUser",
+				id: 3074,
+				type: "ELEMENT_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 84,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3075: {
+		name: "AdminScopeAssignmentDeleteIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3075,
+		rootId: "A3N5cwAMAw",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3076: {
+				final: false,
+				name: "_format",
+				id: 3076,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3077: {
+				final: false,
+				name: "adminScope",
+				id: 3077,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "One",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+			3078: {
+				final: false,
+				name: "localAdminUser",
+				id: 3078,
+				type: "ELEMENT_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 84,
+				dependency: null,
+				transferredAttributeId: null,
+			},
+		},
+	},
+	3080: {
+		name: "AdminPromotionDemotionPutIn",
+		app: "sys",
+		version: 161,
+		since: 161,
+		type: "DATA_TRANSFER_TYPE",
+		id: 3080,
+		rootId: "A3N5cwAMCA",
+		versioned: false,
+		encrypted: false,
+		isPublic: true,
+		targetTypeId: null,
+		values: {
+			3081: {
+				final: false,
+				name: "_format",
+				id: 3081,
+				type: "Number",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+			3082: {
+				final: false,
+				name: "promote",
+				id: 3082,
+				type: "Boolean",
+				cardinality: "One",
+				encrypted: false,
+				transferredAttributeId: null,
+			},
+		},
+		associations: {
+			3083: {
+				final: false,
+				name: "user",
+				id: 3083,
+				type: "ELEMENT_ASSOCIATION",
+				cardinality: "One",
+				refTypeId: 84,
 				dependency: null,
 				transferredAttributeId: null,
 			},
