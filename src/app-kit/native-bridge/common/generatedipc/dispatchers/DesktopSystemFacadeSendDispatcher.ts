@@ -22,4 +22,7 @@ export class DesktopSystemFacadeSendDispatcher implements DesktopSystemFacade {
 	async pathToFileUrl(...args: Parameters<DesktopSystemFacade["pathToFileUrl"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "pathToFileUrl", ...args])
 	}
+	async forceQuit(...args: Parameters<DesktopSystemFacade["forceQuit"]>) {
+		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "forceQuit", ...args])
+	}
 }
