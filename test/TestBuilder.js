@@ -2,7 +2,7 @@ import * as env from "../buildSrc/env.js"
 import fs from "fs-extra"
 import path, { dirname } from "node:path"
 import { renderHtml } from "../buildSrc/LaunchHtml.js"
-import { getTutanotaAppVersion, runStep, writeFile } from "../buildSrc/buildUtils.js"
+import { getCanonicalPlatformName, getTutanotaAppVersion, runStep, writeFile } from "../buildSrc/buildUtils.js"
 import { domainConfigs } from "../buildSrc/DomainConfigs.js"
 import { rolldown } from "rolldown"
 import { resolveLibs } from "../buildSrc/RollupConfig.js"
@@ -108,7 +108,7 @@ export async function runTestBuild({ clean, ci }) {
 				resolveLibs(".."),
 				nodeGypPlugin({
 					rootDir: projectRoot,
-					platform: process.platform,
+					platform: getCanonicalPlatformName(process.platform),
 					architecture: process.arch,
 					nodeModule: "@signalapp/sqlcipher",
 					environment: "node",

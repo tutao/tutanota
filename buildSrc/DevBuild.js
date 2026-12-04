@@ -250,7 +250,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 				resolveLibs(),
 				nodeGypPlugin({
 					rootDir: projectRoot,
-					platform,
+					platform: canonicalPlatform,
 					architecture,
 					nodeModule: "@signalapp/sqlcipher",
 					// we build for Electron, but it uses NAPI so it's fine to build for node
@@ -266,7 +266,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 				platform === "win32"
 					? nodeGypPlugin({
 							rootDir: projectRoot,
-							platform,
+							platform: canonicalPlatform,
 							architecture,
 							nodeModule: "@indutny/simple-windows-notifications",
 							environment: "node",

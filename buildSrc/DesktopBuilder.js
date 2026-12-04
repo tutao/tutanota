@@ -186,7 +186,7 @@ async function rollupDesktop(dirname, outDir, version, platform, architecture, d
 			}),
 			nodeGypPlugin({
 				rootDir: projectRoot,
-				platform: canonicalPlatform.toLowerCase(),
+				platform: canonicalPlatform,
 				architecture: architecture,
 				nodeModule: "@signalapp/sqlcipher",
 				// we build for Electron, but it uses NAPI so it's fine to build for node
@@ -205,7 +205,7 @@ async function rollupDesktop(dirname, outDir, version, platform, architecture, d
 					})
 				: undefined,
 			napiPlugin({
-				platform: canonicalPlatform.toLowerCase(),
+				platform: canonicalPlatform,
 				architecture,
 				modulePath: "src/app-kit/mimimi",
 			}),
