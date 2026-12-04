@@ -2688,3 +2688,4 @@ export type TranslationKeyType =
 	| "editSpamRule_action"
 	| "badNetworkOrRequest_msg"
 	| "couldNotImportContactField_msg"
+	| "offlineDbError_msg"

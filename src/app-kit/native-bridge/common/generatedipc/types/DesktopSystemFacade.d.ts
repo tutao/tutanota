@@ -19,4 +19,9 @@ export interface DesktopSystemFacade {
 	requestVideoPermission(): Promise<boolean>
 
 	pathToFileUrl(path: string): Promise<string>
+
+	/**
+	 * Quit the app. The promise returned by this function should not be expected to resolve.
+	 */
+	forceQuit(): Promise<void>
 }

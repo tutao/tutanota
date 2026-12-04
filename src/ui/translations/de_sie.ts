@@ -2690,5 +2690,6 @@ export default {
 		"editSpamRule_action": "Spam-Regel bearbeiten",
 		"badNetworkOrRequest_msg": "Die Verbindung wurde vorzeitig abgebrochen oder es gab andere Probleme mit der Anfrage. Bitte versuche es nochmal oder mit einem anderen Client oder Browser. Auch ein instabiles Netzwerk könnte dieses Problem verursachen.",
 		"couldNotImportContactField_msg": "Die folgenden Informationen konnten nicht importiert werden:",
+		"offlineDbError_msg": ":("
 	}
 }

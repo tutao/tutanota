@@ -35,6 +35,7 @@ import { locator } from "../api/main/CommonLocator"
 import { UserTypeRef } from "@tutao/entities/sys"
 import { elementIdToId } from "@tutao/meta"
 import { errToErrorInfo } from "../../../platform-kit/utils/ErrorInfo"
+import { SQLError } from "../../../platform-kit/app-env/SQLError"
 
 EnvProvider.assertMainOrNode()
 
@@ -48,6 +49,7 @@ let requestTimeoutDialogActive = false
 let shownQuotaError = false
 let showingImportError = false
 let odbUnavailableDialogShown = false
+let showingCorruptedDbError = false
 const ignoredMessages = ["webkitExitFullScreen", "googletag", "avast_submit"]
 
 const indexingNotAvailableHandlers: (() => unknown)[] = []
@@ -57,7 +59,7 @@ export function registerIndexingNotAvailableHandler(handler: () => unknown) {
 }
 
 export async function handleUncaughtErrorImpl(e: Error) {
-	const { logins, interWindowEventSender, worker } = locator
+	const { logins, interWindowEventSender, worker, desktopSystemFacade } = locator
 
 	if (isLoggingOut) {
 		// ignore all errors while logging out
@@ -90,6 +92,12 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		}
 	} else if (e instanceof SessionExpiredError) {
 		reloginForExpiredSession()
+	} else if (e instanceof SQLError && EnvProvider.get().isDesktop()) {
+		if (!showingCorruptedDbError) {
+			showingCorruptedDbError = true
+			await Dialog.message("offlineDbError_msg", "")
+			await desktopSystemFacade.forceQuit()
+		}
 	} else if (e instanceof OutOfSyncError || e instanceof InvalidModelError) {
 		const isOffline =
 			!EnvProvider.get().isBrowser() &&
