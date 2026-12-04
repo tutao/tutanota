@@ -118,7 +118,7 @@ export function checkArchitectureIsSupported(platformName, architecture) {
 			return true
 		case "arm64":
 		case "universal":
-			return platformName === "Darwin"
+			return platformName.toLowerCase() === "darwin"
 		default:
 			return false
 	}
