@@ -3,12 +3,14 @@ import { WindowManager } from "./DesktopWindowManager.js"
 import { ApplicationWindow } from "./ApplicationWindow.js"
 import { Socketeer } from "./Socketeer.js"
 import { pathToFileURL } from "node:url"
+import { DesktopUtils } from "./DesktopUtils"
 
 export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 	constructor(
 		private readonly wm: WindowManager,
 		private readonly window: ApplicationWindow,
 		private readonly sock: Socketeer,
+		private readonly utils: DesktopUtils,
 	) {}
 
 	async focusApplicationWindow(): Promise<void> {
@@ -30,5 +32,9 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 
 	async pathToFileUrl(path: string): Promise<string> {
 		return pathToFileURL(path).toString()
+	}
+
+	async forceQuit(): Promise<void> {
+		this.utils.exit()
 	}
 }

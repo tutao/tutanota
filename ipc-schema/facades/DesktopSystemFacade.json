@@ -30,6 +30,11 @@
 				}
 			],
 			"ret": "string"
+		},
+		"forceQuit": {
+			"doc": "Quit the app. The promise returned by this function should not be expected to resolve.",
+			"arg": [],
+			"ret": "void"
 		}
 	}
 }

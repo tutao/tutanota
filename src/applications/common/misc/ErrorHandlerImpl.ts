@@ -24,7 +24,7 @@ import { UserError } from "../api/main/UserError"
 import { showMoreStorageNeededOrderDialog } from "./SubscriptionDialogs"
 import { showSnackBar } from "../../../ui/base/SnackBar"
 import { credentialsToUnencrypted } from "./credentials/Credentials"
-import { showErrorDialogNotLoggedIn, showErrorNotification } from "./ErrorReporter"
+import { sendErrorToServer, showErrorDialogNotLoggedIn, showErrorNotification } from "./ErrorReporter"
 import { SessionType } from "../../../platform-kit/app-env/SessionType.js"
 import { OfflineDbClosedError } from "../api/common/error/OfflineDbClosedError.js"
 import { showRequestPasswordDialog } from "./passwords/PasswordRequestDialog.js"
@@ -35,6 +35,8 @@ import { locator } from "../api/main/CommonLocator"
 import { UserTypeRef } from "@tutao/entities/sys"
 import { elementIdToId } from "@tutao/meta"
 import { errToErrorInfo } from "../../../platform-kit/utils/ErrorInfo"
+import { SQLError } from "../../../platform-kit/app-env/SQLError"
+import { ButtonType } from "../../../ui/base/Button"
 
 EnvProvider.assertMainOrNode()
 
@@ -48,6 +50,7 @@ let requestTimeoutDialogActive = false
 let shownQuotaError = false
 let showingImportError = false
 let odbUnavailableDialogShown = false
+let showingCorruptedDbError = false
 const ignoredMessages = ["webkitExitFullScreen", "googletag", "avast_submit"]
 
 const indexingNotAvailableHandlers: (() => unknown)[] = []
@@ -57,7 +60,7 @@ export function registerIndexingNotAvailableHandler(handler: () => unknown) {
 }
 
 export async function handleUncaughtErrorImpl(e: Error) {
-	const { logins, interWindowEventSender, worker } = locator
+	const { logins, interWindowEventSender, worker, desktopSystemFacade } = locator
 
 	if (isLoggingOut) {
 		// ignore all errors while logging out
@@ -90,6 +93,35 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		}
 	} else if (e instanceof SessionExpiredError) {
 		reloginForExpiredSession()
+	} else if (e instanceof SQLError && EnvProviderSingleton.envProvider.isDesktop()) {
+		if (!showingCorruptedDbError) {
+			showingCorruptedDbError = true
+			Dialog.confirmMultiple(
+				"offlineDbError_msg",
+				[
+					{
+						label: "quit_action",
+						type: ButtonType.Secondary,
+						click: () => desktopSystemFacade.forceQuit(),
+					},
+					{
+						label: "sendErrorReport_action",
+						type: ButtonType.Primary,
+						click: async () => {
+							try {
+								await sendErrorToServer(errToErrorInfo(e))
+							} catch (_) {
+								// no-op
+							}
+							// force quit even if sending error failed
+							await desktopSystemFacade.forceQuit()
+						},
+					},
+				],
+				() => desktopSystemFacade.forceQuit(),
+			)
+			await new Promise(noOp) // never resolves, wait for client to force quit
+		}
 	} else if (e instanceof OutOfSyncError || e instanceof InvalidModelError) {
 		const isOffline =
 			!EnvProviderSingleton.envProvider.isBrowser() &&
