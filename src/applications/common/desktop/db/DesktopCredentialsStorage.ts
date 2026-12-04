@@ -8,6 +8,7 @@ import { UntaggedQuery, usql } from "../../../../app-kit/local-store/Sql.js"
 import { PersistedCredentials } from "@tutao/native-bridge/generatedIpc/types"
 import { CredentialType } from "../../../../platform-kit/network/types"
 import { SqlValue } from "../../../../app-kit/local-store/Types"
+import { catchSqlError } from "./DbUtils"
 
 const TableDefinitions = Object.freeze({
 	meta: "key TEXT NOT NULL, value",
@@ -161,7 +162,7 @@ ${credentials.accessToken}, ${credentials.databaseKey}, ${credentials.encryptedP
 	}
 
 	private run({ query, params }: UntaggedQuery): void {
-		this.db.prepare(query).run(params)
+		catchSqlError(query, () => this.db.prepare(query).run(params))
 	}
 
 	/**
@@ -169,7 +170,7 @@ ${credentials.accessToken}, ${credentials.databaseKey}, ${credentials.encryptedP
 	 * @returns a single object or undefined if the query returns nothing
 	 */
 	private get({ query, params }: UntaggedQuery): Record<string, SqlValue> | null {
-		return this.db.prepare(query).get(params) ?? null
+		return catchSqlError(query, () => this.db.prepare(query).get(params)) ?? null
 	}
 
 	/**
@@ -177,7 +178,7 @@ ${credentials.accessToken}, ${credentials.databaseKey}, ${credentials.encryptedP
 	 * @returns a list of objects or an empty list if the query returns nothing
 	 */
 	private all({ query, params }: UntaggedQuery): Array<Record<string, SqlValue>> {
-		return this.db.prepare(query).all(params)
+		return catchSqlError(query, () => this.db.prepare(query).all(params))
 	}
 
 	getCredentialEncryptionMode(): CredentialEncryptionMode | null {
