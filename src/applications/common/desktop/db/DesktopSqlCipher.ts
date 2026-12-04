@@ -6,6 +6,7 @@ import { OfflineDbClosedError } from "../../api/common/error/OfflineDbClosedErro
 import { ProgrammingError } from "../../../../platform-kit/app-env"
 import { TaggedSqlValue } from "../../../../app-kit/local-store/Types"
 import { tagSqlObject, untagSqlValue } from "../../../../app-kit/local-store/SqlValue"
+import { catchSqlError } from "./DbUtils"
 
 export class DesktopSqlCipher implements SqlCipherFacade {
 	private _db: Database | null = null
@@ -112,7 +113,9 @@ export class DesktopSqlCipher implements SqlCipherFacade {
 	 * Execute a query
 	 */
 	async run(query: string, params: TaggedSqlValue[]): Promise<void> {
-		this.db.prepare(query).run(params.map(untagSqlValue))
+		return catchSqlError(query, () => {
+			this.db.prepare(query).run(params.map(untagSqlValue))
+		})
 	}
 
 	/**
@@ -120,8 +123,10 @@ export class DesktopSqlCipher implements SqlCipherFacade {
 	 * @returns a single object or undefined if the query returns nothing
 	 */
 	async get(query: string, params: TaggedSqlValue[]): Promise<Record<string, TaggedSqlValue> | null> {
-		const result = this.db.prepare(query).get(params.map(untagSqlValue)) ?? null
-		return mapNullable(result, tagSqlObject)
+		return catchSqlError(query, () => {
+			const result = this.db.prepare(query).get(params.map(untagSqlValue)) ?? null
+			return mapNullable(result, tagSqlObject)
+		})
 	}
 
 	/**
@@ -129,8 +134,10 @@ export class DesktopSqlCipher implements SqlCipherFacade {
 	 * @returns a list of objects or an empty list if the query returns nothing
 	 */
 	async all(query: string, params: TaggedSqlValue[]): Promise<Array<Record<string, TaggedSqlValue>>> {
-		const result = this.db.prepare(query).all(params.map(untagSqlValue))
-		return result.map(tagSqlObject)
+		return catchSqlError(query, () => {
+			const result = this.db.prepare(query).all(params.map(untagSqlValue))
+			return result.map(tagSqlObject)
+		})
 	}
 
 	async tokenize(query: string): Promise<ReadonlyArray<string>> {
