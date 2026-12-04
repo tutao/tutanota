@@ -654,7 +654,7 @@ export default {
 		"dragAndDropNotAllowedForAdvancedRecurrences_msg": "Drag & drop isn't available for events containing Advanced Repeat Rules",
 		"driveAllFileTypes_label": "All",
 		"driveAudioFilter_label": "Audio",
-		"driveBetaWarning_msg": "While Drive is in beta data loss without prior warning might be possible.",
+		"driveBetaWarning_msg": "Tuta Drive is in Open Beta",
 		"driveDocumentFilter_label": "Document",
 		"driveFileSizeBiggerThan1GB_label": "Larger than 1GB",
 		"driveFileSizeFilter_label": "Size",
@@ -2686,6 +2686,13 @@ export default {
 		"yourFolders_action": "YOUR FOLDERS",
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
-		"zoomOut_action": "Zoom Out"
+		"zoomOut_action": "Zoom Out",
+		"drive_label": "Drive",
+		"driveRequiresUpgrade1_msg": "All Legend & Unlimited users can now join the Tuta Drive beta phase.",
+		"driveRequiresUpgrade2_msg": "Please upgrade to access Tuta Drive!",
+		"driveRequiresAcknowledgement1_msg": "You are eligible to use Tuta Drive! While in beta, the feature set may be limited.",
+		"driveRequiresAcknowledgement2_msg": "If you want to join the Tuta Drive beta, please check the box below.",
+		"driveRequiresAcknowledgement_label": "I accept the conditions to use Tuta Drive beta.",
+		"startUsingDrive_action": "Start using Drive"
 	}
 }
