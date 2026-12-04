@@ -117,9 +117,13 @@ export class CalendarEventWhoModel {
 		this.setupAttendees(initialValues)
 		// resolve current recipients so that we know what external passwords to display
 		const resolvePromises = initialValues.attendees?.map((a) => this.resolveAndCacheAddress(a.address)).concat() ?? []
-		// only resolve the organizer if it is not part of the initial attendee list, otherwise we would query the encryption keys multiple times.
-		if (initialValues.organizer && contains(initialValues.attendees || [], downcast(initialValues.organizer))) {
-			resolvePromises.push(this.resolveAndCacheAddress(initialValues.organizer))
+		if (initialValues.organizer) {
+			// Ensure the organizer's email address is always resolved, even when the organizer is not an attendee
+			const organizer = initialValues.organizer
+			const organizerAddress = organizer.address
+			if (!initialValues.attendees.some((attendee) => attendee.address.address === organizerAddress)) {
+				resolvePromises.push(this.resolveAndCacheAddress(organizer))
+			}
 		}
 		Promise.all(resolvePromises).then(this.uiUpdateCallback)
 
