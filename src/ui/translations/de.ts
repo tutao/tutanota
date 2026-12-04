@@ -2696,5 +2696,14 @@ export default {
 		"showGooglePrice_action": "Google Play Store Preise anzeigen",
 		"accountErased_msg": "Dieser Account wurde permanent gelöscht und kann nicht wiederhergestellt werden.",
 		"accountErased_label": "Dieser Account wurde gelöscht.",
+		"shareFeedback_action": "Feedback teilen",
+		"cancelSubscriptionDateInfo_msg": "Dein Abonnement bleibt bis zum <br><b>{date}</b><br><br>aktiv. Vor diesem Datum müssen alle kostenpflichtigen Funktionen deaktiviert werden, damit dein Konto auf einen Free-Account umgestellt werden kann.",
+		"cancelSubscriptionActionRequired_msg": "<b>Was du tun musst, bevor dein Abonnement abläuft</b>",
+		"cancelSubscriptionActionRequiredList_msg":"<ul><li>Deaktiviere alle kostenpflichtigen Funktionen, damit dein Konto beim Senden und Empfangen von E-Mails nicht eingeschränkt wird</li><li>Wenn du Tuta Drive nutzt, lade alle deine Dateien herunter. Du verlierst den Zugriff auf Tuta Drive und deine Daten werden gelöscht</li></ul>",
+		"revokeSubscriptionDateInfo_msg": "Du hast das Recht, deinen Vertrag innerhalb von 14 Tagen nach dem Kauf zu widerrufen.<br><br> Dein Widerruf ist abgeschlossen, wenn wir dein Konto auf einen Free-Account umstellen. Du erhältst eine vollständige Rückerstattung.",
+		"revokeSubscriptionActionRequired_msg": "<b>Was du tun musst, bevor wir deinen Kauf widerrufen können</b>",
+		"tutaDrive_label": "Tuta Drive",
+		"subscriptionSettingTutaDriveFeature_msg": "Lade deine Dateien bitte herunter, bevor dein Abo endet, sonst werden sie gelöscht.",
+		"loseAccessTutaDrive_label": "Du verlierst den Zugriff auf Tuta Drive und alle deine Dateien werden gelöscht.",
 	}
 }
