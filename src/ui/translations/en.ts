@@ -661,7 +661,7 @@ export default {
 		"drive_label": "Tuta Drive",
 		"driveAllFileTypes_label": "All",
 		"driveAudioFilter_label": "Audio",
-		"driveBetaWarning_msg": "While Drive is in beta data loss without prior warning might be possible.",
+		"driveBetaWarning_msg": "Tuta Drive is in Open Beta",
 		"driveDocumentFilter_label": "Document",
 		"driveFileSizeBiggerThan1GB_label": "Larger than 1GB",
 		"driveFileSizeFilter_label": "Size",
@@ -2713,6 +2713,8 @@ export default {
 		"yourFolders_action": "YOUR FOLDERS",
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
-		"zoomOut_action": "Zoom Out"
+		"zoomOut_action": "Zoom Out",
+		"switchToGooglePayment_msg": "If you select Google Play Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
+		"switchToApplePayment_msg": "If you select App Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
 	}
 }

@@ -2713,6 +2713,8 @@ export default {
 		"yourFolders_action": "DEINE ORDNER",
 		"yourMessage_label": "Deine Nachricht",
 		"zoomIn_action": "Hereinzoomen",
-		"zoomOut_action": "Herauszoomen"
+		"zoomOut_action": "Herauszoomen",
+		"switchToGooglePayment_msg": "Wenn du Google Play Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
+		"switchToApplePayment_msg": "Wenn du den App Store als Zahlungsmethode auswählst, ändern sich die Preise für dein Abonnement. Außerdem kannst du danach nicht mehr zu einer anderen Zahlungsmethode wechseln.\n\nMöchtest du fortfahren?",
 	}
 }

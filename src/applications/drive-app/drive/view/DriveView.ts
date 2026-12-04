@@ -765,11 +765,10 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 				},
 				attrs.type === "enroll"
 					? [
-							// FIXME
-							m("p", "You are eligible to try out Drive. While it is still in Beta, not all features might be available."),
-							m("p", "If you want to proceed, check the box below."),
+							m("p", lang.getTranslationText("driveRequiresAcknowledgement1_msg")),
+							m("p", lang.getTranslationText("driveRequiresAcknowledgement2_msg")),
 							m(Checkbox, {
-								label: () => "I understood. I am a big boy.",
+								label: () => lang.getTranslationText("driveRequiresAcknowledgement_label"),
 								checked: this.isDisclaimerAccepted,
 								onChecked: (newValue) => {
 									this.isDisclaimerAccepted = newValue
@@ -778,7 +777,7 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 							m(
 								".mt-24.flex.row.justify-end",
 								m(PrimaryButton, {
-									label: lang.makeTranslation("", "Go to Drive"), // FIXME
+									label: "startUsingDrive_action",
 									onclick: () => {
 										this.isSubmitted = true
 										attrs.onCreateDrive()
@@ -789,13 +788,12 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 							),
 						]
 					: [
-							// FIXME translate
-							m("p", "Your plan is not eligible for Drive."),
-							m("p", "To try out Drive Beta you need to upgrade your plan."),
+							m("p", lang.getTranslationText("driveRequiresUpgrade1_msg")),
+							m("p", lang.getTranslationText("driveRequiresUpgrade2_msg")),
 							m(
 								".mt-24.flex.row.justify-end",
 								m(PrimaryButton, {
-									label: lang.makeTranslation("", "Upgrade plan"), // FIXME
+									label: "upgrade_action",
 									onclick: () => {
 										attrs.onUpgrade()
 									},
