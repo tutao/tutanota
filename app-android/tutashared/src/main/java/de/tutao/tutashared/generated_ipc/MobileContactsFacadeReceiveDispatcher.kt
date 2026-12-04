@@ -81,6 +81,18 @@ class MobileContactsFacadeReceiveDispatcher(
 				)
 				return json.encodeToString(result)
 			}
+			"setContactProviderEnabled" -> {
+				val enabled: Boolean = json.decodeFromString(arg[0])
+				val result: Unit = this.facade.setContactProviderEnabled(
+					enabled,
+				)
+				return json.encodeToString(result)
+			}
+			"isContactProviderEnabled" -> {
+				val result: Boolean = this.facade.isContactProviderEnabled(
+				)
+				return json.encodeToString(result)
+			}
 			else -> throw Error("unknown method for MobileContactsFacade: $method")
 		}
 	}

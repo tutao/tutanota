@@ -81,4 +81,12 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 	func matchStoredContacts(_ username: String, _ contactId: String?) async throws {
 		throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact sync isn't available on Tuta Drive")
 	}
+
+	func isContactProviderEnabled() async throws -> Bool {
+		throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact provider isn't available on Tuta Drive")
+	}
+
+	func setContactProviderEnabled(_ enabled: Bool) async throws {
+		throw TUTErrorFactory.createError(withDomain: ERROR_DOMAIN, message: "Contact provider isn't available on Tuta Drive")
+	}
 }

@@ -66,4 +66,15 @@ interface MobileContactsFacade {
 	suspend fun deleteLocalContacts(
 		contacts: List<String>,
 	): Unit
+	/**
+	 * Enables or disables the contact provider framework on iOS >= 18. Throws on Android and iOS < 18.
+	 */
+	suspend fun setContactProviderEnabled(
+		enabled: Boolean,
+	): Unit
+	/**
+	 * Queries whether the contact provider is enabled on iOS >= 18. Throws on Android and iOS < 18.
+	 */
+	suspend fun isContactProviderEnabled(
+	): Boolean
 }
