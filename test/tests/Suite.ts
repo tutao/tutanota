@@ -352,6 +352,7 @@ async function setupSuite({ integration }: { integration?: boolean }) {
 		await import("./desktop/credentials/DesktopNativeCredentialsFacadeTest.js")
 		await import("./desktop/credentials/KeychainEncryptionTest.js")
 		await import("./desktop/db/OfflineDbFacadeTest.js")
+		await import("./desktop/db/dbUtilsTest.js")
 		await import("./desktop/export/DesktopExportFacadeTest.js")
 		await import("./desktop/files/DesktopFileFacadeTest.js")
 		await import("./desktop/migration/DesktopMigrationSyncSystemFacadeTest.js")
