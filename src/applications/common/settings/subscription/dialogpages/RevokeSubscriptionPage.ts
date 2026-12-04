@@ -28,7 +28,18 @@ export class RevokeSubscriptionPage implements Component<RevokeSubscriptionPageA
 			}),
 			m(
 				".flex.col.gap-8.subscription-explanation",
-				m(Card, m("", m.trust(lang.getTranslationText("subscriptionSettingRevokePageExplanation_msg")))),
+
+				//m(Card, m("", m.trust(lang.getTranslationText("subscriptionSettingRevokePageExplanation_msg")))),
+				m(Card, m.trust(lang.getTranslationText("revokeSubscriptionDateInfo_msg"))),
+				m(
+					Card,
+					m(
+						"",
+						m.trust(lang.getTranslationText("revokeSubscriptionActionRequired_msg")),
+						m(".gap-8.subscription-explanation", m.trust(lang.getTranslationText("cancelSubscriptionActionRequiredList_msg"))),
+					),
+				),
+
 				m(
 					".flex.row.justify-end",
 					m(PrimaryButton, {
