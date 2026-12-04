@@ -55,7 +55,7 @@ import {
 import { ListFetchResult, onlySingleSelection } from "../../../../ui/base/ListUtils"
 import { MailSearchModel } from "../model/MailSearchModel"
 import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
-import { isDriveEnabled } from "../../../common/misc/DriveUtils"
+import { isDriveSectionAvailable } from "../../../common/misc/DriveUtils"
 import { MailIndexingAbortReason } from "../../workerUtils/index/MailIndexer"
 
 const SEARCH_PAGE_SIZE = 100
@@ -135,7 +135,7 @@ export class MailSearchViewModel {
 	}
 
 	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+		return isDriveSectionAvailable(this.logins)
 	}
 
 	getSelectedMails(): readonly Mail[] {

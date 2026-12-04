@@ -59,7 +59,6 @@ import {
 	getDefaultSender,
 	getEnabledMailAddressesWithUser,
 	getMailboxName,
-	isSharedMailbox,
 	isTutaTeamMail,
 	isUserMailbox,
 } from "../../../common/mailFunctionality/SharedMailUtils.js"
@@ -123,7 +122,7 @@ import { EncryptionAuthStatus, EnvProvider, FeatureType, MailAuthenticationStatu
 import { OperationProgressTracker } from "../../../common/api/main/OperationProgressTracker"
 import { SyncListener, SyncTracker } from "../../../common/api/main/SyncTracker"
 import { PosRect } from "../../../../ui/utils/PosRect"
-import { isDriveEnabled } from "../../../common/misc/DriveUtils"
+import { isDriveActionAvailable } from "../../../common/misc/DriveUtils"
 import { PluginDataFile } from "../../../../plugin-kit/sdk/AttachmentButtonExtensionPoint"
 import { PluginManager } from "../../../../plugin-kit/plugin-manager/PluginManager"
 import { InboxRuleModel } from "../model/InboxRuleModel"
@@ -317,7 +316,7 @@ export class MailViewerViewModel {
 		}
 	}
 	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+		return isDriveActionAvailable(this.logins)
 	}
 
 	deinit() {

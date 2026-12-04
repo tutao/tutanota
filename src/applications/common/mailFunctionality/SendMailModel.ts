@@ -112,7 +112,7 @@ import { Time } from "../calendar/Time"
 import { UndoModel } from "../../mail-app/UndoModel"
 import { isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupUtils"
 import { createApprovalMail } from "@tutao/entities/monitor"
-import { isDriveEnabled } from "../misc/DriveUtils"
+import { isDriveActionAvailable } from "../misc/DriveUtils"
 import { type EmailSignature } from "../../mail-app/mail/signature/Signature"
 
 EnvProvider.assertMainOrNode()
@@ -275,8 +275,9 @@ export class SendMailModel {
 			this.availableNotificationTemplateLanguages = filteredLanguages
 		}
 	}
-	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+
+	isDriveActionAvailable(): boolean {
+		return isDriveActionAvailable(this.logins)
 	}
 
 	user(): UserController {
