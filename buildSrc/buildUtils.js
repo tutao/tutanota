@@ -100,6 +100,7 @@ export function getCanonicalPlatformName(platformName) {
 		case "win32":
 			return "Win32"
 		case "linux":
+		case "Linux":
 			return "Linux"
 		default:
 			throw new Error(`Unknown platform name ${platformName}`)

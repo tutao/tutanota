@@ -49,10 +49,9 @@ await program
 
 		if (opts.customDesktopRelease) {
 			console.log(`Custom desktop release - setting platform to ${process.platform}`)
-			opts.platform = process.platform
 		}
 
-		opts.platform = getCanonicalPlatformName(opts.platform).toLowerCase()
+		opts.platform = getCanonicalPlatformName(opts.platform)
 
 		if (!checkArchitectureIsSupported(opts.platform, opts.architecture)) {
 			throw new Error(`Platform ${opts.platform} on ${opts.architecture} is not supported`)

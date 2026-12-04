@@ -16,7 +16,7 @@ const packageName = process.argv[2]
 // we have a git commit as a version in dependencies, we want the actually resolved version number
 const version = packageJson.packages[`node_modules/${packageName}`].version
 const moduleName = removeNpmNamespacePrefix(packageName)
-const platform = "linux"
+const platform = "Linux"
 const paths = await buildCachedLibPaths({
 	rootDir: ".",
 	platform: platform,
