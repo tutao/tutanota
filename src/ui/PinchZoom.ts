@@ -1,10 +1,12 @@
-import { assertNotNull } from "@tutao/utils"
+import { assertNotNull, clamp } from "@tutao/utils"
 
 type CoordinatePair = {
 	x: number
 	y: number
 }
 
+// we don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
+const MIN_ZOOM_FACTOR: number = 0.01
 const MAX_ZOOM_FACTOR: number = 3
 
 /**
@@ -76,7 +78,7 @@ export class PinchZoom {
 	// The element we are zooming
 	private readonly zoomable: HTMLElement
 
-	private zoomBounds = { min: 1.0, max: 3.0 }
+	private zoomBounds = { min: 1, max: 3 }
 
 	/**
 	 * Creates a PinchZoom object and immediately starts recognizing and reacting to zoom, drag and tab gestures.
@@ -93,7 +95,7 @@ export class PinchZoom {
 	) {
 		this.zoomable = assertNotNull(this.viewport.contentDocument).body
 
-		if (this.isOverScalingThreshold(this.zoomable, viewport)) {
+		if (this.isOverScalingThreshold()) {
 			this.zoomable.style.overflowWrap = "anywhere"
 		}
 
@@ -118,7 +120,7 @@ export class PinchZoom {
 							return
 						}
 
-						const scale = (this.minZoom + this.maxZoom) / 2
+						const scale = (this.zoomBounds.min + this.zoomBounds.max) / 2
 						const translationAndOrigin = this.calculateSessionsTranslationAndTransformOrigin({
 							x: e.changedTouches[0].clientX,
 							y: e.changedTouches[0].clientY,
@@ -186,7 +188,7 @@ export class PinchZoom {
 		if (this.onTouchMoveListener) {
 			this.zoomable.removeEventListener("ontouchmove", this.onTouchMoveListener)
 		}
-		this.currentScale = this.minZoom
+		this.currentScale = this.zoomBounds.min
 		this.viewportResizeObserver.disconnect()
 		this.reset()
 	}
@@ -239,9 +241,9 @@ export class PinchZoom {
 	/**
 	 * Returns whether scaling would cause text to be too small to read
 	 */
-	private isOverScalingThreshold(zoomable: HTMLElement, viewport: HTMLElement): boolean {
+	private isOverScalingThreshold(): boolean {
 		// assuming a fontSize of 16px, 0.65 scaling would result in a fontSize of 10.4px
-		return viewport.offsetWidth / zoomable.scrollWidth < 0.65
+		return this.getDefaultZoomRatio() < 0.65
 	}
 
 	/// zooming
@@ -251,22 +253,36 @@ export class PinchZoom {
 	 */
 	private reset() {
 		this.recomputeZoomBounds()
-		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, { x: 0, y: 0 }, this.minZoom).newTransformOrigin
+		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, { x: 0, y: 0 }, this.zoomBounds.min).newTransformOrigin
 		this.update(newTransformOrigin)
 	}
 
-	private recomputeZoomBounds() {
+	private getDefaultZoomRatio(): number {
 		const maxWidth = this.viewport.getBoundingClientRect().width
 
+		// This song and dance ensures we get an accurate scroll width.
 		const oldOverflow = this.viewport.style.overflow
 		this.viewport.style.overflow = "auto"
-		const scrollWidth = this.viewport.scrollWidth
+		const scrollWidth = assertNotNull(this.viewport.contentDocument).body.scrollWidth
 		this.viewport.style.overflow = oldOverflow
 
-		const min = Math.min(maxWidth / scrollWidth, 1)
+		// Some emails, especially heavily HTML formatted emails with lots of div blocks as well as emails with really
+		// large images (as opposed to handwritten emails that are mostly text), will go beyond the default width of the
+		// screen on a mobile device.
+		//
+		// We want the default view to be fully zoomed out (which would be less than 1x zoom in those cases) so that the
+		// entire email is visible.
+		const ratio = maxWidth / scrollWidth
+
+		console.log("banana", scrollWidth, maxWidth)
+
+		return isFinite(ratio) ? clamp(ratio, MIN_ZOOM_FACTOR, 1) : 1
+	}
+
+	private recomputeZoomBounds() {
 		this.zoomBounds = {
-			min,
-			max: min * MAX_ZOOM_FACTOR,
+			min: this.getDefaultZoomRatio(),
+			max: MAX_ZOOM_FACTOR,
 		}
 	}
 
@@ -386,11 +402,21 @@ export class PinchZoom {
 			// currentRect.x + delta.x = (currentOriginalRect + this.pinchSessionTranslation + newTransformOrigin) - (newTransformOrigin * this.currentScale)	| solve for newTransformOrigin
 			//
 			// newTransformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
-			const newTransformOrigin = {
+			let newTransformOrigin = {
 				x: (currentRect.x + delta.x - this.pinchSessionTranslation.x) / (1 - this.currentScale), // zoom is never 1
 				y: (currentRect.y + delta.y - this.pinchSessionTranslation.y) / (1 - this.currentScale),
 			}
-			const newPinchSessionTranslation = this.pinchSessionTranslation
+			let newPinchSessionTranslation = this.pinchSessionTranslation
+
+			// for too large emails and scale 1 we manually need to set the sessionTranslation to allow dragging
+			// dragging via adjusting the transform origin does not work for scale=1
+			if (this.currentScale === 1) {
+				newTransformOrigin = { x: 0, y: 0 } // otherwise NaN but the value does not have any impact
+				newPinchSessionTranslation = {
+					x: newPinchSessionTranslation.x + delta.x,
+					y: newPinchSessionTranslation.y + delta.y,
+				}
+			}
 
 			const result = this.setCurrentSafePosition(newTransformOrigin, newPinchSessionTranslation, this.currentScale)
 			// default behavior is allowed if vertical dragging is not detected/ possible
@@ -485,7 +511,7 @@ export class PinchZoom {
 		}
 
 		// keep the zooming factor within the defined boundaries
-		newScale = Math.max(this.minZoom, Math.min(this.maxZoom, newScale))
+		newScale = Math.max(this.zoomBounds.min, Math.min(this.zoomBounds.max, newScale))
 
 		const targetedOutcome = this.simulateTransformation(
 			viewportRect.x2 - viewportRect.x,
@@ -559,14 +585,6 @@ export class PinchZoom {
 	}
 
 	private isZoomed(): boolean {
-		return this.currentScale !== this.minZoom
-	}
-
-	private get minZoom(): number {
-		return this.zoomBounds.min
-	}
-
-	private get maxZoom(): number {
-		return this.zoomBounds.max
+		return this.currentScale !== this.zoomBounds.min
 	}
 }

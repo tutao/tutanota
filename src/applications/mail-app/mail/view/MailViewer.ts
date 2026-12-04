@@ -464,6 +464,10 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		// Restore!
 		iframeBody.style.transform = oldTransformation
 		iframeBody.style.transformOrigin = oldTransformationOrigin
+
+		// FIXME: It's not properly zooming out on overly large emails unless we re-update it here...
+		// @ts-ignore
+		this.pinchZoomable?.reset()
 	})
 
 	private createCollapsedBlockQuote(quote: HTMLElement, expanded: boolean) {
