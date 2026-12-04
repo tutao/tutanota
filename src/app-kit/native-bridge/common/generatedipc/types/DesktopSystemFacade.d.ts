@@ -1,7 +1,6 @@
 /* generated file, don't edit. */
 
 import { DataFile } from "../types/DataFile"
-import { PopoutMail } from "../types/PopoutMail"
 export interface DesktopSystemFacade {
 	openNewWindow(): Promise<void>
 
@@ -28,24 +27,14 @@ export interface DesktopSystemFacade {
 	getEmlWindowFile(): Promise<DataFile>
 
 	/**
-	 * Opens a standalone window that shows the mail, which is already loaded in the sending window. The window does not need a login.
+	 * Opens a standalone window that shows the mail with the id, in the same mailbox as the sending window. The window logs in as the user of the sending window.
 	 */
-	openMailInNewWindow(mail: PopoutMail): Promise<void>
+	openMailInNewWindow(mailId: string): Promise<void>
 
 	/**
-	 * The mail that the sending window was opened for with openMailInNewWindow. Null if the sending window was not opened that way.
+	 * The id of the mail that the sending window was opened for with openMailInNewWindow. Null if the sending window was not opened that way.
 	 */
-	getPopoutMail(): Promise<PopoutMail | null>
-
-	/**
-	 * Opens an attachment of the mail of the sending pop-out window. This is done by the window that the mail was popped out of.
-	 */
-	openPopoutAttachment(attachmentId: string): Promise<void>
-
-	/**
-	 * Saves an attachment of the mail of the sending pop-out window. This is done by the window that the mail was popped out of.
-	 */
-	savePopoutAttachment(attachmentId: string): Promise<void>
+	getPopoutMailId(): Promise<string | null>
 
 	/**
 	 * Asks the main app window to import the .eml file of the sending .eml window. The user has to log in there if they are not logged in already.

@@ -10,9 +10,6 @@ export class DesktopFacadeSendDispatcher implements DesktopFacade {
 	async print(...args: Parameters<DesktopFacade["print"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopFacade", "print", ...args])
 	}
-	async openMailAttachment(...args: Parameters<DesktopFacade["openMailAttachment"]>) {
-		return this.transport.invokeNative("ipc", ["DesktopFacade", "openMailAttachment", ...args])
-	}
 	async showSpellcheckDropdown(...args: Parameters<DesktopFacade["showSpellcheckDropdown"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopFacade", "showSpellcheckDropdown", ...args])
 	}

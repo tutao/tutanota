@@ -6,11 +6,6 @@ import { NativeShortcut } from "../types/NativeShortcut"
 export interface DesktopFacade {
 	print(): Promise<void>
 
-	/**
-	 * open or save an attachment of a mail that was popped out of this window into its own window
-	 */
-	openMailAttachment(attachmentId: string, save: boolean): Promise<void>
-
 	showSpellcheckDropdown(): Promise<void>
 
 	/**

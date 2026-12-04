@@ -8,11 +8,6 @@
 			"arg": [],
 			"ret": "void"
 		},
-		"openMailAttachment": {
-			"doc": "open or save an attachment of a mail that was popped out of this window into its own window",
-			"arg": [{ "attachmentId": "string" }, { "save": "boolean" }],
-			"ret": "void"
-		},
 		"showSpellcheckDropdown": {
 			"arg": [],
 			"ret": "void"

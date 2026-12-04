@@ -12,11 +12,6 @@ export class DesktopFacadeReceiveDispatcher {
 			case "print": {
 				return this.facade.print()
 			}
-			case "openMailAttachment": {
-				const attachmentId: string = arg[0]
-				const save: boolean = arg[1]
-				return this.facade.openMailAttachment(attachmentId, save)
-			}
 			case "showSpellcheckDropdown": {
 				return this.facade.showSpellcheckDropdown()
 			}

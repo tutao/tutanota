@@ -110,9 +110,9 @@ export class WindowManager {
 		return this.newWindow(true, true, emlPath)
 	}
 
-	/** Opens a standalone window that shows a mail that is already loaded in {@param popout.source}. It does not need a login. */
+	/** Opens a standalone window that shows a mail of the mailbox that is already loaded, it logs in as {@param popout.userId}. */
 	async openPopoutWindow(popout: PopoutContent): Promise<ApplicationWindow> {
-		return this.newWindow(true, true, undefined, popout)
+		return this.newWindow(true, false, undefined, popout)
 	}
 
 	async newWindow(showWhenReady: boolean, noAutoLogin?: boolean, emlPath?: string, popout?: PopoutContent): Promise<ApplicationWindow> {

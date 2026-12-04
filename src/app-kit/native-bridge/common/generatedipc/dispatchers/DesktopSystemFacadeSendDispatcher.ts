@@ -28,14 +28,8 @@ export class DesktopSystemFacadeSendDispatcher implements DesktopSystemFacade {
 	async openMailInNewWindow(...args: Parameters<DesktopSystemFacade["openMailInNewWindow"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "openMailInNewWindow", ...args])
 	}
-	async getPopoutMail(...args: Parameters<DesktopSystemFacade["getPopoutMail"]>) {
-		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "getPopoutMail", ...args])
-	}
-	async openPopoutAttachment(...args: Parameters<DesktopSystemFacade["openPopoutAttachment"]>) {
-		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "openPopoutAttachment", ...args])
-	}
-	async savePopoutAttachment(...args: Parameters<DesktopSystemFacade["savePopoutAttachment"]>) {
-		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "savePopoutAttachment", ...args])
+	async getPopoutMailId(...args: Parameters<DesktopSystemFacade["getPopoutMailId"]>) {
+		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "getPopoutMailId", ...args])
 	}
 	async importEmlFromWindow(...args: Parameters<DesktopSystemFacade["importEmlFromWindow"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "importEmlFromWindow", ...args])

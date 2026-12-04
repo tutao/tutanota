@@ -1,5 +1,5 @@
-import type { DataFile, FileReference } from "../../../../entities/tutanota/Utils.js"
-import type { NativeMailImportFacade, ParsedEmlContact, PopoutMail } from "@tutao/native-bridge/generatedIpc/types"
+import type { DataFile } from "../../../../entities/tutanota/Utils.js"
+import type { NativeMailImportFacade, ParsedEml, ParsedEmlContact } from "@tutao/native-bridge/generatedIpc/types"
 import type { HtmlSanitizer } from "../../../common/misc/HtmlSanitizer.js"
 import type { MailBundleRecipient } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { createDataFile } from "../../../common/api/worker/utils/DataFile.js"
@@ -20,8 +20,7 @@ export type EmlMail = {
 	cc: MailBundleRecipient[]
 	bcc: MailBundleRecipient[]
 	replyTo: MailBundleRecipient[]
-	/** the bytes of the attachments of a mail from a file, a mail from a mailbox only has a reference whose location is the id of the attachment */
-	attachments: Array<DataFile | FileReference>
+	attachments: DataFile[]
 }
 
 /**
@@ -36,9 +35,6 @@ export interface EmlParser {
 	isSupported(): boolean
 
 	parse(file: DataFile): Promise<EmlMail>
-
-	/** Prepares a mail that is already loaded in another window to be displayed like a mail from a file. */
-	fromPopoutMail(mail: PopoutMail): Promise<EmlMail>
 }
 
 /** Used where no parser is available, e.g. in the web app. */
@@ -49,10 +45,6 @@ export class UnsupportedEmlParser implements EmlParser {
 
 	parse(_file: DataFile): Promise<EmlMail> {
 		return Promise.reject(new Error("parsing .eml files is not supported on this platform"))
-	}
-
-	fromPopoutMail(_mail: PopoutMail): Promise<EmlMail> {
-		return Promise.reject(new Error("pop-out windows are not supported on this platform"))
 	}
 }
 
@@ -76,27 +68,10 @@ export class NativeEmlParser implements EmlParser {
 			),
 		}
 	}
-
-	async fromPopoutMail(mail: PopoutMail): Promise<EmlMail> {
-		return {
-			...toEmlMail({ ...mail, headers: mail.headers ?? "" }, await this.getSanitizer()),
-			attachments: mail.attachments.map(
-				(attachment): FileReference => ({
-					_type: "FileReference",
-					name: attachment.name,
-					mimeType: attachment.mimeType,
-					size: attachment.size,
-					location: attachment.id,
-				}),
-			),
-		}
-	}
 }
 
-type MailContent = Pick<PopoutMail, "subject" | "body" | "date" | "from" | "to" | "cc" | "bcc" | "replyTo"> & { headers: string }
-
-/** Sanitizes the body and maps everything but the attachments, which are different depending on where the mail comes from. */
-function toEmlMail(parsed: MailContent, sanitizer: HtmlSanitizer): Omit<EmlMail, "attachments"> {
+/** Sanitizes the body and maps everything but the attachments. */
+function toEmlMail(parsed: ParsedEml, sanitizer: HtmlSanitizer): Omit<EmlMail, "attachments"> {
 	const toRecipient = ({ mailAddress, name }: ParsedEmlContact): MailBundleRecipient => ({ address: mailAddress, name: name === "" ? undefined : name })
 	const sanitizeConfig = { allowRelativeLinks: false, usePlaceholderForInlineImages: false }
 	// nothing is loaded from the internet unless the user asks for it

@@ -950,6 +950,17 @@ import("../../ui/translations/en.js")
 						mailLocator.logins,
 					)
 				: undefined,
+			// the window for a mail that was popped out of an app window. It is logged in, "eml" can not be: it would log out and reload.
+			popout: EnvProvider.get().isDesktop()
+				? makeOldViewResolver(
+						async () => {
+							const { PopoutMailView } = await import("./mail/view/PopoutMailView.js")
+							return new PopoutMailView()
+						},
+						{ requireLogin: true, cacheView: false },
+						mailLocator.logins,
+					)
+				: undefined,
 			webauthnmobile: makeViewResolver<
 				MobileWebauthnAttrs,
 				MobileWebauthnView,

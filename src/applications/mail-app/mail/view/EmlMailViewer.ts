@@ -8,7 +8,7 @@ import { responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/ca
 import { AttachmentBubble, getAttachmentType } from "../../../../ui/AttachmentBubble.js"
 import { formatDateWithWeekdayAndTime } from "../../../../ui/utils/Formatter.js"
 import { getMailAddressDisplayText, MailBundleRecipient } from "../../../common/mailFunctionality/SharedMailUtils.js"
-import type { DataFile, FileReference } from "../../../../entities/tutanota/Utils.js"
+import type { DataFile } from "../../../../entities/tutanota/Utils.js"
 import type { EmlMail } from "../model/EmlParser.js"
 
 export type EmlMailViewerAttrs = {
@@ -19,8 +19,8 @@ export type EmlMailViewerAttrs = {
 	forceLightMode: boolean
 	/** warnings shown in the header of the mail, like in the header of a mail from a mailbox */
 	banners: ReadonlyArray<Children>
-	openAttachment: (file: DataFile | FileReference) => unknown
-	saveAttachment: (file: DataFile | FileReference) => unknown
+	openAttachment: (file: DataFile) => unknown
+	saveAttachment: (file: DataFile) => unknown
 }
 
 /**
@@ -135,7 +135,7 @@ export class EmlMailViewer implements Component<EmlMailViewerAttrs> {
 		)
 	}
 
-	private renderAttachment(file: DataFile | FileReference, attrs: EmlMailViewerAttrs): Children {
+	private renderAttachment(file: DataFile, attrs: EmlMailViewerAttrs): Children {
 		return m(AttachmentBubble, {
 			attachment: file,
 			remove: null,

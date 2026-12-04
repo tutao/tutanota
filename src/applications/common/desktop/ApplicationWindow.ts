@@ -12,7 +12,7 @@ import { log } from "./DesktopLog"
 import { parseUrlOrNull } from "./PathUtils"
 import type { LocalShortcutManager } from "./electron-localshortcut/LocalShortcut"
 import { DesktopThemeFacade } from "./DesktopThemeFacade"
-import { CommonNativeFacade, DesktopFacade, MigrationSyncFacade, PopoutMail } from "@tutao/native-bridge/generatedIpc/types"
+import { CommonNativeFacade, DesktopFacade, MigrationSyncFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { CalendarOpenAction } from "@tutao/native-bridge/generatedIpc/enums"
 import { RemoteBridge, WindowCleanup } from "./ipc/RemoteBridge.js"
 import { InterWindowEventFacadeSendDispatcher } from "@tutao/native-bridge/generatedIpc/dispatchers"
@@ -47,9 +47,9 @@ const VIRTUAL_APP_URL = VIRTUAL_APP_URL_BASE + "/index-desktop.html"
 
 /** A mail of the mailbox that is shown in a standalone window, see {@link ApplicationWindow.popout} */
 export type PopoutContent = {
-	readonly mail: PopoutMail
-	/** the app window the mail was popped out of, it is the one that can load the attachments */
-	readonly source: ApplicationWindow
+	readonly mailId: string
+	/** the user of the app window that the mail was popped out of, the window logs in as them */
+	readonly userId: Id
 }
 
 export class ApplicationWindow {
@@ -270,11 +270,16 @@ export class ApplicationWindow {
 	}
 
 	private async loadInitialUrl(noAutoLogin: boolean) {
-		const initialUrl = await this.getInitialUrl({
-			noAutoLogin,
-			// the web app redirects to the viewer which does not need a login
-			...(this.isStandalone ? { r: "/eml" } : {}),
-		})
+		const initialUrl = await this.getInitialUrl(
+			this.popout != null
+				? // the web app logs in as the user of the window that the mail comes from, and then shows the mail with the actions of the mailbox
+					{ noAutoLogin: false, r: "/login", userId: this.popout.userId, requestedPath: "/popout" }
+				: {
+						noAutoLogin,
+						// the web app redirects to the viewer which does not need a login
+						...(this.isStandalone ? { r: "/eml" } : {}),
+					},
+		)
 		await this.updateBackgroundColor()
 
 		this._browserWindow.loadURL(initialUrl)

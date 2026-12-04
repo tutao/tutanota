@@ -37,24 +37,14 @@
 			"ret": "DataFile"
 		},
 		"openMailInNewWindow": {
-			"doc": "Opens a standalone window that shows the mail, which is already loaded in the sending window. The window does not need a login.",
-			"arg": [{ "mail": "PopoutMail" }],
+			"doc": "Opens a standalone window that shows the mail with the id, in the same mailbox as the sending window. The window logs in as the user of the sending window.",
+			"arg": [{ "mailId": "string" }],
 			"ret": "void"
 		},
-		"getPopoutMail": {
-			"doc": "The mail that the sending window was opened for with openMailInNewWindow. Null if the sending window was not opened that way.",
+		"getPopoutMailId": {
+			"doc": "The id of the mail that the sending window was opened for with openMailInNewWindow. Null if the sending window was not opened that way.",
 			"arg": [],
-			"ret": "PopoutMail?"
-		},
-		"openPopoutAttachment": {
-			"doc": "Opens an attachment of the mail of the sending pop-out window. This is done by the window that the mail was popped out of.",
-			"arg": [{ "attachmentId": "string" }],
-			"ret": "void"
-		},
-		"savePopoutAttachment": {
-			"doc": "Saves an attachment of the mail of the sending pop-out window. This is done by the window that the mail was popped out of.",
-			"arg": [{ "attachmentId": "string" }],
-			"ret": "void"
+			"ret": "string?"
 		},
 		"importEmlFromWindow": {
 			"doc": "Asks the main app window to import the .eml file of the sending .eml window. The user has to log in there if they are not logged in already.",

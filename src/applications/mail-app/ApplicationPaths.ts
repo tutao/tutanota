@@ -27,6 +27,8 @@ type ViewResolvers = {
 	driveFileShare: RouteResolver
 	/** standalone viewer for .eml files in the desktop mail app, other apps don't have it */
 	eml?: RouteResolver
+	/** standalone window for a mail that was popped out of an app window, logged in. Only in the desktop mail app. */
+	popout?: RouteResolver
 }
 
 export function applicationPaths({
@@ -52,6 +54,7 @@ export function applicationPaths({
 	driveSearch,
 	driveFileShare,
 	eml,
+	popout,
 }: ViewResolvers): ApplicationPaths {
 	return {
 		"/login": login,
@@ -95,11 +98,12 @@ export function applicationPaths({
 		"/webauthnmobile": webauthnmobile,
 		"/drivefile/:shareId": driveFileShare,
 		...(eml ? { "/eml": eml } : {}),
+		...(popout ? { "/popout": popout } : {}),
 	}
 }
 
 export function getPathBases(): Array<string> {
-	const paths = Object.keys(applicationPaths({ eml: {} } as any))
+	const paths = Object.keys(applicationPaths({ eml: {}, popout: {} } as any))
 	const uniquePathBases = new Set(paths.map((path) => path.split("/")[1]))
 	return Array.from(uniquePathBases)
 }

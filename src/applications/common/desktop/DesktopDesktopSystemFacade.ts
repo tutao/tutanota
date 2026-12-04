@@ -1,4 +1,4 @@
-import { DesktopSystemFacade, PopoutMail } from "@tutao/native-bridge/generatedIpc/types"
+import { DesktopSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { WindowManager } from "./DesktopWindowManager.js"
 import { ApplicationWindow } from "./ApplicationWindow.js"
 import { Socketeer } from "./Socketeer.js"
@@ -44,26 +44,14 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 		return createDataFile(path.basename(emlPath), "message/rfc822", new Uint8Array(data))
 	}
 
-	async openMailInNewWindow(mail: PopoutMail): Promise<void> {
-		await this.wm.openPopoutWindow({ mail, source: this.window })
+	async openMailInNewWindow(mailId: string): Promise<void> {
+		const userId = this.window.getUserId()
+		if (userId == null) throw new ProgrammingError("a mail can only be popped out of a window that is logged in")
+		await this.wm.openPopoutWindow({ mailId, userId })
 	}
 
-	async getPopoutMail(): Promise<PopoutMail | null> {
-		return this.window.popout?.mail ?? null
-	}
-
-	async openPopoutAttachment(attachmentId: string): Promise<void> {
-		await this.getPopoutSource().desktopFacade.openMailAttachment(attachmentId, false)
-	}
-
-	async savePopoutAttachment(attachmentId: string): Promise<void> {
-		await this.getPopoutSource().desktopFacade.openMailAttachment(attachmentId, true)
-	}
-
-	private getPopoutSource(): ApplicationWindow {
-		const popout = this.window.popout
-		if (popout == null) throw new ProgrammingError("not a pop-out window")
-		return popout.source
+	async getPopoutMailId(): Promise<string | null> {
+		return this.window.popout?.mailId ?? null
 	}
 
 	async importEmlFromWindow(): Promise<void> {

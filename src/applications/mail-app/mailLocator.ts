@@ -1070,10 +1070,6 @@ class MailLocator implements CommonLocator {
 					this.logins,
 					async () => this.native,
 					() => this.desktopSettingsFacade,
-					async (attachmentId, save) => {
-						const { openPopoutAttachment } = await import("./mail/view/MailPopout.js")
-						await openPopoutAttachment(attachmentId, save)
-					},
 				),
 				this.mailboxImporter,
 				new WebInterWindowEventFacade(this.logins, windowFacade, deviceConfig),

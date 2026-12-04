@@ -11,13 +11,7 @@ export class WebDesktopFacade implements DesktopFacade {
 		private logins: LoginController,
 		private nativeInterface: lazyAsync<NativeInterfaceMain>,
 		private settingsFacade: lazy<SettingsFacade>,
-		/** only the mail app can pop mails out into their own windows */
-		private openMailAttachmentHandler: ((attachmentId: string, save: boolean) => Promise<void>) | null = null,
 	) {}
-
-	async openMailAttachment(attachmentId: string, save: boolean): Promise<void> {
-		await this.openMailAttachmentHandler?.(attachmentId, save)
-	}
 
 	print(): Promise<void> {
 		window.print()
