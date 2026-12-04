@@ -74,6 +74,11 @@ const paidFeatures = [
 		message: "subscriptionSettingsCustomSingaturesPaidFeature_msg",
 		route: "/settings/signatures",
 	},
+	{
+		label: "tutaDrive_label",
+		message: "subscriptionSettingTutaDriveFeature_msg",
+		route: "/drive",
+	},
 ] satisfies {
 	label: TranslationKey
 	message: TranslationKey
