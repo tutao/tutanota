@@ -76,9 +76,9 @@ export async function getNativeLibModulePaths({ environment, platform, architect
 }
 
 function checkIsCrossCompilation(platform) {
-	if (platform === "win32" && process.platform !== "win32") {
+	if (platform.toLowerCase() === "win32" && process.platform !== "win32") {
 		return true
-	} else if (platform !== process.platform) {
+	} else if (platform.toLowerCase() !== process.platform) {
 		// We only care about cross compiling the app when building for windows from linux
 		// since it's only possible to build for mac from mac,
 		// and there's no reason to build for linux from anything but linux
