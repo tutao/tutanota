@@ -207,9 +207,9 @@ export function resolveArch(arch) {
  * @param architecture {NodeJS.Architecture}
  */
 export function getTargetTupleWithLibc(platform, architecture) {
-	if (platform === "linux") {
+	if (platform === "Linux") {
 		return `${platform}-${architecture}-gnu`
-	} else if (platform === "win32") {
+	} else if (platform === "Win32") {
 		return `${platform}-${architecture}-msvc`
 	} else {
 		return `${platform}-${architecture}`

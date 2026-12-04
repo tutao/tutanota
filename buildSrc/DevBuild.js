@@ -237,7 +237,6 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 	await runStep("Desktop: Rolldown", async () => {
 		const canonicalPlatform = getCanonicalPlatformName(process.platform)
 		const architecture = getValidArchitecture(canonicalPlatform, process.arch)
-		const platform = canonicalPlatform.toLowerCase()
 
 		const inputOptions = {
 			input: ["./src/applications/common/desktop/DesktopBootstrap.ts", "src/applications/common/desktop/sqlworker-bootstrap.ts"],
@@ -258,12 +257,12 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 					targetName: "node_sqlcipher",
 				}),
 				napiPlugin({
-					platform,
+					platform: canonicalPlatform,
 					architecture,
 					modulePath: "src/app-kit/mimimi",
 				}),
 				// the build script for simple-windows-notifications does not build anything on non-win32 so we get errors when trying to copy files
-				platform === "win32"
+				canonicalPlatform === "Win32"
 					? nodeGypPlugin({
 							rootDir: projectRoot,
 							platform: canonicalPlatform,
