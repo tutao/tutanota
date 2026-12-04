@@ -5,7 +5,6 @@ import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/Clie
 export function isDriveEnabled(loginController: LoginController): boolean {
 	return (
 		(EnvProviderSingleton.envProvider.isBrowser() || EnvProviderSingleton.envProvider.isDesktop() || ClientDetectorSingleton.clientDetector.isDriveApp()) &&
-		loginController.isInternalUserLoggedIn() &&
-		loginController.isEnabled(FeatureType.DriveInternalBeta)
+		loginController.isInternalUserLoggedIn()
 	)
 }
