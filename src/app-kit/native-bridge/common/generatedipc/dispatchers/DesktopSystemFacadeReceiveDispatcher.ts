@@ -23,6 +23,9 @@ export class DesktopSystemFacadeReceiveDispatcher {
 				const path: string = arg[0]
 				return this.facade.pathToFileUrl(path)
 			}
+			case "forceQuit": {
+				return this.facade.forceQuit()
+			}
 		}
 	}
 }
