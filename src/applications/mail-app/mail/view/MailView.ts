@@ -534,7 +534,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 				moreActions: (mailViewerModel: MailViewerViewModel) => {
 					return {
 						...mailViewerModel.getMailViewerMoreActions(),
-						exportAction: this.getExportAction(),
+						exportAction: this.getExportAction(mailViewerModel.mail),
 					}
 				},
 			}),
@@ -1476,13 +1476,13 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 		m.route.set("/")
 	}
 
-	private getExportAction(): (() => void) | null {
-		const actionableMails = this.mailViewModel.getActionableMails()
+	private getExportAction(singleMail?: Mail): (() => void) | null {
+		const actionableMails = singleMail ? [singleMail] : this.mailViewModel.getActionableMails()
 		if (!this.mailViewModel.isExportingMailsAllowed() || isEmpty(actionableMails)) {
 			return null
 		}
 
-		const resolvedMails = async () => await this.mailViewModel.getResolvedMails(actionableMails)
+		const resolvedMails = async () => (singleMail ? [singleMail._id] : await this.mailViewModel.getResolvedMails(actionableMails))
 		return () => startExport(resolvedMails)
 	}
 
