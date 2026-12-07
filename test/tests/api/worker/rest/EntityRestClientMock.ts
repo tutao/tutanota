@@ -174,7 +174,7 @@ export class EntityRestClientMock extends EntityRestClient {
 				.filter((id) => firstBiggerThanSecond(id, start, idEncoding))
 		}
 
-		return filteredIds.map((id) => this._handleMockElement(entriesForListId[id], idToElementId(id)))
+		return filteredIds.slice(0, count).map((id) => this._handleMockElement(entriesForListId[id], idToElementId(id)))
 	}
 
 	async loadMultiple<T extends PersistentEntity>(typeRef: TypeRef<T>, listId: Id | null | undefined, elementIds: Array<Id>): Promise<Array<T>> {

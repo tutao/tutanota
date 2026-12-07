@@ -1,4 +1,4 @@
-import o from "@tutao/otest"
+import o, { mockAttribute, spy } from "@tutao/otest"
 import { clientInitializedTypeModelResolver, createTestEntity, instancePipelineFromTypeModelResolver, removeOriginals } from "../../../TestUtils"
 import { MailFacade } from "../../../../../src/applications/common/api/worker/facades/lazy/MailFacade"
 import { OfflineMailIndexer } from "../../../../../src/applications/mail-app/workerUtils/index/OfflineMailIndexer"
@@ -20,6 +20,7 @@ import {
 	getElementId,
 	getListId,
 	idToElementId,
+	isSameTypeRef,
 	listIdPart,
 	ServerTypeModel,
 } from "../../../../../src/platform-kit/meta"
@@ -61,7 +62,8 @@ import { ArchiveDownloaderFacade, ArchiveDownloadRangeHeaders } from "../../../.
 import { ArchiveMetadataTypeRef } from "@tutao/entities/storage"
 import { OfflineStorage } from "../../../../../src/app-kit/local-store/OfflineStorage"
 
-const TEST_INDEX_CHUNK_SIZE = 50
+const TEST_MAIL_INDEX_CHUNK_SIZE = 50
+const TEST_DETAILS_INDEX_CHUNK_SIZE = 30
 o.spec("OfflineMailIndexer", () => {
 	let symmetricCipherUtils: SymmetricCipherUtils
 	let mailIndexer: OfflineMailIndexer
@@ -139,7 +141,8 @@ o.spec("OfflineMailIndexer", () => {
 			realInstancePipeline,
 			() => offlineStorage,
 			archiveDownloader,
-			TEST_INDEX_CHUNK_SIZE,
+			TEST_MAIL_INDEX_CHUNK_SIZE,
+			TEST_DETAILS_INDEX_CHUNK_SIZE,
 		)
 		user = createTestEntity(UserTypeRef, {
 			_id: idToElementId(userId),
@@ -411,7 +414,7 @@ o.spec("OfflineMailIndexer", () => {
 			realInstancePipeline,
 			() => offlineStorage,
 			archiveDownloader,
-			TEST_INDEX_CHUNK_SIZE,
+			TEST_MAIL_INDEX_CHUNK_SIZE,
 		)
 
 		user.memberships = [
@@ -654,6 +657,14 @@ o.spec("OfflineMailIndexer", () => {
 			}),
 		]
 
+		const loadRange = entityRestClientMock.loadRange
+		const spiedLoadRange = spy((typeRef, listId, start, count, reverse) => {
+			o.check(isSameTypeRef(typeRef, MailTypeRef)).equals(true)
+			o.check(count).equals(TEST_MAIL_INDEX_CHUNK_SIZE)
+			return loadRange.apply(entityRestClientMock, [typeRef, listId, start, count, reverse])
+		})
+		mockAttribute(entityRestClientMock, entityRestClientMock.loadRange, spiedLoadRange)
+
 		await mailIndexer.extendMailIndex(user)
 
 		// note: getRange just gets everything with the mock, and we're not guaranteed (or likely) to store in order, so
@@ -683,10 +694,19 @@ o.spec("OfflineMailIndexer", () => {
 		// and were all blobs saved?
 		const blobCaptor = matchers.captor()
 		verify(offlineStorage.putMultiple(MailDetailsBlobTypeRef, blobCaptor.capture()))
-		o.check(blobCaptor.values?.flat().every((a) => allBlobs.has(a))).equals(true)
+		const putBlobs = assertNotNull(blobCaptor.values).flat()
+		o.check(allBlobs.values().every((a) => putBlobs.includes(a))).equals(true)
 
 		verify(persistence.updateIndexingTimestamp(mailGroupId, TutanotaConstants.FULL_INDEXED_TIMESTAMP))
 		verify(persistence.clearEncryptedBlobsForType(MailDetailsBlobTypeRef))
+
+		const detailsChunksCount = Math.ceil(mailCount / TEST_MAIL_INDEX_CHUNK_SIZE) * Math.ceil(TEST_MAIL_INDEX_CHUNK_SIZE / TEST_DETAILS_INDEX_CHUNK_SIZE)
+		verify(persistence.updateIndexingElement(mailGroupId, matchers.anything()), { times: detailsChunksCount })
+		verify(offlineStorage.putMultiple(MailDetailsBlobTypeRef, matchers.anything()), { times: detailsChunksCount })
+		verify(persistence.storeMailData(matchers.anything()), { times: detailsChunksCount })
+
+		const mailChunksCount = Math.floor(mailCount / TEST_MAIL_INDEX_CHUNK_SIZE) + 1 // possibly includes a request with empty result
+		o.check(spiedLoadRange.callCount).equals(mailChunksCount)
 	})
 
 	o.spec("import mails", () => {
@@ -766,7 +786,7 @@ o.spec("OfflineMailIndexer", () => {
 		o.test("indexes all mails when starting from beginning", async () => {
 			const importList = "imported mails list"
 			const mailImportType = MailImportType.ImapImport
-			const totalMails = TEST_INDEX_CHUNK_SIZE * 5
+			const totalMails = TEST_MAIL_INDEX_CHUNK_SIZE * 5
 
 			const mails: Mail[] = []
 			const mailSetEntries: MailSetEntry[] = []
@@ -847,8 +867,8 @@ o.spec("OfflineMailIndexer", () => {
 		o.test("index initial mails and then index newly imported mails from where we left off", async () => {
 			const listId = "imported mails list"
 			const mailImportType = MailImportType.ImapImport
-			const FIRST_BATCH = TEST_INDEX_CHUNK_SIZE * 10
-			const SECOND_BATCH = TEST_INDEX_CHUNK_SIZE * 2
+			const FIRST_BATCH = TEST_MAIL_INDEX_CHUNK_SIZE * 10
+			const SECOND_BATCH = TEST_MAIL_INDEX_CHUNK_SIZE * 2
 			const TOTAL_MAILS = FIRST_BATCH + SECOND_BATCH
 
 			const mails: Mail[] = []

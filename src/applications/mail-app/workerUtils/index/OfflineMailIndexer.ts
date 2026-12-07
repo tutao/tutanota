@@ -1,6 +1,6 @@
 import { IndexedGroupData, OfflineStoragePersistence } from "./OfflineStoragePersistence"
 import { abortAware, MailIndexer, MailIndexerNewMailDownloader, MailIndexingAbortReason } from "./MailIndexer"
-import { CancelledError, EnvProvider, TutanotaConstants } from "@tutao/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { ArchiveDownloadResumeParams, BlobFacade } from "../../../common/api/worker/facades/lazy/BlobFacade"
 import {
 	assertNotNull,
@@ -58,7 +58,7 @@ import {
 import { User } from "@tutao/entities/sys"
 import { ArchiveDataType, GroupType } from "../../../../entities/sys/Utils"
 import { CryptoFacade } from "../../../../platform-kit/base/base-crypto/CryptoFacade"
-import { ConnectionError, NotAuthorizedError, NotFoundError } from "@tutao/rest-client/error"
+import { ConnectionError, NotAuthorizedError } from "@tutao/rest-client/error"
 import { IncomingServerJson } from "../../../../platform-kit/instance-pipeline/TypeMapper"
 import { CommonImportedMail } from "./WebMailIndexer"
 import { MailImportType, MailSetKind } from "../../../../entities/tutanota/Utils"
@@ -75,6 +75,9 @@ const TAG = "[OfflineMailIndexer]"
 // we do not want to bump this up any higher, as it determines how big our range requests are, and we can potentially
 // break MAX_SAFE_SQL_VARS
 const INDEX_CHUNK_SIZE = 1000
+
+// we use a lower chunk size for mail details to avoid running out of memory
+const MOBILE_MAIL_DETAILS_INDEX_CHUNK_SIZE = 10
 
 // the portion of the progress bar reserved for preloading archives
 const PRELOAD_PROGRESS_PORTION: number = 0.25
@@ -102,9 +105,14 @@ export class OfflineMailIndexer implements MailIndexer {
 		private readonly instancePipeline: InstancePipeline,
 		private readonly directOfflineStorageProvider: () => OfflineStorage,
 		private readonly archiveDownloader: ArchiveDownloaderFacade,
-		private readonly indexChunkSize: number = INDEX_CHUNK_SIZE,
-	) {}
+		private readonly mailIndexChunkSize: number = INDEX_CHUNK_SIZE,
+		detailsIndexChunkSize: number = INDEX_CHUNK_SIZE,
+	) {
+		// lower chunk size on mobile to not run out of memory
+		this.detailsIndexChunkSize = EnvProviderSingleton.envProvider.isApp() ? MOBILE_MAIL_DETAILS_INDEX_CHUNK_SIZE : detailsIndexChunkSize
+	}
 
+	private readonly detailsIndexChunkSize: number
 	private fullyIndexed: boolean = false
 	private remainingDataToDownloadInBytes: number = 0
 	private currentlyIndexingPromise: Promise<void> | null = null
@@ -444,7 +452,7 @@ export class OfflineMailIndexer implements MailIndexer {
 		let mails: Mail[] = []
 		while (!this.abortController.signal.aborted) {
 			try {
-				mails = await this.entityClient.loadRange(MailTypeRef, mailList, currentId, this.indexChunkSize, true)
+				mails = await this.entityClient.loadRange(MailTypeRef, mailList, currentId, this.mailIndexChunkSize, true)
 			} catch (e) {
 				if (e instanceof NotAuthorizedError) {
 					console.warn("NotAuthorized: ", e)
@@ -454,33 +462,39 @@ export class OfflineMailIndexer implements MailIndexer {
 				}
 			}
 
-			if (isEmpty(mails)) {
+			if (isNotEmpty(mails)) {
+				// Load all files into cache (we should be able to retrieve these later if we are successful) so we don't
+				// have network requests for each email with attachments later
+				const attachmentIds: IdTuple[] = mails.flatMap((mails) => mails.attachments)
+				await loadMultipleFromLists(FileTypeRef, this.entityClient, attachmentIds)
+
+				// Attempt to get all blobs from storage
+				//
+				// Of course, we want to do this in chunks to reduce IPC calls.
+				const mailDetailsBlobIds = mails.map((mail) => mail.mailDetails).filter(isNotNull)
+				const archives = groupByAndMap(mailDetailsBlobIds, listIdPart, elementIdPart)
+				const mailDetailsBlobs: Map<Id, MailDetailsBlob> = new Map()
+				for (const [list, blobIds] of archives.entries()) {
+					const localBlobs = await this.offlineStorage.provideMultiple(MailDetailsBlobTypeRef, list, blobIds)
+					for (const b of localBlobs) {
+						mailDetailsBlobs.set(getElementId(b), b)
+					}
+				}
+
+				for (const chunk of splitInChunks(this.detailsIndexChunkSize, mails)) {
+					const lastMailInChunk = lastThrow(chunk)
+					const { mailsIndexed, mailsWithBlobsIndexed } = await this.indexNonRecentMails(chunk, mailDetailsBlobs)
+					await this.offlineStoragePersistence.updateIndexingElement(mailGroup, lastMailInChunk._id)
+					await updateStorageProgress(mailsWithBlobsIndexed, mailsIndexed)
+				}
+
+				currentId = getElementId(lastThrow(mails))
+			}
+
+			if (mails.length < this.mailIndexChunkSize) {
+				// final mail range request reached
 				return
 			}
-
-			// Load all files into cache (we should be able to retrieve these later if we are successful) so we don't
-			// have network requests for each email with attachments later
-			const attachmentIds: IdTuple[] = mails.flatMap((mails) => mails.attachments)
-			await loadMultipleFromLists(FileTypeRef, this.entityClient, attachmentIds)
-
-			// Attempt to get all blobs from storage
-			//
-			// Of course, we want to do this in chunks to reduce IPC calls.
-			const mailDetailsBlobIds = mails.map((mail) => mail.mailDetails).filter(isNotNull)
-			const archives = groupByAndMap(mailDetailsBlobIds, listIdPart, elementIdPart)
-			const mailDetailsBlobs: Map<Id, MailDetailsBlob> = new Map()
-			for (const [list, blobIds] of archives.entries()) {
-				const localBlobs = await this.offlineStorage.provideMultiple(MailDetailsBlobTypeRef, list, blobIds)
-				for (const b of localBlobs) {
-					mailDetailsBlobs.set(getElementId(b), b)
-				}
-			}
-
-			const lastMail = lastThrow(mails)
-			currentId = getElementId(lastMail)
-			const { mailsIndexed, mailsWithBlobsIndexed } = await this.indexNonRecentMails(mails, mailDetailsBlobs)
-			await this.offlineStoragePersistence.updateIndexingElement(mailGroup, lastMail._id)
-			await updateStorageProgress(mailsWithBlobsIndexed, mailsIndexed)
 		}
 
 		// abort signal reached; rethrow cancellation error
@@ -671,7 +685,7 @@ export class OfflineMailIndexer implements MailIndexer {
 		let indexedMailCount = 0
 		await this.infoMessageHandler.onSearchIndexStateUpdate(this.createSearchIndexStateInfo(1, indexedMailCount))
 
-		for (const chunk of splitInChunks(this.indexChunkSize, mailIds)) {
+		for (const chunk of splitInChunks(this.mailIndexChunkSize, mailIds)) {
 			const idsGrouped = groupByAndMap(chunk, listIdPart, elementIdPart)
 			const mails = await promiseMap(idsGrouped, async ([list, elements]) => {
 				return await this.entityClient.loadMultiple(MailTypeRef, list, elements)
