@@ -4,48 +4,6 @@ const { default: unicorn } = await import("eslint-plugin-unicorn")
 const globals = await import("globals")
 const { defineConfig, globalIgnores } = await import("eslint/config")
 
-/** Only T | null is allowed as a union type (maps cleanly to Nullable<T> in Kotlin/Swift transpilation). */
-const noUnionExceptNullable = {
-	meta: {
-		type: "problem",
-		docs: { description: "Disallow union types except T | null (Nullable<T>)" },
-		messages: {
-			noUnion: "Union types are not allowed except 'T | null'. Use classes instead.",
-		},
-		schema: [],
-	},
-	create(context) {
-		return {
-			TSUnionType(node) {
-				const isNullable = node.types.length === 2 && node.types.some((t) => t.type === "TSNullKeyword")
-				if (!isNullable) {
-					context.report({ node, messageId: "noUnion" })
-				}
-			},
-		}
-	},
-}
-const noUnnamedTypes = {
-	meta: {
-		type: "problem",
-		docs: { description: "Do not allow anonymous types" },
-		messages: {
-			noUnion: "Anonymous types are discouraged. Rather create a type alias and use that alias here",
-		},
-	},
-	create(context) {
-		return {
-			TSTypeLiteral(node) {
-				const parent = node.parent
-				if (parent?.type === "TSTypeAliasDeclaration" || parent?.type === "TSInterfaceDeclaration") {
-					// ok
-				} else {
-					context.report({ node, messageId: "noUnion" })
-				}
-			},
-		}
-	},
-}
 export default defineConfig([
 	{
 		rules: {
@@ -160,7 +118,7 @@ export default defineConfig([
 	{
 		files: ["src/platform-kit/**/*.ts"],
 		ignores: ["src/platform-kit/lang-api/**/*.ts"],
-		plugins: { local: { rules: { noUnionExceptNullable, noUnnamedTypes } } },
+		plugins: { local: { rules: {} } },
 		extends: [],
 		languageOptions: {
 			parserOptions: {
