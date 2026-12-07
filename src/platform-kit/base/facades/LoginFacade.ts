@@ -759,6 +759,10 @@ export class LoginFacade implements SessionTypeProvider {
 			getDefaultSymmetricEncryptionScheme(): SymmetricEncryptionScheme {
 				throw new Error("No loggedInUser to have an encryption scheme")
 			}
+
+			hasGroup(groupId: Id): boolean {
+				throw new Error("No loggedInUser to have groups")
+			}
 		})()
 		const lazyCrypto = (): CryptoFacade => this.cryptoFacade
 		const eventRestClient = new EntityRestClient(
