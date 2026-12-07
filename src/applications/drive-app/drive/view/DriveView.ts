@@ -748,7 +748,7 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 				TitledCard,
 				{
 					icon: Icons.DriveOutline,
-					title: "Drive is in Beta", // FIXME
+					title: lang.getTranslationText("driveBetaWarning_msg"),
 					subTitle: null,
 					classes: ["dialog-width-m"],
 					style: {

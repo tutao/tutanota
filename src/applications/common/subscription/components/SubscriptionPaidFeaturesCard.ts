@@ -1,6 +1,5 @@
 import m, { Component, Vnode } from "mithril"
 import { lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
-import { PlanType } from "../../../../entities/sys/Utils"
 import { Card } from "../../../../ui/base/Card"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { InfoIcon } from "../../../../ui/base/InfoIcon"
@@ -8,86 +7,91 @@ import { IconButton } from "../../../../ui/base/IconButton"
 import { MenuTitle } from "../../../../ui/titles/MenuTitle"
 import { px } from "../../../../ui/size"
 import { SubscriptionStatus } from "./SubscriptionStateCard"
+import { PlanConfiguration } from "@tutao/entities/sys"
 
-const paidFeatures = [
-	{
-		//Extra email addresses
-		label: "subscriptionSettingAliasPaidFeature_label",
-		message: "subscriptionSettingAliasPaidFeature_msg",
-		route: "/settings/mail",
-	},
-	{
-		//Inbox rules
-		label: "subscriptionSettingInboxPaidFeature_label",
-		message: "subscriptionSettingInboxPaidFeature_msg",
-		route: "/settings/mail",
-	},
-	{
-		//Calendar
-		label: "subscriptionSettingCalendarsPaidFeature_label",
-		message: "subscriptionSettingCalendarsPaidFeature_msg",
-		route: "/calendar",
-	},
-	{
-		//Label
-		label: "subscriptionSettingLabelPaidFeature_label",
-		message: "subscriptionSettingLabelPaidFeature_msg",
-	},
-	{
-		//Custom Domains
-		label: "subscriptionSettingDomainPaidFeature_label",
-		message: "subscriptionSettingDomainPaidFeature_msg",
-		route: "/settings/global",
-	},
-	{
-		//Autoresponder
-		label: "subscriptionSettingResponderFeature_label",
-		message: "subscriptionSettingResponderFeature_msg",
-		route: "/settings/mail",
-	},
-	{
-		//White label
-		label: "subscriptionSettingWhitelabelFeature_label",
-		message: "subscriptionSettingWhitelabelFeature_msg",
-		route: "/settings/whitelabel",
-	},
-	{
-		//Additional users
-		label: "subscriptionSettingUsersFeature_label",
-		message: "subscriptionSettingUsersFeature_msg",
-		route: "/settings/users",
-	},
-	{
-		//Storage
-		label: "subscriptionSettingStorageFeature_label",
-		message: "subscriptionSettingStorageFeature_msg",
-	},
-	{
-		//Migration
-		label: "subscriptionSettingsMigrationPaidFeature_label",
-		message: "subscriptionSettingsMigrationPaidFeature_msg",
-		route: "/settings/migration",
-	},
-	{
-		//Custom signatures
-		label: "subscriptionSettingsCustomSingaturesPaidFeature_label",
-		message: "subscriptionSettingsCustomSingaturesPaidFeature_msg",
-		route: "/settings/signatures",
-	},
-	{
-		//Drive
-		label: "drive_label",
-		message: "subscriptionSettingTutaDriveFeature_msg",
-		route: "/drive",
-	},
-] satisfies {
+interface PaidFeatureItem {
 	label: TranslationKey
 	message: TranslationKey
 	route?: string
-}[]
+}
+
+function getPaidFeatures(planConfiguration: PlanConfiguration): PaidFeatureItem[] {
+	const paidFeatures: PaidFeatureItem[] = [
+		{
+			//Extra email addresses
+			label: "subscriptionSettingAliasPaidFeature_label",
+			message: "subscriptionSettingAliasPaidFeature_msg",
+			route: "/settings/mail",
+		},
+		{
+			//Inbox rules
+			label: "subscriptionSettingInboxPaidFeature_label",
+			message: "subscriptionSettingInboxPaidFeature_msg",
+			route: "/settings/mail",
+		},
+		{
+			//Calendar
+			label: "subscriptionSettingCalendarsPaidFeature_label",
+			message: "subscriptionSettingCalendarsPaidFeature_msg",
+			route: "/calendar",
+		},
+		{
+			//Label
+			label: "subscriptionSettingLabelPaidFeature_label",
+			message: "subscriptionSettingLabelPaidFeature_msg",
+		},
+		{
+			//Custom Domains
+			label: "subscriptionSettingDomainPaidFeature_label",
+			message: "subscriptionSettingDomainPaidFeature_msg",
+			route: "/settings/global",
+		},
+		{
+			//Autoresponder
+			label: "subscriptionSettingResponderFeature_label",
+			message: "subscriptionSettingResponderFeature_msg",
+			route: "/settings/mail",
+		},
+		{
+			//White label
+			label: "subscriptionSettingWhitelabelFeature_label",
+			message: "subscriptionSettingWhitelabelFeature_msg",
+			route: "/settings/whitelabel",
+		},
+		{
+			//Additional users
+			label: "subscriptionSettingUsersFeature_label",
+			message: "subscriptionSettingUsersFeature_msg",
+			route: "/settings/users",
+		},
+		{
+			//Storage
+			label: "subscriptionSettingStorageFeature_label",
+			message: "subscriptionSettingStorageFeature_msg",
+		},
+		{
+			//Migration
+			label: "subscriptionSettingsMigrationPaidFeature_label",
+			message: "subscriptionSettingsMigrationPaidFeature_msg",
+			route: "/settings/migration",
+		},
+		{
+			//Custom signatures
+			label: "subscriptionSettingsCustomSingaturesPaidFeature_label",
+			message: "subscriptionSettingsCustomSingaturesPaidFeature_msg",
+			route: "/settings/signatures",
+		},
+	]
+
+	if (planConfiguration.drive) {
+		paidFeatures.push({ label: "drive_label", message: "subscriptionSettingsDrivePaidFeature_msg", route: "/drive" })
+	}
+
+	return paidFeatures
+}
 
 interface SubscriptionPaidFeaturesCardAttrs {
-	plan?: PlanType
+	planConfiguration: PlanConfiguration
 	subscriptionStatus: SubscriptionStatus
 }
 
@@ -133,7 +137,9 @@ export class SubscriptionPaidFeaturesCard implements Component<SubscriptionPaidF
 				".flex.col.gap-8",
 				m(MenuTitle, { content: lang.getTranslationText("subscriptionSettingSubscriptionOnlyFeatures_title") }),
 				m("", lang.getTranslationText(this.getSubtitleFromSubscriptionStatus(attrs.subscriptionStatus))),
-				m(Card, [m(".flex.col.gap-8.plr-16", [paidFeatures.map(({ label, message, route }) => element(label, message, route))])]),
+				m(Card, [
+					m(".flex.col.gap-8.plr-16", [getPaidFeatures(attrs.planConfiguration).map(({ label, message, route }) => element(label, message, route))]),
+				]),
 			),
 		]
 	}
