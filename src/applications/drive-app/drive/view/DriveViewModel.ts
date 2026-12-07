@@ -15,7 +15,7 @@ import { ListState } from "../../../../ui/base/List"
 import Stream from "mithril/stream"
 import { UserManagementFacade } from "../../../common/api/worker/facades/lazy/UserManagementFacade"
 import { LoginController } from "../../../common/api/main/LoginController"
-import { isDriveSectionAvailable } from "../../../common/misc/DriveUtils"
+import { drivePreconditionAsUserError, isDriveSectionAvailable } from "../../../common/misc/DriveUtils"
 import {
 	childFileFromEntry,
 	comparisonFunction,
@@ -38,7 +38,7 @@ import { UserError } from "../../../common/api/main/UserError"
 import { FileReference, WebFile } from "../../../../entities/tutanota/Utils"
 import { TransferId } from "../../../../entities/drive/Utils"
 import { DriveFile, DriveFileRefTypeRef, DriveFileTypeRef, DriveFolder, DriveFolderTypeRef } from "@tutao/entities/drive"
-import { isOfflineError, NotAuthorizedError, NotFoundError } from "@tutao/rest-client/error"
+import { isOfflineError, NotAuthorizedError, NotFoundError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { WebFileResolver } from "./WebFileResolver"
 import { SearchRouter } from "../../../common/search/view/SearchRouter"
 import { DriveSearchModel } from "../../search/model/DriveSearchModel"
@@ -453,10 +453,12 @@ export class DriveViewModel {
 			}
 		}
 		try {
-			return this.driveFacade.createFolder(folderName, parentFolderId)
+			return await this.driveFacade.createFolder(folderName, parentFolderId)
 		} catch (e) {
 			if (e instanceof NameTooLongError) {
 				throw new UserError("nameTooLong_msg")
+			} else if (e instanceof PreconditionFailedError) {
+				throw drivePreconditionAsUserError(e)
 			} else {
 				throw e
 			}
@@ -510,6 +512,8 @@ export class DriveViewModel {
 		} catch (e) {
 			if (e instanceof NameTooLongError) {
 				throw new UserError("nameTooLong_msg")
+			} else if (e instanceof PreconditionFailedError) {
+				throw drivePreconditionAsUserError(e)
 			} else {
 				throw e
 			}

@@ -2710,7 +2710,7 @@ export type TranslationKeyType =
 	| "revokeSubscriptionActionRequired_msg"
 	| "subscriptionSettingTutaDriveFeature_msg"
 	| "loseAccessTutaDrive_label"
-	| "driveOpenBetaFeedback_label"
 	| "deletedAccountAfterSixMonths_label"
 	| "driveOpenBeta_label"
 	| "shareFeedback_action"
+	| "driveInvalidSubscriptionError_msg"

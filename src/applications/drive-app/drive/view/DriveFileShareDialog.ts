@@ -28,6 +28,8 @@ import { LazyComponent } from "../../../common/gui/LazyComponent"
 import { CacheMode } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { pureComponent } from "../../../../ui/base/PureComponent"
 import { UserError } from "../../../common/api/main/UserError"
+import { PreconditionFailedError } from "@tutao/rest-client/error"
+import { drivePreconditionAsUserError } from "../../../common/misc/DriveUtils"
 
 /**
  * Dialog for sharing files via link
@@ -42,10 +44,16 @@ export class DriveFileShareDialog {
 		let file = item.file
 		let shareInfo: DriveShareInfo
 		if (isNull(file.share)) {
-			const createdShare = await showProgressDialog(
-				lang.getTranslation("creatingShare_msg"),
-				this.driveFileSharingFacade.createShareLink(file, null, null),
-			)
+			let createdShare
+			try {
+				createdShare = await showProgressDialog(lang.getTranslation("creatingShare_msg"), this.driveFileSharingFacade.createShareLink(file, null, null))
+			} catch (e) {
+				if (e instanceof PreconditionFailedError) {
+					throw drivePreconditionAsUserError(e)
+				} else {
+					throw e
+				}
+			}
 			;({ file, shareInfo } = createdShare)
 		} else {
 			shareInfo = await showProgressDialog("loading_msg", this.driveFileSharingFacade.getShareInfoForManagement(file))

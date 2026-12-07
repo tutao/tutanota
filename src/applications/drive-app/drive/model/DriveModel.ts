@@ -28,7 +28,7 @@ import { MoveDestinationIsSourceError } from "../../../common/api/common/error/M
 import { assertNotNull, filterInt, first, isNotEmpty, lazyMemoized, noOp, ofClass, partition } from "@tutao/utils"
 import { EntityClient, loadMultipleFromLists } from "../../../../platform-kit/network/EntityClient"
 import { DriveFile, DriveFileTypeRef, DriveFolder, DriveFolderTypeRef, DriveGroupRoot, DriveGroupRootTypeRef } from "@tutao/entities/drive"
-import { handleRestError, NotFoundError } from "@tutao/rest-client/error"
+import { handleRestError, NotFoundError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { EventController } from "../../../common/api/main/EventController"
 import { TransferProgressDispatcher } from "../../../common/api/main/TransferProgressDispatcher"
 import { DataFile, FileReference, WebFile } from "../../../../entities/tutanota/Utils"
@@ -40,6 +40,7 @@ import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../..
 import { idToElementId, OperationType } from "@tutao/meta"
 import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { LoginController } from "../../../common/api/main/LoginController"
+import { drivePreconditionAsUserError } from "../../../common/misc/DriveUtils"
 
 export const enum ClipboardAction {
 	Cut,
@@ -49,6 +50,10 @@ export const enum ClipboardAction {
 export interface DriveClipboard {
 	items: readonly FolderItemId[]
 	action: ClipboardAction
+}
+
+function wrapInNicerErrorIfPossible(e: PreconditionFailedError): PreconditionFailedError | UserError {
+	return e instanceof PreconditionFailedError ? drivePreconditionAsUserError(e) : e
 }
 
 export class DriveModel {
@@ -312,7 +317,7 @@ export class DriveModel {
 				type: DriveOperationType.Trash,
 				count: items.length,
 				status: OperationStatus.FAILURE,
-				error: e,
+				error: wrapInNicerErrorIfPossible(e),
 			})
 		}
 	}
@@ -335,7 +340,7 @@ export class DriveModel {
 				type: DriveOperationType.Restore,
 				count: items.length,
 				status: OperationStatus.FAILURE,
-				error: e,
+				error: wrapInNicerErrorIfPossible(e),
 			})
 		}
 	}
@@ -360,7 +365,7 @@ export class DriveModel {
 					type: DriveOperationType.Move,
 					count: items.length,
 					status: OperationStatus.FAILURE,
-					error: e,
+					error: wrapInNicerErrorIfPossible(e),
 				})
 			}
 		}

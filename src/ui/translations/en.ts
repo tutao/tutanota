@@ -2714,5 +2714,6 @@ export default {
 		"loseAccessTutaDrive_label": "You will lose access to Tuta Drive and all your files will be deleted.",
 		"driveOpenBetaFeedback_label": "Found an issue or have an idea? We’d love to hear from you.",
 		"driveOpenBeta_label": "Tuta Drive is in Open Beta",
+		"driveInvalidSubscriptionError_msg": "Unable to use Drive without a valid subscription.\n\nReason: {reason}"
 	}
 }
