@@ -52,8 +52,8 @@ import {
 	SymmetricCipherFacade,
 	SymmetricCipherVersion,
 	SymmetricEncryptionScheme,
-	Versioned,
 	validateKdfNonceLength,
+	Versioned,
 	VersionedKey,
 } from "@tutao/crypto"
 import { EntityAdapter } from "./EntityAdapter.js"
@@ -94,6 +94,8 @@ export abstract class LoggedInUserProvider {
 
 	abstract getDefaultSymmetricEncryptionScheme(): SymmetricEncryptionScheme
 
+	abstract hasGroup(groupId: Id): boolean
+
 	getUserGroupId(): Id {
 		return this.getLoggedInUser().userGroup.group
 	}
@@ -110,10 +112,11 @@ export class CryptoMapper {
 		private readonly symmetricCipherFacade: SymmetricCipherFacade,
 		private readonly symGroupKeyLoader: lazy<SymmetricGroupKeyLoader>,
 		private readonly modelMapper: ModelMapper,
+		private readonly userProvider: Nullable<LoggedInUserProvider>,
 	) {}
 
 	makeOwnerKeyProvider(groupId: Nullable<Id>): Nullable<OwnerKeyProvider> {
-		if (isNotNull(groupId)) {
+		if (isNotNull(groupId) && this.userProvider !== null && this.userProvider.hasGroup(groupId)) {
 			return (groupKeyVersion: KeyVersion): Promise<AesKey> => this.symGroupKeyLoader().loadSymGroupKey(groupId, groupKeyVersion, null)
 		}
 		return null
