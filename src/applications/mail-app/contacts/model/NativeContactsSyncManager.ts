@@ -22,7 +22,7 @@ import { Dialog } from "../../../../ui/base/Dialog.js"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { locator } from "../../../common/api/main/CommonLocator"
-import { EnvProvider, ProgrammingError, EnvProviderSingleton } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, ProgrammingError } from "../../../../platform-kit/app-env"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import {
 	Contact,
@@ -132,6 +132,15 @@ export class NativeContactsSyncManager {
 
 	isEnabled(): boolean {
 		return this.deviceConfig.getUserSyncContactsWithPhonePreference(this.loginController.getUserController().userId) ?? false
+	}
+
+	async saveContacts() {
+		const loginUsername = this.loginController.getUserController().loginUsername
+		const contactListId = await this.contactModel.getContactListId()
+		if (contactListId == null) return false
+		const contacts = await this.entityClient.loadAll(ContactTypeRef, contactListId)
+		const structuredContacts = contacts.map((c) => this.toStructuredContact(c))
+		this.mobileContactsFacade.saveContacts(loginUsername, structuredContacts)
 	}
 
 	/**
