@@ -16,7 +16,7 @@ import {
 	splitInChunks,
 	symmetricDifference,
 } from "@tutao/utils"
-import { EnvProvider, FeatureType, EnvProviderSingleton, TutanotaConstants, TutanotaError } from "@tutao/app-env"
+import { EnvProviderSingleton, FeatureType, TutanotaConstants, TutanotaError } from "@tutao/app-env"
 import { EventController } from "../../../common/api/main/EventController"
 import Stream from "mithril/stream"
 import {
@@ -37,7 +37,7 @@ import type { LoginController } from "../../../common/api/main/LoginController"
 import { LockedError, NotAuthorizedError, NotFoundError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { ParserError } from "../../../common/misc/parsing/ParserCombinator"
 import { ProgressTracker } from "../../../common/api/main/ProgressTracker"
-import { EntityClient } from "../../../../platform-kit/network/EntityClient"
+import { EntityClient, loadMultipleFromLists } from "../../../../platform-kit/network/EntityClient"
 import type { MailboxModel } from "../../../common/mailFunctionality/MailboxModel.js"
 import type { AlarmScheduler } from "../../../common/calendar/date/AlarmScheduler.js"
 import { Notifications, NotificationType } from "../../../../ui/Notifications"
@@ -71,7 +71,7 @@ import {
 	hasSourceUrl,
 	isBirthdayCalendar,
 } from "../../../common/calendar/date/CalendarUtils.js"
-import { getSharedGroupName, loadGroupMembers } from "../../../common/sharing/GroupUtils.js"
+import { getSharedGroupName, loadGroupMembers } from "../../../common/sharing/GroupUtils"
 import { ExternalCalendarFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { DeviceConfig } from "../../../common/misc/DeviceConfig.js"
 import { locator } from "../../../common/api/main/CommonLocator.js"
@@ -399,25 +399,38 @@ export class CalendarModel {
 
 		const notFoundMemberships: GroupMembership[] = []
 		const groupInstances: Array<[CalendarGroupRoot, GroupInfo, Group]> = []
-		for (const membership of userController.getCalendarMemberships()) {
-			try {
-				const result = await Promise.all([
-					this.entityClient.load(CalendarGroupRootTypeRef, idToElementId(membership.group)),
-					this.entityClient.load(GroupInfoTypeRef, membership.groupInfo),
-					this.entityClient.load(GroupTypeRef, idToElementId(membership.group)),
-				])
-				groupInstances.push(result)
-			} catch (e) {
-				if (e instanceof NotFoundError) {
-					notFoundMemberships.push(membership)
-				} else {
-					console.error("Error loading calendar info for group: ", membership.group, e)
-					if (!(e instanceof NotAuthorizedError)) {
-						throw e
-					}
-				}
+
+		const calendarMemberships = userController.getCalendarMemberships()
+
+		const calendarGroupRootIds = calendarMemberships.map((membership) => membership.group)
+		const groupInfoIds = calendarMemberships.map((membership) => membership.groupInfo)
+		const groupIds = calendarMemberships.map((membership) => membership.group)
+
+		const [groupRoots, groupInfos, groups] = await Promise.all([
+			this.entityClient.loadMultiple(CalendarGroupRootTypeRef, null, calendarGroupRootIds).then((groupRoots) => {
+				progressMonitor.workDone(1)
+				return groupRoots
+			}),
+			loadMultipleFromLists(GroupInfoTypeRef, this.entityClient, groupInfoIds).then((groupInfos) => {
+				progressMonitor.workDone(1)
+				return groupInfos
+			}),
+			this.entityClient.loadMultiple(GroupTypeRef, null, groupIds).then((groups) => {
+				progressMonitor.workDone(1)
+				return groups
+			}),
+		])
+
+		for (const membership of calendarMemberships) {
+			const groupRoot = groupRoots.find((groupRoot) => isSameId(idToElementId(membership.group), groupRoot._id))
+			const groupInfo = groupInfos.find((groupInfo) => isSameId(membership.groupInfo, groupInfo._id))
+			const group = groups.find((group) => isSameId(idToElementId(membership.group), group._id))
+
+			if (!groupRoot || !groupInfo || !group) {
+				notFoundMemberships.push(membership)
+			} else {
+				groupInstances.push([groupRoot, groupInfo, group])
 			}
-			progressMonitor.workDone(3)
 		}
 
 		const calendarInfos: Map<Id, CalendarInfo> = new Map()
@@ -433,6 +446,7 @@ export class CalendarModel {
 				}
 			}
 		}
+		progressMonitor.workDone(1)
 
 		// cleanup inconsistent memberships
 		for (const membership of notFoundMemberships) {
@@ -1659,10 +1673,10 @@ export class NoOwnerEncSessionKeyForCalendarEventError extends TutanotaError {
  * yield the given monitor one time and then switch to noOp monitors forever
  */
 function* oneShotProgressMonitorGenerator(progressTracker: ProgressTracker, userController: UserController): Generator<ProgressMonitorInterface> {
-	// load all calendars. if there is no calendar yet, create one
-	// we load three instances per calendar / CalendarGroupRoot / GroupInfo / Group
-	const workPerCalendar = 3
-	const totalWork = userController.getCalendarMemberships().length * workPerCalendar
+	// we make 3 total network calls, one for each type of calendar entity needed: GroupRoot, GroupInfo, and Group
+	// each network call promise is considered 1 unit of work
+	// then we get all the group members for each calendar. We consider this whole step 1 unit of work.
+	const totalWork = 4
 	// the first time we want a real progress monitor but any time we would reload we don't need it
 	const realMonitorId = progressTracker.registerMonitorSync(totalWork)
 	const realMonitor = assertNotNull(progressTracker.getMonitor(realMonitorId))
