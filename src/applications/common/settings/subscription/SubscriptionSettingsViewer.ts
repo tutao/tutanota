@@ -110,6 +110,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	private _lastBooking: Booking | null = null
 	private _orderAgreement: OrderProcessingAgreement | null = null
 	private currentPlanType: PlanType | null = null
+	private currentPlanConfiguration: PlanConfiguration | null = null
 	private _shownSatisfactionDialog = false
 	private upgradeView: UpgradeViewAttrs | null = null
 
@@ -118,13 +119,15 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	constructor(private readonly mobilePaymentsFacade: MobilePaymentsFacade | null) {
-		locator.logins
-			.getUserController()
-			.getPlanType()
-			.then((currentPlanType) => {
+		const userController = locator.logins.getUserController()
+
+		userController.getPlanType().then((currentPlanType) => {
+			userController.getPlanConfig().then((currentPlanConfiguration) => {
 				this.currentPlanType = currentPlanType
+				this.currentPlanConfiguration = currentPlanConfiguration
 				m.redraw()
 			})
+		})
 
 		this.view = (): Children => {
 			if (this.upgradeView) {
@@ -254,8 +257,9 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 		const booking = this._lastBooking
 		const accountingInfo = this._accountingInfo
 		const planType = this.currentPlanType
+		const planConfiguration = this.currentPlanConfiguration
 
-		if (booking == null || accountingInfo == null || planType == null) {
+		if (booking == null || accountingInfo == null || planType == null || planConfiguration == null) {
 			return
 		}
 		const currentStateSubscription = this.getCurrentStateOfSubscription(booking)
@@ -338,6 +342,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			currentStateSubscription !== "active" &&
 				currentStateSubscription !== "planned" &&
 				m(SubscriptionPaidFeaturesCard, {
+					planConfiguration: planConfiguration,
 					subscriptionStatus: currentStateSubscription,
 				}),
 		]

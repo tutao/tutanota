@@ -2691,6 +2691,8 @@ export default {
 		"driveRequiresUpgrade_msg": "All Legend & Unlimited users can now join the Tuta Drive beta phase. Please upgrade to access Tuta Drive!",
 		"driveRequiresAcknowledgement_msg": "You are eligible to use Tuta Drive! While in beta, the feature set may be limited. If you want to join the Tuta Drive beta, please check the box below.",
 		"driveRequiresAcknowledgement_label": "I accept the conditions to use Tuta Drive beta.",
-		"startUsingDrive_action": "Start using Drive"
+		"startUsingDrive_action": "Start using Drive",
+		"subscriptionSettingsDrivePaidFeature_msg": "Please download and delete your files before your subscription ends, otherwise they will be deleted"
+
 	}
 }

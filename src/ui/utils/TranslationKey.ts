@@ -2693,3 +2693,4 @@ export type TranslationKeyType =
 	| "driveRequiresAcknowledgement2_msg"
 	| "driveRequiresAcknowledgement_label"
 	| "startUsingDrive_action"
+	| "subscriptionSettingsDrivePaidFeature_msg"
