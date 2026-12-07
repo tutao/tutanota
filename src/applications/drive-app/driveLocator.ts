@@ -1043,9 +1043,11 @@ class DriveLocator implements CommonLocator {
 	async updateClients(): Promise<void> {
 		if (EnvProviderSingleton.envProvider.isApp()) {
 			if (EnvProviderSingleton.envProvider.isAndroidApp()) {
-				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.calendar")
+				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.drive")
 			} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
-				this.nativeInterfaces?.mobileSystemFacade.openLink("itms-apps://itunes.apple.com/app/id6657977811")
+				// TODO (martin): We don't have a fully-released iOS app yet, so let's redirect people to TestFlight.
+				// This should be changed once Drive is publicly available on the App Store.
+				this.nativeInterfaces?.mobileSystemFacade.openLink("https://testflight.apple.com/join/2WgqqQgD")
 			}
 		}
 	}
