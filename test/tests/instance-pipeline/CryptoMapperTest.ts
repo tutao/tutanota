@@ -8,6 +8,7 @@ import {
 	InstanceKeyProvider,
 	KdfNonce,
 	KeyEncryption,
+	KeyVersion,
 	PartialSubKeyInfoAesCbcThenHmac,
 	random,
 	SessionKeyDecryptor,
@@ -18,7 +19,6 @@ import {
 	SubKeyInfoWithSessionKeyCbcThenHmac,
 	SymmetricCipherUtils,
 	SymmetricCipherVersion,
-	KeyVersion,
 	VersionedAes256Key,
 	VersionedKey,
 } from "../../../src/platform-kit/crypto"
@@ -39,6 +39,7 @@ import {
 	DecryptedParsedValue,
 	EncryptedParsedInstance,
 	EncryptedParsedValue,
+	LoggedInUserProvider,
 	ModelMapper,
 	SymmetricGroupKeyLoader,
 } from "../../../src/platform-kit/instance-pipeline"
@@ -61,6 +62,7 @@ import { ValueAssociatedData } from "../../../src/platform-kit/instance-pipeline
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
 import { CalendarRepeatRuleTypeRef } from "@tutao/entities/tutanota"
+import { Nullable } from "../../../src/lang-api/common"
 
 o.spec("CryptoMapperTest", () => {
 	const symmetricCipherUtils = new SymmetricCipherUtils(random)
@@ -74,7 +76,8 @@ o.spec("CryptoMapperTest", () => {
 	const keyEncryption = new KeyEncryption(symmetricCipherFacade, aes)
 	const keyLoader: SymmetricGroupKeyLoader = object()
 	const modelMapper: ModelMapper = object()
-	const cryptoMapper: CryptoMapper = new CryptoMapper(symmetricCipherFacade, () => keyLoader, modelMapper)
+	const userProvider: Nullable<LoggedInUserProvider> = object()
+	const cryptoMapper: CryptoMapper = new CryptoMapper(symmetricCipherFacade, () => keyLoader, modelMapper, userProvider)
 	const app = AppNameEnum.Tutanota
 	const instanceTypeId: InstanceTypeId = {
 		app,

@@ -52,7 +52,7 @@ export class InstancePipeline {
 	) {
 		this.modelMapper = new ModelMapper(typeModelResolver, this.random)
 		this.typeMapper = new TypeMapper(typeModelResolver)
-		this.cryptoMapper = new CryptoMapper(symmetricCipherFacade, symGroupKeyLoader, this.modelMapper)
+		this.cryptoMapper = new CryptoMapper(symmetricCipherFacade, symGroupKeyLoader, this.modelMapper, this.loggedInUserProvider)
 	}
 
 	public enableNetworkDebugging(): void {
