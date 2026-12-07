@@ -10,10 +10,16 @@ import { mailLocator } from "../../mailLocator.js"
 import { isEmlFile, isMboxFile } from "./EmlFile.js"
 import { showEmlImportTargetDialog } from "./EmlImportDialog.js"
 
-/** Mails cannot be imported into these folders, see the import settings for the reason. */
+/**
+ * Whether mails can be dropped into the folder. Unlike the import settings and the target dialog this allows the inbox,
+ * because a drop is an explicit choice of the user. Scheduled mails are not a place for imported mails.
+ */
 export function canImportIntoFolder(folder: MailSet): boolean {
-	return folder.folderType !== MailSetKind.INBOX && folder.folderType !== MailSetKind.SCHEDULED
+	return folder.folderType !== MailSetKind.SCHEDULED
 }
+
+/** Dropping more files than this is not imported, the import in the settings is meant for that. */
+export const MAX_DROPPED_EML_FILES = 100
 
 /** Splits dropped files into .eml and .mbox files, which are imported, and everything else. */
 export function partitionEmlFiles<T extends { name: string; type: string }>(files: ReadonlyArray<T>): { eml: T[]; other: T[] } {

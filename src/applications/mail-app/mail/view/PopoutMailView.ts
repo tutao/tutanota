@@ -3,9 +3,10 @@ import type { TopLevelView } from "../../../../ui/base/TopLevelView.js"
 import { progressIcon } from "../../../../ui/base/Icon.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { theme } from "../../../../ui/theme.js"
-import { Styles } from "../../../../ui/styles.js"
+import { DesktopWindowToolbar } from "../../../../ui/DesktopToolbars.js"
 import { px, size } from "../../../../ui/size.js"
 import { responsiveCardHMargin } from "../../../../ui/cards.js"
+import { useSpaciousCardSpacing } from "../../../../ui/cards.js"
 import { mailLocator } from "../../mailLocator.js"
 import { MailViewer } from "./MailViewer.js"
 import { MailPopoutToolbar } from "./MailPopoutToolbar.js"
@@ -25,6 +26,7 @@ export class PopoutMailView implements TopLevelView {
 
 	constructor() {
 		this.view = this.view.bind(this)
+		useSpaciousCardSpacing()
 		this.load()
 	}
 
@@ -54,12 +56,10 @@ export class PopoutMailView implements TopLevelView {
 	}
 
 	private renderToolbar({ viewModel, undoModel }: LoadState & { state: "loaded" }): Children {
-		return m(
-			// hidden when printing, only the mail is printed. Like in the toolbar of the mail view the actions are on the right.
-			".flex.items-center.justify-end.noprint.plr-8.gap-4",
-			{ style: { minHeight: px(size.core_48), borderBottom: `1px solid ${theme.outline_variant}` } },
+		return m(DesktopWindowToolbar, [
+			m(".flex-grow"),
 			m(MailPopoutToolbar, { viewModel, actions: getPopoutMailActions(viewModel, undoModel, () => window.close()) }),
-		)
+		])
 	}
 
 	private renderContent(loadState: LoadState): Children {
@@ -84,10 +84,8 @@ export class PopoutMailView implements TopLevelView {
 								".border-radius-12.rel",
 								{
 									class: responsiveCardHMargin(),
-									style: {
-										backgroundColor: theme.surface,
-										marginLeft: Styles.get().isSingleColumnLayout() ? undefined : px(size.spacing_16),
-									},
+									// same horizontal margins as the toolbar
+									style: { backgroundColor: theme.surface, marginBottom: px(size.spacing_16) },
 								},
 								m(MailViewer, {
 									mailViewerViewModel: viewModel,

@@ -4,7 +4,7 @@ import { isDarkTheme, theme } from "../../../../ui/theme.js"
 import { Styles } from "../../../../ui/styles.js"
 import { applyDarkThemeFix } from "./MailGuiUtils.js"
 import { px, size } from "../../../../ui/size.js"
-import { responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
+import { isSpaciousCardSpacing, responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
 import { AttachmentBubble, getAttachmentType } from "../../../../ui/AttachmentBubble.js"
 import { formatDateWithWeekdayAndTime } from "../../../../ui/utils/Formatter.js"
 import { getMailAddressDisplayText, MailBundleRecipient } from "../../../common/mailFunctionality/SharedMailUtils.js"
@@ -48,8 +48,10 @@ export class EmlMailViewer implements Component<EmlMailViewerAttrs> {
 							class: responsiveCardHMargin(),
 							style: {
 								backgroundColor: theme.surface,
+								// so that the end of the scrolling is not exactly where the card ends
+								marginBottom: px(size.spacing_16),
 								// column resize element takes some space, reduce margin to make the gap smaller
-								marginLeft: Styles.get().isSingleColumnLayout() ? undefined : px(size.spacing_16),
+								marginLeft: isSpaciousCardSpacing() && !Styles.get().isSingleColumnLayout() ? px(size.spacing_16) : undefined,
 							},
 						},
 						m(".mail-viewer.overflow-x-hidden", [

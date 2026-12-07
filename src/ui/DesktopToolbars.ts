@@ -51,3 +51,21 @@ export const DesktopViewerToolbar = pureComponent((__, children) => {
 		),
 	)
 })
+
+/**
+ * Toolbar layout for a window that only shows one mail, on top of the card of the mail. Like {@link DesktopViewerToolbar}, but it has nothing next to
+ * it, so it is rounded on all sides and has a small margin around it.
+ */
+export const DesktopWindowToolbar = pureComponent((__, children) => {
+	// reserves space for the scrollbar of the viewer below, see DesktopViewerToolbar
+	return m(
+		".scrollbar-gutter-stable-or-fallback.overflow-y-hidden.noprint",
+		{ class: responsiveCardHMargin(), style: { marginTop: px(size.spacing_8), marginBottom: px(size.spacing_24) } },
+		// min height keeps the toolbar showing for consistency, even if there are no actions
+		m(
+			".flex.items-center.list-bg.pt-4.pb-4.plr-12",
+			{ style: { "border-radius": px(size.radius_8), minHeight: px(component_size.button_height) } },
+			children,
+		),
+	)
+})

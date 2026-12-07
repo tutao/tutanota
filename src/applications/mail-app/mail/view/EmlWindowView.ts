@@ -7,7 +7,8 @@ import { progressIcon } from "../../../../ui/base/Icon.js"
 import { isNotNull } from "../../../../platform-kit/utils"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { theme } from "../../../../ui/theme.js"
-import { px, size } from "../../../../ui/size.js"
+import { DesktopWindowToolbar } from "../../../../ui/DesktopToolbars.js"
+import { useSpaciousCardSpacing } from "../../../../ui/cards.js"
 import { mailLocator } from "../../mailLocator.js"
 import { EmlMailViewer } from "./EmlMailViewer.js"
 import type { EmlMail } from "../model/EmlParser.js"
@@ -28,6 +29,7 @@ export class EmlWindowView implements TopLevelView {
 
 	constructor() {
 		this.view = this.view.bind(this)
+		useSpaciousCardSpacing()
 		this.load()
 	}
 
@@ -71,10 +73,7 @@ export class EmlWindowView implements TopLevelView {
 	}
 
 	private renderActions(mail: EmlMail): Children {
-		return m(
-			// hidden when printing, only the mail is printed
-			".flex.items-center.noprint.plr-8.gap-4",
-			{ style: { minHeight: px(size.core_48), borderBottom: `1px solid ${theme.outline_variant}` } },
+		return m(DesktopWindowToolbar, [
 			m(EmlFileToolbar, {
 				mail,
 				showExternalContent: this.showExternalContent,
@@ -83,7 +82,7 @@ export class EmlWindowView implements TopLevelView {
 				toggleForceLightMode: () => (this.forceLightMode = !this.forceLightMode),
 				importEml: () => this.importMail(),
 			}),
-		)
+		])
 	}
 
 	/** The warnings in the header of the mail. Add new ones here. */
@@ -110,7 +109,7 @@ export class EmlWindowView implements TopLevelView {
 			".noprint",
 			m(InfoBanner, {
 				message: "emlFromFile_msg",
-				icon: Icons.CloudDownloadFilled,
+				icon: Icons.CloudUploadFilled,
 				buttons: [
 					{ label: "import_action", click: () => this.importMail() },
 					{ label: "close_alt", click: () => (this.showImportBanner = false) },

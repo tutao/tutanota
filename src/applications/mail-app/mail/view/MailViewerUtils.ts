@@ -75,6 +75,8 @@ export type MailViewerMoreActions = {
 	reportNotSpamAction?: () => void
 	reportPhishingAction?: () => void
 	showHeaders?: () => void
+	/** desktop only */
+	openInNewWindow?: (() => unknown) | null
 }
 
 const MAX_MAILS_BEFORE_SUGGESTING_SETTINGS_EXPORT = 1000
@@ -467,8 +469,17 @@ function mailViewerMoreActions({
 	reportNotSpamAction,
 	reportPhishingAction,
 	showHeaders,
+	openInNewWindow,
 }: MailViewerMoreActions): Array<{ label: MaybeTranslation; click: ClickHandler; icon: AllIcons }> {
 	const moreButtons: Array<{ label: MaybeTranslation; click: ClickHandler; icon: AllIcons }> = []
+
+	if (openInNewWindow != null) {
+		moreButtons.push({
+			label: "openMailInNewWindow_action",
+			click: openInNewWindow,
+			icon: Icons.DuplicateFilled,
+		})
+	}
 
 	if (exportAction != null) {
 		moreButtons.push({

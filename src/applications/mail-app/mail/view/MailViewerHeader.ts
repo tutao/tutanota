@@ -28,7 +28,7 @@ import {
 import { liveDataAttrs } from "../../../../ui/AriaUtils.js"
 import { isKeyPressed } from "../../../../ui/utils/KeyManager.js"
 import { AttachmentBubble, AttachmentExtensionButton, getAttachmentType } from "../../../../ui/AttachmentBubble.js"
-import { responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
+import { isSpaciousCardSpacing, responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
 import { companyTeamLabel } from "../../../../platform-kit/app-env/boot/ClientConstants.js"
 import { getMailAddressDisplayText, isTutaTeamMail } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { MailAddressAndName } from "../../../common/api/common/CommonMailUtils.js"
@@ -235,7 +235,7 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 			m(
 				".flex.flex-grow.align-self-start.items-start.overflow-hidden",
 				{
-					class: Styles.get().isSingleColumnLayout() ? "mt-12" : "mt-16",
+					class: isSpaciousCardSpacing() ? "mt-16" : "mt-12",
 					role: "button",
 					"mail-expander": "true",
 					// "aria-expanded" is always true because this component is only used in expanded view
@@ -277,10 +277,10 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 			m(
 				".flex-end.items-start.ml-between-4",
 				{
-					class: Styles.get().isSingleColumnLayout() ? "" : "mt-4",
+					class: isSpaciousCardSpacing() ? "mt-4" : "",
 					style: {
-						// align "more" button with the datetime text
-						marginRight: Styles.get().isSingleColumnLayout() ? "-3px" : "6px",
+						// align the "more" button with the buttons of the toolbar above, which has 12px padding
+						marginRight: px(size.spacing_12),
 					},
 					onclick: (e: MouseEvent) => e.stopPropagation(),
 				},
@@ -304,10 +304,10 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 
 	private makeSubjectActionsLineClasses() {
 		let classes = ".flex.click"
-		if (Styles.get().isSingleColumnLayout()) {
-			classes += ".ml-12"
-		} else {
+		if (isSpaciousCardSpacing()) {
 			classes += ".pl-24"
+		} else {
+			classes += ".ml-12"
 		}
 
 		return classes

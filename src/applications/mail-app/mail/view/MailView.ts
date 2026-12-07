@@ -36,7 +36,7 @@ import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
 import { DrawerMenuAttrs } from "../../../common/gui/nav/DrawerMenu.js"
 import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView.js"
 import { showEditFolderDialog } from "./EditFolderDialog.js"
-import { canImportIntoFolder, importEmlFilesIntoFolder, partitionEmlFiles } from "./EmlImport.js"
+import { canImportIntoFolder, importEmlFilesIntoFolder, MAX_DROPPED_EML_FILES, partitionEmlFiles } from "./EmlImport.js"
 import { isMboxFile } from "./EmlFile.js"
 import { MailFoldersView } from "./MailFoldersView.js"
 import { FolderColumnView } from "../../../common/gui/FolderColumnView.js"
@@ -261,10 +261,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 												}
 
 												if (EnvProvider.get().isDesktop()) {
-													actions.openInNewWindow = async () => {
-														const { openMailInNewWindow } = await import("./MailPopout.js")
-														await openMailInNewWindow(mail)
-													}
+													actions.openInNewWindow = () => this.openMailInNewWindow(mail)
 												}
 
 												if (this.mailViewModel.mailModel.isInternalUser()) {
@@ -543,6 +540,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 					return {
 						...mailViewerModel.getMailViewerMoreActions(),
 						exportAction: this.getExportAction(),
+						openInNewWindow: EnvProvider.get().isDesktop() ? () => this.openMailInNewWindow(mailViewerModel.mail) : null,
 					}
 				},
 			}),
@@ -1403,6 +1401,11 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 		}
 	}
 
+	private async openMailInNewWindow(mail: Mail) {
+		const { openMailInNewWindow } = await import("./MailPopout.js")
+		await openMailInNewWindow(mail)
+	}
+
 	/** Shows the mail that was imported from an .eml file in the folder it was imported into. */
 	private async showImportedMail(finalState: ImportFileMailState) {
 		if (parseInt(finalState.status) !== FileImportStatus.Finished || parseInt(finalState.successfulMails) === 0) return
@@ -1415,17 +1418,31 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 
 	private async handeFolderFileDrop(dropData: FileDropData, mailboxDetail: MailboxDetail, mailFolder: MailSet) {
 		// importing needs the native importer, in the browser everything is attached as before
-		const { eml, other } =
-			EnvProvider.get().isDesktop() && canImportIntoFolder(mailFolder) ? partitionEmlFiles(dropData.files) : { eml: [], other: dropData.files }
+		const isDesktop = EnvProvider.get().isDesktop()
+		const { eml, other } = isDesktop ? partitionEmlFiles(dropData.files) : { eml: [], other: dropData.files }
+
+		if (isNotEmpty(eml) && !canImportIntoFolder(mailFolder)) {
+			showSnackBar({ message: "emlImportNotAllowedInFolder_msg" })
+			// mails can't be imported here, everything else is attached as before
+			if (isNotEmpty(other)) await this.handleFileDrop({ ...dropData, files: other })
+			return
+		}
 
 		if (isNotEmpty(other)) {
 			await this.handleFileDrop({ ...dropData, files: other })
 		}
-		if (isNotEmpty(eml)) {
-			const finalState = await importEmlFilesIntoFolder(
-				eml.map((file) => window.nativeApp.getPathForFile(file)),
-				mailFolder,
+		if (eml.length > MAX_DROPPED_EML_FILES) {
+			const openSettings = await Dialog.confirm(
+				lang.getTranslation("emlImportTooManyFiles_msg", { "{1}": String(MAX_DROPPED_EML_FILES) }),
+				"emlImportOpenSettings_action",
 			)
+			if (openSettings) m.route.set("/settings/mailImport")
+			return
+		}
+		if (isNotEmpty(eml)) {
+			// the importer expects file URIs, not plain paths
+			const fileUris = await Promise.all(eml.map((file) => mailLocator.desktopSystemFacade.pathToFileUrl(window.nativeApp.getPathForFile(file))))
+			const finalState = await importEmlFilesIntoFolder(fileUris, mailFolder)
 			// an .mbox holds many mails, there is no single one to show
 			if (finalState != null && eml.length === 1 && !isMboxFile(eml[0])) {
 				await this.showImportedMail(finalState)

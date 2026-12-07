@@ -34,7 +34,7 @@ export class EmlFileToolbar implements Component<EmlFileToolbarAttrs> {
 					})
 				: null,
 			m(".flex-grow"),
-			m(IconButton, { icon: Icons.CloudDownloadFilled, label: "import_action", click: attrs.importEml }),
+			m(IconButton, { icon: Icons.CloudUploadFilled, label: "import_action", click: attrs.importEml }),
 		]
 	}
 
