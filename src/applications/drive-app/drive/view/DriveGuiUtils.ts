@@ -22,6 +22,7 @@ import { Shortcut } from "../../../../ui/utils/KeyManager"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { DriveItemPickerAttrs, DriveItemPickerBehavior, PickedDestinationAction, PickedItemAction, showItemPicker } from "./DriveItemPicker"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
+import { UserError } from "../../../common/api/main/UserError"
 
 export function newItemActions({
 	onUploadFiles,
@@ -563,8 +564,7 @@ export function showDriveFilePickerDialog(entityClient: EntityClient, driveFacad
 export async function showDriveDestinationPickerDialog(entityClient: EntityClient, driveFacade: DriveFacade, action: PickedDestinationAction) {
 	const rootFolders = await driveFacade.loadRootFolders("withNetwork")
 	if (rootFolders == null) {
-		// FIXME
-		return
+		throw new UserError("driveLoadFailed_msg")
 	}
 
 	const pickerAttrs: DriveItemPickerAttrs = {

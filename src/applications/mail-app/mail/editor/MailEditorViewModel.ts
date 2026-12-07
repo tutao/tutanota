@@ -21,8 +21,7 @@ import { ArchiveDataType } from "../../../../entities/sys/Utils"
 export async function attachDriveFile(model: SendMailModel): Promise<void> {
 	const roots = await mailLocator.driveFacade.loadRootFolders("withNetwork")
 	if (roots == null) {
-		// FIXME
-		return
+		throw new UserError("driveLoadFailed_msg")
 	}
 
 	mailLocator.showDriveFilePickerDialog(roots.root, async (pickedItems: readonly FolderItemId[]) => {
