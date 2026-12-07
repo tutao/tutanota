@@ -122,13 +122,13 @@ import { EncryptionAuthStatus, EnvProvider, FeatureType, MailAuthenticationStatu
 import { OperationProgressTracker } from "../../../common/api/main/OperationProgressTracker"
 import { SyncListener, SyncTracker } from "../../../common/api/main/SyncTracker"
 import { PosRect } from "../../../../ui/utils/PosRect"
-import { isDriveActionAvailable } from "../../../common/misc/DriveUtils"
 import { PluginDataFile } from "../../../../plugin-kit/sdk/AttachmentButtonExtensionPoint"
 import { PluginManager } from "../../../../plugin-kit/plugin-manager/PluginManager"
 import { InboxRuleModel } from "../model/InboxRuleModel"
 import { ExpandedInboxRuleHandler } from "../model/ExpandedInboxRuleHandler"
 import { SETTINGS_PREFIX } from "../../../../ui/utils/RouteChange"
 import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
+import { DriveModel } from "../../../drive-app/drive/model/DriveModel"
 
 export const enum ContentBlockingStatus {
 	Block = "0",
@@ -230,6 +230,7 @@ export class MailViewerViewModel {
 		private readonly syncTracker: SyncTracker,
 		public readonly pluginManager: PluginManager,
 		readonly inboxRuleModel: InboxRuleModel,
+		private readonly driveModel: DriveModel,
 	) {
 		this.folderMailboxText = null
 		if (showFolder) {
@@ -315,8 +316,8 @@ export class MailViewerViewModel {
 			})
 		}
 	}
-	isDriveEnabled(): boolean {
-		return isDriveActionAvailable(this.logins)
+	areDriveActionsAvailable(): boolean {
+		return this.driveModel.areDriveActionsAvailable()
 	}
 
 	deinit() {

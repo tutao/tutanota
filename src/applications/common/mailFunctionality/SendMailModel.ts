@@ -112,8 +112,8 @@ import { Time } from "../calendar/Time"
 import { UndoModel } from "../../mail-app/UndoModel"
 import { isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupUtils"
 import { createApprovalMail } from "@tutao/entities/monitor"
-import { isDriveActionAvailable } from "../misc/DriveUtils"
 import { type EmailSignature } from "../../mail-app/mail/signature/Signature"
+import { DriveModel } from "../../drive-app/drive/model/DriveModel"
 
 EnvProvider.assertMainOrNode()
 
@@ -242,6 +242,7 @@ export class SendMailModel {
 		private readonly needNewDraft: (mail: Mail) => Promise<boolean>,
 		private readonly syncTracker: SyncTracker,
 		readonly undoModel: UndoModel | null,
+		private readonly driveModel: DriveModel | null,
 	) {
 		const userProps = logins.getUserController().props
 		this.senderAddress = this.getDefaultSender()
@@ -277,7 +278,7 @@ export class SendMailModel {
 	}
 
 	isDriveActionAvailable(): boolean {
-		return isDriveActionAvailable(this.logins)
+		return this.driveModel != null && this.driveModel.areDriveActionsAvailable()
 	}
 
 	user(): UserController {
