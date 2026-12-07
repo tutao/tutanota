@@ -121,6 +121,7 @@ export class EntityClient {
 
 	/**
 	 * load multiple does not guarantee order or completeness of returned elements.
+	 * If no entity is found for an ID, it will be omitted from the response.
 	 */
 	loadMultiple<T extends PersistentEntity>(
 		typeRef: TypeRef<T>,
