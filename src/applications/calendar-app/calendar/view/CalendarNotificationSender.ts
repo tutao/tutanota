@@ -1,6 +1,6 @@
 import { CalendarEvent, CalendarEventAttendee, EncryptedMailAddress } from "@tutao/entities/tutanota"
 import { CalendarAttendeeStatus, MailMethod, mailMethodToCalendarMethod } from "../../../../entities/tutanota/Utils"
-import { InfoLink, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
+import { lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
 import { makeInvitationCalendarFile } from "../export/CalendarExporter.js"
 import { getAttendeeStatus, getTimeZone } from "../../../common/calendar/date/CalendarUtils.js"
 import { difference, noOp } from "@tutao/utils"
@@ -574,15 +574,6 @@ function makeHTMLBody({ event, infoBannerMessage, eventInviteEmailType, sender, 
 					${attendeesLine(event, changedFields?.attendee ?? { added: [], removed: [] }, theme, selfInfo)}
 				</table>
 			</div>
-			<table style="padding: 24px 0">
-				<tr>
-					<td>
-						${lang.get("invitationNote_msg", {
-							"{1}": `<a href=${InfoLink.CalendarHomePageFreeSignup}>${InfoLink.CalendarHomePageFreeSignup}</a>`,
-						})}
-					<td>
-				</tr>
-			</table>
 		`)
 	}
 
