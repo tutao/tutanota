@@ -2733,3 +2733,4 @@ export type TranslationKeyType =
 	| "driveOpenBeta_label"
 	| "shareFeedback_action"
 	| "driveInvalidSubscriptionError_msg"
+	| "driveLoadFailed_msg"
