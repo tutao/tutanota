@@ -371,6 +371,8 @@ export function getStaticUrl(stage, mode, host) {
 		// (see DevServer).
 		// This is only relevant for browser environment.
 		return null
+	} else if (stage === "localSecure") {
+		return "https://app.local.tuta.com:9000"
 	} else if (stage === "test") {
 		return "https://app.test.tuta.com"
 	} else if (stage === "prod") {
