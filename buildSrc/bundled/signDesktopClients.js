@@ -6,8 +6,8 @@
  */
 import fs from "node:fs"
 import path from "node:path"
-import { fileExists } from "./buildUtils.js"
-import { sign } from "./installerSigner.js"
+import { fileExists } from "../buildUtils.js"
+import { sign } from "../installerSigner.js"
 
 console.log("Sign Desktop Clients")
 
