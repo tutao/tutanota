@@ -234,8 +234,12 @@ o.spec("CalendarModel", function () {
 
 		when(entityClientMock.loadAll(GroupMemberTypeRef, getListId(groupMemberMock))).thenResolve([groupMemberMock])
 		when(entityClientMock.load(CalendarGroupRootTypeRef, calendarGroupRoot._id)).thenResolve(calendarGroupRoot)
-		when(entityClientMock.load(GroupTypeRef, calendarGroup._id)).thenResolve(calendarGroup)
 		when(entityClientMock.load(GroupInfoTypeRef, calendarGroupInfo._id)).thenResolve(calendarGroupInfo)
+
+		when(entityClientMock.loadMultiple(CalendarGroupRootTypeRef, null, [calendarGroupRoot._id[1]])).thenResolve([calendarGroupRoot])
+		when(entityClientMock.loadMultiple(GroupInfoTypeRef, calendarGroupInfo._id[0], [calendarGroupInfo._id[1]])).thenResolve([calendarGroupInfo])
+		when(entityClientMock.loadMultiple(GroupTypeRef, null, [calendarGroup._id[1]])).thenResolve([calendarGroup])
+
 		when(calendarFacadeMock.createCalendarEvent(anything(), anything())).thenResolve({})
 
 		calendarModel = new CalendarModel(

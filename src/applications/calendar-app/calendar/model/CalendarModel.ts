@@ -16,7 +16,7 @@ import {
 	splitInChunks,
 	symmetricDifference,
 } from "@tutao/utils"
-import { EnvProvider, FeatureType, EnvProviderSingleton, TutanotaConstants, TutanotaError } from "@tutao/app-env"
+import { EnvProviderSingleton, FeatureType, TutanotaConstants, TutanotaError } from "@tutao/app-env"
 import { EventController } from "../../../common/api/main/EventController"
 import Stream from "mithril/stream"
 import {
@@ -37,7 +37,7 @@ import type { LoginController } from "../../../common/api/main/LoginController"
 import { LockedError, NotAuthorizedError, NotFoundError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { ParserError } from "../../../common/misc/parsing/ParserCombinator"
 import { ProgressTracker } from "../../../common/api/main/ProgressTracker"
-import { EntityClient } from "../../../../platform-kit/network/EntityClient"
+import { EntityClient, loadMultipleFromLists } from "../../../../platform-kit/network/EntityClient"
 import type { MailboxModel } from "../../../common/mailFunctionality/MailboxModel.js"
 import type { AlarmScheduler } from "../../../common/calendar/date/AlarmScheduler.js"
 import { Notifications, NotificationType } from "../../../../ui/Notifications"
@@ -71,7 +71,7 @@ import {
 	hasSourceUrl,
 	isBirthdayCalendar,
 } from "../../../common/calendar/date/CalendarUtils.js"
-import { getSharedGroupName, loadGroupMembers } from "../../../common/sharing/GroupUtils.js"
+import { getSharedGroupName, loadGroupMembers } from "../../../common/sharing/GroupUtils"
 import { ExternalCalendarFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { DeviceConfig } from "../../../common/misc/DeviceConfig.js"
 import { locator } from "../../../common/api/main/CommonLocator.js"
@@ -399,23 +399,34 @@ export class CalendarModel {
 
 		const notFoundMemberships: GroupMembership[] = []
 		const groupInstances: Array<[CalendarGroupRoot, GroupInfo, Group]> = []
-		for (const membership of userController.getCalendarMemberships()) {
-			try {
-				const result = await Promise.all([
-					this.entityClient.load(CalendarGroupRootTypeRef, idToElementId(membership.group)),
-					this.entityClient.load(GroupInfoTypeRef, membership.groupInfo),
-					this.entityClient.load(GroupTypeRef, idToElementId(membership.group)),
-				])
-				groupInstances.push(result)
-			} catch (e) {
-				if (e instanceof NotFoundError) {
-					notFoundMemberships.push(membership)
-				} else {
-					console.error("Error loading calendar info for group: ", membership.group, e)
-					if (!(e instanceof NotAuthorizedError)) {
-						throw e
-					}
-				}
+
+		const calendarMemberships = userController.getCalendarMemberships()
+
+		const calendarGroupRootIds = calendarMemberships.map((membership) => membership.group)
+		const groupInfoIds = calendarMemberships.map((membership) => membership.groupInfo)
+		const groupIds = calendarMemberships.map((membership) => membership.group)
+
+		const [groupRoots, groupInfos, groups] = await Promise.all([
+			this.entityClient.loadMultiple(CalendarGroupRootTypeRef, null, calendarGroupRootIds),
+			loadMultipleFromLists(GroupInfoTypeRef, this.entityClient, groupInfoIds),
+			this.entityClient.loadMultiple(GroupTypeRef, null, groupIds),
+		])
+
+		progressMonitor.workDone(3)
+
+		const responseGroupRootIds = groupRoots.map((x) => x._id[1])
+		const responseGroupInfoIds = groupInfos.map((x) => x._id[1])
+		const responseGroupIds = groups.map((x) => x._id[1])
+
+		for (const membership of calendarMemberships) {
+			const groupRoot = groupRoots.find((groupRoot) => isSameId(idToElementId(membership.group), groupRoot._id))
+			const groupInfo = groupInfos.find((groupInfo) => isSameId(membership.groupInfo, groupInfo._id))
+			const group = groups.find((group) => isSameId(idToElementId(membership.group), group._id))
+
+			if (!groupRoot || !groupInfo || !group) {
+				notFoundMemberships.push(membership)
+			} else {
+				groupInstances.push([groupRoot, groupInfo, group])
 			}
 			progressMonitor.workDone(3)
 		}
@@ -435,6 +446,7 @@ export class CalendarModel {
 		}
 
 		// cleanup inconsistent memberships
+		// TODO: evaluate if we really need to do this still or can delete this
 		for (const membership of notFoundMemberships) {
 			// noinspection ES6MissingAwait
 			this.serviceExecutor
