@@ -14,7 +14,18 @@ import { IdentityKeyCreator } from "../../../../../src/platform-kit/base/base-cr
 import { freshVersioned } from "../../../../../src/platform-kit/utils"
 import { AesKey, PQKeyPairs } from "../../../../../src/platform-kit/crypto"
 import { GroupType } from "../../../../../src/entities/sys/Utils"
-import { CustomerTypeRef, GroupInfo, GroupInfoTypeRef } from "@tutao/entities/sys"
+import {
+	createMembershipAddData,
+	createMembershipRemoveData,
+	CustomerTypeRef,
+	GroupInfo,
+	GroupInfoTypeRef,
+	GroupMembershipTypeRef,
+	MembershipService_DELETE,
+	MembershipService_POST,
+	UserTypeRef,
+} from "@tutao/entities/sys"
+import { createTestEntity } from "../../../TestUtils.js"
 import { CryptoWrapper } from "../../../../../src/platform-kit/crypto/instance-pipeline-crypto/CryptoWrapper"
 import { MailGroupService_POST } from "@tutao/entities/tutanota"
 
@@ -97,5 +108,59 @@ o.spec("GroupManagementFacadeTest", function () {
 		const result = await groupManagementFacade.loadTeamGroupIds()
 
 		o(result).deepEquals(teamGroupIds)
+	})
+
+	o.spec("admin group memberships", function () {
+		o.test("addUserToGroup passes whether the user becomes a local admin", async function () {
+			const user = createTestEntity(UserTypeRef, {
+				_id: [null, "userId"],
+				userGroup: createTestEntity(GroupMembershipTypeRef, { group: "userGroupId" }),
+			})
+			const userGroupKey = freshVersioned(object<AesKey>())
+			const adminGroupKey = freshVersioned(object<AesKey>())
+			when(adminKeyLoaderFacade.getCurrentGroupKeyViaAdminEncGKey("userGroupId")).thenResolve(userGroupKey)
+			when(adminKeyLoaderFacade.getCurrentGroupKeyViaAdminEncGKey(adminGroupId)).thenResolve(adminGroupKey)
+			const symEncGKey = new Uint8Array([1, 2, 3])
+			when(cryptoWrapper.encryptKeyWithVersionedKey(userGroupKey, adminGroupKey.object)).thenReturn({ key: symEncGKey, encryptingKeyVersion: 0 })
+
+			await groupManagementFacade.addUserToGroup(user, adminGroupId, true)
+
+			verify(
+				serviceExecutor.execute(
+					MembershipService_POST,
+					createMembershipAddData({
+						user: "userId",
+						group: adminGroupId,
+						symEncGKey,
+						groupKeyVersion: "0",
+						symKeyVersion: "0",
+						isLocalAdmin: true,
+					}),
+					null,
+				),
+			)
+		})
+
+		o.test("removeUserFromGroup passes whether the user is a local admin", async function () {
+			await groupManagementFacade.removeUserFromGroup("userId", adminGroupId, true)
+			verify(
+				serviceExecutor.execute(
+					MembershipService_DELETE,
+					createMembershipRemoveData({ user: "userId", group: adminGroupId, isLocalAdmin: true }),
+					null,
+				),
+			)
+		})
+
+		o.test("removeUserFromGroup for other groups does not set isLocalAdmin", async function () {
+			await groupManagementFacade.removeUserFromGroup("userId", "mailGroupId")
+			verify(
+				serviceExecutor.execute(
+					MembershipService_DELETE,
+					createMembershipRemoveData({ user: "userId", group: "mailGroupId", isLocalAdmin: null }),
+					null,
+				),
+			)
+		})
 	})
 })

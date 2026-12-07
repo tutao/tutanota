@@ -114,7 +114,7 @@ export class SecondFactorsEditForm {
 			const type = assertEnumValue(SecondFactorType, f.type)
 			return {
 				cells: [factorName, lang.get(SecondFactorTypeToNameTextId[type])],
-				actionButtonAttrs: locator.logins.getUserController().isGlobalAdmin() ? removeButtonAttrs : null,
+				actionButtonAttrs: locator.logins.getUserController().isAnyAdmin() ? removeButtonAttrs : null,
 			}
 		})
 		m.redraw()

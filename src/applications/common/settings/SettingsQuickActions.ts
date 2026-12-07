@@ -32,6 +32,7 @@ export async function quickSettingsActions(router: Router, logins: LoginControll
 		// 	description: `${lang.getTranslationText("settings_label")} ${lang.getTranslationText("templateGroupDefaultName_label")}`,
 		// 	exec: () => routeToFolder(router, "templates", "init"),
 		// },
+		...(logins.isAnyAdminUserLoggedIn() ? userManagementSettings(router) : []),
 		...(logins.isGlobalAdminUserLoggedIn() ? adminSettings(router) : []),
 	].filter(isNotNull)
 }
@@ -307,7 +308,7 @@ function planSettings(router: Router) {
 	]
 }
 
-function adminSettings(router: Router) {
+function userManagementSettings(router: Router) {
 	return [
 		{
 			description: `${lang.getTranslationText("settings_label")} ${lang.getTranslationText("adminUserList_label")}`,
@@ -316,6 +317,15 @@ function adminSettings(router: Router) {
 		{
 			description: `${lang.getTranslationText("settings_label")} ${lang.getTranslationText("sharedMailbox_label")}`,
 			exec: () => routeToFolder(router, "groups"),
+		},
+	]
+}
+
+function adminSettings(router: Router) {
+	return [
+		{
+			description: `${lang.getTranslationText("settings_label")} ${lang.getTranslationText("adminScopes_label")}`,
+			exec: () => routeToFolder(router, "adminScopes"),
 		},
 		{
 			description: `${lang.getTranslationText("settings_label")} ${lang.getTranslationText("globalSettings_label")}`,

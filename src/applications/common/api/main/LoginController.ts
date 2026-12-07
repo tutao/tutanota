@@ -233,6 +233,14 @@ export class LoginController {
 		return this.isUserLoggedIn() && this.getUserController().isGlobalAdmin()
 	}
 
+	isLocalAdminUserLoggedIn(): boolean {
+		return this.isUserLoggedIn() && this.getUserController().isLocalAdmin()
+	}
+
+	isAnyAdminUserLoggedIn(): boolean {
+		return this.isUserLoggedIn() && this.getUserController().isAnyAdmin()
+	}
+
 	getUserController(): UserController {
 		return assertNotNull(this.userController) // only to be used after login (when user is defined)
 	}

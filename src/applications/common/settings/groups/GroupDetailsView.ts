@@ -15,6 +15,7 @@ import { EnvProvider } from "@tutao/app-env"
 import { IconButton, IconButtonAttrs } from "../../../../ui/base/IconButton.js"
 import { ButtonSize } from "../../../../ui/base/ButtonSize.js"
 import { GroupDetailsModel } from "../../../mail-app/settings/groups/GroupDetailsModel.js"
+import { locator } from "../../api/main/CommonLocator.js"
 import { showBuyDialog } from "../../subscription/BuyDialog.js"
 import { UpdatableSettingsDetailsViewer } from "../Interfaces.js"
 import { GroupType } from "../../../../entities/sys/Utils"
@@ -48,7 +49,12 @@ export class GroupDetailsView implements UpdatableSettingsDetailsViewer {
 	 * @private
 	 */
 	private renderCommonInfo(): ChildArray {
-		return [this.renderCreatedTextField(), this.renderNameField(), this.renderStatusSelector(), this.renderMembersTable()]
+		return [
+			this.renderCreatedTextField(),
+			this.renderNameField(),
+			locator.logins.isGlobalAdminUserLoggedIn() ? this.renderStatusSelector() : null,
+			this.renderMembersTable(),
+		]
 	}
 
 	private renderCreatedTextField(): Children {

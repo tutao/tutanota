@@ -1,4 +1,4 @@
-import { GroupInfo, GroupInfoTypeRef, GroupMemberTypeRef } from "@tutao/entities/sys"
+import { AdministratedGroupTypeRef, AdminScopeTypeRef, GroupInfo, GroupInfoTypeRef, GroupMemberTypeRef } from "@tutao/entities/sys"
 import m, { Children } from "mithril"
 import { assertNotNull, LazyLoaded, memoized, noOp } from "../../../../platform-kit/utils"
 import { GroupDetailsView } from "../../../common/settings/groups/GroupDetailsView.js"
@@ -25,11 +25,23 @@ import { theme } from "../../../../ui/theme.js"
 import { IconButton } from "../../../../ui/base/IconButton.js"
 import { ListAutoSelectBehavior } from "../../../common/misc/DeviceConfig.js"
 import { UpdatableSettingsViewer } from "../../../common/settings/Interfaces.js"
-import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import { EntityUpdateData, isUpdateFor, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import {
+	applyScopedGroupInfoChanges,
+	loadAssignedAdminScopes,
+	LocalAdminScopedGroups,
+	ScopedGroupKind,
+} from "../../../common/settings/adminscope/LocalAdminScopedGroups.js"
+import { OperationType } from "../../../../platform-kit/meta"
 
 EnvProvider.assertMainOrNode()
 const className = "group-list"
 
+/**
+ * Displays a list with the shared mailboxes that are available to manage by the current user.
+ * Global admins see all shared mailboxes.
+ * Local admins see only the shared mailboxes of their assigned admin scopes.
+ */
 export class GroupListView implements UpdatableSettingsViewer {
 	private searchQuery: string = ""
 	private listModel: ListElementListModel<GroupInfo>
@@ -46,6 +58,10 @@ export class GroupListView implements UpdatableSettingsViewer {
 
 	private listId: LazyLoaded<Id>
 	private listStateSubscription: Stream<unknown> | null = null
+	private readonly scopedGroups = new LocalAdminScopedGroups(locator.entityClient, ScopedGroupKind.Mail, () =>
+		loadAssignedAdminScopes(locator.entityClient, locator.logins.getUserController().user._id),
+	)
+	private loadedAsLocalAdmin: boolean = false
 
 	constructor(
 		private readonly updateDetailsViewer: (viewer: GroupDetailsView | null) => unknown,
@@ -91,14 +107,16 @@ export class GroupListView implements UpdatableSettingsViewer {
 						},
 						placeholder: lang.get("searchMailboxes_placeholder"),
 					} satisfies BaseSearchBarAttrs),
-					m(
-						".mr-negative-8",
-						m(IconButton, {
-							label: "createSharedMailbox_label",
-							icon: Icons.Plus,
-							click: () => this.addButtonClicked(),
-						}),
-					),
+					locator.logins.getUserController().isGlobalAdmin()
+						? m(
+								".mr-negative-8",
+								m(IconButton, {
+									label: "createSharedMailbox_label",
+									icon: Icons.Plus,
+									click: () => this.addButtonClicked(),
+								}),
+							)
+						: null,
 				),
 			},
 			this.listModel.isEmptyAndDone()
@@ -141,7 +159,11 @@ export class GroupListView implements UpdatableSettingsViewer {
 
 	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>): Promise<void> {
 		for (const update of updates) {
-			if (isUpdateForTypeRef(GroupInfoTypeRef, update) && this.listId.getSync() === update.instanceListId) {
+			if (isUpdateFor(locator.logins.getUserController().user, update)) {
+				await this.onLoggedInUserUpdated()
+			} else if (this.loadedAsLocalAdmin) {
+				await this.processLocalAdminUpdate(update)
+			} else if (isUpdateForTypeRef(GroupInfoTypeRef, update) && this.listId.getSync() === update.instanceListId) {
 				await this.listModel.onEntityUpdateReceived(assertNotNull(update.instanceListId), update.instanceId, update.operation)
 			} else if (isUpdateForTypeRef(GroupMemberTypeRef, update)) {
 				this.listModel.reapplyFilter()
@@ -151,18 +173,43 @@ export class GroupListView implements UpdatableSettingsViewer {
 		}
 	}
 
+	private async onLoggedInUserUpdated() {
+		const isLocalAdmin = locator.logins.getUserController().isLocalAdmin()
+		if (isLocalAdmin !== this.loadedAsLocalAdmin) {
+			await this.listModel.reload()
+		} else if (isLocalAdmin) {
+			await applyScopedGroupInfoChanges(this.scopedGroups, this.listModel, await this.scopedGroups.syncAssignedScopes())
+		}
+		this.listModel.reapplyFilter()
+	}
+
+	private async processLocalAdminUpdate(update: EntityUpdateData) {
+		if (isUpdateForTypeRef(GroupInfoTypeRef, update)) {
+			if (update.operation === OperationType.UPDATE && this.scopedGroups.contains([assertNotNull(update.instanceListId), update.instanceId])) {
+				await this.listModel.onEntityUpdateReceived(assertNotNull(update.instanceListId), update.instanceId, update.operation)
+			}
+		} else if (isUpdateForTypeRef(AdministratedGroupTypeRef, update) || isUpdateForTypeRef(AdminScopeTypeRef, update)) {
+			await applyScopedGroupInfoChanges(this.scopedGroups, this.listModel, await this.scopedGroups.onEntityUpdate(update))
+		} else if (isUpdateForTypeRef(GroupMemberTypeRef, update)) {
+			this.listModel.reapplyFilter()
+		}
+	}
+
 	private makeListModel(): ListElementListModel<GroupInfo> {
 		const listModel = new ListElementListModel<GroupInfo>({
 			sortCompare: compareGroupInfos,
 			fetch: async (_lastFetchedEntity, _count) => {
+				this.loadedAsLocalAdmin = locator.logins.getUserController().isLocalAdmin()
+				if (this.loadedAsLocalAdmin) {
+					return { items: await this.scopedGroups.loadGroupInfos(), complete: true }
+				}
 				// load all entries at once to apply custom sort order
 				const listId = await this.listId.getAsync()
 				const allGroupInfos = await locator.entityClient.loadAll(GroupInfoTypeRef, listId)
 
 				return { items: allGroupInfos, complete: true }
 			},
-			loadSingle: async (_listId: Id, elementId: Id) => {
-				const listId = await this.listId.getAsync()
+			loadSingle: async (listId: Id, elementId: Id) => {
 				try {
 					return await locator.entityClient.load<GroupInfo>(GroupInfoTypeRef, [listId, elementId])
 				} catch (e) {
@@ -191,8 +238,9 @@ export class GroupListView implements UpdatableSettingsViewer {
 	private readonly onSelectionChanged = memoized((item: GroupInfo | null) => {
 		if (item) {
 			const newSelectionModel = new GroupDetailsModel(item, locator.entityClient, m.redraw)
-			const detailsViewer = item == null ? null : new GroupDetailsView(newSelectionModel)
-			this.updateDetailsViewer(detailsViewer)
+			this.updateDetailsViewer(new GroupDetailsView(newSelectionModel))
+		} else {
+			this.updateDetailsViewer(null)
 		}
 	})
 
@@ -202,7 +250,7 @@ export class GroupListView implements UpdatableSettingsViewer {
 	}
 
 	private groupFilter = () => {
-		return locator.logins.getUserController().isGlobalAdmin()
+		return locator.logins.getUserController().isAnyAdmin()
 	}
 
 	private updateQuery(query: string) {

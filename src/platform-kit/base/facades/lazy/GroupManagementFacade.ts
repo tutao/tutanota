@@ -244,7 +244,10 @@ export class GroupManagementFacade {
 		return teamGroupInfos.map((groupInfo) => groupInfo.group)
 	}
 
-	async addUserToGroup(user: User, groupId: Id): Promise<void> {
+	/**
+	 * @param isLocalAdmin only relevant when adding a user to the admin group: true to make the user a local admin, false to make them a global admin.
+	 */
+	async addUserToGroup(user: User, groupId: Id, isLocalAdmin: boolean | null = null): Promise<void> {
 		const userGroupKey = await this.adminKeyLoaderFacade.getCurrentGroupKeyViaAdminEncGKey(user.userGroup.group)
 		const groupKey = await this.adminKeyLoaderFacade.getCurrentGroupKeyViaAdminEncGKey(groupId)
 		const symEncGKey = this.cryptoWrapper.encryptKeyWithVersionedKey(userGroupKey, groupKey.object)
@@ -254,14 +257,19 @@ export class GroupManagementFacade {
 			symEncGKey: symEncGKey.key,
 			groupKeyVersion: String(groupKey.version),
 			symKeyVersion: symEncGKey.encryptingKeyVersion.toString(),
+			isLocalAdmin,
 		})
 		await this.serviceExecutor.execute(MembershipService_POST, data, null)
 	}
 
-	async removeUserFromGroup(userId: Id, groupId: Id): Promise<void> {
+	/**
+	 * @param isLocalAdmin only relevant when removing a user from the admin group: true if the user is a local admin, false if they are a global admin.
+	 */
+	async removeUserFromGroup(userId: Id, groupId: Id, isLocalAdmin: boolean | null = null): Promise<void> {
 		const data = createMembershipRemoveData({
 			user: userId,
 			group: groupId,
+			isLocalAdmin,
 		})
 		await this.serviceExecutor.execute(MembershipService_DELETE, data, null)
 	}

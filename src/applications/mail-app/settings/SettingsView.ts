@@ -57,6 +57,8 @@ import { ViewSlider } from "../../../ui/nav/ViewSlider"
 import { ColumnType, ViewColumn } from "../../../ui/base/ViewColumn"
 import { LazyLoaded, partition, promiseMap } from "@tutao/utils"
 import { GroupType, isSharedGroupOwner } from "../../../entities/sys/Utils"
+import { AdminRole } from "../../common/api/common/utils/UserUtils.js"
+import { AdminScopesSettingsViewer } from "../../common/settings/adminscope/AdminScopesSettingsViewer.js"
 import { SidebarSection } from "../../../ui/SidebarSection"
 import { layout_size } from "../../../ui/size"
 import { BackgroundColumnLayout } from "../../../ui/BackgroundColumnLayout"
@@ -71,7 +73,7 @@ import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPr
 import { NavButtonAttrs, NavButtonColor } from "../../../ui/base/NavButton"
 import { clone, elementIdToId, getEtId } from "@tutao/meta"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
-import { CustomerInfoTypeRef, CustomerTypeRef, GroupInfoTypeRef, ReceivedGroupInvitation, User } from "@tutao/entities/sys"
+import { CustomerInfoTypeRef, CustomerTypeRef, GroupInfoTypeRef, ReceivedGroupInvitation } from "@tutao/entities/sys"
 import { SETTINGS_PREFIX } from "../../../ui/utils/RouteChange"
 import { BaseButton } from "../../../ui/base/buttons/BaseButton.js"
 import { Icon, IconSize } from "../../../ui/base/Icon.js"
@@ -95,6 +97,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 	private readonly _settingsDetailsColumn: ViewColumn
 	private readonly _userFolders: SettingsFolder<unknown>[]
 	private _adminFolders: SettingsFolder<unknown>[]
+	private adminRoleOfAdminFolders: AdminRole = AdminRole.None
 	private readonly logins: LoginController
 	private _templateFolders: SettingsFolder<TemplateGroupInstance>[]
 	private readonly _dummyTemplateFolder: SettingsFolder<unknown>
@@ -327,7 +330,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 									sharedTemplates.map((folder) => this._renderTemplateFolderRow(folder)),
 								],
 							),
-							this.logins.isUserLoggedIn() && this.logins.getUserController().isGlobalAdmin()
+							this.logins.isUserLoggedIn() && this.logins.getUserController().isAnyAdmin()
 								? m(
 										SidebarSection,
 										{
@@ -452,6 +455,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		const currentPlanType = await this.logins.getUserController().getPlanType()
 
 		const adminFolders: SettingsFolder<unknown>[] = []
+		this.adminRoleOfAdminFolders = this.logins.getUserController().getAdminRole()
 
 		if (await this.logins.getUserController().canHaveUsers()) {
 			adminFolders.push(
@@ -488,6 +492,22 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		}
 
 		if (this.logins.getUserController().isGlobalAdmin()) {
+			if (await this.logins.getUserController().canHaveUsers()) {
+				adminFolders.push(
+					new SettingsFolder(
+						() => "adminScopes_label",
+						() => Icons.PeopleFilled,
+						"adminScopes",
+						() =>
+							new AdminScopesSettingsViewer(
+								(viewer) => this.replaceDetailsViewer(viewer),
+								() => this.focusSettingsDetailsColumn(),
+							),
+						undefined,
+					),
+				)
+			}
+
 			adminFolders.push(
 				new SettingsFolder(
 					() => "globalSettings_label",
@@ -827,10 +847,6 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		m.route.set(url + location.hash)
 	}
 
-	_isGlobalAdmin(user: User): boolean {
-		return user.memberships.some((m) => m.groupType === GroupType.Admin)
-	}
-
 	focusSettingsDetailsColumn() {
 		void this.viewSlider.focus(this._settingsDetailsColumn)
 	}
@@ -844,11 +860,12 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 			if (isUpdateForTypeRef(CustomerTypeRef, update)) {
 				await this.updateShowBusinessSettings()
 			} else if (this.logins.getUserController().isUpdateForLoggedInUserInstance(update, eventOwnerGroupId)) {
-				const user = this.logins.getUserController().user
-
-				// the user admin status might have changed
-				if (!this._isGlobalAdmin(user) && this._currentViewer && this._adminFolders.some((f) => f.isActive())) {
-					this._setUrl(this._userFolders[0].url)
+				if (this.logins.getUserController().getAdminRole() !== this.adminRoleOfAdminFolders) {
+					const wasAdminFolderActive = this._currentViewer != null && this._adminFolders.some((f) => f.isActive())
+					await this.populateAdminFolders()
+					if (wasAdminFolderActive) {
+						this._setUrl(this._userFolders[0].url)
+					}
 				}
 
 				// template group memberships may have changed

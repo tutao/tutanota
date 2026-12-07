@@ -451,6 +451,7 @@ export class CalendarModel {
 					createMembershipRemoveData({
 						user: userController.userId,
 						group: membership.group,
+						isLocalAdmin: null,
 					}),
 					null,
 				)

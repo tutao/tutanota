@@ -1,6 +1,14 @@
 import { AdminGroupKeyRotationGetOut, AdminGroupKeyRotationGetOutTypeRef } from "./TypeRefs.js"
 import { AdminGroupKeyRotationPostIn, AdminGroupKeyRotationPostInTypeRef } from "./TypeRefs.js"
 import { AdminGroupKeyRotationPutIn, AdminGroupKeyRotationPutInTypeRef } from "./TypeRefs.js"
+import { AdminPromotionDemotionPutIn, AdminPromotionDemotionPutInTypeRef } from "./TypeRefs.js"
+import { AdminScopeAssignmentPostIn, AdminScopeAssignmentPostInTypeRef } from "./TypeRefs.js"
+import { AdminScopeAssignmentDeleteIn, AdminScopeAssignmentDeleteInTypeRef } from "./TypeRefs.js"
+import { AdminScopeGroupManagementPostIn, AdminScopeGroupManagementPostInTypeRef } from "./TypeRefs.js"
+import { AdminScopeGroupManagementDeleteIn, AdminScopeGroupManagementDeleteInTypeRef } from "./TypeRefs.js"
+import { AdminScopeManagementPostIn, AdminScopeManagementPostInTypeRef } from "./TypeRefs.js"
+import { AdminScopeManagementPostOut, AdminScopeManagementPostOutTypeRef } from "./TypeRefs.js"
+import { AdminScopeManagementDeleteIn, AdminScopeManagementDeleteInTypeRef } from "./TypeRefs.js"
 import { AffiliatePartnerKpiServiceGetOut, AffiliatePartnerKpiServiceGetOutTypeRef } from "./TypeRefs.js"
 import { AlarmServicePost, AlarmServicePostTypeRef } from "./TypeRefs.js"
 import { AppStoreSubscriptionGetIn, AppStoreSubscriptionGetInTypeRef } from "./TypeRefs.js"
@@ -129,6 +137,52 @@ export const AdminGroupKeyRotationService_PUT = new PutService<AdminGroupKeyRota
 	"sys",
 	"AdminGroupKeyRotationService",
 	AdminGroupKeyRotationPutInTypeRef,
+	NullEntityTypeRef,
+)
+
+export const AdminPromotionDemotionService_PUT = new PutService<AdminPromotionDemotionPutIn, NullEntity>(
+	"sys",
+	"AdminPromotionDemotionService",
+	AdminPromotionDemotionPutInTypeRef,
+	NullEntityTypeRef,
+)
+
+export const AdminScopeAssignmentService_POST = new PostService<AdminScopeAssignmentPostIn, NullEntity>(
+	"sys",
+	"AdminScopeAssignmentService",
+	AdminScopeAssignmentPostInTypeRef,
+	NullEntityTypeRef,
+)
+export const AdminScopeAssignmentService_DELETE = new DeleteService<AdminScopeAssignmentDeleteIn, NullEntity>(
+	"sys",
+	"AdminScopeAssignmentService",
+	AdminScopeAssignmentDeleteInTypeRef,
+	NullEntityTypeRef,
+)
+
+export const AdminScopeGroupManagementService_POST = new PostService<AdminScopeGroupManagementPostIn, NullEntity>(
+	"sys",
+	"AdminScopeGroupManagementService",
+	AdminScopeGroupManagementPostInTypeRef,
+	NullEntityTypeRef,
+)
+export const AdminScopeGroupManagementService_DELETE = new DeleteService<AdminScopeGroupManagementDeleteIn, NullEntity>(
+	"sys",
+	"AdminScopeGroupManagementService",
+	AdminScopeGroupManagementDeleteInTypeRef,
+	NullEntityTypeRef,
+)
+
+export const AdminScopeManagementService_POST = new PostService<AdminScopeManagementPostIn, AdminScopeManagementPostOut>(
+	"sys",
+	"AdminScopeManagementService",
+	AdminScopeManagementPostInTypeRef,
+	AdminScopeManagementPostOutTypeRef,
+)
+export const AdminScopeManagementService_DELETE = new DeleteService<AdminScopeManagementDeleteIn, NullEntity>(
+	"sys",
+	"AdminScopeManagementService",
+	AdminScopeManagementDeleteInTypeRef,
 	NullEntityTypeRef,
 )
 

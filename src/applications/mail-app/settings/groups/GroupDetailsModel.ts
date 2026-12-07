@@ -14,6 +14,7 @@ import { MailboxPropertiesTypeRef } from "@tutao/entities/tutanota"
 import { GENERATED_MIN_ID, idToElementId, isSameId, OperationType } from "../../../../platform-kit/meta"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { MailAddressTableModel } from "../../../common/settings/mailaddress/MailAddressTableModel.js"
+import { loadAssignedAdminScopes, LocalAdminScopedGroups, ScopedGroupKind } from "../../../common/settings/adminscope/LocalAdminScopedGroups.js"
 
 export class GroupDetailsModel {
 	groupInfo: GroupInfo
@@ -182,23 +183,28 @@ export class GroupDetailsModel {
 	}
 
 	async getPossibleMembers(): Promise<Array<{ name: string; value: Id }>> {
-		const customer = await this.entityClient.load(CustomerTypeRef, idToElementId(neverNull(locator.logins.getUserController().user.customer)))
-		const userGroupInfos = await this.entityClient.loadAll(GroupInfoTypeRef, customer.userGroups)
-		// remove all users that are already member
-		let globalAdmin = locator.logins.isGlobalAdminUserLoggedIn()
-		let availableUserGroupInfos = userGroupInfos.filter((userGroupInfo) => {
-			if (
-				!globalAdmin // if we are not a  global admin we may not add anyone, don't filter
-			) {
-				return false
-			} else {
-				// only show users that are not deleted and not already in the group.
-				return !userGroupInfo.deleted && !this.members.getLoaded().some((m) => isSameId(m._id, userGroupInfo._id))
-			}
-		})
+		const userGroupInfos = await this.loadManageableUserGroupInfos()
+		const availableUserGroupInfos = userGroupInfos.filter(
+			(userGroupInfo) => !userGroupInfo.deleted && !this.members.getLoaded().some((m) => isSameId(m._id, userGroupInfo._id)),
+		)
 
 		availableUserGroupInfos.sort(compareGroupInfos)
 		return availableUserGroupInfos.map((g) => ({ name: getGroupInfoDisplayName(g), value: g.group }))
+	}
+
+	private async loadManageableUserGroupInfos(): Promise<GroupInfo[]> {
+		const userController = locator.logins.getUserController()
+		if (userController.isGlobalAdmin()) {
+			const customer = await this.entityClient.load(CustomerTypeRef, idToElementId(neverNull(userController.user.customer)))
+			return this.entityClient.loadAll(GroupInfoTypeRef, customer.userGroups)
+		} else if (userController.isLocalAdmin()) {
+			const scopedUsers = new LocalAdminScopedGroups(this.entityClient, ScopedGroupKind.User, () =>
+				loadAssignedAdminScopes(this.entityClient, userController.user._id),
+			)
+			return scopedUsers.loadGroupInfos()
+		} else {
+			return []
+		}
 	}
 
 	async addUserToGroup(group: Id): Promise<any> {

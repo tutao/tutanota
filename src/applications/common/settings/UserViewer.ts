@@ -30,6 +30,7 @@ import { progressIcon } from "../../../ui/base/Icon.js"
 import { toFeatureType } from "../subscription/utils/SubscriptionUtils.js"
 import { UpdatableSettingsDetailsViewer } from "./Interfaces.js"
 import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
+import { AdminRole, getAdminRole } from "../api/common/utils/UserUtils.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -43,6 +44,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 	private mailAddressTableModel: MailAddressTableModel | null = null
 	private mailAddressTableExpanded = false
 	private isPurchasingNewSharedMailboxGroup: boolean
+	private adminRole: AdminRole | null = null
 
 	constructor(
 		public userGroupInfo: GroupInfo,
@@ -65,11 +67,13 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 					columnHeading: ["name_label", "groupType_label"],
 					columnWidths: [ColumnWidth.Largest, ColumnWidth.Small],
 					showActionButtonColumn: true,
-					addButtonAttrs: {
-						label: "addGroup_label",
-						icon: Icons.Plus,
-						click: () => this.showAddUserToGroupDialog(),
-					},
+					addButtonAttrs: locator.logins.isGlobalAdminUserLoggedIn()
+						? {
+								label: "addGroup_label",
+								icon: Icons.Plus,
+								click: () => this.showAddUserToGroupDialog(),
+							}
+						: null,
 					lines: [],
 				}
 
@@ -136,8 +140,8 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 			m("", [
 				this.renderName(),
 				m(LegacyTextField, passwordFieldAttrs),
-				locator.logins.getUserController().isGlobalAdmin() ? this.renderAdminStatusSelector() : null,
-				this.renderUserStatusSelector(),
+				locator.logins.getUserController().isGlobalAdmin() ? this.renderAdminRoleSelector() : null,
+				locator.logins.getUserController().isGlobalAdmin() ? this.renderUserStatusSelector() : null,
 			]),
 			m(this.secondFactorsForm),
 			this.groupsTableAttrs ? m(".h4.mt-32.mb-8", lang.get("groups_label")) : null,
@@ -182,21 +186,25 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 		)
 	}
 
-	private renderAdminStatusSelector(): Children {
+	private renderAdminRoleSelector(): Children {
 		return m(DropDownSelector, {
-			label: "globalAdmin_label",
+			label: "adminRole_label",
 			items: [
 				{
-					name: lang.get("no_label"),
-					value: false,
+					name: lang.getTranslationText("no_label"),
+					value: AdminRole.None,
 				},
 				{
-					name: lang.get("yes_label"),
-					value: true,
+					name: lang.getTranslationText("localAdmin_label"),
+					value: AdminRole.LocalAdmin,
+				},
+				{
+					name: lang.getTranslationText("globalAdminRole_label"),
+					value: AdminRole.GlobalAdmin,
 				},
 			],
-			selectedValue: this.isAdmin,
-			selectionChangedHandler: (value: boolean) => {
+			selectedValue: this.adminRole ?? (this.isAdmin ? AdminRole.GlobalAdmin : AdminRole.None),
+			selectionChangedHandler: (newRole: AdminRole) => {
 				if (this.userGroupInfo.deleted) {
 					Dialog.message("userAccountDeactivated_msg")
 				} else if (this.isItMe()) {
@@ -206,7 +214,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 						"pleaseWait_msg",
 						this.user
 							.getAsync()
-							.then((user) => locator.userManagementFacade.changeAdminFlag(user, value))
+							.then((user) => locator.userManagementFacade.changeAdminRole(user, newRole))
 							.catch(
 								ofClass(PreconditionFailedError, (e) => {
 									if (e.data && e.data === "usergroup.pending-key-rotation") {
@@ -359,7 +367,8 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 
 	private async updateUsedStorageAndAdminFlag(): Promise<void> {
 		const user = await this.user.getAsync()
-		this.isAdmin = this.isAdminUser(user)
+		this.adminRole = getAdminRole(user)
+		this.isAdmin = this.adminRole !== AdminRole.None
 		try {
 			this.usedStorage = await locator.userManagementFacade.readUsedUserStorage(user)
 			m.redraw()
@@ -373,10 +382,6 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 
 	private getTeamMemberships(user: User, customer: Customer): GroupMembership[] {
 		return user.memberships.filter((m) => m.groupInfo[0] === customer.teamGroups)
-	}
-
-	private isAdminUser(user: User): boolean {
-		return user.memberships.some((m) => m.groupType === GroupType.Admin)
 	}
 
 	private async deleteUser() {

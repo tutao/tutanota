@@ -78,6 +78,16 @@ export class ListElementListModel<ElementType extends ListElement> implements Li
 		}
 	}
 
+	async insertItems(items: ReadonlyArray<ElementType>): Promise<void> {
+		return this.listModel.waitLoad(() => {
+			for (const item of items) {
+				if (this.listModel.canInsertItem(item)) {
+					this.listModel.insertLoadedItem(item)
+				}
+			}
+		})
+	}
+
 	async loadAndSelect(
 		itemId: Id,
 		shouldStop: () => boolean,

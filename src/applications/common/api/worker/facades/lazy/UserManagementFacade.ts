@@ -16,9 +16,24 @@ import { AdminKeyLoaderFacade } from "../../../../../../platform-kit/base/base-c
 import { IdentityKeyCreator } from "../../../../../../platform-kit/base/base-crypto/IdentityKeyCreator"
 import { CounterType } from "../../../../../../entities/monitor/Utils"
 import {
+	AdminPromotionDemotionService_PUT,
+	AdminScopeAssignmentService_DELETE,
+	AdminScopeAssignmentService_POST,
+	AdminScopeGroupManagementService_DELETE,
+	AdminScopeGroupManagementService_POST,
+	AdminScopeManagementService_DELETE,
+	AdminScopeManagementService_POST,
 	CompanyEmailSignatureManagementService_DELETE,
 	CompanyEmailSignatureManagementService_POST,
 	CompanyEmailSignatureTemplate,
+	createAdminPromotionDemotionPutIn,
+	createAdminScopeAssignmentDeleteIn,
+	createAdminScopeAssignmentPostIn,
+	createAdminScopeGroupManagementDeleteIn,
+	createAdminScopeGroupManagementPostIn,
+	createAdminScopeManagementDeleteIn,
+	createAdminScopeManagementPostIn,
+	createAdminScopeTransferAggregatedType,
 	createCompanyEmailSignatureManagementDeleteIn,
 	createCompanyEmailSignatureManagementPostIn,
 	createCompanyEmailSignatureTemplateTransferAggregatedType,
@@ -32,6 +47,7 @@ import { GroupType } from "../../../../../../entities/sys/Utils"
 import { createUserAccountCreateData, createUserAccountUserData, UserAccountService_POST, UserAccountUserData } from "@tutao/entities/tutanota"
 import { DEFAULT_KDF_TYPE } from "../../../../../../platform-kit/base/base-crypto/Constants"
 import { elementIdToId } from "@tutao/meta"
+import { AdminRole, getAdminRole } from "../../../common/utils/UserUtils.js"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -74,14 +90,78 @@ export class UserManagementFacade {
 		await this.serviceExecutor.execute(ResetPasswordService_POST, data, null)
 	}
 
-	async changeAdminFlag(user: User, admin: boolean): Promise<void> {
-		const adminGroupId = this.userFacade.getGroupId(GroupType.Admin)
-
-		if (admin) {
-			await this.groupManagement.addUserToGroup(user, adminGroupId)
-		} else {
-			await this.groupManagement.removeUserFromGroup(elementIdToId(user._id), adminGroupId)
+	/**
+	 * Changes the admin role of {@param user} to {@param newRole}.
+	 * Becoming an admin or losing the admin role is done via the MembershipService (membership in the admin group), switching between local and
+	 * global admin is done via the AdminPromotionDemotionService because the user stays member of the admin group.
+	 */
+	async changeAdminRole(user: User, newRole: AdminRole): Promise<void> {
+		const currentRole = getAdminRole(user)
+		if (currentRole === newRole) {
+			return
 		}
+		const adminGroupId = this.userFacade.getGroupId(GroupType.Admin)
+		const userId = elementIdToId(user._id)
+
+		if (currentRole === AdminRole.None) {
+			await this.groupManagement.addUserToGroup(user, adminGroupId, newRole === AdminRole.LocalAdmin)
+		} else if (newRole === AdminRole.None) {
+			await this.groupManagement.removeUserFromGroup(userId, adminGroupId, currentRole === AdminRole.LocalAdmin)
+		} else {
+			await this.setAdminRole(userId, newRole === AdminRole.LocalAdmin)
+		}
+	}
+
+	/**
+	 * Switches an existing member of the admin group between local admin and global admin.
+	 * @param localAdmin true to demote a global admin to a local admin, false to promote a local admin to a global admin.
+	 */
+	async setAdminRole(userId: Id, localAdmin: boolean): Promise<void> {
+		const data = createAdminPromotionDemotionPutIn({
+			user: userId,
+			promote: !localAdmin,
+		})
+		await this.serviceExecutor.execute(AdminPromotionDemotionService_PUT, data, null)
+	}
+
+	async createAdminScope(name: string): Promise<IdTuple> {
+		const adminGroupId = this.userFacade.getGroupId(GroupType.Admin)
+		const adminGroupKey = await this.keyLoaderFacade.getCurrentSymGroupKey(adminGroupId)
+		const sessionKey = this.symmetricCipherUtils.aes256RandomKey()
+		const ownerEncSessionKey = this.cryptoWrapper.encryptKeyWithVersionedKey(adminGroupKey, sessionKey)
+		const postIn = createAdminScopeManagementPostIn({
+			adminScope: createAdminScopeTransferAggregatedType({
+				_ownerEncSessionKey: ownerEncSessionKey.key,
+				_ownerKeyVersion: ownerEncSessionKey.encryptingKeyVersion.toString(),
+				_kdfNonce: this.symmetricCipherUtils.generateKdfNonce(),
+				name,
+			}),
+		})
+		const postOut = await this.serviceExecutor.execute(AdminScopeManagementService_POST, postIn, {
+			...DEFAULT_EXTRA_SERVICE_PARAMS,
+			...(await this.keyLoaderFacade.assembleServiceEncryptionParamsForPost(adminGroupId)),
+		})
+		return postOut.adminScope
+	}
+
+	async deleteAdminScope(adminScope: IdTuple): Promise<void> {
+		await this.serviceExecutor.execute(AdminScopeManagementService_DELETE, createAdminScopeManagementDeleteIn({ adminScope }), null)
+	}
+
+	async addGroupToAdminScope(adminScope: IdTuple, targetGroup: Id): Promise<void> {
+		await this.serviceExecutor.execute(AdminScopeGroupManagementService_POST, createAdminScopeGroupManagementPostIn({ adminScope, targetGroup }), null)
+	}
+
+	async removeGroupFromAdminScope(adminScope: IdTuple, targetGroup: Id): Promise<void> {
+		await this.serviceExecutor.execute(AdminScopeGroupManagementService_DELETE, createAdminScopeGroupManagementDeleteIn({ adminScope, targetGroup }), null)
+	}
+
+	async assignLocalAdminToScope(localAdminUser: Id, adminScope: IdTuple): Promise<void> {
+		await this.serviceExecutor.execute(AdminScopeAssignmentService_POST, createAdminScopeAssignmentPostIn({ adminScope, localAdminUser }), null)
+	}
+
+	async revokeLocalAdminFromScope(localAdminUser: Id, adminScope: IdTuple): Promise<void> {
+		await this.serviceExecutor.execute(AdminScopeAssignmentService_DELETE, createAdminScopeAssignmentDeleteIn({ adminScope, localAdminUser }), null)
 	}
 
 	async readUsedUserStorage(user: User): Promise<number> {

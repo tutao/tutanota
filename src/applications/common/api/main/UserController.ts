@@ -7,7 +7,7 @@ import { getWhitelabelCustomizations } from "../../../../ui/utils/WhitelabelUtil
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { IServiceExecutor } from "../../../../platform-kit/network/ServiceRequest.js"
 import { isCustomizationEnabledForCustomer } from "../common/utils/CustomerUtils.js"
-import { isGlobalAdmin, isInternalUser } from "../common/utils/UserUtils.js"
+import { AdminRole, getAdminRole, isAnyAdmin, isGlobalAdmin, isInternalUser, isLocalAdmin } from "../common/utils/UserUtils.js"
 import { MediaType } from "../../../../platform-kit/rest-client/types"
 import {
 	AccountingInfo,
@@ -87,11 +87,23 @@ export class UserController {
 	}
 
 	/**
-	 * Checks if the current user is an admin of the customer.
-	 * @return True if the user is an admin
+	 * Checks if the current user is a global admin of the customer. Local admins are not global admins.
+	 * @return True if the user is a global admin
 	 */
 	isGlobalAdmin(): boolean {
 		return isGlobalAdmin(this.user)
+	}
+
+	isLocalAdmin(): boolean {
+		return isLocalAdmin(this.user)
+	}
+
+	isAnyAdmin(): boolean {
+		return isAnyAdmin(this.user)
+	}
+
+	getAdminRole(): AdminRole {
+		return getAdminRole(this.user)
 	}
 
 	/**

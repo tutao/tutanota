@@ -195,6 +195,7 @@ export type GroupMembershipParams = {
 	group: Id
 	groupInfo: IdTuple
 	groupMember: IdTuple
+	assignedAdminScopes: IdTuple[]
 }
 
 export type GroupMembership = {
@@ -213,6 +214,7 @@ export type GroupMembership = {
 	group: Id
 	groupInfo: IdTuple
 	groupMember: IdTuple
+	assignedAdminScopes: IdTuple[]
 
 	//== some entities have these and some don't
 	_permissions: null
@@ -259,6 +261,7 @@ export type CustomerParams = {
 	rejectedSenders: null | RejectedSendersRef
 	referralCode: null | Id
 	plugins: null | CustomerPlugins
+	adminScopes: null | Id
 }
 
 export type Customer = {
@@ -293,6 +296,7 @@ export type Customer = {
 	rejectedSenders: null | RejectedSendersRef
 	referralCode: null | Id
 	plugins: null | CustomerPlugins
+	adminScopes: null | Id
 
 	//== some entities have these and some don't
 
@@ -2018,6 +2022,7 @@ export type MembershipAddDataParams = {
 	symEncGKey: Uint8Array<ArrayBuffer>
 	symKeyVersion: NumberString
 	groupKeyVersion: NumberString
+	isLocalAdmin: null | boolean
 
 	user: Id
 	group: Id
@@ -2030,6 +2035,7 @@ export type MembershipAddData = {
 	symEncGKey: Uint8Array<ArrayBuffer>
 	symKeyVersion: NumberString
 	groupKeyVersion: NumberString
+	isLocalAdmin: null | boolean
 
 	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
 	_id: DataTransferId
@@ -3527,6 +3533,8 @@ export function createMembershipRemoveData(values: MembershipRemoveDataParams): 
 }
 
 export type MembershipRemoveDataParams = {
+	isLocalAdmin: null | boolean
+
 	user: Id
 	group: Id
 }
@@ -3535,6 +3543,7 @@ export type MembershipRemoveData = {
 	// == values
 
 	_format: NumberString
+	isLocalAdmin: null | boolean
 
 	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
 	_id: DataTransferId
@@ -11985,5 +11994,435 @@ export type CustomerGroupRoot = {
 	// === these are not present in metamodel
 	_type: TypeRef<CustomerGroupRoot>
 	_original: Nullable<CustomerGroupRoot>
+	isAdapter: false
+}
+export const AdministratedGroupTypeRef: TypeRef<AdministratedGroup> = new TypeRef("sys", 3025)
+
+export function createAdministratedGroup(values: AdministratedGroupParams): AdministratedGroup {
+	return Object.assign(create(typeModels[AdministratedGroupTypeRef.typeId], AdministratedGroupTypeRef), values)
+}
+
+export type AdministratedGroupParams = {
+	groupType: NumberString
+
+	groupInfo: IdTuple
+}
+
+export type AdministratedGroup = {
+	// == values
+
+	_id: ListElementId
+	_permissions: Id
+	_format: NumberString
+	_ownerGroup: null | Id
+	groupType: NumberString
+
+	// == associations
+
+	groupInfo: IdTuple
+
+	//== some entities have these and some don't
+
+	bucketKey: null
+
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdministratedGroup>
+	_original: Nullable<AdministratedGroup>
+	isAdapter: false
+}
+export const AdminScopeTypeRef: TypeRef<AdminScope> = new TypeRef("sys", 3033)
+
+export function createAdminScope(values: AdminScopeParams): AdminScope {
+	return Object.assign(create(typeModels[AdminScopeTypeRef.typeId], AdminScopeTypeRef), values)
+}
+
+export type AdminScopeParams = {
+	name: string
+
+	administratedUserGroups: Id
+	administratedMailGroups: Id
+	admins: Id[]
+}
+
+export type AdminScope = {
+	// == values
+
+	_id: ListElementId
+	_permissions: Id
+	_format: NumberString
+	_ownerGroup: null | Id
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+
+	// == associations
+
+	administratedUserGroups: Id
+	administratedMailGroups: Id
+	admins: Id[]
+
+	//== some entities have these and some don't
+
+	bucketKey: null
+
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScope>
+	_errors: Object
+	_original: Nullable<AdminScope>
+	isAdapter: false
+}
+export const AdminScopeTransferAggregatedTypeTypeRef: TypeRef<AdminScopeTransferAggregatedType> = new TypeRef("sys", 3046)
+
+export function createAdminScopeTransferAggregatedType(values: AdminScopeTransferAggregatedTypeParams): AdminScopeTransferAggregatedType {
+	return Object.assign(create(typeModels[AdminScopeTransferAggregatedTypeTypeRef.typeId], AdminScopeTransferAggregatedTypeTypeRef), values)
+}
+
+export type AdminScopeTransferAggregatedTypeParams = {
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+}
+
+export type AdminScopeTransferAggregatedType = {
+	// == values
+
+	_id: Id
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeTransferAggregatedType>
+	_original: Nullable<AdminScopeTransferAggregatedType>
+	isAdapter: false
+}
+export const AdminScopeManagementPostInTypeRef: TypeRef<AdminScopeManagementPostIn> = new TypeRef("sys", 3052)
+
+export function createAdminScopeManagementPostIn(values: AdminScopeManagementPostInParams): AdminScopeManagementPostIn {
+	return Object.assign(create(typeModels[AdminScopeManagementPostInTypeRef.typeId], AdminScopeManagementPostInTypeRef), values)
+}
+
+export type AdminScopeManagementPostInParams = {
+	adminScope: AdminScopeTransferAggregatedType
+}
+
+export type AdminScopeManagementPostIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: AdminScopeTransferAggregatedType
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeManagementPostIn>
+	_errors: Object
+	_original: Nullable<AdminScopeManagementPostIn>
+	isAdapter: false
+}
+export const AdminScopeManagementPostOutTypeRef: TypeRef<AdminScopeManagementPostOut> = new TypeRef("sys", 3055)
+
+export function createAdminScopeManagementPostOut(values: AdminScopeManagementPostOutParams): AdminScopeManagementPostOut {
+	return Object.assign(create(typeModels[AdminScopeManagementPostOutTypeRef.typeId], AdminScopeManagementPostOutTypeRef), values)
+}
+
+export type AdminScopeManagementPostOutParams = {
+	adminScope: IdTuple
+}
+
+export type AdminScopeManagementPostOut = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeManagementPostOut>
+	_original: Nullable<AdminScopeManagementPostOut>
+	isAdapter: false
+}
+export const AdminScopeManagementDeleteInTypeRef: TypeRef<AdminScopeManagementDeleteIn> = new TypeRef("sys", 3058)
+
+export function createAdminScopeManagementDeleteIn(values: AdminScopeManagementDeleteInParams): AdminScopeManagementDeleteIn {
+	return Object.assign(create(typeModels[AdminScopeManagementDeleteInTypeRef.typeId], AdminScopeManagementDeleteInTypeRef), values)
+}
+
+export type AdminScopeManagementDeleteInParams = {
+	adminScope: IdTuple
+}
+
+export type AdminScopeManagementDeleteIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeManagementDeleteIn>
+	_original: Nullable<AdminScopeManagementDeleteIn>
+	isAdapter: false
+}
+export const AdminScopeGroupManagementPostInTypeRef: TypeRef<AdminScopeGroupManagementPostIn> = new TypeRef("sys", 3062)
+
+export function createAdminScopeGroupManagementPostIn(values: AdminScopeGroupManagementPostInParams): AdminScopeGroupManagementPostIn {
+	return Object.assign(create(typeModels[AdminScopeGroupManagementPostInTypeRef.typeId], AdminScopeGroupManagementPostInTypeRef), values)
+}
+
+export type AdminScopeGroupManagementPostInParams = {
+	adminScope: IdTuple
+	targetGroup: Id
+}
+
+export type AdminScopeGroupManagementPostIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: IdTuple
+	targetGroup: Id
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeGroupManagementPostIn>
+	_original: Nullable<AdminScopeGroupManagementPostIn>
+	isAdapter: false
+}
+export const AdminScopeGroupManagementDeleteInTypeRef: TypeRef<AdminScopeGroupManagementDeleteIn> = new TypeRef("sys", 3066)
+
+export function createAdminScopeGroupManagementDeleteIn(values: AdminScopeGroupManagementDeleteInParams): AdminScopeGroupManagementDeleteIn {
+	return Object.assign(create(typeModels[AdminScopeGroupManagementDeleteInTypeRef.typeId], AdminScopeGroupManagementDeleteInTypeRef), values)
+}
+
+export type AdminScopeGroupManagementDeleteInParams = {
+	adminScope: IdTuple
+	targetGroup: Id
+}
+
+export type AdminScopeGroupManagementDeleteIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: IdTuple
+	targetGroup: Id
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeGroupManagementDeleteIn>
+	_original: Nullable<AdminScopeGroupManagementDeleteIn>
+	isAdapter: false
+}
+export const AdminScopeAssignmentPostInTypeRef: TypeRef<AdminScopeAssignmentPostIn> = new TypeRef("sys", 3071)
+
+export function createAdminScopeAssignmentPostIn(values: AdminScopeAssignmentPostInParams): AdminScopeAssignmentPostIn {
+	return Object.assign(create(typeModels[AdminScopeAssignmentPostInTypeRef.typeId], AdminScopeAssignmentPostInTypeRef), values)
+}
+
+export type AdminScopeAssignmentPostInParams = {
+	adminScope: IdTuple
+	localAdminUser: Id
+}
+
+export type AdminScopeAssignmentPostIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: IdTuple
+	localAdminUser: Id
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeAssignmentPostIn>
+	_original: Nullable<AdminScopeAssignmentPostIn>
+	isAdapter: false
+}
+export const AdminScopeAssignmentDeleteInTypeRef: TypeRef<AdminScopeAssignmentDeleteIn> = new TypeRef("sys", 3075)
+
+export function createAdminScopeAssignmentDeleteIn(values: AdminScopeAssignmentDeleteInParams): AdminScopeAssignmentDeleteIn {
+	return Object.assign(create(typeModels[AdminScopeAssignmentDeleteInTypeRef.typeId], AdminScopeAssignmentDeleteInTypeRef), values)
+}
+
+export type AdminScopeAssignmentDeleteInParams = {
+	adminScope: IdTuple
+	localAdminUser: Id
+}
+
+export type AdminScopeAssignmentDeleteIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	adminScope: IdTuple
+	localAdminUser: Id
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminScopeAssignmentDeleteIn>
+	_original: Nullable<AdminScopeAssignmentDeleteIn>
+	isAdapter: false
+}
+export const AdminPromotionDemotionPutInTypeRef: TypeRef<AdminPromotionDemotionPutIn> = new TypeRef("sys", 3080)
+
+export function createAdminPromotionDemotionPutIn(values: AdminPromotionDemotionPutInParams): AdminPromotionDemotionPutIn {
+	return Object.assign(create(typeModels[AdminPromotionDemotionPutInTypeRef.typeId], AdminPromotionDemotionPutInTypeRef), values)
+}
+
+export type AdminPromotionDemotionPutInParams = {
+	promote: boolean
+
+	user: Id
+}
+
+export type AdminPromotionDemotionPutIn = {
+	// == values
+
+	_format: NumberString
+	promote: boolean
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	user: Id
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<AdminPromotionDemotionPutIn>
+	_original: Nullable<AdminPromotionDemotionPutIn>
 	isAdapter: false
 }
