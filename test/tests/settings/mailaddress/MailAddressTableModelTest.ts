@@ -17,9 +17,11 @@ import { UserError } from "../../../../src/applications/common/api/main/UserErro
 import { createTestEntity } from "../../TestUtils.js"
 import { clone } from "../../../../src/platform-kit/meta"
 
-import { PlanType } from "../../../../src/entities/sys/Utils"
+import { AccountType, AdminType, GroupType, PlanType } from "../../../../src/entities/sys/Utils"
 
-import { MailAddressAliasTypeRef } from "@tutao/entities/sys"
+import { GroupMembershipTypeRef, MailAddressAliasTypeRef, UserTypeRef } from "@tutao/entities/sys"
+import { UserController } from "../../../../src/applications/common/api/main/UserController.js"
+import { SessionType } from "../../../../src/platform-kit/app-env"
 import { LimitReachedError } from "../../../../src/platform-kit/rest-client/error"
 
 o.spec("MailAddressTableModel", function () {
@@ -80,5 +82,44 @@ o.spec("MailAddressTableModel", function () {
 
 	o("canSetPrimaryAddress is true when a user is present", async function () {
 		o(model.canSetPrimaryAddress()).equals(true)
+	})
+
+	o.spec("userCanModifyAliases", function () {
+		function modelFor(adminType: AdminType | null): MailAddressTableModel {
+			const memberships = [createTestEntity(GroupMembershipTypeRef, { groupType: GroupType.User })]
+			if (adminType != null) {
+				memberships.push(createTestEntity(GroupMembershipTypeRef, { groupType: GroupType.Admin, admin: adminType }))
+			}
+			const user = createTestEntity(UserTypeRef, { accountType: AccountType.PAID, memberships })
+			const userController = new UserController(
+				user,
+				object(),
+				["sessionListId", "sessionId"],
+				object(),
+				"accessToken",
+				object(),
+				SessionType.Login,
+				"user@example.com",
+				object(),
+				object(),
+				null,
+				null,
+			)
+			const logins = object<LoginController>()
+			when(logins.getUserController()).thenReturn(userController)
+			return new MailAddressTableModel(entityClient, object(), mailAddressFacade, logins, object(), mailAddressTableModelInfo, nameChanger, noOp)
+		}
+
+		o.test("global admins may modify aliases", function () {
+			o.check(modelFor(AdminType.Global_Admin).userCanModifyAliases()).equals(true)
+		})
+
+		o.test("local admins may modify aliases", function () {
+			o.check(modelFor(AdminType.Local_Admin).userCanModifyAliases()).equals(true)
+		})
+
+		o.test("regular users may not modify aliases", function () {
+			o.check(modelFor(null).userCanModifyAliases()).equals(false)
+		})
 	})
 })

@@ -16,7 +16,7 @@ export async function getAvailableDomains(logins: LoginController, onlyCustomDom
 	if (
 		!onlyCustomDomains &&
 		logins.getUserController().user.accountType !== AccountType.STARTER &&
-		(availableDomains.length === 0 || logins.getUserController().isGlobalAdmin())
+		(availableDomains.length === 0 || logins.getUserController().isAnyAdmin())
 	) {
 		availableDomains.push(...TUTA_MAIL_ADDRESS_SIGNUP_DOMAINS)
 	}

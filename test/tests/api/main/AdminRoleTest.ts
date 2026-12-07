@@ -66,6 +66,15 @@ o.spec("AdminRoleTest", function () {
 			o.check(isAnyAdmin(user)).equals(true)
 		})
 
+		o.test("admin group member with no admin type is no admin", function () {
+			const user = makeUser("global")
+			user.memberships.find((m) => m.groupType === GroupType.Admin)!.admin = AdminType.No_Admin
+			o.check(getAdminType(user)).equals(AdminType.No_Admin)
+			o.check(isGlobalAdmin(user)).equals(false)
+			o.check(isLocalAdmin(user)).equals(false)
+			o.check(isAnyAdmin(user)).equals(false)
+		})
+
 		o.test("external users are never admins", function () {
 			const user = makeUser("global", AccountType.EXTERNAL)
 			o.check(getAdminType(user)).equals(AdminType.No_Admin)

@@ -86,7 +86,7 @@ export class MailAddressTableModel {
 	}
 
 	userCanModifyAliases(): boolean {
-		return this.logins.getUserController().isGlobalAdmin()
+		return this.logins.getUserController().isAnyAdmin()
 	}
 
 	canSetPrimaryAddress(): boolean {
