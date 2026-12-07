@@ -13,7 +13,7 @@ import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog.js"
 import { elementIdToId, idToElementId, isSameId, isSameSingleId, OperationType } from "../../../platform-kit/meta"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { Customer, GroupInfo, GroupInfoTypeRef, GroupMembership, GroupTypeRef, User, UserTypeRef } from "@tutao/entities/sys"
-import { BookingItemFeatureType, GroupType } from "../../../entities/sys/Utils"
+import { AdminType, BookingItemFeatureType, GroupType } from "../../../entities/sys/Utils"
 import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor.js"
 import { checkAndImportUserData, CSV_USER_FORMAT } from "./ImportUsersViewer.js"
 import { MailAddressTable } from "./mailaddress/MailAddressTable.js"
@@ -30,7 +30,7 @@ import { progressIcon } from "../../../ui/base/Icon.js"
 import { toFeatureType } from "../subscription/utils/SubscriptionUtils.js"
 import { UpdatableSettingsDetailsViewer } from "./Interfaces.js"
 import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
-import { AdminRole, getAdminRole } from "../api/common/utils/UserUtils.js"
+import { getAdminType } from "../api/common/utils/UserUtils.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -44,7 +44,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 	private mailAddressTableModel: MailAddressTableModel | null = null
 	private mailAddressTableExpanded = false
 	private isPurchasingNewSharedMailboxGroup: boolean
-	private adminRole: AdminRole | null = null
+	private adminType: AdminType | null = null
 
 	constructor(
 		public userGroupInfo: GroupInfo,
@@ -192,19 +192,19 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 			items: [
 				{
 					name: lang.getTranslationText("no_label"),
-					value: AdminRole.None,
+					value: AdminType.No_Admin,
 				},
 				{
 					name: lang.getTranslationText("localAdmin_label"),
-					value: AdminRole.LocalAdmin,
+					value: AdminType.Local_Admin,
 				},
 				{
 					name: lang.getTranslationText("globalAdminRole_label"),
-					value: AdminRole.GlobalAdmin,
+					value: AdminType.Global_Admin,
 				},
 			],
-			selectedValue: this.adminRole ?? (this.isAdmin ? AdminRole.GlobalAdmin : AdminRole.None),
-			selectionChangedHandler: (newRole: AdminRole) => {
+			selectedValue: this.adminType ?? (this.isAdmin ? AdminType.Global_Admin : AdminType.No_Admin),
+			selectionChangedHandler: (newRole: AdminType) => {
 				if (this.userGroupInfo.deleted) {
 					Dialog.message("userAccountDeactivated_msg")
 				} else if (this.isItMe()) {
@@ -367,8 +367,8 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 
 	private async updateUsedStorageAndAdminFlag(): Promise<void> {
 		const user = await this.user.getAsync()
-		this.adminRole = getAdminRole(user)
-		this.isAdmin = this.adminRole !== AdminRole.None
+		this.adminType = getAdminType(user)
+		this.isAdmin = this.adminType !== AdminType.No_Admin
 		try {
 			this.usedStorage = await locator.userManagementFacade.readUsedUserStorage(user)
 			m.redraw()

@@ -323,7 +323,7 @@ const typeModels = {
 			},
 			3087: {
 				final: true,
-				name: "assignedAdminScopes",
+				name: "governingAdminScopes",
 				id: 3087,
 				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
 				cardinality: "Any",
@@ -532,7 +532,7 @@ const typeModels = {
 				final: true,
 				name: "admin",
 				id: 28,
-				type: "Boolean",
+				type: "Number",
 				cardinality: "One",
 				encrypted: false,
 				transferredAttributeId: null,
@@ -607,7 +607,7 @@ const typeModels = {
 			},
 			3086: {
 				final: true,
-				name: "assignedAdminScopes",
+				name: "grantedAdminScopes",
 				id: 3086,
 				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
 				cardinality: "Any",

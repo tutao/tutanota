@@ -43,11 +43,11 @@ import {
 	User,
 	UserService_DELETE,
 } from "@tutao/entities/sys"
-import { GroupType } from "../../../../../../entities/sys/Utils"
+import { AdminType, GroupType } from "../../../../../../entities/sys/Utils"
 import { createUserAccountCreateData, createUserAccountUserData, UserAccountService_POST, UserAccountUserData } from "@tutao/entities/tutanota"
 import { DEFAULT_KDF_TYPE } from "../../../../../../platform-kit/base/base-crypto/Constants"
 import { elementIdToId } from "@tutao/meta"
-import { AdminRole, getAdminRole } from "../../../common/utils/UserUtils.js"
+import { getAdminType } from "../../../common/utils/UserUtils.js"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -95,20 +95,20 @@ export class UserManagementFacade {
 	 * Becoming an admin or losing the admin role is done via the MembershipService (membership in the admin group), switching between local and
 	 * global admin is done via the AdminPromotionDemotionService because the user stays member of the admin group.
 	 */
-	async changeAdminRole(user: User, newRole: AdminRole): Promise<void> {
-		const currentRole = getAdminRole(user)
+	async changeAdminRole(user: User, newRole: AdminType): Promise<void> {
+		const currentRole = getAdminType(user)
 		if (currentRole === newRole) {
 			return
 		}
 		const adminGroupId = this.userFacade.getGroupId(GroupType.Admin)
 		const userId = elementIdToId(user._id)
 
-		if (currentRole === AdminRole.None) {
-			await this.groupManagement.addUserToGroup(user, adminGroupId, newRole === AdminRole.LocalAdmin)
-		} else if (newRole === AdminRole.None) {
-			await this.groupManagement.removeUserFromGroup(userId, adminGroupId, currentRole === AdminRole.LocalAdmin)
+		if (currentRole === AdminType.No_Admin) {
+			await this.groupManagement.addUserToGroup(user, adminGroupId, newRole === AdminType.Local_Admin)
+		} else if (newRole === AdminType.No_Admin) {
+			await this.groupManagement.removeUserFromGroup(userId, adminGroupId, currentRole === AdminType.Local_Admin)
 		} else {
-			await this.setAdminRole(userId, newRole === AdminRole.LocalAdmin)
+			await this.setAdminRole(userId, newRole === AdminType.Local_Admin)
 		}
 	}
 

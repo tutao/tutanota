@@ -14,8 +14,7 @@ import {
 	GroupTypeRef,
 	UserTypeRef,
 } from "@tutao/entities/sys"
-import { LOCAL_ADMIN_CAPABILITY } from "../../../../../src/applications/common/api/common/utils/UserUtils"
-import { GroupType } from "../../../../../src/entities/sys/Utils"
+import { AdminType, GroupType } from "../../../../../src/entities/sys/Utils"
 import { idToElementId } from "../../../../../src/platform-kit/meta"
 
 o.spec("CustomUserCacheHandler", () => {
@@ -174,19 +173,19 @@ o.spec("CustomUserCacheHandler", () => {
 		const scopeA = createTestEntity(AdminScopeTypeRef, {
 			_id: ["scopes", "A"],
 			administratedUserGroups: "A-users",
-			administratedMailGroups: "A-mail",
+			administratedTeamGroups: "A-mail",
 		})
 		const scopeB = createTestEntity(AdminScopeTypeRef, {
 			_id: ["scopes", "B"],
 			administratedUserGroups: "B-users",
-			administratedMailGroups: "B-mail",
+			administratedTeamGroups: "B-mail",
 		})
 
 		function administratedGroup(listId: Id, groupId: Id, groupInfo: IdTuple) {
 			return createTestEntity(AdministratedGroupTypeRef, { _id: [listId, groupId], groupInfo })
 		}
 
-		function makeUser(assignedAdminScopes: IdTuple[], capability: NumberString | null = LOCAL_ADMIN_CAPABILITY, extraGroups: Id[] = []) {
+		function makeUser(grantedAdminScopes: IdTuple[], admin: AdminType = AdminType.Local_Admin, extraGroups: Id[] = []) {
 			return createTestEntity(UserTypeRef, {
 				_id: idToElementId(userId),
 				userGroup: createTestEntity(GroupMembershipTypeRef, { _id: "userShip", group: "ownUserGroup", groupType: GroupType.User }),
@@ -195,8 +194,8 @@ o.spec("CustomUserCacheHandler", () => {
 						_id: "adminShip",
 						group: "adminGroup",
 						groupType: GroupType.Admin,
-						capability,
-						assignedAdminScopes,
+						admin,
+						grantedAdminScopes,
 					}),
 					...extraGroups.map((group) => createTestEntity(GroupMembershipTypeRef, { _id: `${group}Ship`, group, groupType: GroupType.Mail })),
 				],
@@ -265,9 +264,9 @@ o.spec("CustomUserCacheHandler", () => {
 		})
 
 		o.test("does not delete groups the local admin is a member of", async function () {
-			when(storage.get(UserTypeRef, null, userId)).thenResolve(makeUser([scopeA._id], LOCAL_ADMIN_CAPABILITY, ["mailbox1Group"]))
+			when(storage.get(UserTypeRef, null, userId)).thenResolve(makeUser([scopeA._id], AdminType.Local_Admin, ["mailbox1Group"]))
 
-			await cache.onBeforeCacheUpdate(makeUser([], LOCAL_ADMIN_CAPABILITY, ["mailbox1Group"]))
+			await cache.onBeforeCacheUpdate(makeUser([], AdminType.Local_Admin, ["mailbox1Group"]))
 
 			verify(storage.deleteIfExists(GroupTypeRef, null, "mailbox1Group"), { times: 0 })
 			verify(storage.deleteIfExists(GroupInfoTypeRef, "teamGroupInfos", "mailbox1GroupInfo"), { times: 0 })
@@ -278,7 +277,7 @@ o.spec("CustomUserCacheHandler", () => {
 		o.test("nothing is deleted when the local admin is promoted to global admin", async function () {
 			when(storage.get(UserTypeRef, null, userId)).thenResolve(makeUser([scopeA._id, scopeB._id]))
 
-			await cache.onBeforeCacheUpdate(makeUser([], null))
+			await cache.onBeforeCacheUpdate(makeUser([], AdminType.Global_Admin))
 
 			verify(storage.deleteIfExists(matchers.anything(), matchers.anything(), matchers.anything()), { times: 0 })
 			verify(storage.deleteRange(matchers.anything(), matchers.anything()), { times: 0 })

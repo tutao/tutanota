@@ -1,34 +1,24 @@
 import { TimeFormat } from "@tutao/app-env"
 import { GroupMembership, User } from "@tutao/entities/sys"
-import { AccountType, GroupType } from "../../../../../entities/sys/Utils"
+import { AccountType, AdminType, GroupType } from "../../../../../entities/sys/Utils"
 import { UserSettingsGroupRoot } from "@tutao/entities/tutanota"
-
-/**
- * Value of {@link GroupMembership.capability} / {@link GroupMember.capability} on the membership in customer.adminGroup that marks a
- * local admin (as opposed to a global admin, whose admin group membership has no such capability).
- */
-export const LOCAL_ADMIN_CAPABILITY: NumberString = "3"
-
-export const enum AdminRole {
-	None = "none",
-	LocalAdmin = "localAdmin",
-	GlobalAdmin = "globalAdmin",
-}
 
 export function getAdminGroupMembership(user: User): GroupMembership | null {
 	return user.memberships.find((m) => m.groupType === GroupType.Admin) ?? null
 }
 
-export function getAdminRoleForCapability(capability: NumberString | null): AdminRole.LocalAdmin | AdminRole.GlobalAdmin {
-	return capability === LOCAL_ADMIN_CAPABILITY ? AdminRole.LocalAdmin : AdminRole.GlobalAdmin
-}
-
-export function getAdminRole(user: User): AdminRole {
+/**
+ * Global and local admins are both members of the admin group, they are distinguished by {@link GroupMembership.admin} of that membership.
+ */
+export function getAdminType(user: User): AdminType {
 	if (!isInternalUser(user)) {
-		return AdminRole.None
+		return AdminType.No_Admin
 	}
 	const adminMembership = getAdminGroupMembership(user)
-	return adminMembership == null ? AdminRole.None : getAdminRoleForCapability(adminMembership.capability)
+	if (adminMembership == null) {
+		return AdminType.No_Admin
+	}
+	return adminMembership.admin as AdminType
 }
 
 /**
@@ -36,15 +26,15 @@ export function getAdminRole(user: User): AdminRole {
  * @return True if the user is a global admin
  */
 export function isGlobalAdmin(user: User): boolean {
-	return getAdminRole(user) === AdminRole.GlobalAdmin
+	return getAdminType(user) === AdminType.Global_Admin
 }
 
 export function isLocalAdmin(user: User): boolean {
-	return getAdminRole(user) === AdminRole.LocalAdmin
+	return getAdminType(user) === AdminType.Local_Admin
 }
 
 export function isAnyAdmin(user: User): boolean {
-	return getAdminRole(user) !== AdminRole.None
+	return getAdminType(user) !== AdminType.No_Admin
 }
 
 /**

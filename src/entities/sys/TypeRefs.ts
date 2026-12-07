@@ -77,7 +77,7 @@ export type GroupParams = {
 	formerGroupKeys: GroupKeysRef
 	pubAdminGroupEncGKey: null | PubEncKeyData
 	identityKeyPair: null | IdentityKeyPair
-	assignedAdminScopes: IdTuple[]
+	governingAdminScopes: IdTuple[]
 }
 
 export type Group = {
@@ -108,7 +108,7 @@ export type Group = {
 	formerGroupKeys: GroupKeysRef
 	pubAdminGroupEncGKey: null | PubEncKeyData
 	identityKeyPair: null | IdentityKeyPair
-	assignedAdminScopes: IdTuple[]
+	governingAdminScopes: IdTuple[]
 
 	//== some entities have these and some don't
 
@@ -188,7 +188,7 @@ export function createGroupMembership(values: GroupMembershipParams): GroupMembe
 
 export type GroupMembershipParams = {
 	symEncGKey: Uint8Array<ArrayBuffer>
-	admin: boolean
+	admin: NumberString
 	groupType: null | NumberString
 	capability: null | NumberString
 	groupKeyVersion: NumberString
@@ -197,7 +197,7 @@ export type GroupMembershipParams = {
 	group: Id
 	groupInfo: IdTuple
 	groupMember: IdTuple
-	assignedAdminScopes: IdTuple[]
+	grantedAdminScopes: IdTuple[]
 }
 
 export type GroupMembership = {
@@ -205,7 +205,7 @@ export type GroupMembership = {
 
 	_id: Id
 	symEncGKey: Uint8Array<ArrayBuffer>
-	admin: boolean
+	admin: NumberString
 	groupType: null | NumberString
 	capability: null | NumberString
 	groupKeyVersion: NumberString
@@ -216,7 +216,7 @@ export type GroupMembership = {
 	group: Id
 	groupInfo: IdTuple
 	groupMember: IdTuple
-	assignedAdminScopes: IdTuple[]
+	grantedAdminScopes: IdTuple[]
 
 	//== some entities have these and some don't
 	_permissions: null

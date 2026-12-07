@@ -7,7 +7,7 @@ import { IServiceExecutor } from "../../../../../src/platform-kit/network/Servic
 import { KeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/KeyLoaderFacade.js"
 import { Aes256Key, AesKey, CryptoWrapper, KdfNonce, SymmetricCipherUtils } from "../../../../../src/platform-kit/crypto"
 import { freshVersioned } from "../../../../../src/platform-kit/utils"
-import { AccountType, GroupType } from "../../../../../src/entities/sys/Utils"
+import { AccountType, AdminType, GroupType } from "../../../../../src/entities/sys/Utils"
 import {
 	AdminPromotionDemotionService_PUT,
 	AdminScopeAssignmentService_DELETE,
@@ -28,7 +28,6 @@ import {
 	UserTypeRef,
 } from "@tutao/entities/sys"
 import { createTestEntity } from "../../../TestUtils.js"
-import { AdminRole, LOCAL_ADMIN_CAPABILITY } from "../../../../../src/applications/common/api/common/utils/UserUtils.js"
 import { ServiceEncryptionParams } from "../../../../../src/platform-kit/instance-pipeline/RestClientOptions.js"
 
 const { anything, captor } = matchers
@@ -76,14 +75,14 @@ o.spec("UserManagementFacade admin roles and admin scopes", function () {
 		)
 	})
 
-	function makeUser(role: AdminRole): User {
+	function makeUser(role: AdminType): User {
 		const memberships = [createTestEntity(GroupMembershipTypeRef, { groupType: GroupType.User, group: "userGroup" })]
-		if (role !== AdminRole.None) {
+		if (role !== AdminType.No_Admin) {
 			memberships.push(
 				createTestEntity(GroupMembershipTypeRef, {
 					groupType: GroupType.Admin,
 					group: adminGroupId,
-					capability: role === AdminRole.LocalAdmin ? LOCAL_ADMIN_CAPABILITY : null,
+					admin: role,
 				}),
 			)
 		}
@@ -92,45 +91,45 @@ o.spec("UserManagementFacade admin roles and admin scopes", function () {
 
 	o.spec("changeAdminRole", function () {
 		o.test("none -> local admin adds the user to the admin group as local admin", async function () {
-			const user = makeUser(AdminRole.None)
-			await facade.changeAdminRole(user, AdminRole.LocalAdmin)
+			const user = makeUser(AdminType.No_Admin)
+			await facade.changeAdminRole(user, AdminType.Local_Admin)
 			verify(groupManagement.addUserToGroup(user, adminGroupId, true))
 			verify(serviceExecutor.execute(AdminPromotionDemotionService_PUT, anything(), anything()), { times: 0 })
 		})
 
 		o.test("none -> global admin adds the user to the admin group as global admin", async function () {
-			const user = makeUser(AdminRole.None)
-			await facade.changeAdminRole(user, AdminRole.GlobalAdmin)
+			const user = makeUser(AdminType.No_Admin)
+			await facade.changeAdminRole(user, AdminType.Global_Admin)
 			verify(groupManagement.addUserToGroup(user, adminGroupId, false))
 		})
 
 		o.test("local admin -> global admin promotes via AdminPromotionDemotionService", async function () {
-			const user = makeUser(AdminRole.LocalAdmin)
-			await facade.changeAdminRole(user, AdminRole.GlobalAdmin)
+			const user = makeUser(AdminType.Local_Admin)
+			await facade.changeAdminRole(user, AdminType.Global_Admin)
 			verify(serviceExecutor.execute(AdminPromotionDemotionService_PUT, createAdminPromotionDemotionPutIn({ user: userId, promote: true }), null))
 			verify(groupManagement.addUserToGroup(anything(), anything(), anything()), { times: 0 })
 			verify(groupManagement.removeUserFromGroup(anything(), anything(), anything()), { times: 0 })
 		})
 
 		o.test("global admin -> local admin demotes via AdminPromotionDemotionService", async function () {
-			const user = makeUser(AdminRole.GlobalAdmin)
-			await facade.changeAdminRole(user, AdminRole.LocalAdmin)
+			const user = makeUser(AdminType.Global_Admin)
+			await facade.changeAdminRole(user, AdminType.Local_Admin)
 			verify(serviceExecutor.execute(AdminPromotionDemotionService_PUT, createAdminPromotionDemotionPutIn({ user: userId, promote: false }), null))
 			verify(groupManagement.removeUserFromGroup(anything(), anything(), anything()), { times: 0 })
 		})
 
 		o.test("local admin -> none removes the local admin from the admin group", async function () {
-			await facade.changeAdminRole(makeUser(AdminRole.LocalAdmin), AdminRole.None)
+			await facade.changeAdminRole(makeUser(AdminType.Local_Admin), AdminType.No_Admin)
 			verify(groupManagement.removeUserFromGroup(userId, adminGroupId, true))
 		})
 
 		o.test("global admin -> none removes the global admin from the admin group", async function () {
-			await facade.changeAdminRole(makeUser(AdminRole.GlobalAdmin), AdminRole.None)
+			await facade.changeAdminRole(makeUser(AdminType.Global_Admin), AdminType.No_Admin)
 			verify(groupManagement.removeUserFromGroup(userId, adminGroupId, false))
 		})
 
 		o.test("unchanged role does nothing", async function () {
-			await facade.changeAdminRole(makeUser(AdminRole.LocalAdmin), AdminRole.LocalAdmin)
+			await facade.changeAdminRole(makeUser(AdminType.Local_Admin), AdminType.Local_Admin)
 			verify(groupManagement.addUserToGroup(anything(), anything(), anything()), { times: 0 })
 			verify(groupManagement.removeUserFromGroup(anything(), anything(), anything()), { times: 0 })
 			verify(serviceExecutor.execute(anything(), anything(), anything()), { times: 0 })

@@ -268,5 +268,5 @@ export async function applyScopedGroupInfoChanges(
 
 export async function loadAssignedAdminScopes(entityClient: EntityClient, userId: User["_id"]): Promise<IdTuple[]> {
 	const user = await entityClient.load(UserTypeRef, userId)
-	return getAdminGroupMembership(user)?.assignedAdminScopes ?? []
+	return getAdminGroupMembership(user)?.grantedAdminScopes ?? []
 }

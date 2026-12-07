@@ -89,7 +89,7 @@ pub struct Group {
 	#[serde(rename = "2588")]
 	pub identityKeyPair: Option<IdentityKeyPair>,
 	#[serde(rename = "3087")]
-	pub assignedAdminScopes: Vec<IdTupleGenerated>,
+	pub governingAdminScopes: Vec<IdTupleGenerated>,
 }
 
 impl Entity for Group {
@@ -162,7 +162,7 @@ pub struct GroupMembership {
 	#[serde(with = "serde_bytes")]
 	pub symEncGKey: Vec<u8>,
 	#[serde(rename = "28")]
-	pub admin: bool,
+	pub admin: i64,
 	#[serde(rename = "1030")]
 	pub groupType: Option<i64>,
 	#[serde(rename = "1626")]
@@ -178,7 +178,7 @@ pub struct GroupMembership {
 	#[serde(rename = "230")]
 	pub groupMember: IdTupleGenerated,
 	#[serde(rename = "3086")]
-	pub assignedAdminScopes: Vec<IdTupleGenerated>,
+	pub grantedAdminScopes: Vec<IdTupleGenerated>,
 }
 
 impl Entity for GroupMembership {

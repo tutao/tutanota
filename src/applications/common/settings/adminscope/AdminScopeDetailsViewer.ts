@@ -1,6 +1,15 @@
 import m, { Children } from "mithril"
 import { EnvProvider } from "../../../../platform-kit/app-env"
-import { AdministratedGroupTypeRef, AdminScope, AdminScopeTypeRef, GroupInfo, GroupInfoTypeRef, GroupMember, GroupMemberTypeRef } from "@tutao/entities/sys"
+import {
+	AdministratedGroupTypeRef,
+	AdminScope,
+	AdminScopeTypeRef,
+	GroupInfo,
+	GroupInfoTypeRef,
+	GroupMember,
+	GroupMemberTypeRef,
+	UserTypeRef,
+} from "@tutao/entities/sys"
 import { GroupType } from "../../../../entities/sys/Utils"
 import { locator } from "../../api/main/CommonLocator.js"
 import { lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
@@ -12,11 +21,11 @@ import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog.js"
 import { LegacyTextField } from "../../../../ui/base/LegacyTextField.js"
 import { UpdatableSettingsDetailsViewer } from "../Interfaces.js"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { elementIdPart, getElementId, isSameId, OperationType } from "../../../../platform-kit/meta"
+import { elementIdPart, elementIdToId, getElementId, isSameId, OperationType } from "../../../../platform-kit/meta"
 import { compareGroupInfos, getGroupInfoDisplayName } from "../../../../platform-kit/network/GroupUtils.js"
 import { getFirstOrThrow } from "../../../../platform-kit/utils"
 import { loadGroupInfosByIds } from "./LocalAdminScopedGroups.js"
-import { getAdminGroupMembership, LOCAL_ADMIN_CAPABILITY } from "../../api/common/utils/UserUtils.js"
+import { getAdminGroupMembership, isLocalAdmin } from "../../api/common/utils/UserUtils.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -126,9 +135,16 @@ export class AdminScopeDetailsViewer implements UpdatableSettingsDetailsViewer {
 	}
 
 	private async showAssignLocalAdminDialog() {
-		const localAdminMembers = this.adminGroupMembers.filter(
-			(member) => member.capability === LOCAL_ADMIN_CAPABILITY && !this.scope.admins.includes(member.user),
-		)
+		const unassignedMembers = this.adminGroupMembers.filter((member) => !this.scope.admins.includes(member.user))
+		// GroupMember does not tell whether a member is a local admin, only the admin group membership of the User does
+		const localAdminUsers = (
+			await locator.entityClient.loadMultiple(
+				UserTypeRef,
+				null,
+				unassignedMembers.map((member) => member.user),
+			)
+		).filter(isLocalAdmin)
+		const localAdminMembers = unassignedMembers.filter((member) => localAdminUsers.some((user) => elementIdToId(user._id) === member.user))
 		if (localAdminMembers.length === 0) {
 			return Dialog.message("noLocalAdminsAvailable_msg")
 		}

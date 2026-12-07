@@ -86,10 +86,10 @@ o.spec("LocalAdminScopedGroups", function () {
 				scopeC.administratedUserGroups,
 				[makeAdministratedGroup("C-users", user3, GroupType.User), makeAdministratedGroup("C-users", user4, GroupType.User)],
 			],
-			[scopeA.administratedTeamGroups, [makeAdministratedGroup("A-mail", mailbox1, GroupType.Mail)]],
+			[scopeA.administratedTeamGroups, [makeAdministratedGroup("A-team", mailbox1, GroupType.Mail)]],
 			[
 				scopeB.administratedTeamGroups,
-				[makeAdministratedGroup("B-mail", mailbox1, GroupType.Mail), makeAdministratedGroup("B-mail", mailbox2, GroupType.Mail)],
+				[makeAdministratedGroup("B-team", mailbox1, GroupType.Mail), makeAdministratedGroup("B-team", mailbox2, GroupType.Mail)],
 			],
 			[scopeC.administratedTeamGroups, []],
 		])
@@ -215,7 +215,7 @@ o.spec("LocalAdminScopedGroups", function () {
 			const scopedGroups = makeScopedGroups(ScopedGroupKind.User)
 			await scopedGroups.loadGroupInfos()
 
-			const changes = await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "A-mail", "group-mailbox1", OperationType.DELETE))
+			const changes = await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "A-team", "group-mailbox1", OperationType.DELETE))
 			o.check(changes).deepEquals({ added: [], removed: [] })
 		})
 
@@ -223,11 +223,11 @@ o.spec("LocalAdminScopedGroups", function () {
 			const scopedGroups = makeScopedGroups(ScopedGroupKind.Team)
 			await scopedGroups.loadGroupInfos()
 
-			o.check(await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "B-mail", "group-mailbox1", OperationType.DELETE))).deepEquals({
+			o.check(await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "B-team", "group-mailbox1", OperationType.DELETE))).deepEquals({
 				added: [],
 				removed: [],
 			})
-			o.check(await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "A-mail", "group-mailbox1", OperationType.DELETE))).deepEquals({
+			o.check(await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "A-team", "group-mailbox1", OperationType.DELETE))).deepEquals({
 				added: [],
 				removed: [mailbox1],
 			})

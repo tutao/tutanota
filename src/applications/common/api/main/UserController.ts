@@ -7,7 +7,7 @@ import { getWhitelabelCustomizations } from "../../../../ui/utils/WhitelabelUtil
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { IServiceExecutor } from "../../../../platform-kit/network/ServiceRequest.js"
 import { isCustomizationEnabledForCustomer } from "../common/utils/CustomerUtils.js"
-import { AdminRole, getAdminRole, isAnyAdmin, isGlobalAdmin, isInternalUser, isLocalAdmin } from "../common/utils/UserUtils.js"
+import { getAdminType, isAnyAdmin, isGlobalAdmin, isInternalUser, isLocalAdmin } from "../common/utils/UserUtils.js"
 import { MediaType } from "../../../../platform-kit/rest-client/types"
 import {
 	AccountingInfo,
@@ -34,7 +34,7 @@ import {
 	WhitelabelConfig,
 	WhitelabelConfigTypeRef,
 } from "@tutao/entities/sys"
-import { AccountType, AvailablePlanType, GroupType, LegacyPlans, NewBusinessPlans, PlanType } from "../../../../entities/sys/Utils"
+import { AccountType, AdminType, AvailablePlanType, GroupType, LegacyPlans, NewBusinessPlans, PlanType } from "../../../../entities/sys/Utils"
 import {
 	createUserSettingsGroupRoot,
 	TutanotaProperties,
@@ -102,8 +102,8 @@ export class UserController {
 		return isAnyAdmin(this.user)
 	}
 
-	getAdminRole(): AdminRole {
-		return getAdminRole(this.user)
+	getAdminType(): AdminType {
+		return getAdminType(this.user)
 	}
 
 	/**

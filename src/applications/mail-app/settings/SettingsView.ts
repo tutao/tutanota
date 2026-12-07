@@ -56,8 +56,7 @@ import { TopLevelView } from "../../../ui/base/TopLevelView"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
 import { ColumnType, ViewColumn } from "../../../ui/base/ViewColumn"
 import { LazyLoaded, partition, promiseMap } from "@tutao/utils"
-import { GroupType, isSharedGroupOwner } from "../../../entities/sys/Utils"
-import { AdminRole } from "../../common/api/common/utils/UserUtils.js"
+import { AdminType, GroupType, isSharedGroupOwner } from "../../../entities/sys/Utils"
 import { AdminScopesSettingsViewer } from "../../common/settings/adminscope/AdminScopesSettingsViewer.js"
 import { SidebarSection } from "../../../ui/SidebarSection"
 import { layout_size } from "../../../ui/size"
@@ -97,7 +96,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 	private readonly _settingsDetailsColumn: ViewColumn
 	private readonly _userFolders: SettingsFolder<unknown>[]
 	private _adminFolders: SettingsFolder<unknown>[]
-	private adminRoleOfAdminFolders: AdminRole = AdminRole.None
+	private adminTypeOfAdminFolders: AdminType = AdminType.No_Admin
 	private readonly logins: LoginController
 	private _templateFolders: SettingsFolder<TemplateGroupInstance>[]
 	private readonly _dummyTemplateFolder: SettingsFolder<unknown>
@@ -455,7 +454,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		const currentPlanType = await this.logins.getUserController().getPlanType()
 
 		const adminFolders: SettingsFolder<unknown>[] = []
-		this.adminRoleOfAdminFolders = this.logins.getUserController().getAdminRole()
+		this.adminTypeOfAdminFolders = this.logins.getUserController().getAdminType()
 
 		if (await this.logins.getUserController().canHaveUsers()) {
 			adminFolders.push(
@@ -860,7 +859,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 			if (isUpdateForTypeRef(CustomerTypeRef, update)) {
 				await this.updateShowBusinessSettings()
 			} else if (this.logins.getUserController().isUpdateForLoggedInUserInstance(update, eventOwnerGroupId)) {
-				if (this.logins.getUserController().getAdminRole() !== this.adminRoleOfAdminFolders) {
+				if (this.logins.getUserController().getAdminType() !== this.adminTypeOfAdminFolders) {
 					const wasAdminFolderActive = this._currentViewer != null && this._adminFolders.some((f) => f.isActive())
 					await this.populateAdminFolders()
 					if (wasAdminFolderActive) {

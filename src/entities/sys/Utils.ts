@@ -18,6 +18,12 @@ export enum GroupType {
 	ContactList = "11",
 }
 
+export enum AdminType {
+	No_Admin = "0",
+	Global_Admin = "1",
+	"Local_Admin" = "2",
+}
+
 export const enum ArchiveDataType {
 	AuthorityRequests = "0",
 	Attachments = "1",

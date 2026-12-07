@@ -13,8 +13,8 @@ import {
 	User,
 	UserTypeRef,
 } from "@tutao/entities/sys"
-import { GroupType } from "../../../../../entities/sys/Utils"
-import { getAdminGroupMembership, LOCAL_ADMIN_CAPABILITY } from "../../common/utils/UserUtils"
+import { AdminType, GroupType } from "../../../../../entities/sys/Utils"
+import { getAdminGroupMembership } from "../../common/utils/UserUtils"
 
 /**
  * Handles tracking dropped memberships for users by clearing entities the user no longer has access to.
@@ -59,16 +59,16 @@ export class CustomUserCacheHandler implements CustomCacheHandler<User> {
 		const oldAdminShip = getAdminGroupMembership(oldUser)
 		const newAdminShip = getAdminGroupMembership(newUser)
 		// a global admin may access all groups, and losing the admin membership is handled by deleteAllOwnedBy()
-		if (oldAdminShip == null || newAdminShip == null || newAdminShip.capability !== LOCAL_ADMIN_CAPABILITY) {
+		if (oldAdminShip == null || newAdminShip == null || newAdminShip.admin !== AdminType.Local_Admin) {
 			return
 		}
-		const revokedScopeIds = difference(oldAdminShip.assignedAdminScopes, newAdminShip.assignedAdminScopes, isSameId)
+		const revokedScopeIds = difference(oldAdminShip.grantedAdminScopes, newAdminShip.grantedAdminScopes, isSameId)
 		if (revokedScopeIds.length === 0) {
 			return
 		}
 
 		const stillAdministrated = new Set<Id>()
-		for (const scopeId of newAdminShip.assignedAdminScopes) {
+		for (const scopeId of newAdminShip.grantedAdminScopes) {
 			const scope = await this.storage.get(AdminScopeTypeRef, listIdPart(scopeId), elementIdPart(scopeId))
 			if (scope != null) {
 				for (const administratedGroup of await this.getAdministratedGroups(scope)) {
