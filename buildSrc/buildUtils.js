@@ -92,7 +92,7 @@ export async function fileExists(filePath) {
  * @returns {CanonicalPlatformName}
  */
 export function getCanonicalPlatformName(platformName) {
-	switch (platformName) {
+	switch (platformName.toLowerCase()) {
 		case "mac":
 		case "darwin":
 			return "Darwin"
@@ -100,7 +100,6 @@ export function getCanonicalPlatformName(platformName) {
 		case "win32":
 			return "Win32"
 		case "linux":
-		case "Linux":
 			return "Linux"
 		default:
 			throw new Error(`Unknown platform name ${platformName}`)
