@@ -26,7 +26,7 @@ function makeScope(name: string): AdminScope {
 		_id: [SCOPES, name],
 		name,
 		administratedUserGroups: `${name}-users`,
-		administratedMailGroups: `${name}-mail`,
+		administratedTeamGroups: `${name}-team`,
 		admins: [],
 	})
 }
@@ -86,12 +86,12 @@ o.spec("LocalAdminScopedGroups", function () {
 				scopeC.administratedUserGroups,
 				[makeAdministratedGroup("C-users", user3, GroupType.User), makeAdministratedGroup("C-users", user4, GroupType.User)],
 			],
-			[scopeA.administratedMailGroups, [makeAdministratedGroup("A-mail", mailbox1, GroupType.Mail)]],
+			[scopeA.administratedTeamGroups, [makeAdministratedGroup("A-mail", mailbox1, GroupType.Mail)]],
 			[
-				scopeB.administratedMailGroups,
+				scopeB.administratedTeamGroups,
 				[makeAdministratedGroup("B-mail", mailbox1, GroupType.Mail), makeAdministratedGroup("B-mail", mailbox2, GroupType.Mail)],
 			],
-			[scopeC.administratedMailGroups, []],
+			[scopeC.administratedTeamGroups, []],
 		])
 
 		for (const scope of [scopeA, scopeB, scopeC]) {
@@ -120,7 +120,7 @@ o.spec("LocalAdminScopedGroups", function () {
 		})
 
 		o.test("loads the shared mailboxes of all assigned scopes without duplicates", async function () {
-			const groupInfos = await makeScopedGroups(ScopedGroupKind.Mail).loadGroupInfos()
+			const groupInfos = await makeScopedGroups(ScopedGroupKind.Team).loadGroupInfos()
 			o.check(groupInfos.map(getElementId).sort()).deepEquals(["mailbox1", "mailbox2"])
 		})
 
@@ -220,7 +220,7 @@ o.spec("LocalAdminScopedGroups", function () {
 		})
 
 		o.test("shared mailbox in two scopes", async function () {
-			const scopedGroups = makeScopedGroups(ScopedGroupKind.Mail)
+			const scopedGroups = makeScopedGroups(ScopedGroupKind.Team)
 			await scopedGroups.loadGroupInfos()
 
 			o.check(await scopedGroups.onEntityUpdate(makeUpdate(AdministratedGroupTypeRef, "B-mail", "group-mailbox1", OperationType.DELETE))).deepEquals({

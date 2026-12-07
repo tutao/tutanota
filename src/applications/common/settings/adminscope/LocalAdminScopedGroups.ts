@@ -19,7 +19,7 @@ import { getAdminGroupMembership } from "../../api/common/utils/UserUtils.js"
 
 export const enum ScopedGroupKind {
 	User = "user",
-	Mail = "mail",
+	Team = "team",
 }
 
 export interface ScopedGroupInfoChanges {
@@ -234,7 +234,7 @@ export class LocalAdminScopedGroups {
 	}
 
 	private getAdministratedGroupsListId(scope: AdminScope): Id {
-		return this.kind === ScopedGroupKind.User ? scope.administratedUserGroups : scope.administratedMailGroups
+		return this.kind === ScopedGroupKind.User ? scope.administratedUserGroups : scope.administratedTeamGroups
 	}
 
 	private isTrackedGroupType(administratedGroup: AdministratedGroup): boolean {

@@ -321,6 +321,16 @@ const typeModels = {
 				dependency: null,
 				transferredAttributeId: null,
 			},
+			3087: {
+				final: true,
+				name: "assignedAdminScopes",
+				id: 3087,
+				type: "LIST_ELEMENT_ASSOCIATION_GENERATED",
+				cardinality: "Any",
+				refTypeId: 3033,
+				dependency: null,
+				transferredAttributeId: null,
+			},
 		},
 	},
 	14: {
@@ -4196,10 +4206,10 @@ const typeModels = {
 				encrypted: false,
 				transferredAttributeId: null,
 			},
-			3087: {
+			3088: {
 				final: false,
 				name: "isLocalAdmin",
-				id: 3087,
+				id: 3088,
 				type: "Boolean",
 				cardinality: "ZeroOrOne",
 				encrypted: false,
@@ -6670,10 +6680,10 @@ const typeModels = {
 				encrypted: false,
 				transferredAttributeId: null,
 			},
-			3088: {
+			3089: {
 				final: false,
 				name: "isLocalAdmin",
-				id: 3088,
+				id: 3089,
 				type: "Boolean",
 				cardinality: "ZeroOrOne",
 				encrypted: false,
@@ -19782,7 +19792,7 @@ const typeModels = {
 			},
 			3044: {
 				final: true,
-				name: "administratedMailGroups",
+				name: "administratedTeamGroups",
 				id: 3044,
 				type: "LIST_ASSOCIATION",
 				cardinality: "One",

@@ -1,5 +1,5 @@
 import { CustomCacheHandler } from "../../../../../app-kit/local-store/CustomCacheHandler"
-import { elementIdPart, elementIdToId, getElementId, idToElementId, isSameId, isSameSingleId, listIdPart, ListElementEntity, TypeRef } from "@tutao/meta"
+import { elementIdPart, elementIdToId, getElementId, isSameId, isSameSingleId, ListElementEntity, listIdPart, TypeRef } from "@tutao/meta"
 import { difference } from "@tutao/utils"
 import { SpamClassifierStorageFacade } from "../facades/lazy/SpamClassifierStorageFacade"
 import { CacheStorage } from "../../../../../app-kit/local-store/CacheStorage"
@@ -92,7 +92,7 @@ export class CustomUserCacheHandler implements CustomCacheHandler<User> {
 				}
 			}
 			await this.deleteWholeList(AdministratedGroupTypeRef, scope.administratedUserGroups)
-			await this.deleteWholeList(AdministratedGroupTypeRef, scope.administratedMailGroups)
+			await this.deleteWholeList(AdministratedGroupTypeRef, scope.administratedTeamGroups)
 			await this.storage.deleteIfExists(AdminScopeTypeRef, listIdPart(scopeId), elementIdPart(scopeId))
 		}
 	}
@@ -100,7 +100,7 @@ export class CustomUserCacheHandler implements CustomCacheHandler<User> {
 	private async getAdministratedGroups(scope: AdminScope) {
 		return [
 			...(await this.storage.getWholeList(AdministratedGroupTypeRef, scope.administratedUserGroups)),
-			...(await this.storage.getWholeList(AdministratedGroupTypeRef, scope.administratedMailGroups)),
+			...(await this.storage.getWholeList(AdministratedGroupTypeRef, scope.administratedTeamGroups)),
 		]
 	}
 

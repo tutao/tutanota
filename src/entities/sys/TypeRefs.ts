@@ -77,6 +77,7 @@ export type GroupParams = {
 	formerGroupKeys: GroupKeysRef
 	pubAdminGroupEncGKey: null | PubEncKeyData
 	identityKeyPair: null | IdentityKeyPair
+	assignedAdminScopes: IdTuple[]
 }
 
 export type Group = {
@@ -107,6 +108,7 @@ export type Group = {
 	formerGroupKeys: GroupKeysRef
 	pubAdminGroupEncGKey: null | PubEncKeyData
 	identityKeyPair: null | IdentityKeyPair
+	assignedAdminScopes: IdTuple[]
 
 	//== some entities have these and some don't
 
@@ -12046,7 +12048,7 @@ export type AdminScopeParams = {
 	name: string
 
 	administratedUserGroups: Id
-	administratedMailGroups: Id
+	administratedTeamGroups: Id
 	admins: Id[]
 }
 
@@ -12065,7 +12067,7 @@ export type AdminScope = {
 	// == associations
 
 	administratedUserGroups: Id
-	administratedMailGroups: Id
+	administratedTeamGroups: Id
 	admins: Id[]
 
 	//== some entities have these and some don't

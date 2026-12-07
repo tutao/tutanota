@@ -153,7 +153,7 @@ export class AdminScopeDetailsViewer implements UpdatableSettingsDetailsViewer {
 	}
 
 	private async loadGroups(groupType: GroupType.User | GroupType.Mail): Promise<void> {
-		const listId = groupType === GroupType.User ? this.scope.administratedUserGroups : this.scope.administratedMailGroups
+		const listId = groupType === GroupType.User ? this.scope.administratedUserGroups : this.scope.administratedTeamGroups
 		const administratedGroups = await locator.entityClient.loadAll(AdministratedGroupTypeRef, listId)
 		const groupInfos = (
 			await loadGroupInfosByIds(
@@ -197,7 +197,7 @@ export class AdminScopeDetailsViewer implements UpdatableSettingsDetailsViewer {
 			} else if (isUpdateForTypeRef(AdministratedGroupTypeRef, update)) {
 				if (update.instanceListId === this.scope.administratedUserGroups) {
 					await this.loadGroups(GroupType.User)
-				} else if (update.instanceListId === this.scope.administratedMailGroups) {
+				} else if (update.instanceListId === this.scope.administratedTeamGroups) {
 					await this.loadGroups(GroupType.Mail)
 				}
 			} else if (isUpdateForTypeRef(GroupMemberTypeRef, update)) {

@@ -88,6 +88,8 @@ pub struct Group {
 	pub pubAdminGroupEncGKey: Option<PubEncKeyData>,
 	#[serde(rename = "2588")]
 	pub identityKeyPair: Option<IdentityKeyPair>,
+	#[serde(rename = "3087")]
+	pub assignedAdminScopes: Vec<IdTupleGenerated>,
 }
 
 impl Entity for Group {
@@ -1403,7 +1405,7 @@ pub struct MembershipAddData {
 	pub symKeyVersion: i64,
 	#[serde(rename = "2277")]
 	pub groupKeyVersion: i64,
-	#[serde(rename = "3087")]
+	#[serde(rename = "3088")]
 	pub isLocalAdmin: Option<bool>,
 	#[serde(rename = "508")]
 	pub user: GeneratedId,
@@ -2323,7 +2325,7 @@ impl Entity for PriceServiceReturn {
 pub struct MembershipRemoveData {
 	#[serde(rename = "868")]
 	pub _format: i64,
-	#[serde(rename = "3088")]
+	#[serde(rename = "3089")]
 	pub isLocalAdmin: Option<bool>,
 	#[serde(rename = "869")]
 	pub user: GeneratedId,
@@ -7625,7 +7627,7 @@ pub struct AdminScope {
 	#[serde(rename = "3043")]
 	pub administratedUserGroups: GeneratedId,
 	#[serde(rename = "3044")]
-	pub administratedMailGroups: GeneratedId,
+	pub administratedTeamGroups: GeneratedId,
 	#[serde(rename = "3045")]
 	pub admins: Vec<GeneratedId>,
 

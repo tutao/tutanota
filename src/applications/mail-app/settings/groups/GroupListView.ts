@@ -58,7 +58,7 @@ export class GroupListView implements UpdatableSettingsViewer {
 
 	private listId: LazyLoaded<Id>
 	private listStateSubscription: Stream<unknown> | null = null
-	private readonly scopedGroups = new LocalAdminScopedGroups(locator.entityClient, ScopedGroupKind.Mail, () =>
+	private readonly scopedGroups = new LocalAdminScopedGroups(locator.entityClient, ScopedGroupKind.Team, () =>
 		loadAssignedAdminScopes(locator.entityClient, locator.logins.getUserController().user._id),
 	)
 	private loadedAsLocalAdmin: boolean = false
