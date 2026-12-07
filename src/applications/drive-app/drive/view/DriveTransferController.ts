@@ -5,13 +5,15 @@ import { CancelledError, ProgrammingError } from "@tutao/app-env"
 import { handleUncaughtError } from "../../../common/misc/ErrorHandler"
 import { FileController } from "../../../common/file/FileController"
 import { DataFile, FileReference, WebFile } from "../../../../entities/tutanota/Utils"
-import { isOfflineError } from "@tutao/rest-client/error"
+import { isOfflineError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { DriveFile } from "@tutao/entities/drive"
 import { TransferId } from "../../../../entities/drive/Utils"
 import { ArchiveDataType } from "../../../../entities/sys/Utils"
 import { FileTooLargeError } from "../../../common/api/common/error/FileTooLargeError"
 import { UserError } from "../../../common/api/main/UserError"
 import { NameTooLongError } from "../../../common/api/common/error/NameTooLongError"
+import { drivePreconditionAsUserError } from "../../../common/misc/DriveUtils"
+import { showUserError } from "../../../common/misc/ErrorHandlerImpl"
 
 export type DriveTransferType = "upload" | "download"
 
@@ -184,9 +186,11 @@ export class DriveTransferController {
 				} else {
 					this.transferFailed(id)
 					if (e instanceof FileTooLargeError) {
-						handleUncaughtError(new UserError("nativeFileUploadTooLarge_msg"))
+						showUserError(new UserError("nativeFileUploadTooLarge_msg"))
 					} else if (e instanceof NameTooLongError) {
-						handleUncaughtError(new UserError("nameTooLong_msg"))
+						showUserError(new UserError("nameTooLong_msg"))
+					} else if (e instanceof PreconditionFailedError) {
+						showUserError(drivePreconditionAsUserError(e))
 					} else if (!isOfflineError(e)) {
 						handleUncaughtError(e)
 					}

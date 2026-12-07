@@ -19,7 +19,7 @@ import {
 } from "../view/DriveUtils"
 import { DriveTransferController, DriveTransfers, DriveTransferState } from "../view/DriveTransferController"
 import { DownloadProgressInfo, TransferId, UploadProgressInfo } from "../../../../entities/drive/Utils"
-import { EnvProvider, Mode, OperationStatus, EnvProviderSingleton } from "@tutao/app-env"
+import { OperationStatus, EnvProviderSingleton } from "@tutao/app-env"
 import { DriveFacade } from "../../../common/api/worker/facades/lazy/DriveFacade"
 import { MoveCycleError } from "../../../common/api/common/error/MoveCycleError"
 import { UserError } from "../../../common/api/main/UserError"
@@ -28,7 +28,7 @@ import { MoveDestinationIsSourceError } from "../../../common/api/common/error/M
 import { assertNotNull, filterInt, first, isNotEmpty, lazyMemoized, noOp, ofClass, partition } from "@tutao/utils"
 import { EntityClient, loadMultipleFromLists } from "../../../../platform-kit/network/EntityClient"
 import { DriveFile, DriveFileTypeRef, DriveFolder, DriveFolderTypeRef, DriveGroupRoot, DriveGroupRootTypeRef } from "@tutao/entities/drive"
-import { handleRestError, NotFoundError } from "@tutao/rest-client/error"
+import { handleRestError, NotFoundError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { EventController } from "../../../common/api/main/EventController"
 import { TransferProgressDispatcher } from "../../../common/api/main/TransferProgressDispatcher"
 import { DataFile, FileReference, WebFile } from "../../../../entities/tutanota/Utils"
@@ -40,6 +40,7 @@ import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../..
 import { idToElementId, OperationType } from "@tutao/meta"
 import { ClientDetector, ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { LoginController } from "../../../common/api/main/LoginController"
+import { drivePreconditionAsUserError } from "../../../common/misc/DriveUtils"
 
 export const enum ClipboardAction {
 	Cut,
@@ -49,6 +50,10 @@ export const enum ClipboardAction {
 export interface DriveClipboard {
 	items: readonly FolderItemId[]
 	action: ClipboardAction
+}
+
+function wrapInNicerErrorIfPossible(e: PreconditionFailedError): PreconditionFailedError | UserError {
+	return e instanceof PreconditionFailedError ? drivePreconditionAsUserError(e) : e
 }
 
 export class DriveModel {
@@ -203,7 +208,7 @@ export class DriveModel {
 		} catch (e) {
 			if (e instanceof MoveToTrashError) {
 				throw new UserError("cannotCopyToTrash_msg")
-			} else throw e
+			} else throw wrapInNicerErrorIfPossible(e)
 		}
 	}
 
@@ -314,7 +319,7 @@ export class DriveModel {
 				type: DriveOperationType.Trash,
 				count: items.length,
 				status: OperationStatus.FAILURE,
-				error: e,
+				error: wrapInNicerErrorIfPossible(e),
 			})
 		}
 	}
@@ -337,7 +342,7 @@ export class DriveModel {
 				type: DriveOperationType.Restore,
 				count: items.length,
 				status: OperationStatus.FAILURE,
-				error: e,
+				error: wrapInNicerErrorIfPossible(e),
 			})
 		}
 	}
@@ -362,7 +367,7 @@ export class DriveModel {
 					type: DriveOperationType.Move,
 					count: items.length,
 					status: OperationStatus.FAILURE,
-					error: e,
+					error: wrapInNicerErrorIfPossible(e),
 				})
 			}
 		}
