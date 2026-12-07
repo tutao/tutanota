@@ -201,6 +201,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 
 	private async setContactProviderEnabled(state: boolean) {
 		try {
+			await mailLocator.nativeContactsSyncManager().saveContacts()
 			await mailLocator.mobileContactsFacade.setContactProviderEnabled(state)
 			this.contactProviderEnabled = state
 		} catch (e) {

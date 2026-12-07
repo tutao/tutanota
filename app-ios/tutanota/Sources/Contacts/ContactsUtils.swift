@@ -31,14 +31,6 @@ extension CNContact {
 	}
 }
 
-enum StructuredMessengerHandleTypeName: String {
-	case signal = "Signal"
-	case whatsapp = "WhatsApp"
-	case telegram = "Telegram"
-	case discord = "Discord"
-	case matrix = "Matrix"
-}
-
 private extension CNLabeledValue<CNInstantMessageAddress> {
 	func toStructuredMessengerHandle() -> StructuredMessengerHandle {
 		let (type, label): (ContactMessengerHandleType, String?) =
