@@ -148,6 +148,11 @@ export class EntityRestClientMock extends EntityRestClient {
 			return downcast<T>(listElement)
 		} else {
 			//element request
+			const typeEntities = this._entities[typeRef.toString()]
+
+			if (typeEntities == null) {
+				throw new restError.NotFoundError(`Entity for ${typeRef.toString()} not found`)
+			}
 			return this._handleMockElement(this._entities[typeRef.toString()][elementIdToId(id)], id)
 		}
 	}

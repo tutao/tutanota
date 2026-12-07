@@ -489,6 +489,8 @@ class MailLocator implements CommonLocator {
 		const recipientsModel = await this.recipientsModel()
 		const dateProvider = await this.noZoneDateProvider()
 		const undoModel = await this.undoModel()
+		const driveModel = await this.driveModel()
+		await driveModel.init()
 		return () =>
 			new SendMailModel(
 				this.mailFacade,
@@ -507,6 +509,7 @@ class MailLocator implements CommonLocator {
 				},
 				this.syncTracker,
 				undoModel,
+				driveModel,
 			)
 	}
 
@@ -607,6 +610,7 @@ class MailLocator implements CommonLocator {
 		const undoModel = await this.undoModel()
 		const fileApp = EnvProviderSingleton.envProvider.isBrowser() ? null : this.fileApp
 		const driveModel = await this.driveModel()
+		await driveModel.init()
 		const fileDownloader = new AttachmentDownloader(this.fileController, fileApp, this.transferProgressDispatcher, driveModel, (action) =>
 			mailLocator.showDriveDestinationPickerDialog(action),
 		)
@@ -638,6 +642,7 @@ class MailLocator implements CommonLocator {
 				this.syncTracker,
 				this.pluginManager,
 				inboxRuleModel,
+				driveModel,
 			)
 	}
 
@@ -1579,6 +1584,7 @@ class MailLocator implements CommonLocator {
 			this.eventController,
 			this.transferProgressDispatcher,
 			WindowFacadeSingleton.windowFacade,
+			this.logins,
 			() => showWindowCloseConfirmation("closeWindowWithActiveTransfers_msg"),
 		)
 	})

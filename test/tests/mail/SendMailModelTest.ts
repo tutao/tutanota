@@ -204,6 +204,7 @@ o.spec("SendMailModel", () => {
 			},
 			syncTracker,
 			object(),
+			object(),
 		)
 
 		replace(model, "getDefaultSender", () => DEFAULT_SENDER_FOR_TESTING)

@@ -240,7 +240,7 @@ class DriveLocator implements CommonLocator {
 	}
 
 	readonly throttledRouter: lazy<Router> = lazyMemoized(() => new ThrottledRouter())
-	readonly driveOperations: lazyAsync<DriveModel> = lazyMemoized(async () => {
+	readonly driveModel: lazyAsync<DriveModel> = lazyMemoized(async () => {
 		const { DriveModel } = await import("./drive/model/DriveModel.js")
 		const redraw = await this.redraw()
 		const transferController = new DriveTransferController(this.driveFacade, this.blobFacade, redraw, this.fileController)
@@ -251,6 +251,7 @@ class DriveLocator implements CommonLocator {
 			this.eventController,
 			this.transferProgressDispatcher,
 			WindowFacadeSingleton.windowFacade,
+			this.logins,
 			() => showWindowCloseConfirmation("closeWindowWithActiveTransfers_msg"),
 		)
 	})
@@ -278,7 +279,7 @@ class DriveLocator implements CommonLocator {
 			this.syncTracker,
 			this.searchModel,
 			this.searchRouter,
-			await this.driveOperations(),
+			await this.driveModel(),
 		)
 	})
 
@@ -310,6 +311,8 @@ class DriveLocator implements CommonLocator {
 			},
 			async setAutosavedDraftData(_draftData: LocalAutosavedDraftData): Promise<void> {},
 		}
+		const driveModel = await this.driveModel()
+		await driveModel.init()
 
 		return () =>
 			new SendMailModel(
@@ -328,7 +331,8 @@ class DriveLocator implements CommonLocator {
 					return false
 				},
 				this.syncTracker,
-				null,
+				/*undoModel=*/ null,
+				driveModel,
 			)
 	}
 
@@ -1102,7 +1106,7 @@ class DriveLocator implements CommonLocator {
 		const searchModel = await this.searchModel()
 		const router = await this.throttledRouter()
 		const dateProvider = await this.noZoneDateProvider()
-		const driveOperations = await this.driveOperations()
+		const driveOperations = await this.driveModel()
 		return () =>
 			new DriveSearchViewModel(
 				searchRouter,

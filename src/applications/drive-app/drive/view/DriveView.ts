@@ -408,21 +408,6 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 		return m(".mlr-8.mt-8.mb-8.flex.col", [m(DriveProgressBar, { percentage: usedPercentage }), m(".small.mt-4", [usedStorage, " / ", totalStorage])])
 	}
 
-	private createDriveSetupColumn() {
-		return new ViewColumn(
-			{
-				view: () => {
-					return m("", "Drive is not set up")
-				},
-			},
-			ColumnType.Background,
-			{
-				minWidth: layout_size.second_col_min_width + layout_size.third_col_min_width,
-				maxWidth: layout_size.second_col_max_width + layout_size.third_col_max_width,
-			},
-		)
-	}
-
 	private createMainColumn(
 		headerAttrs: AppHeaderAttrs,
 		showMoveItemDialog: DriveViewAttrs["showMoveItemDialog"],

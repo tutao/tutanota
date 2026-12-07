@@ -332,7 +332,8 @@ class CalendarLocator implements CommonLocator {
 					return false
 				},
 				this.syncTracker,
-				null,
+				/*undoModel=*/ null,
+				/*driveModel=*/ null,
 			)
 	}
 
