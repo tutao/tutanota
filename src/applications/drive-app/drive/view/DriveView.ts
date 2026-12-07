@@ -61,9 +61,10 @@ import { DriveBetaBanner } from "../../../../ui/base/DriveBetaMessageBanner"
 import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { TitledCard } from "../../../../ui/TitledCard"
 import { Checkbox, CheckboxAttrs } from "../../../../ui/base/Checkbox"
-import { PrimaryButton, PrimaryButtonAttrs } from "../../../../ui/base/buttons/VariantButtons"
+import { PrimaryButton, PrimaryButtonAttrs, SecondaryButton } from "../../../../ui/base/buttons/VariantButtons"
 import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
 import { HighestTierPlans } from "../../../../entities/sys/Utils"
+import { LogoutUrl } from "../../../../ui/utils/RouteChange"
 
 export type MailFileSender = (item: DriveFile) => unknown
 
@@ -736,6 +737,11 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 	private isSubmitted: boolean = false
 
 	view({ attrs }: Vnode<OnboardingViewAttrs>): Children {
+		// On mobile Drive apps, there is currently no way to get back from of the onboarding view,
+		// as the sidebar is not populated at this point in time.
+		// To make users feel less pressured to upgrade, we are offering a way to go back to the account selector.
+		const showLogoutButton = Singletons.clientDetector.isDriveApp()
+
 		return m(
 			".height-100p.flex.justify-center.items-center.surface-container-background",
 			m(
@@ -746,7 +752,9 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 					subTitle: null,
 					classes: ["dialog-width-m"],
 					style: {
+						margin: px(size.spacing_16),
 						padding: px(size.spacing_24),
+						maxWidth: "100vw",
 
 						// This place is not a place of honor. No highly esteemed deed is commemorated here.
 						// Nothing valued is here.
@@ -775,7 +783,14 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 								},
 							} satisfies CheckboxAttrs),
 							m(
-								".mt-24.flex.row.justify-end",
+								".mt-24.flex.row.justify-end.wrap.gap-8",
+								showLogoutButton
+									? m(SecondaryButton, {
+											label: "switchAccount_action",
+											onclick: () => m.route.set(LogoutUrl),
+											width: "flex",
+										})
+									: null,
 								m(PrimaryButton, {
 									label: "startUsingDrive_action",
 									onclick: () => {
@@ -791,7 +806,14 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 							m("p", lang.getTranslationText("driveRequiresUpgrade1_msg")),
 							m("p", lang.getTranslationText("driveRequiresUpgrade2_msg")),
 							m(
-								".mt-24.flex.row.justify-end",
+								".mt-24.flex.row.justify-end.wrap.gap-8",
+								showLogoutButton
+									? m(SecondaryButton, {
+											label: "switchAccount_action",
+											onclick: () => m.route.set(LogoutUrl),
+											width: "flex",
+										})
+									: null,
 								m(PrimaryButton, {
 									label: "upgrade_action",
 									onclick: () => {
