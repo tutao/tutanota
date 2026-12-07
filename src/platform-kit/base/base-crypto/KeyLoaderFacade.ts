@@ -141,9 +141,6 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 		const keyPairGroupId = elementIdToId(group._id)
 		let keyPair: Nullable<KeyPair>
 		let symGroupKey: VersionedKey
-		console.log(
-			`KeyLoaderFacade - loadKeyPairImpl for group:${group._id}. group.groupKeyVersion:${group.groupKeyVersion}, requestedVersion: ${requestedVersion}, currentGroupKey.version:${currentGroupKey.version}, forTypeId:${forTypeId}`,
-		)
 
 		if (requestedVersion > currentGroupKey.version) {
 			throw new Error(`Not possible to get newer key version than is cached for group ${keyPairGroupId}`)
@@ -154,6 +151,9 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 			} else {
 				if (cryptoUtils.parseKeyVersion(group.groupKeyVersion) < currentGroupKey.version) {
 					// this should not happen we want to find out where we actually call this from
+					console.log(
+						`KeyLoaderFacade - loadKeyPairImpl for group:${group._id}. group.groupKeyVersion:${group.groupKeyVersion}, requestedVersion: ${requestedVersion}, currentGroupKey.version:${currentGroupKey.version}, forTypeId:${forTypeId}`,
+					)
 					try {
 						throw new Error()
 					} catch (e) {
