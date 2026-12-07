@@ -15,7 +15,7 @@ export function napiPlugin({ modulePath, platform, architecture }) {
 			modulePath = path.join(path.resolve(modulePath), "/napi-out")
 			for (let arch of resolveArch(architecture)) {
 				const targetTuple = getTargetTupleWithLibc(platform, arch)
-				const fileName = `${moduleName}.${targetTuple}.node`
+				const fileName = `${moduleName}.${targetTuple}.node`.toLowerCase()
 				const normalizedDstDir = path.normalize(opts.dir)
 				await fs.promises.mkdir(normalizedDstDir, { recursive: true })
 				// napi outputs the platform name lower-cased and we want canonical platform names everywhere.
