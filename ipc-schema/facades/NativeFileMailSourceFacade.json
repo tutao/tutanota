@@ -1,0 +1,39 @@
+{
+	"name": "NativeFileMailSourceFacade",
+	"type": "facade",
+	"senders": ["web"],
+	"receivers": ["desktop"],
+	"doc": "Facade implemented by the native desktop client that reads and parses .eml/.mbox files so that the web worker can import them with the TypeScript importer (see FileMailImporter). It does not import anything itself.",
+	"methods": {
+		"openMailSource": {
+			"doc": "Reads the given .eml/.mbox files and prepares the mails in them to be read in batches with readMails. Must be closed with closeMailSource.",
+			"arg": [
+				{
+					"fileUris": "List<string>"
+				}
+			],
+			"ret": "ImportFileMailSource"
+		},
+		"readMails": {
+			"doc": "Parses the next (up to) limit mails of the source. Mails that can not be parsed are skipped and counted as failed. The batch is marked as exhausted when there is nothing left to read.",
+			"arg": [
+				{
+					"sourceId": "string"
+				},
+				{
+					"limit": "number"
+				}
+			],
+			"ret": "ImportFileMailBatch"
+		},
+		"closeMailSource": {
+			"doc": "Releases the source.",
+			"arg": [
+				{
+					"sourceId": "string"
+				}
+			],
+			"ret": "void"
+		}
+	}
+}

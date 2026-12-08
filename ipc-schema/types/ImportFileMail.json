@@ -1,0 +1,28 @@
+{
+	"name": "ImportFileMail",
+	"type": "struct",
+	"doc": "A mail read from an .eml or .mbox file, with everything that is needed to import it. Dates are timestamps in milliseconds.",
+	"fields": {
+		"sourceId": "string",
+		"subject": "string",
+		"bodyText": "string",
+		"sentDate": "number",
+		"receivedDate": "number",
+		"state": "string",
+		"unread": "boolean",
+		"messageId": "string?",
+		"inReplyTo": "string?",
+		"references": "List<string>",
+		"senderMailAddress": "string",
+		"senderName": "string",
+		"method": "string",
+		"replyType": "string",
+		"differentEnvelopeSender": "string?",
+		"headers": "string",
+		"replyTos": "List<ImportFileMailRecipient>",
+		"toRecipients": "List<ImportFileMailRecipient>",
+		"ccRecipients": "List<ImportFileMailRecipient>",
+		"bccRecipients": "List<ImportFileMailRecipient>",
+		"attachments": "List<ImportFileMailAttachment>"
+	}
+}

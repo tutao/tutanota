@@ -14,6 +14,7 @@ import {
 	MobilePaymentsFacade,
 	MobileSystemFacade,
 	NativeCredentialsFacade,
+	NativeFileMailSourceFacade,
 	NativeMailImportFacade,
 	OauthFacade,
 	SearchTextInAppFacade,
@@ -31,6 +32,7 @@ import {
 	MobilePaymentsFacadeSendDispatcher,
 	MobileSystemFacadeSendDispatcher,
 	NativeCredentialsFacadeSendDispatcher,
+	NativeFileMailSourceFacadeSendDispatcher,
 	NativeMailImportFacadeSendDispatcher,
 	NativePushFacadeSendDispatcher,
 	OauthFacadeSendDispatcher,
@@ -67,6 +69,7 @@ export type DesktopInterfaces = {
 	searchTextFacade: SearchTextInAppFacade
 	desktopSettingsFacade: SettingsFacadeSendDispatcher
 	desktopSystemFacade: DesktopSystemFacade
+	nativeFileMailSourceFacade: NativeFileMailSourceFacade
 	nativeMailImportFacade: NativeMailImportFacade
 	interWindowEventSender: InterWindowEventFacadeSendDispatcher
 	exportFacade: ExportFacade
@@ -140,6 +143,7 @@ export function createDesktopInterfaces(native: NativeInterfaceMain): DesktopInt
 		searchTextFacade: new SearchTextInAppFacadeSendDispatcher(native),
 		desktopSettingsFacade: new SettingsFacadeSendDispatcher(native),
 		desktopSystemFacade: new DesktopSystemFacadeSendDispatcher(native),
+		nativeFileMailSourceFacade: new NativeFileMailSourceFacadeSendDispatcher(native),
 		nativeMailImportFacade: new NativeMailImportFacadeSendDispatcher(native),
 		interWindowEventSender: new InterWindowEventFacadeSendDispatcher(native),
 		exportFacade: new ExportFacadeSendDispatcher(native),

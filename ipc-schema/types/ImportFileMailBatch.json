@@ -1,0 +1,10 @@
+{
+	"name": "ImportFileMailBatch",
+	"type": "struct",
+	"doc": "The next mails read from an import source.",
+	"fields": {
+		"mails": "List<ImportFileMail>",
+		"failedCount": "number",
+		"exhausted": "boolean"
+	}
+}

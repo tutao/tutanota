@@ -1,0 +1,11 @@
+{
+	"name": "ImportFileMailAttachment",
+	"type": "struct",
+	"doc": "An attachment of a mail read from a file that is going to be imported.",
+	"fields": {
+		"name": "string",
+		"mimeType": "string",
+		"cid": "string?",
+		"data": "bytes"
+	}
+}

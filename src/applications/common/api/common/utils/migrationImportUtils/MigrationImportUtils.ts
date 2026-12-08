@@ -1,4 +1,4 @@
-import { MigrationMail, MigrationMailAddress, MigrationMailAttachment } from "./MigrationMail.js"
+import { MigrationMail, MigrationMailAddress, MigrationMailAttachment, ParsedMigrationMail } from "./MigrationMail.js"
 import { MigrationMailboxSpecialUse } from "./MigrationMailbox.js"
 import { plainTextToHtml } from "./PlainTextToHtmlConverter"
 import { getServerMigrationConfigForDomain, MailboxMigrationProvider, ServerMigrationConfig } from "./MigrationKnownConfigs"
@@ -12,7 +12,13 @@ import {
 	OAuthTokenEndpointResponseLegacy,
 } from "@tutao/entities/tutanota"
 import { createOAuthToken, OAuthToken, UserMigrationInfo } from "@tutao/entities/sys"
-import { ImportMailParams, MigrationImportAttachments, MigrationImportDataFile } from "../../../worker/facades/lazy/ImportMailFacade"
+import {
+	ImportFileMailParams,
+	ImportMailContentParams,
+	ImportMailParams,
+	MigrationImportAttachments,
+	MigrationImportDataFile,
+} from "../../../worker/facades/lazy/ImportMailFacade"
 import {
 	CalendarMethod,
 	calendarMethodToMailMethod,
@@ -145,26 +151,18 @@ function validDateOrNull(date: Date | null | undefined): Date | null {
 	return date instanceof Date && !Number.isNaN(date.getTime()) ? date : null
 }
 
-export function migrationMailToImportMailParams(
-	migrationMail: MigrationMail,
-	folderSyncStateId: IdTuple,
-	deduplicatedAttachments: MigrationImportAttachments | null,
-	migrationFolderSyncStates: MailboxMigrationFolderSyncState[],
-): ImportMailParams {
+function importMailContentParams(migrationMail: ParsedMigrationMail, attachments: MigrationImportAttachments | null): ImportMailContentParams {
 	const fromMailAddress = migrationMail.envelope?.from?.at(0)?.address ?? ""
 	const fromName = migrationMail.envelope?.from?.at(0)?.name ?? ""
 	const senderMailAddress = migrationMail.envelope?.sender?.at(0)?.address ?? null
 
 	const differentEnvelopeSender = senderMailAddress !== fromMailAddress ? senderMailAddress : null
 
-	let attachments = deduplicatedAttachments
 	if (!attachments) {
 		attachments = migrationMail.attachments ? importAttachmentsFromMigrationMailAttachments(migrationMail.attachments) : null
 	}
 
 	const bodyText = migrationMail.body?.html.trim() || (migrationMail.body?.plaintext.trim() ? plainTextToHtml(migrationMail.body.plaintext) : "")
-
-	const isLegacyGmail = migrationMail.imapUid !== undefined && migrationMail.labels !== undefined
 
 	const sentDate = validDateOrNull(migrationMail.envelope?.date)
 	const receivedDate = validDateOrNull(migrationMail.internalDate)
@@ -174,8 +172,6 @@ export function migrationMailToImportMailParams(
 		bodyText: bodyText,
 		sentDate: sentDate ?? new Date(0),
 		receivedDate: receivedDate ?? new Date(0),
-		state: mailStateFromMigrationMailbox(migrationMail),
-		unread: unreadFromMigrationMail(migrationMail),
 		messageId: migrationMail.envelope?.messageId ?? null,
 		senderMailAddress: fromMailAddress,
 		senderName: fromName,
@@ -191,6 +187,21 @@ export function migrationMailToImportMailParams(
 		inReplyTo: migrationMail.envelope?.inReplyTo ?? null,
 		references: migrationMail.envelope?.references ?? [],
 		sourceId: migrationMail.sourceId,
+	}
+}
+
+export function migrationMailToImportMailParams(
+	migrationMail: MigrationMail,
+	folderSyncStateId: IdTuple,
+	deduplicatedAttachments: MigrationImportAttachments | null,
+	migrationFolderSyncStates: MailboxMigrationFolderSyncState[],
+): ImportMailParams {
+	const isLegacyGmail = migrationMail.imapUid !== undefined && migrationMail.labels !== undefined
+
+	return {
+		...importMailContentParams(migrationMail, deduplicatedAttachments),
+		state: mailStateFromMigrationMailbox(migrationMail),
+		unread: unreadFromMigrationMail(migrationMail),
 		imapUid: migrationMail.imapUid ?? null,
 		imapModSeq: migrationMail.modSeq ?? null,
 		mailboxMigrationFolderSyncState: folderSyncStateId,
@@ -199,6 +210,17 @@ export function migrationMailToImportMailParams(
 				? labelsFromMigrationLabelsLegacy(migrationMail.labels, migrationFolderSyncStates)
 				: labelsFromMigrationLabels(migrationMail.labels, migrationFolderSyncStates)
 			: [],
+	}
+}
+
+/**
+ * Params for a mail that is imported from a file (.eml/.mbox). The mail is imported as received and read, into a folder chosen by the user.
+ */
+export function importFileMailParamsFromParsedMail(parsedMail: ParsedMigrationMail): ImportFileMailParams {
+	return {
+		...importMailContentParams(parsedMail, null),
+		state: MailState.RECEIVED,
+		unread: false,
 	}
 }
 
@@ -295,7 +317,7 @@ function unreadFromMigrationMail(migrationMail: MigrationMail): boolean {
 	return !(migrationMail.flags?.has(SEEN_FLAG) ?? false)
 }
 
-function mailMethodFromMigrationMail(migrationMail: MigrationMail): MailMethod {
+function mailMethodFromMigrationMail(migrationMail: ParsedMigrationMail): MailMethod {
 	const iCalAttachments = migrationMail.attachments?.find((attachment) => {
 		return attachment.mimeType === TEXT_CALENDAR_MIME_TYPE
 	})
@@ -303,7 +325,7 @@ function mailMethodFromMigrationMail(migrationMail: MigrationMail): MailMethod {
 	return calendarMethod ? calendarMethodToMailMethod(calendarMethod) : MailMethod.NONE
 }
 
-function replyTypeFromMigrationMail(migrationMail: MigrationMail): ReplyType {
+function replyTypeFromMigrationMail(migrationMail: ParsedMigrationMail): ReplyType {
 	const flags = migrationMail.flags
 	if (flags === undefined) {
 		return ReplyType.NONE

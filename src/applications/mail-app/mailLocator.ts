@@ -155,6 +155,7 @@ import { CalendarEvent, CalendarEventAttendee, Contact, Mail, MailboxProperties 
 import { GroupType, ShareableGroupType } from "../../entities/sys/Utils"
 import { ClientModelInfo } from "@tutao/instance-pipeline"
 import { MailboxImporter } from "./workerUtils/migration/MailboxImporter"
+import { FileMailImporter } from "./workerUtils/import/FileMailImporter"
 
 import { ParsedEventAlarmTuple } from "../calendar-app/calendar/export/CalendarParser"
 import { showWindowCloseConfirmation } from "../../ui/base/GuiUtils"
@@ -256,6 +257,7 @@ class MailLocator implements CommonLocator {
 	driveFileSharingFacade!: DriveFileSharingFacade
 	transferProgressDispatcher!: TransferProgressDispatcher
 	mailboxImporter!: MailboxImporter
+	fileMailImporter!: FileMailImporter
 
 	private nativeInterfaces: NativeInterfaces | null = null
 	private fileMailImportController: FileMailImportController | null = null
@@ -896,6 +898,7 @@ class MailLocator implements CommonLocator {
 			spamClassifier,
 			driveFacade,
 			mailboxImporter,
+			fileMailImporter,
 			driveFileSharingFacade,
 		} = this.worker.getWorkerInterface() as WorkerInterface
 		this.loginFacade = loginFacade
@@ -963,6 +966,7 @@ class MailLocator implements CommonLocator {
 		})
 		this.autosaveFacade = autosaveFacade
 		this.mailboxImporter = mailboxImporter
+		this.fileMailImporter = fileMailImporter
 
 		this.usageTestModel = new UsageTestModel(
 			{

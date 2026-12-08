@@ -20,6 +20,8 @@ import { NativeCredentialsFacade } from "@tutao/native-bridge/generatedIpc/types
 import { NativeCredentialsFacadeReceiveDispatcher } from "./NativeCredentialsFacadeReceiveDispatcher.js"
 import { NativeCryptoFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { NativeCryptoFacadeReceiveDispatcher } from "./NativeCryptoFacadeReceiveDispatcher.js"
+import { NativeFileMailSourceFacade } from "@tutao/native-bridge/generatedIpc/types"
+import { NativeFileMailSourceFacadeReceiveDispatcher } from "./NativeFileMailSourceFacadeReceiveDispatcher.js"
 import { NativeMailImportFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { NativeMailImportFacadeReceiveDispatcher } from "./NativeMailImportFacadeReceiveDispatcher.js"
 import { NativePushFacade } from "@tutao/native-bridge/generatedIpc/types"
@@ -48,6 +50,7 @@ export class DesktopGlobalDispatcher {
 	private readonly migrationSyncSystemFacade: MigrationSyncSystemFacadeReceiveDispatcher
 	private readonly nativeCredentialsFacade: NativeCredentialsFacadeReceiveDispatcher
 	private readonly nativeCryptoFacade: NativeCryptoFacadeReceiveDispatcher
+	private readonly nativeFileMailSourceFacade: NativeFileMailSourceFacadeReceiveDispatcher
 	private readonly nativeMailImportFacade: NativeMailImportFacadeReceiveDispatcher
 	private readonly nativePushFacade: NativePushFacadeReceiveDispatcher
 	private readonly oauthFacade: OauthFacadeReceiveDispatcher
@@ -67,6 +70,7 @@ export class DesktopGlobalDispatcher {
 		migrationSyncSystemFacade: MigrationSyncSystemFacade,
 		nativeCredentialsFacade: NativeCredentialsFacade,
 		nativeCryptoFacade: NativeCryptoFacade,
+		nativeFileMailSourceFacade: NativeFileMailSourceFacade,
 		nativeMailImportFacade: NativeMailImportFacade,
 		nativePushFacade: NativePushFacade,
 		oauthFacade: OauthFacade,
@@ -86,6 +90,7 @@ export class DesktopGlobalDispatcher {
 		this.migrationSyncSystemFacade = new MigrationSyncSystemFacadeReceiveDispatcher(migrationSyncSystemFacade)
 		this.nativeCredentialsFacade = new NativeCredentialsFacadeReceiveDispatcher(nativeCredentialsFacade)
 		this.nativeCryptoFacade = new NativeCryptoFacadeReceiveDispatcher(nativeCryptoFacade)
+		this.nativeFileMailSourceFacade = new NativeFileMailSourceFacadeReceiveDispatcher(nativeFileMailSourceFacade)
 		this.nativeMailImportFacade = new NativeMailImportFacadeReceiveDispatcher(nativeMailImportFacade)
 		this.nativePushFacade = new NativePushFacadeReceiveDispatcher(nativePushFacade)
 		this.oauthFacade = new OauthFacadeReceiveDispatcher(oauthFacade)
@@ -118,6 +123,8 @@ export class DesktopGlobalDispatcher {
 				return this.nativeCredentialsFacade.dispatch(methodName, args)
 			case "NativeCryptoFacade":
 				return this.nativeCryptoFacade.dispatch(methodName, args)
+			case "NativeFileMailSourceFacade":
+				return this.nativeFileMailSourceFacade.dispatch(methodName, args)
 			case "NativeMailImportFacade":
 				return this.nativeMailImportFacade.dispatch(methodName, args)
 			case "NativePushFacade":

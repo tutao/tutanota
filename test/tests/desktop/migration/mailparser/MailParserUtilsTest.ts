@@ -1,5 +1,7 @@
 import o from "@tutao/otest"
+import { MailState } from "../../../../../src/entities/tutanota/Utils"
 import {
+	importFileMailParamsFromEmlSource,
 	migrationMailFromGmailMessage,
 	migrationMailFromGraphMessage,
 	migrationMailFromImapFlowFetchMessageObject,
@@ -29,6 +31,27 @@ o.spec("MailParserUtils", function () {
 		o(result.flags?.size).equals(0)
 		o(result.labels).equals(undefined)
 		o(result.rfc822Source).equals(source)
+	})
+
+	o.spec("importFileMailParamsFromEmlSource", () => {
+		const eml = Buffer.from(
+			"From: Alice <a@b.com>\r\nTo: c@d.com\r\nSubject: Hello\r\nDate: Tue, 14 Nov 2023 22:13:20 +0000\r\nMessage-ID: <1@b.com>\r\n\r\nbody",
+		)
+
+		o("imports as read received mail with the date of the mail", async function () {
+			const result = await importFileMailParamsFromEmlSource(eml, "file:///a.eml")
+
+			o(result.sourceId).equals("file:///a.eml")
+			o(result.subject).equals("Hello")
+			o(result.senderMailAddress).equals("a@b.com")
+			o(result.senderName).equals("Alice")
+			o(result.unread).equals(false)
+			o(result.state).equals(MailState.RECEIVED)
+			o(result.sentDate.getTime()).equals(1700000000000)
+			o(result.receivedDate.getTime()).equals(1700000000000)
+			o(result.messageId).equals("<1@b.com>")
+			o(result.toRecipients.map((r) => r.address)).deepEquals(["c@d.com"])
+		})
 	})
 
 	o.spec("migrationMailFromGmailMessage", () => {

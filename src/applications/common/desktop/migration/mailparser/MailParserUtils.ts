@@ -12,6 +12,8 @@ import { ProgrammingError } from "@tutao/app-env"
 import { FetchMessageObject } from "imapflow"
 import { GraphApiMessageResource, GraphApiRecipient } from "../m365sync/GraphApiClient"
 import { GmailApiMessageResource } from "../gmailsync/GmailApiClient"
+import { importFileMailParamsFromParsedMail } from "../../../api/common/utils/migrationImportUtils/MigrationImportUtils"
+import type { ImportFileMailParams } from "../../../api/worker/facades/lazy/ImportMailFacade"
 
 const SEEN_FLAG = "\\Seen"
 const FLAGGED_FLAG = "\\Flagged"
@@ -82,6 +84,26 @@ export async function migrationMailFromGmailMessage(message: GmailApiMessageReso
 		belongsToMailbox,
 		rfc822Source: source,
 	}
+}
+
+/**
+ * Parses the source of a single mail from an .eml file (or one mail of an .mbox file) so that it can be imported with ImportMailFacade.importFileMails().
+ * @param source the rfc822 source of the mail
+ * @param sourceId identifies the mail in the import, must be unique for all mails of one import (attachments of a batch are keyed by it)
+ */
+export async function importFileMailParamsFromEmlSource(source: Buffer, sourceId: string): Promise<ImportFileMailParams> {
+	const parsedMailRFC822 = await new RFC822Parser().parseSource(source)
+	return importFileMailParamsFromParsedMail({
+		sourceId,
+		size: source.length,
+		// there is no internal date in a file, the date of the mail is the best we know
+		internalDate: parsedMailRFC822.parsedEnvelope?.date,
+		envelope: parsedMailRFC822.parsedEnvelope,
+		body: parsedMailRFC822.parsedBody,
+		attachments: parsedMailRFC822.parsedAttachments,
+		headers: parsedMailRFC822.parsedHeaders,
+		rfc822Source: source,
+	})
 }
 
 export function migrationMailFromGraphMessage(message: GraphApiMessageResource, belongsToMailbox: MigrationMailbox): MigrationMail {

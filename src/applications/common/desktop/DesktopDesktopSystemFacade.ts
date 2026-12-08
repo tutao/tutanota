@@ -10,6 +10,8 @@ import { createDataFile } from "../api/worker/utils/DataFile.js"
 import { ProgrammingError } from "@tutao/app-env"
 
 export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
+	private readonly importingEmlPaths = new Set<string>()
+
 	constructor(
 		private readonly wm: WindowManager,
 		private readonly window: ApplicationWindow,
@@ -57,9 +59,15 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 	async importEmlFromWindow(): Promise<void> {
 		const emlPath = this.window.emlPath
 		if (emlPath == null) throw new ProgrammingError("not an eml window")
-		// the import needs a login, the app window takes care of it
-		const appWindow = await this.wm.getLastFocused(true)
-		appWindow.focus()
-		await appWindow.commonNativeFacade.handleFileImport([pathToFileURL(emlPath).toString()])
+		// the request waits for the login, a repeated request for the same file must not queue another import
+		if (this.importingEmlPaths.has(emlPath)) return
+		this.importingEmlPaths.add(emlPath)
+		try {
+			const appWindow = await this.wm.getLastFocused(true)
+			appWindow.focus()
+			await appWindow.commonNativeFacade.handleFileImport([pathToFileURL(emlPath).toString()])
+		} finally {
+			this.importingEmlPaths.delete(emlPath)
+		}
 	}
 }

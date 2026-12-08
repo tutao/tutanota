@@ -39,7 +39,8 @@ export type MigrationMailBody = {
 	plaintext: string
 }
 
-export type MigrationMail = {
+/** A parsed mail that does not (yet) belong to a mailbox of a migration, e.g. read from an .eml file. */
+export interface ParsedMigrationMail {
 	imapUid?: number
 	sourceId: string
 	modSeq?: bigint
@@ -51,6 +52,9 @@ export type MigrationMail = {
 	body?: MigrationMailBody
 	attachments?: MigrationMailAttachment[]
 	headers?: string
-	belongsToMailbox: MigrationMailbox
 	rfc822Source?: Buffer
+}
+
+export interface MigrationMail extends ParsedMigrationMail {
+	belongsToMailbox: MigrationMailbox
 }

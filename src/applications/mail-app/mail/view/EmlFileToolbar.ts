@@ -11,7 +11,7 @@ export interface EmlFileToolbarAttrs {
 	forceLightMode: boolean
 	toggleForceLightMode: () => unknown
 	/** hands the file over to the app window, see DesktopDesktopSystemFacade.importEmlFromWindow */
-	importEml: () => unknown
+	importEml: (() => unknown) | null
 }
 
 /**
@@ -31,7 +31,7 @@ export class EmlFileToolbar implements Component<EmlFileToolbarAttrs> {
 			...mailActions.map((action) => m(IconButton, action)),
 			toggleLightMode ? m(IconButton, toggleLightMode) : null,
 			m(".nav-bar-spacer"),
-			m(IconButton, { icon: Icons.CloudUploadFilled, label: "import_action", click: attrs.importEml }),
+			attrs.importEml ? m(IconButton, { icon: Icons.CloudUploadFilled, label: "import_action", click: attrs.importEml }) : null,
 		])
 	}
 

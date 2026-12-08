@@ -18,6 +18,7 @@ import {
 	createImportedMailDetailsBlob,
 	createImportedRecipients,
 	createImportMailData2,
+	createImportMailGetIn,
 	createImportMailDataMailReference,
 	createImportMailPostIn,
 	createNewImportAttachment,
@@ -27,6 +28,7 @@ import {
 	ImportedMailAddress,
 	ImportMailData2TypeRef,
 	ImportMailDataMailReference,
+	ImportMailService_GET,
 	ImportMailService_POST,
 } from "@tutao/entities/tutanota"
 import { assertNotNull, getFirstOrThrow, isEmpty, Nullable, promiseMap } from "@tutao/utils"
@@ -48,13 +50,12 @@ export type MigrationImportDataFile = DataFile & { fileHash: string | null }
 export type MigrationImportAttachment = MigrationImportTutaFileId | MigrationImportDataFile
 export type MigrationImportAttachments = ReadonlyArray<MigrationImportTutaFileId | MigrationImportDataFile>
 
-export interface ImportMailParams {
+/** the parts of an imported mail that are derived from the content of the mail only and are the same for migrations and file imports */
+export interface ImportMailContentParams {
 	subject: string
 	bodyText: string
 	sentDate: Date
 	receivedDate: Date
-	state: MailState
-	unread: boolean
 	messageId: string | null
 	inReplyTo: string | null
 	references: string[]
@@ -70,10 +71,26 @@ export interface ImportMailParams {
 	bccRecipients: RecipientList
 	attachments: MigrationImportAttachments | null
 	sourceId: string // imapUid.toString() for IMAP imported mails
+}
+
+/**
+ * A mail that is imported from a file (.eml/.mbox) into a folder of a mailbox, there is no migration (IMAP, labels...) involved.
+ * It must be serializable, because it is sent from the desktop client that parses the files to the worker.
+ */
+export interface ImportFileMailParams extends ImportMailContentParams {
+	state: MailState
+	unread: boolean
+}
+
+/** the parts of a migrated mail that are specific to the migration */
+export interface ImportMailMigrationParams {
 	imapUid: number | null
 	imapModSeq: bigint | null
-	mailboxMigrationFolderSyncState: IdTuple
 	labels: IdTuple[]
+}
+
+export interface ImportMailParams extends ImportFileMailParams, ImportMailMigrationParams {
+	mailboxMigrationFolderSyncState: IdTuple
 }
 
 /**
@@ -94,6 +111,47 @@ export class ImportMailFacade {
 	) {}
 
 	async importMails(importMailsParamsList: Array<ImportMailParams>, mailGroupId: Id): Promise<void> {
+		await this.importMailsToTarget(importMailsParamsList, mailGroupId, {
+			importFileMailState: null,
+			mailboxMigrationFolderSyncState: getFirstOrThrow(importMailsParamsList).mailboxMigrationFolderSyncState,
+		})
+	}
+
+	/**
+	 * Imports mails that were read from files (.eml/.mbox) into the folder of the given file mail import state, see {@link createFileMailImportState}.
+	 */
+	async importFileMails(importFileMailParamsList: Array<ImportFileMailParams>, mailGroupId: Id, importFileMailState: IdTuple): Promise<void> {
+		await this.importMailsToTarget(importFileMailParamsList, mailGroupId, { importFileMailState, mailboxMigrationFolderSyncState: null })
+	}
+
+	/**
+	 * Creates the state of an import from files on the server, which defines the folder the mails are imported into, and returns its id.
+	 * @throws if the import is disabled for the user
+	 */
+	async createFileMailImportState(mailGroupId: Id, targetFolder: IdTuple, totalMails: number): Promise<IdTuple> {
+		const mailGroupKey = await this.keyLoader.getCurrentSymGroupKey(mailGroupId)
+		const sessionKey = this.symmetricCipherUtils.aes256RandomKey()
+		const ownerEncSessionKey = this.cryptoWrapper.encryptKeyWithVersionedKey(mailGroupKey, sessionKey)
+		const importMailGetIn = createImportMailGetIn({
+			ownerGroup: mailGroupId,
+			ownerKeyVersion: ownerEncSessionKey.encryptingKeyVersion.toString(),
+			ownerEncSessionKey: ownerEncSessionKey.key,
+			newImportedMailSetName: "@internal-mailset",
+			totalMails: totalMails.toString(),
+			targetMailFolder: targetFolder,
+		})
+		const importMailGetOut = await this.serviceExecutor.execute(ImportMailService_GET, importMailGetIn, {
+			...DEFAULT_EXTRA_SERVICE_PARAMS,
+			sessionKey,
+		})
+		return importMailGetOut.importFileMailState
+	}
+
+	private async importMailsToTarget(
+		importMailsParamsList: ReadonlyArray<ImportFileMailParams & Partial<ImportMailMigrationParams>>,
+		mailGroupId: Id,
+		target: { importFileMailState: IdTuple | null; mailboxMigrationFolderSyncState: IdTuple | null },
+	): Promise<void> {
 		let encImports2: Array<StringWrapper> = []
 		const mailGroupKey = await this.keyLoader.getCurrentSymGroupKey(mailGroupId)
 		const mailKeyToMigrationImportAttachments = new Map<string, MigrationImportAttachments>(
@@ -181,7 +239,7 @@ export class ImportMailFacade {
 				}),
 				mail: importedMail,
 				inReplyTo: importMailParams.inReplyTo,
-				labels: importMailParams.labels,
+				labels: importMailParams.labels ?? [],
 				mailDetailsBlob: importedMailDetailsBlob,
 				messageId: importMailParams.messageId,
 				references: importMailParams.references.map(referenceToImportMailDataMailReference),
@@ -212,8 +270,8 @@ export class ImportMailFacade {
 		for (const encImports2 of chunkedEncImports2) {
 			const importMailPostIn = createImportMailPostIn({
 				encImports: [],
-				importFileMailState: null,
-				mailboxMigrationFolderSyncState: getFirstOrThrow(importMailsParamsList).mailboxMigrationFolderSyncState,
+				importFileMailState: target.importFileMailState,
+				mailboxMigrationFolderSyncState: target.mailboxMigrationFolderSyncState,
 				encImports2,
 			})
 			await this.serviceExecutor.execute(ImportMailService_POST, importMailPostIn, {

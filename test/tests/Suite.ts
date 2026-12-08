@@ -15,6 +15,7 @@ import "./api/common/utils/PlainTextToHtmlConverterTest.js"
 import "./api/worker/facades/MailboxMigrationFacadeTest.js"
 import "./api/worker/facades/ImportMailFacadeTest.js"
 import "./api/worker/utils/migration/MailboxImporterTest"
+import "./api/worker/utils/import/FileMailImporterTest.js"
 import "./settings/migration/MailboxMigrationControllerTest.js"
 import "./settings/migration/oauth/OAuthHandlerTest.js"
 import "./settings/migration/oauth/MigrationErrorHandlerTest.js"
@@ -358,6 +359,7 @@ async function setupSuite({ integration }: { integration?: boolean }) {
 		await import("./desktop/files/DesktopFileFacadeTest.js")
 		await import("./desktop/migration/DesktopMigrationSyncSystemFacadeTest.js")
 		await import("./desktop/migration/mailparser/MailParserUtilsTest.js")
+		await import("./desktop/mailimport/MboxSplitterTest.js")
 		await import("./desktop/DesktopOauthWindowFacadeTest.js")
 		await import("./desktop/migration/imapsync/ImapSyncSessionTest.js")
 		await import("./desktop/migration/imapsync/DifferentialUidLoaderTest.js")

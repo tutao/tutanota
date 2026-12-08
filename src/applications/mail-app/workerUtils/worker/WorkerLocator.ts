@@ -19,6 +19,7 @@ import {
 	FileFacadeSendDispatcher,
 	InterWindowEventFacadeSendDispatcher,
 	MigrationSyncSystemFacadeSendDispatcher,
+	NativeFileMailSourceFacadeSendDispatcher,
 	NativeCryptoFacadeSendDispatcher,
 	NativePushFacadeSendDispatcher,
 	SqlCipherFacadeSendDispatcher,
@@ -80,6 +81,7 @@ import { createRsaImplementation } from "../../../../app-kit/native-bridge/worke
 import { TutanotaEntityMigrator } from "../../../common/api/worker/TutanotaEntityMigrator.js"
 import { initClientModels } from "../../../common/api/common/ClientModelInfoInitializer"
 import { MailboxImporter } from "../migration/MailboxImporter"
+import { FileMailImporter } from "../import/FileMailImporter"
 import { CustomContactEventCacheHandler } from "./CustomContactEventCacheHandler"
 import { WebMailIndexer } from "../index/WebMailIndexer"
 import { CustomImportFileMailStateCacheHandler } from "./CustomImportFileMailStateCacheHandler"
@@ -145,6 +147,7 @@ export type WorkerLocatorType = {
 
 	// Migration mail import
 	mailboxImporter: lazyAsync<MailboxImporter>
+	fileMailImporter: lazyAsync<FileMailImporter>
 }
 
 export const locator: WorkerLocatorType = {} as any
@@ -699,12 +702,10 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	}
 
 	const domainConfig = new DomainConfigProvider().getCurrentDomainConfig()
-	locator.mailboxImporter = lazyMemoized(async () => {
+	const importMailFacade = lazyMemoized(async () => {
 		const { ImportMailFacade } = await import("../../../common/api/worker/facades/lazy/ImportMailFacade.js")
-		const { MailboxMigrationFacade } = await import("../../../common/api/worker/facades/lazy/MailboxMigrationFacade.js")
-		const mailFacade = await locator.mail()
 		const blobFacade = await locator.blob()
-		const importMailFacade = new ImportMailFacade(
+		return new ImportMailFacade(
 			locator.base.serviceExecutor,
 			locator.base.cachingEntityClient,
 			blobFacade,
@@ -715,6 +716,14 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 			locator.base.symmetricCipherUtils,
 			locator.base.keyEncryption,
 		)
+	})
+	locator.fileMailImporter = lazyMemoized(async () => {
+		const { FileMailImporter } = await import("../import/FileMailImporter.js")
+		return new FileMailImporter(new NativeFileMailSourceFacadeSendDispatcher(worker), await importMailFacade(), locator.base.cachingEntityClient)
+	})
+	locator.mailboxImporter = lazyMemoized(async () => {
+		const { MailboxMigrationFacade } = await import("../../../common/api/worker/facades/lazy/MailboxMigrationFacade.js")
+		const mailFacade = await locator.mail()
 		const mailboxMigrationFacade = new MailboxMigrationFacade(
 			mailFacade,
 			locator.base.serviceExecutor,
@@ -725,7 +734,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 			locator.base.user,
 		)
 
-		return new MailboxImporter(new MigrationSyncSystemFacadeSendDispatcher(worker), mailboxMigrationFacade, importMailFacade, locator.base.user)
+		return new MailboxImporter(new MigrationSyncSystemFacadeSendDispatcher(worker), mailboxMigrationFacade, await importMailFacade(), locator.base.user)
 	})
 
 	const eventBusCoordinator = new EventBusEventCoordinator(

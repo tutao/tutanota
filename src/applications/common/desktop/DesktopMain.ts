@@ -78,6 +78,7 @@ import { AlarmScheduler } from "../calendar/date/AlarmScheduler.js"
 import { DesktopExternalCalendarFacade } from "./ipc/DesktopExternalCalendarFacade.js"
 import { customFetch, netAgent } from "./net/NetAgent"
 import { DesktopMailImportFacade } from "./mailimport/DesktopMailImportFacade.js"
+import { DesktopFileMailSourceFacade } from "./mailimport/DesktopFileMailSourceFacade.js"
 import { MailboxExportPersistence } from "./export/MailboxExportPersistence.js"
 import { DesktopExportLock } from "./export/DesktopExportLock"
 import { ClientOnlyTypeModelResolver, InstanceKeyProviderMakerInterface, InstancePipeline, NamedClientModel } from "../../../platform-kit/instance-pipeline"
@@ -456,6 +457,7 @@ async function createComponents(): Promise<Components> {
 			new DesktopMigrationSyncSystemFacade(migrationSyncFactory, migrationInitFolderSyncFactory),
 			nativeCredentialsFacade,
 			desktopCrypto,
+			new DesktopFileMailSourceFacade(),
 			desktopImportFacade,
 			pushFacade,
 			new DesktopOauthWindowFacade(electron, path, shortcutManager),

@@ -1,0 +1,9 @@
+{
+	"name": "ImportFileMailSource",
+	"type": "struct",
+	"doc": "The mails of a set of .eml/.mbox files that were opened to be read in batches.",
+	"fields": {
+		"sourceId": "string",
+		"totalMails": "number"
+	}
+}

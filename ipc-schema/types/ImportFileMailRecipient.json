@@ -1,0 +1,9 @@
+{
+	"name": "ImportFileMailRecipient",
+	"type": "struct",
+	"doc": "A sender or recipient of a mail read from a file that is going to be imported.",
+	"fields": {
+		"address": "string",
+		"name": "string"
+	}
+}

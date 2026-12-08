@@ -27,6 +27,8 @@ export class EmlWindowView implements TopLevelView {
 	private showExternalContent = false
 	private forceLightMode = false
 	private showImportBanner = true
+	/** set once the import was requested, so that it is only done once per window */
+	private importRequested = false
 
 	constructor() {
 		this.view = this.view.bind(this)
@@ -85,7 +87,7 @@ export class EmlWindowView implements TopLevelView {
 			showExternalContentAction: () => (this.showExternalContent = true),
 			forceLightMode: this.forceLightMode,
 			toggleForceLightMode: () => (this.forceLightMode = !this.forceLightMode),
-			importEml: () => this.importMail(),
+			importEml: this.importRequested ? null : () => this.importMail(),
 		})
 	}
 
@@ -115,7 +117,8 @@ export class EmlWindowView implements TopLevelView {
 				message: "emlFromFile_msg",
 				icon: Icons.CloudUploadFilled,
 				buttons: [
-					{ label: "import_action", click: () => this.importMail() },
+					// the file was handed over to the app window, there is nothing to click anymore
+					...(this.importRequested ? [] : [{ label: "import_action" as const, click: () => this.importMail() }]),
 					{ label: "close_alt", click: () => (this.showImportBanner = false) },
 				],
 			}),
@@ -124,10 +127,17 @@ export class EmlWindowView implements TopLevelView {
 
 	/** The app window asks for the login if necessary and imports the file, see DesktopDesktopSystemFacade. */
 	private async importMail() {
+		// the request may wait for the login, further clicks must not queue more imports of the same file
+		if (this.importRequested) return
+		this.importRequested = true
+		m.redraw()
 		try {
 			await mailLocator.desktopSystemFacade.importEmlFromWindow()
 		} catch (e) {
 			console.warn("could not import eml file", e)
+			// allow another try
+			this.importRequested = false
+			m.redraw()
 			await Dialog.message("unknownError_msg")
 		}
 	}
