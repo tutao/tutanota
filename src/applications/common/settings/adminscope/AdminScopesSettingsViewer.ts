@@ -11,13 +11,10 @@ import { UpdatableSettingsViewer } from "../Interfaces.js"
 import { AdminScopeDetailsViewer } from "./AdminScopeDetailsViewer.js"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { getElementId, isSameId, OperationType } from "../../../../platform-kit/meta"
+import { attachDropdown } from "../../../../ui/base/Dropdown"
 
 EnvProvider.assertMainOrNode()
 
-/**
- * Lists the admin scopes of the customer and allows global admins to create and delete them. Selecting a scope opens the
- * {@link AdminScopeDetailsViewer} to manage its users, shared mailboxes and local admins.
- */
 export class AdminScopesSettingsViewer implements UpdatableSettingsViewer {
 	private scopes: AdminScope[] | null = null
 	private selectedScope: AdminScope | null = null
@@ -27,7 +24,7 @@ export class AdminScopesSettingsViewer implements UpdatableSettingsViewer {
 		private readonly focusDetailsViewer: () => unknown,
 	) {
 		this.view = this.view.bind(this)
-		void this.loadScopes()
+		this.loadScopes()
 	}
 
 	view(): Children {
@@ -58,11 +55,17 @@ export class AdminScopesSettingsViewer implements UpdatableSettingsViewer {
 					click: () => this.selectScope(scope),
 				},
 			],
-			actionButtonAttrs: {
-				label: "delete_action",
-				icon: Icons.TrashFilled,
-				click: () => this.deleteScope(scope),
-			},
+			actionButtonAttrs: attachDropdown({
+				mainButtonAttrs: { label: "more_label", icon: Icons.More },
+				childAttrs: async () => [
+					{ label: "edit_action", icon: Icons.PenFilled, click: () => this.editScope(scope) },
+					{
+						label: "delete_action",
+						icon: Icons.TrashFilled,
+						click: () => this.deleteScope(scope),
+					},
+				],
+			}),
 		}
 	}
 
@@ -80,6 +83,20 @@ export class AdminScopesSettingsViewer implements UpdatableSettingsViewer {
 				inputValidator: (name) => (name.trim() === "" ? "enterName_msg" : null),
 			},
 			(name) => locator.userManagementFacade.createAdminScope(name.trim()),
+		)
+	}
+
+	private editScope(scope: AdminScope) {
+		Dialog.showProcessTextInputDialog(
+			{
+				title: "createAdminScope_action",
+				label: "name_label",
+				inputValidator: (name) => (name.trim() === "" ? "enterName_msg" : null),
+			},
+			async (name) => {
+				scope.name = name
+				await locator.entityClient.update(scope)
+			},
 		)
 	}
 

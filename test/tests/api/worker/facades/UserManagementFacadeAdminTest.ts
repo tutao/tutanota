@@ -143,7 +143,7 @@ o.spec("UserManagementFacade admin roles and admin scopes", function () {
 		verify(serviceExecutor.execute(AdminPromotionDemotionService_PUT, createAdminPromotionDemotionPutIn({ user: userId, promote: true }), null))
 	})
 
-	o.test("createAdminScope wraps a fresh session key with the current admin group key", async function () {
+	o.test("createAdminScope creates admin scope with passed name and current admin gk", async function () {
 		const adminGroupKey = freshVersioned(object<AesKey>())
 		adminGroupKey.version = 3
 		const sessionKey = object<Aes256Key>()

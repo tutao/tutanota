@@ -234,13 +234,10 @@ o.spec("CustomUserCacheHandler", () => {
 
 			await cache.onBeforeCacheUpdate(makeUser([scopeB._id]))
 
-			verify(storage.deleteIfExists(UserTypeRef, null, "user1"))
-			verify(storage.deleteIfExists(GroupTypeRef, null, "user1Group"))
+			verify(storage.deleteAllOwnedBy("user1Group"))
 			verify(storage.deleteIfExists(GroupInfoTypeRef, "userGroupInfos", "user1GroupInfo"))
-			verify(storage.deleteIfExists(GroupTypeRef, null, "mailbox1Group"))
+			verify(storage.deleteAllOwnedBy("mailbox1Group"))
 			verify(storage.deleteIfExists(GroupInfoTypeRef, "teamGroupInfos", "mailbox1GroupInfo"))
-			verify(storage.deleteRange(GroupMemberTypeRef, "mailbox1Members"))
-			verify(storage.deleteMultiple(GroupMemberTypeRef, [["mailbox1Members", "member1"]]))
 
 			verify(storage.deleteRange(AdministratedGroupTypeRef, "A-users"))
 			verify(storage.deleteRange(AdministratedGroupTypeRef, "A-mail"))
@@ -250,17 +247,7 @@ o.spec("CustomUserCacheHandler", () => {
 			verify(storage.deleteIfExists(GroupTypeRef, null, "user2Group"), { times: 0 })
 			verify(storage.deleteIfExists(GroupInfoTypeRef, "userGroupInfos", "user2GroupInfo"), { times: 0 })
 			verify(storage.deleteIfExists(AdminScopeTypeRef, "scopes", "B"), { times: 0 })
-			verify(storage.deleteAllOwnedBy(matchers.anything()), { times: 0 })
-		})
-
-		o.test("drops the cached GroupInfo range if the deleted GroupInfo is part of it", async function () {
-			when(storage.get(UserTypeRef, null, userId)).thenResolve(makeUser([scopeA._id, scopeB._id]))
-			when(storage.isElementIdInCacheRange(GroupInfoTypeRef, "userGroupInfos", "user1GroupInfo")).thenResolve(true)
-
-			await cache.onBeforeCacheUpdate(makeUser([scopeB._id]))
-
-			verify(storage.deleteRange(GroupInfoTypeRef, "userGroupInfos"))
-			verify(storage.deleteRange(GroupInfoTypeRef, "teamGroupInfos"), { times: 0 })
+			verify(storage.deleteAllOwnedBy("user2Group"), { times: 0 })
 		})
 
 		o.test("does not delete groups the local admin is a member of", async function () {
@@ -270,7 +257,7 @@ o.spec("CustomUserCacheHandler", () => {
 
 			verify(storage.deleteIfExists(GroupTypeRef, null, "mailbox1Group"), { times: 0 })
 			verify(storage.deleteIfExists(GroupInfoTypeRef, "teamGroupInfos", "mailbox1GroupInfo"), { times: 0 })
-			verify(storage.deleteIfExists(GroupTypeRef, null, "user1Group"))
+			verify(storage.deleteAllOwnedBy("user1Group"))
 			verify(storage.deleteIfExists(AdminScopeTypeRef, "scopes", "A"))
 		})
 

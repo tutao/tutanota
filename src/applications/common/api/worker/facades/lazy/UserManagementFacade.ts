@@ -90,11 +90,6 @@ export class UserManagementFacade {
 		await this.serviceExecutor.execute(ResetPasswordService_POST, data, null)
 	}
 
-	/**
-	 * Changes the admin role of {@param user} to {@param newRole}.
-	 * Becoming an admin or losing the admin role is done via the MembershipService (membership in the admin group), switching between local and
-	 * global admin is done via the AdminPromotionDemotionService because the user stays member of the admin group.
-	 */
 	async changeAdminRole(user: User, newRole: AdminType): Promise<void> {
 		const currentRole = getAdminType(user)
 		if (currentRole === newRole) {
@@ -112,10 +107,6 @@ export class UserManagementFacade {
 		}
 	}
 
-	/**
-	 * Switches an existing member of the admin group between local admin and global admin.
-	 * @param localAdmin true to demote a global admin to a local admin, false to promote a local admin to a global admin.
-	 */
 	async setAdminRole(userId: Id, localAdmin: boolean): Promise<void> {
 		const data = createAdminPromotionDemotionPutIn({
 			user: userId,

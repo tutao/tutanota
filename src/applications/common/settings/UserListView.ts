@@ -197,9 +197,9 @@ export class UserListView implements UpdatableSettingsViewer {
 		AddUserDialog.show()
 	}
 
-	async onEntityUpdatesReceived<T>(updates: ReadonlyArray<EntityUpdateData>): Promise<void> {
+	async onEntityUpdatesReceived<T>(updates: ReadonlyArray<EntityUpdateData>, eventOwnerGroupId: Id): Promise<void> {
 		for (const update of updates) {
-			if (isUpdateFor(locator.logins.getUserController().user, update)) {
+			if (locator.logins.getUserController().isUpdateForLoggedInUserInstance(update, eventOwnerGroupId)) {
 				await this.onLoggedInUserUpdated()
 			} else if (this.loadedAsLocalAdmin) {
 				await this.processLocalAdminUpdate(update)

@@ -1,17 +1,8 @@
-import {
-	AdministratedGroup,
-	AdministratedGroupTypeRef,
-	AdminScope,
-	AdminScopeTypeRef,
-	GroupInfo,
-	GroupInfoTypeRef,
-	User,
-	UserTypeRef,
-} from "@tutao/entities/sys"
+import { AdministratedGroup, AdministratedGroupTypeRef, AdminScope, AdminScopeTypeRef, GroupInfo, GroupInfoTypeRef, UserTypeRef } from "@tutao/entities/sys"
 import { GroupType } from "../../../../entities/sys/Utils"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient.js"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { elementIdPart, getElementId, listIdPart, OperationType } from "../../../../platform-kit/meta"
+import { ElementId, elementIdPart, getElementId, listIdPart, OperationType } from "../../../../platform-kit/meta"
 import { groupByAndMap, promiseMap } from "../../../../platform-kit/utils"
 import { NotAuthorizedError, NotFoundError } from "../../../../platform-kit/rest-client/error"
 import { ListElementListModel } from "../../misc/ListElementListModel.js"
@@ -266,7 +257,7 @@ export async function applyScopedGroupInfoChanges(
 	}
 }
 
-export async function loadAssignedAdminScopes(entityClient: EntityClient, userId: User["_id"]): Promise<IdTuple[]> {
+export async function loadAssignedAdminScopes(entityClient: EntityClient, userId: ElementId): Promise<IdTuple[]> {
 	const user = await entityClient.load(UserTypeRef, userId)
 	return getAdminGroupMembership(user)?.grantedAdminScopes ?? []
 }

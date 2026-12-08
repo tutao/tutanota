@@ -9,14 +9,14 @@ import { LoginController } from "../../../../src/applications/common/api/main/Lo
 import { downcast } from "../../../../src/platform-kit/utils"
 import { SessionType } from "../../../../src/platform-kit/app-env"
 
-function makeUser(adminMembership: "none" | "local" | "global", accountType: AccountType = AccountType.PAID): User {
+function makeUser(adminMembership: AdminType, accountType: AccountType = AccountType.PAID): User {
 	const memberships = [createTestEntity(GroupMembershipTypeRef, { groupType: GroupType.User, group: "userGroup" })]
-	if (adminMembership !== "none") {
+	if (adminMembership !== AdminType.No_Admin) {
 		memberships.push(
 			createTestEntity(GroupMembershipTypeRef, {
 				groupType: GroupType.Admin,
 				group: "adminGroup",
-				admin: adminMembership === "local" ? AdminType.Local_Admin : AdminType.Global_Admin,
+				admin: adminMembership === AdminType.Local_Admin ? AdminType.Local_Admin : AdminType.Global_Admin,
 			}),
 		)
 	}
@@ -43,7 +43,7 @@ function makeUserController(user: User): UserController {
 o.spec("AdminRoleTest", function () {
 	o.spec("UserUtils", function () {
 		o.test("regular user is no admin", function () {
-			const user = makeUser("none")
+			const user = makeUser(AdminType.No_Admin)
 			o.check(getAdminType(user)).equals(AdminType.No_Admin)
 			o.check(isGlobalAdmin(user)).equals(false)
 			o.check(isLocalAdmin(user)).equals(false)
@@ -51,7 +51,7 @@ o.spec("AdminRoleTest", function () {
 		})
 
 		o.test("admin group member with local admin type is a local admin and not a global admin", function () {
-			const user = makeUser("local")
+			const user = makeUser(AdminType.Local_Admin)
 			o.check(getAdminType(user)).equals(AdminType.Local_Admin)
 			o.check(isGlobalAdmin(user)).equals(false)
 			o.check(isLocalAdmin(user)).equals(true)
@@ -59,7 +59,7 @@ o.spec("AdminRoleTest", function () {
 		})
 
 		o.test("admin group member with global admin type is a global admin", function () {
-			const user = makeUser("global")
+			const user = makeUser(AdminType.Global_Admin)
 			o.check(getAdminType(user)).equals(AdminType.Global_Admin)
 			o.check(isGlobalAdmin(user)).equals(true)
 			o.check(isLocalAdmin(user)).equals(false)
@@ -67,7 +67,7 @@ o.spec("AdminRoleTest", function () {
 		})
 
 		o.test("admin group member with no admin type is no admin", function () {
-			const user = makeUser("global")
+			const user = makeUser(AdminType.Global_Admin)
 			user.memberships.find((m) => m.groupType === GroupType.Admin)!.admin = AdminType.No_Admin
 			o.check(getAdminType(user)).equals(AdminType.No_Admin)
 			o.check(isGlobalAdmin(user)).equals(false)
@@ -76,7 +76,7 @@ o.spec("AdminRoleTest", function () {
 		})
 
 		o.test("external users are never admins", function () {
-			const user = makeUser("global", AccountType.EXTERNAL)
+			const user = makeUser(AdminType.Global_Admin, AccountType.EXTERNAL)
 			o.check(getAdminType(user)).equals(AdminType.No_Admin)
 			o.check(isAnyAdmin(user)).equals(false)
 		})
@@ -84,14 +84,14 @@ o.spec("AdminRoleTest", function () {
 
 	o.spec("UserController", function () {
 		o.test("regular user", function () {
-			const controller = makeUserController(makeUser("none"))
+			const controller = makeUserController(makeUser(AdminType.No_Admin))
 			o.check(controller.isGlobalAdmin()).equals(false)
 			o.check(controller.isLocalAdmin()).equals(false)
 			o.check(controller.isAnyAdmin()).equals(false)
 		})
 
 		o.test("local admin", function () {
-			const controller = makeUserController(makeUser("local"))
+			const controller = makeUserController(makeUser(AdminType.Local_Admin))
 			o.check(controller.isGlobalAdmin()).equals(false)
 			o.check(controller.isLocalAdmin()).equals(true)
 			o.check(controller.isAnyAdmin()).equals(true)
@@ -99,7 +99,7 @@ o.spec("AdminRoleTest", function () {
 		})
 
 		o.test("global admin", function () {
-			const controller = makeUserController(makeUser("global"))
+			const controller = makeUserController(makeUser(AdminType.Global_Admin))
 			o.check(controller.isGlobalAdmin()).equals(true)
 			o.check(controller.isLocalAdmin()).equals(false)
 			o.check(controller.isAnyAdmin()).equals(true)
@@ -124,21 +124,21 @@ o.spec("AdminRoleTest", function () {
 		})
 
 		o.test("regular user logged in", function () {
-			loginAs(makeUser("none"))
+			loginAs(makeUser(AdminType.No_Admin))
 			o.check(loginController.isGlobalAdminUserLoggedIn()).equals(false)
 			o.check(loginController.isLocalAdminUserLoggedIn()).equals(false)
 			o.check(loginController.isAnyAdminUserLoggedIn()).equals(false)
 		})
 
 		o.test("local admin logged in", function () {
-			loginAs(makeUser("local"))
+			loginAs(makeUser(AdminType.Local_Admin))
 			o.check(loginController.isGlobalAdminUserLoggedIn()).equals(false)
 			o.check(loginController.isLocalAdminUserLoggedIn()).equals(true)
 			o.check(loginController.isAnyAdminUserLoggedIn()).equals(true)
 		})
 
 		o.test("global admin logged in", function () {
-			loginAs(makeUser("global"))
+			loginAs(makeUser(AdminType.Global_Admin))
 			o.check(loginController.isGlobalAdminUserLoggedIn()).equals(true)
 			o.check(loginController.isLocalAdminUserLoggedIn()).equals(false)
 			o.check(loginController.isAnyAdminUserLoggedIn()).equals(true)

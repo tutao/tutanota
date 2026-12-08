@@ -34,9 +34,6 @@ interface LocalAdminEntry {
 	userGroupInfo: GroupInfo
 }
 
-/**
- * Allows global admins to manage an admin scope: add/remove users and shared mailboxes and assign/revoke local admins.
- */
 export class AdminScopeDetailsViewer implements UpdatableSettingsDetailsViewer {
 	private users: GroupInfo[] | null = null
 	private sharedMailboxes: GroupInfo[] | null = null
@@ -44,7 +41,7 @@ export class AdminScopeDetailsViewer implements UpdatableSettingsDetailsViewer {
 	private adminGroupMembers: GroupMember[] = []
 
 	constructor(private scope: AdminScope) {
-		void this.loadAll()
+		this.loadAll()
 	}
 
 	renderView(): Children {
@@ -219,9 +216,10 @@ export class AdminScopeDetailsViewer implements UpdatableSettingsDetailsViewer {
 			} else if (isUpdateForTypeRef(GroupMemberTypeRef, update)) {
 				await this.loadLocalAdmins()
 			} else if (isUpdateForTypeRef(GroupInfoTypeRef, update) && update.operation === OperationType.UPDATE) {
-				const isShown = [...(this.users ?? []), ...(this.sharedMailboxes ?? []), ...(this.localAdmins ?? []).map((a) => a.userGroupInfo)].some(
-					(groupInfo) => elementIdPart(groupInfo._id) === update.instanceId,
-				)
+				const isShown = (this.users ?? [])
+					.concat(this.sharedMailboxes ?? [])
+					.concat((this.localAdmins ?? []).map((a) => a.userGroupInfo))
+					.some((groupInfo) => elementIdPart(groupInfo._id) === update.instanceId)
 				if (isShown) {
 					await this.loadAll()
 				}

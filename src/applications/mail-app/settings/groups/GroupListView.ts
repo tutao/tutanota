@@ -37,11 +37,6 @@ import { OperationType } from "../../../../platform-kit/meta"
 EnvProvider.assertMainOrNode()
 const className = "group-list"
 
-/**
- * Displays a list with the shared mailboxes that are available to manage by the current user.
- * Global admins see all shared mailboxes.
- * Local admins see only the shared mailboxes of their assigned admin scopes.
- */
 export class GroupListView implements UpdatableSettingsViewer {
 	private searchQuery: string = ""
 	private listModel: ListElementListModel<GroupInfo>
@@ -157,9 +152,9 @@ export class GroupListView implements UpdatableSettingsViewer {
 		}
 	}
 
-	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>): Promise<void> {
+	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>, eventOwnerGroupId: Id): Promise<void> {
 		for (const update of updates) {
-			if (isUpdateFor(locator.logins.getUserController().user, update)) {
+			if (locator.logins.getUserController().isUpdateForLoggedInUserInstance(update, eventOwnerGroupId)) {
 				await this.onLoggedInUserUpdated()
 			} else if (this.loadedAsLocalAdmin) {
 				await this.processLocalAdminUpdate(update)
