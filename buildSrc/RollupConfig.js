@@ -27,6 +27,28 @@ export const dependencyMap = {
 	"./postalmime-custom": path.normalize("./libs/postal-mime.js"),
 }
 
+// Rollup does not support path aliases from tsconfig.
+// Rolldown and esbuild do.
+export let tsImportAliases = {
+	"@tutao/utils": path.normalize("build/utils/index.js"),
+	"@tutao/crypto": path.normalize("build/crypto/index.js"),
+	"@tutao/crypto/error": path.normalize("build/crypto/error.js"),
+	"@tutao/usagetests": path.normalize("build/usagetests/index.js"),
+	"@tutao/mimimi": path.normalize("build/mimimi/binding.js"),
+	"@tutao/rest-client": path.normalize("build/rest-client/index.js"),
+	"@tutao/rest-client/error": path.normalize("build/rest-client/error.js"),
+	"@tutao/app-env": path.normalize("build/app-env/index.js"),
+	"@tutao/typerefs": path.normalize("build/meta/index.js"),
+	"@tutao/instance-pipeline": path.normalize("build/instance-pipeline/index.js"),
+	"@tutao/native-bridge/common": path.normalize("build/native-bridge/common/index.js"),
+	"@tutao/native-bridge/worker": path.normalize("build/native-bridge/worker/index.js"),
+	"@tutao/native-bridge/main": path.normalize("build/native-bridge/main/index.js"),
+	"@tutao/native-bridge/shared": path.normalize("build/native-bridge/shared/index.js"),
+	"@tutao/native-bridge/generatedIpc/types": path.normalize("build/native-bridge/common/generatedipc/types/index.js"),
+	"@tutao/local-store": path.normalize("build/local-store/index.js"),
+	"@tutao/network": path.normalize("build/network/index.js"),
+}
+
 /**
  * These are the definitions of chunks with static dependencies. Key is the chunk and values are dependencies to other chunks
  */
@@ -224,7 +246,7 @@ export function resolveLibs(baseDir = ".", extraDependenciesMap = {}) {
 	return {
 		name: "resolve-libs",
 		resolveId(source) {
-			const value = dependencyMap[source] ?? extraDependenciesMap[source]
+			const value = dependencyMap[source] ?? tsImportAliases[source] ?? extraDependenciesMap[source]
 			if (!value) return null
 			const id = path.join(baseDir, value)
 			return { id, resolvedBy: this.name }
