@@ -58,6 +58,7 @@ function wrapInNicerErrorIfPossible(e: PreconditionFailedError): PreconditionFai
 
 export class DriveModel {
 	#operationUpdates: Stream<OperationUpdate | null> = stream(null)
+	/** Un-buffered (only stores `null`) stream of operation updates. */
 	get operationUpdates(): Stream<OperationUpdate | null> {
 		return this.#operationUpdates
 	}
@@ -115,7 +116,7 @@ export class DriveModel {
 					error = null
 				}
 
-				this.operationUpdates({
+				this.sendOperationUpdate({
 					type: op.type,
 					count: op.count,
 					status: update.status as OperationStatus,
@@ -308,14 +309,14 @@ export class DriveModel {
 		const { fileIds, folderIds } = itemsIntoIds(items)
 		try {
 			await this.driveFacade.moveToTrash(fileIds, folderIds)
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Trash,
 				count: items.length,
 				status: OperationStatus.SUCCESS,
 				error: null,
 			})
 		} catch (e) {
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Trash,
 				count: items.length,
 				status: OperationStatus.FAILURE,
@@ -331,14 +332,14 @@ export class DriveModel {
 		const { fileIds, folderIds } = itemsIntoIds(items.map(folderItemToId))
 		try {
 			await this.driveFacade.restoreFromTrash(fileIds, folderIds)
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Restore,
 				count: items.length,
 				status: OperationStatus.SUCCESS,
 				error: null,
 			})
 		} catch (e) {
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Restore,
 				count: items.length,
 				status: OperationStatus.FAILURE,
@@ -349,7 +350,7 @@ export class DriveModel {
 	async moveItems(items: readonly FolderItemId[], destinationId: IdTuple): Promise<void> {
 		try {
 			await moveItems(this.entityClient, this.driveFacade, items, destinationId)
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Move,
 				count: items.length,
 				status: OperationStatus.SUCCESS,
@@ -363,7 +364,7 @@ export class DriveModel {
 			} else if (e instanceof MoveDestinationIsSourceError) {
 				noOp()
 			} else {
-				this.operationUpdates({
+				this.sendOperationUpdate({
 					type: DriveOperationType.Move,
 					count: items.length,
 					status: OperationStatus.FAILURE,
@@ -408,5 +409,10 @@ export class DriveModel {
 				this.deleteWindowCloseListener = null
 			}
 		})
+	}
+
+	private sendOperationUpdate(update: OperationUpdate) {
+		this.#operationUpdates(update)
+		this.#operationUpdates(null)
 	}
 }

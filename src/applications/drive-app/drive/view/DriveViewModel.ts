@@ -181,6 +181,7 @@ export class DriveViewModel {
 
 		this.loginController.waitForFullLogin().then(() => this.refreshStorage())
 		await this.driveModel.init()
+
 		this.initialized.resolve()
 	}
 
@@ -209,6 +210,7 @@ export class DriveViewModel {
 	public async currentPlanSupportsDrive(): Promise<boolean> {
 		return (await this.loginController.getUserController().getPlanConfig()).drive
 	}
+
 	operationUpdates(): Stream<OperationUpdate | null> {
 		return this.driveModel.operationUpdates
 	}

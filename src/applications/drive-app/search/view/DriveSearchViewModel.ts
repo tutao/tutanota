@@ -96,7 +96,6 @@ export class DriveSearchViewModel {
 	private sortingPreference: Readonly<SortingPreference> = { order: "asc", column: SortColumn.name }
 	private currentQuery: string = ""
 	private listStateSubscription: Stream<unknown> | null = null
-
 	roots: DriveRootFolders | null = null
 
 	constructor(
@@ -112,6 +111,8 @@ export class DriveSearchViewModel {
 	) {}
 
 	readonly init = async () => {
+		// note: this is not idempotent, there might be multiple loads at the same time, if you need something to
+		// run strictly once add another onceInit that's memoized
 		if (this.roots) {
 			return
 		}

@@ -113,12 +113,9 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 
 	oncreate() {
 		KeyManager.get().registerShortcuts(this.shortcuts)
-		this.operationUpdatesSubscription = this.driveViewModel.operationUpdates()
-		if (this.operationUpdatesSubscription) {
-			this.operationUpdatesSubscription.map((maybeOperationUpdate: OperationUpdate | null) => {
-				operationUpdateSnackbar(maybeOperationUpdate)
-			})
-		}
+		this.operationUpdatesSubscription = this.driveViewModel.operationUpdates().map((maybeOperationUpdate: OperationUpdate | null) => {
+			operationUpdateSnackbar(maybeOperationUpdate)
+		})
 	}
 
 	onremove() {
