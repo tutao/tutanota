@@ -109,7 +109,7 @@ export async function runTestBuild({ clean, ci }) {
 				resolveLibs(".."),
 				nodeGypPlugin({
 					rootDir: projectRoot,
-					platform: getCanonicalPlatformName(process.platform),
+					platform: process.platform,
 					architecture: process.arch,
 					nodeModule: "@signalapp/sqlcipher",
 					environment: "node",

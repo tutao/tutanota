@@ -35,7 +35,7 @@ function validateOpts(opts) {
 }
 
 async function cli(nodeModule, { environment, rootDir, forceRebuild, copyTarget }) {
-	const platform = getCanonicalPlatformName(process.platform)
+	const platform = process.platform
 	const architecture = getValidArchitecture(process.platform, process.arch)
 	const paths = await getCachedLibPaths({ rootDir, nodeModule, environment, platform, architecture }, console.log.bind(console))
 

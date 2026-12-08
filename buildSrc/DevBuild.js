@@ -241,6 +241,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 
 	await runStep("Desktop: Rolldown", async () => {
 		const canonicalPlatform = getCanonicalPlatformName(process.platform)
+		const nodePlatform = canonicalPlatform.toLowerCase()
 		const architecture = getValidArchitecture(canonicalPlatform, process.arch)
 
 		const inputOptions = {
@@ -254,7 +255,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 				resolveLibs(),
 				nodeGypPlugin({
 					rootDir: projectRoot,
-					platform: canonicalPlatform,
+					platform: nodePlatform,
 					architecture,
 					nodeModule: "@signalapp/sqlcipher",
 					// we build for Electron, but it uses NAPI so it's fine to build for node
@@ -262,7 +263,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 					targetName: "node_sqlcipher",
 				}),
 				napiPlugin({
-					platform: canonicalPlatform,
+					platform: nodePlatform,
 					architecture,
 					modulePath: "src/app-kit/mimimi",
 				}),
@@ -270,7 +271,7 @@ async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 				canonicalPlatform === "Win32"
 					? nodeGypPlugin({
 							rootDir: projectRoot,
-							platform: canonicalPlatform,
+							platform: nodePlatform,
 							architecture,
 							nodeModule: "@indutny/simple-windows-notifications",
 							environment: "node",

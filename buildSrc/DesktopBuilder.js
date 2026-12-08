@@ -80,7 +80,7 @@ export async function buildDesktop({
 		nameSuffix,
 		version,
 		updateUrl,
-		iconPath: path.join(projectRoot, "/resources/desktop-icons/logo-solo-red.png" + (platform === "win32" ? ".ico" : "")),
+		iconPath: path.join(projectRoot, "/resources/desktop-icons/logo-solo-red.png" + (platform === "Win32" ? ".ico" : "")),
 		notarize,
 		unpacked,
 		sign: signed,
@@ -88,7 +88,7 @@ export async function buildDesktop({
 	})
 	console.log("updateUrl is", updateUrl)
 	await fs.promises.writeFile("./build/package.json", JSON.stringify(content), "utf-8")
-	if (platform === "win32") await getMapirs(distDir)
+	if (platform === "Win32") await getMapirs(distDir)
 
 	// prepare files
 	try {
@@ -116,9 +116,9 @@ export async function buildDesktop({
 	await electronBuilder.build({
 		// @ts-ignore this is the argument to the cli but it's not in ts types?
 		_: ["build"],
-		win: platform === "win32" ? [] : undefined,
-		mac: platform === "darwin" ? [] : undefined,
-		linux: platform === "linux" ? [] : undefined,
+		win: platform === "Win32" ? [] : undefined,
+		mac: platform === "Darwin" ? [] : undefined,
+		linux: platform === "Linux" ? [] : undefined,
 		publish: "always",
 		project: distDir,
 		config: {
@@ -166,6 +166,7 @@ export async function buildDesktop({
  */
 async function rollupDesktop(dirname, outDir, version, platform, architecture, disableMinify, networkDebugging) {
 	const canonicalPlatform = getCanonicalPlatformName(platform)
+	const nodePlatform = canonicalPlatform.toLowerCase()
 
 	const mainFiles = ["src/applications/common/desktop/DesktopBootstrap.ts", "src/applications/common/desktop/sqlworker-bootstrap.ts"]
 	const mainBundle = await rollup({
@@ -186,7 +187,7 @@ async function rollupDesktop(dirname, outDir, version, platform, architecture, d
 			}),
 			nodeGypPlugin({
 				rootDir: projectRoot,
-				platform: canonicalPlatform,
+				platform: nodePlatform,
 				architecture: architecture,
 				nodeModule: "@signalapp/sqlcipher",
 				// we build for Electron, but it uses NAPI so it's fine to build for node
@@ -197,7 +198,7 @@ async function rollupDesktop(dirname, outDir, version, platform, architecture, d
 			canonicalPlatform === "Win32"
 				? nodeGypPlugin({
 						rootDir: projectRoot,
-						platform: canonicalPlatform,
+						platform: nodePlatform,
 						architecture,
 						nodeModule: "@indutny/simple-windows-notifications",
 						environment: "node",
@@ -205,7 +206,7 @@ async function rollupDesktop(dirname, outDir, version, platform, architecture, d
 					})
 				: undefined,
 			napiPlugin({
-				platform: canonicalPlatform,
+				platform: nodePlatform,
 				architecture,
 				modulePath: "src/app-kit/mimimi",
 			}),
