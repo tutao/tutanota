@@ -15,6 +15,12 @@ o.spec("EmlImport", () => {
 		o.check(other).deepEquals([jpg])
 	})
 
+	o.test("mbox files are not imported by dropping them", () => {
+		const { eml, other } = partitionEmlFiles([file("a.mbox", "application/mbox"), file("b.mbox", "")])
+		o.check(eml).deepEquals([])
+		o.check(other.length).equals(2)
+	})
+
 	o.test("only non-eml files", () => {
 		const { eml, other } = partitionEmlFiles([file("a.csv", "text/csv")])
 		o.check(eml).deepEquals([])

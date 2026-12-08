@@ -9,7 +9,6 @@ import { ElectronUpdater } from "./ElectronUpdater.js"
 import { Socketeer } from "./Socketeer"
 import { DesktopAlarmStorage } from "./sse/DesktopAlarmStorage"
 import { DesktopAlarmScheduler } from "./sse/DesktopAlarmScheduler"
-import { resolveMboxFile } from "./files/MboxReader.js"
 import { InfoLink, lang } from "../../../ui/utils/LanguageViewModel"
 import { DesktopNetworkClient } from "./net/DesktopNetworkClient.js"
 import { DesktopNativeCryptoFacade } from "./DesktopNativeCryptoFacade"
@@ -515,7 +514,7 @@ async function startupInstance(components: Components) {
 	// macOS passes opened files here and not as command line arguments
 	app.on("open-file", (e, path) => {
 		e.preventDefault()
-		if (!path.toLowerCase().endsWith(".eml") && resolveMboxFile(path) == null) return
+		if (!path.toLowerCase().endsWith(".eml")) return
 		app.whenReady().then(() => desktopUtils.openEmlFiles(wm, [path]))
 	})
 	app.on("will-quit", () => tfs.clear())

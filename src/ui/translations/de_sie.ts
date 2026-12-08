@@ -712,7 +712,6 @@ export default {
 		"emlImportNotAllowedInFolder_msg": "In diesen Ordner können keine E-Mails importiert werden. Ziehen Sie sie in einen anderen Ordner.",
 		"emlImportTooManyFiles_msg": "Sie haben mehr als {1} Dateien hineingezogen. Um so viele E-Mails zu importieren, nutzen Sie bitte stattdessen den Import in den Einstellungen.",
 		"emlImportOpenSettings_action": "Importeinstellungen öffnen",
-		"emlManyWindows_msg": "Diese Datei enthält {1} E-Mails. Jede davon wird in einem eigenen Fenster geöffnet. Möchten Sie fortfahren?",
 		"emlOrMboxInSharingFiles_msg": "Eine oder mehrere E-Mail-Dateien wurden erkannt. Möchten Sie diese importieren oder an eine E-Mail anhängen?",
 		"emptyIcsFile_msg": "Die Datei war leer. Keine Ereignisse zu importieren.",
 		"emptyShortcut_msg": "Der Shortcut ist leer",

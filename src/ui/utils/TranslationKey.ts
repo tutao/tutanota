@@ -1552,7 +1552,6 @@ export type TranslationKeyType =
 	| "emlImportNotAllowedInFolder_msg"
 	| "emlImportTooManyFiles_msg"
 	| "emlImportOpenSettings_action"
-	| "emlManyWindows_msg"
 	| "emlOrMboxInSharingFiles_msg"
 	| "emails_label"
 	| "email_label"

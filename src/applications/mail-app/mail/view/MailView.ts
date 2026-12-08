@@ -34,7 +34,6 @@ import { DrawerMenuAttrs } from "../../../common/gui/nav/DrawerMenu.js"
 import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView.js"
 import { showEditFolderDialog } from "./EditFolderDialog.js"
 import { canImportIntoFolder, importEmlFilesIntoFolder, MAX_DROPPED_EML_FILES, partitionEmlFiles } from "./EmlImport.js"
-import { isMboxFile } from "./EmlFile.js"
 import { MailFoldersView } from "./MailFoldersView.js"
 import { FolderColumnView } from "../../../common/gui/FolderColumnView.js"
 import { SidebarSection } from "../../../../ui/SidebarSection.js"
@@ -1203,8 +1202,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 			// the importer expects file URIs, not plain paths
 			const fileUris = await Promise.all(eml.map((file) => mailLocator.desktopSystemFacade.pathToFileUrl(window.nativeApp.getPathForFile(file))))
 			const finalState = await importEmlFilesIntoFolder(fileUris, mailFolder)
-			// an .mbox holds many mails, there is no single one to show
-			if (finalState != null && eml.length === 1 && !isMboxFile(eml[0])) {
+			if (finalState != null && eml.length === 1) {
 				await this.showImportedMail(finalState)
 			}
 		}

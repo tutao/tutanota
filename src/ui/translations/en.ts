@@ -712,7 +712,6 @@ export default {
 		"emlImportNotAllowedInFolder_msg": "Emails can't be imported into this folder. Drop them on another folder.",
 		"emlImportTooManyFiles_msg": "You dropped more than {1} files. To import this many emails, please use the import in the settings instead.",
 		"emlImportOpenSettings_action": "Open import settings",
-		"emlManyWindows_msg": "This file contains {1} emails. Each of them will be opened in its own window. Do you want to continue?",
 		"emlOrMboxInSharingFiles_msg": "One or more email files were detected. Would you like to import or attach them?",
 		"emptyIcsFile_msg": "The file was empty. No events to import.",
 		"emptyShortcut_msg": "Please provide a shortcut for the template",

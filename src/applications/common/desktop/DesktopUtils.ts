@@ -13,18 +13,12 @@ import { WindowManager } from "./DesktopWindowManager.js"
 import { DesktopNotifier } from "./notifications/DesktopNotifier"
 import { CommandExecutor } from "./CommandExecutor"
 import type { WindowsRegistryFacade } from "./integration/WindowsRegistryFacade"
-import { lang } from "../../../ui/utils/LanguageViewModel"
-import { countMboxMails, readMboxMails, resolveMboxFile } from "./files/MboxReader.js"
-import { fileURLToPath } from "node:url"
-
-/** Opening more windows than this at once needs a confirmation by the user. */
-const MAX_WINDOWS_WITHOUT_CONFIRMATION = 10
 
 export const TUTA_PROTOCOL_NOTIFICATION_ACTION = "notification"
 
 export class DesktopUtils {
 	private mailtoArg: string | null
-	/** .eml and .mbox files the app was started with, every mail is opened in its own window */
+	/** .eml files the app was started with, every one is opened in its own window */
 	readonly emlArgs: ReadonlyArray<string>
 
 	constructor(
@@ -35,42 +29,13 @@ export class DesktopUtils {
 		private readonly registry: LazyLoaded<WindowsRegistryFacade>,
 	) {
 		this.mailtoArg = findMailToUrlInArgv(this.process.argv)
-		this.emlArgs = findMailFilePathsInArgv(this.process.argv)
+		this.emlArgs = findEmlPathsInArgv(this.process.argv)
 	}
 
-	/** Opens every .eml file and every mail of every .mbox file in its own window. */
+	/** Opens every .eml file in its own window. */
 	async openEmlFiles(wm: WindowManager, emlPaths: ReadonlyArray<string>): Promise<void> {
 		for (const emlPath of emlPaths) {
-			const mboxFile = resolveMboxFile(emlPath)
-			if (mboxFile != null) {
-				await this.openMboxFile(wm, mboxFile)
-			} else {
-				await wm.openEmlWindow(emlPath)
-			}
-		}
-	}
-
-	/** An mbox holds any number of mails, they are written to the temp directory so that the windows can read them like any other .eml file. */
-	private async openMboxFile(wm: WindowManager, mboxFile: string): Promise<void> {
-		const count = await countMboxMails(mboxFile)
-		if (count === 0) {
-			log.warn("no mails found in", mboxFile)
-			return
-		}
-		if (count > MAX_WINDOWS_WITHOUT_CONFIRMATION) {
-			const { response } = await this.electron.dialog.showMessageBox({
-				type: "question",
-				title: "Tuta",
-				message: lang.getTranslation("emlManyWindows_msg", { "{1}": String(count) }).text,
-				buttons: [lang.getTranslation("open_action").text, lang.getTranslation("cancel_action").text],
-				defaultId: 1,
-				cancelId: 1,
-			})
-			if (response !== 0) return
-		}
-		for await (const mail of readMboxMails(mboxFile)) {
-			const mailUrl = await this.tfs.writeToDisk(mail, "decrypted", undefined, ".eml")
-			await wm.openEmlWindow(fileURLToPath(mailUrl))
+			await wm.openEmlWindow(emlPath)
 		}
 	}
 
@@ -165,7 +130,7 @@ export class DesktopUtils {
 		if (await this.tfs.singleInstanceLockOverridden()) {
 			this.electron.app.quit()
 		} else {
-			const emlPaths = findMailFilePathsInArgv(args)
+			const emlPaths = findEmlPathsInArgv(args)
 			if (emlPaths.length > 0 && findMailToUrlInArgv(args) == null) {
 				// the user only wants to read the files, there is no need to bring up the other windows
 				await this.openEmlFiles(wm, emlPaths)
@@ -339,9 +304,4 @@ function findMailToUrlInArgv(argv: readonly string[]): string | null {
 /** @return paths of existing .eml files from the command line arguments */
 export function findEmlPathsInArgv(argv: readonly string[]): string[] {
 	return argv.filter((arg) => arg.toLowerCase().endsWith(".eml") && fs.existsSync(arg) && fs.statSync(arg).isFile())
-}
-
-/** @return paths of existing .eml and .mbox files from the command line arguments */
-export function findMailFilePathsInArgv(argv: readonly string[]): string[] {
-	return [...findEmlPathsInArgv(argv), ...argv.filter((arg) => resolveMboxFile(arg) != null)]
 }
