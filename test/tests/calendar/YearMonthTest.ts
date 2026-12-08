@@ -125,32 +125,85 @@ o.spec("YearMonth", function () {
 			}
 		})
 		o.test("Works for year with less than 4 digits", function () {
-			o.check(YearMonth.tryCreate(99, 1).encodeAsNumber()).equals(9901)
-			o.check(YearMonth.tryCreate(99, 12).encodeAsNumber()).equals(9912)
+			let yearMonth = YearMonth.decodeFromNumber(9901)
+			o.check(yearMonth.year).equals(99)
+			o.check(yearMonth.month).equals(1)
+
+			yearMonth = YearMonth.decodeFromNumber(9912)
+			o.check(yearMonth.year).equals(99)
+			o.check(yearMonth.month).equals(12)
 		})
 		o.test("Works for year 0", function () {
-			o.check(YearMonth.tryCreate(0, 1).encodeAsNumber()).equals(1)
-			o.check(YearMonth.tryCreate(0, 12).encodeAsNumber()).equals(12)
+			let yearMonth = YearMonth.decodeFromNumber(9901)
+			o.check(yearMonth.year).equals(99)
+			o.check(yearMonth.month).equals(1)
+
+			yearMonth = YearMonth.decodeFromNumber(9912)
+			o.check(yearMonth.year).equals(99)
+			o.check(yearMonth.month).equals(12)
 		})
 		o.test("Works for negative years", function () {
-			o.check(YearMonth.tryCreate(-99, 1).encodeAsNumber()).equals(-9901)
-			o.check(YearMonth.tryCreate(-99, 12).encodeAsNumber()).equals(-9912)
-			o.check(YearMonth.tryCreate(-3333, 1).encodeAsNumber()).equals(-333301)
-			o.check(YearMonth.tryCreate(-3333, 12).encodeAsNumber()).equals(-333312)
+			let yearMonth = YearMonth.decodeFromNumber(-9901)
+			o.check(yearMonth.year).equals(-99)
+			o.check(yearMonth.month).equals(1)
+
+			yearMonth = YearMonth.decodeFromNumber(-9912)
+			o.check(yearMonth.year).equals(-99)
+			o.check(yearMonth.month).equals(12)
+
+			yearMonth = YearMonth.decodeFromNumber(-333301)
+			o.check(yearMonth.year).equals(-3333)
+			o.check(yearMonth.month).equals(1)
+
+			yearMonth = YearMonth.decodeFromNumber(-333312)
+			o.check(yearMonth.year).equals(-3333)
+			o.check(yearMonth.month).equals(12)
 		})
 	})
 	o.spec("isLessThanOrEqual", function () {
-		o.test("Test against JS-Date, for years 2027, 2028", function () {
-			for (const year1 of [2027, 2028]) {
+		o.test("Test against JS-Date, for years 2027, 2028, 0, -3333", function () {
+			const years = [2027, 2028, 0, -3333]
+			for (const year1 of years) {
 				for (let month1 = 1; month1 <= 12; ++month1) {
 					const yearMonth1 = YearMonth.tryCreate(year1, month1)
-					for (const year2 of [2027, 2028]) {
+					const jsDate1 = new Date(0)
+					jsDate1.setFullYear(year1, month1 - 1, 1)
+					for (const year2 of years) {
 						for (let month2 = 1; month2 <= 12; ++month2) {
 							const yearMonth2 = YearMonth.tryCreate(year2, month2)
+							const jsDate2 = new Date(0)
+							jsDate2.setFullYear(year2, month2 - 1, 1)
+							o.check(yearMonth1.isLessThanOrEqual(yearMonth2)).equals(jsDate1 <= jsDate2)
 						}
 					}
 				}
 			}
+		})
+	})
+	o.spec("isEqual", function () {
+		o.test("Returns true when equal", function () {
+			for (const [year, month] of [
+				[2026, 1],
+				[2026, 12],
+				[0, 1],
+				[0, 12],
+				[-99, 1],
+				[-99, 12],
+				[-3333, 1],
+				[-3333, 12],
+			]) {
+				o.check(YearMonth.tryCreate(year, month).isEqual(YearMonth.tryCreate(year, month))).equals(true)
+			}
+		})
+		o.test("Returns false when months are no equal", function () {
+			o.check(YearMonth.tryCreate(2026, 1).isEqual(YearMonth.tryCreate(2026, 2))).equals(false)
+		})
+		o.test("Returns false when years are no equal", function () {
+			o.check(YearMonth.tryCreate(2026, 1).isEqual(YearMonth.tryCreate(2027, 1))).equals(false)
+			o.check(YearMonth.tryCreate(2026, 1).isEqual(YearMonth.tryCreate(-2026, 1))).equals(false)
+		})
+		o.test("Returns false when year and month are not equal", function () {
+			o.check(YearMonth.tryCreate(2026, 1).isEqual(YearMonth.tryCreate(2027, 2))).equals(false)
 		})
 	})
 	o.spec("getNumDaysInMonth", function () {
@@ -183,25 +236,7 @@ o.spec("YearMonth", function () {
 			o(YearMonth.tryCreate(2028, 12).getNumDaysInMonth()).equals(31)
 		})
 		o.test("Matches JS-Date's last day in month", function () {
-			for (const year of [
-				// Years near the current year at the time of writing: 2025-2035
-				2025,
-				2026,
-				2027,
-				2028,
-				2029,
-				2030,
-				2031,
-				2032,
-				2033,
-				2035,
-				// Start of centuries
-				1900, // non-leap year
-				2000, // leap year
-				2100, // non-leap year
-				0, // leap year
-				100, // non-leap year
-			]) {
+			for (let year = -3000; year <= 3000; ++year) {
 				for (let month = 1; month <= 12; ++month) {
 					const monthIndex = month - 1
 					let jsDate = new Date(0)

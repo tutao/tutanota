@@ -1,5 +1,6 @@
 import { TimestampRange } from "./date/CalendarUtils"
 import { ProgrammingError } from "@tutao/app-env"
+import { isLeapYear } from "../../../platform-kit/utils/DateUtils"
 
 /**
  * Represents a month in a specific year as a simple wrapper for the data `{year: number, month: number}`.
@@ -85,7 +86,7 @@ export class YearMonth {
 	 * * Dec. 1999: `YearMonth(1999, 12).encodeAsNumber() === 202612`
 	 */
 	encodeAsNumber(): number {
-		return this.year * 100 + this.month
+		return this.year * 100 + (this.year < 0 ? -this.month : this.month)
 	}
 
 	/** @throws {ProgrammingError} */
@@ -93,8 +94,10 @@ export class YearMonth {
 		if (!Number.isSafeInteger(num)) {
 			throw new ProgrammingError(`Cannot decode year and month from floating-point number=${num}: must be integer!`)
 		}
-		const year = Math.floor(num / 100)
-		const month = num - year * 100
+		const monthMaybeNegative = num % 100
+		num -= monthMaybeNegative
+		const year = num / 100
+		const month = Math.abs(monthMaybeNegative)
 		if (month < 1 || month > 12) {
 			throw new ProgrammingError(
 				`Cannot decode number=${num} because the least-significant 2 digits do not contain a valid month in range 1 - 12 (inclusive)!`,
@@ -116,11 +119,11 @@ export class YearMonth {
 	}
 
 	isLessThanOrEqual(other: YearMonth): boolean {
-		return this.encodeAsNumber() <= other.encodeAsNumber()
+		return this.year < other.year || (this.year === other.year && this.month <= other.month)
 	}
 
 	isEqual(other: YearMonth): boolean {
-		return this.encodeAsNumber() === other.encodeAsNumber()
+		return this.year === other.year && this.month === other.month
 	}
 
 	getNextMonth(): YearMonth {
@@ -144,17 +147,7 @@ export class YearMonth {
 	}
 
 	getNumDaysInMonth(): number {
-		const jsDateMonthIndex = this.month - 1
-		const jsDate = new Date(0)
-		// We use setFullYear instead of the Date constructor to avoid years 0-99 being converted to 1900-1999
-		jsDate.setFullYear(
-			this.year,
-			// The 0th day of the next month, is the last day of the previous month, so the return value of
-			// getDate() will be equal to the number of days in the month.
-			jsDateMonthIndex + 1,
-			0,
-		)
-		return jsDate.getDate()
+		return NUM_DAYS_IN_MONTH_LOOKUP_TABLE[isLeapYear(this.year) ? 1 : 0][this.month - 1]
 	}
 
 	toString() {
@@ -162,4 +155,7 @@ export class YearMonth {
 	}
 }
 
-const TAG = "[" + YearMonth.name + "]"
+const NUM_DAYS_IN_MONTH_LOOKUP_TABLE = [
+	[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
+	[31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
+]

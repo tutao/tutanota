@@ -142,3 +142,9 @@ export function isValidDate(date: Date): boolean {
 export function millisToDays(millis: number): number {
 	return millis / TimeConstants.DAY_IN_MILLIS
 }
+
+export function isLeapYear(year: number) {
+	// Leap years are years that are a multiple of 4,
+	// except years that are a multiple of 100 but NOT of 400.
+	return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+}
