@@ -1,4 +1,5 @@
 import { MailboxDetail, MailboxModel } from "../../../common/mailFunctionality/MailboxModel.js"
+import type { MailActionHost } from "./MailActions.js"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient.js"
 import {
 	assertNotNull,
@@ -89,7 +90,7 @@ export interface UndoAction {
 const SYNC_RELOAD_DEBOUNCE_MS = 1000
 
 /** ViewModel for the overall mail view. */
-export class MailViewModel {
+export class MailViewModel implements MailActionHost {
 	/** Beware: this can be a label. */
 	private _folder: MailSet | null = null
 	private _listModel: MailSetListModel | null = null
@@ -383,6 +384,10 @@ export class MailViewModel {
 	 * still necessary to call {@link MailViewModel#getResolvedMails()}.
 	 * @return {Mail[]} that are displayed in the viewer
 	 */
+	getSelectedMails(): readonly Mail[] {
+		return this.listModel?.getSelectedAsArray() ?? []
+	}
+
 	getActionableMails(): readonly Mail[] {
 		// conversationViewModel is not there if we are in multiselect or if nothing is selected.
 		// it should also cover the sticky mail case.

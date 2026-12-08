@@ -7,7 +7,8 @@ import { progressIcon } from "../../../../ui/base/Icon.js"
 import { isNotNull } from "../../../../platform-kit/utils"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { theme } from "../../../../ui/theme.js"
-import { DesktopWindowToolbar } from "../../../../ui/DesktopToolbars.js"
+import { BackgroundColumnLayout } from "../../../../ui/BackgroundColumnLayout.js"
+import { DesktopViewerToolbar } from "../../../../ui/DesktopToolbars.js"
 import { useSpaciousCardSpacing } from "../../../../ui/cards.js"
 import { mailLocator } from "../../mailLocator.js"
 import { EmlMailViewer } from "./EmlMailViewer.js"
@@ -48,10 +49,15 @@ export class EmlWindowView implements TopLevelView {
 
 	view(_vnode: Vnode): Children {
 		const loadState = this.loadState
-		return m(".fill-absolute.flex.col", { style: { backgroundColor: theme.surface_container } }, [
-			loadState.state === "loaded" ? this.renderActions(loadState.mail) : null,
-			m(".flex-grow.rel", this.renderContent(loadState)),
-		])
+		const toolbar = () => (loadState.state === "loaded" ? m(DesktopViewerToolbar, { standalone: true }, this.renderActions(loadState.mail)) : null)
+		// same layout as the viewer of the main window, only that there is no list next to it
+		return m(BackgroundColumnLayout, {
+			backgroundColor: theme.surface_container,
+			// the windows are narrow, which would make the layout use the mobile header, but they always show the toolbar
+			mobileHeader: toolbar,
+			desktopToolbar: toolbar,
+			columnLayout: this.renderContent(loadState),
+		})
 	}
 
 	private renderContent(loadState: LoadState): Children {
@@ -73,16 +79,14 @@ export class EmlWindowView implements TopLevelView {
 	}
 
 	private renderActions(mail: EmlMail): Children {
-		return m(DesktopWindowToolbar, [
-			m(EmlFileToolbar, {
-				mail,
-				showExternalContent: this.showExternalContent,
-				showExternalContentAction: () => (this.showExternalContent = true),
-				forceLightMode: this.forceLightMode,
-				toggleForceLightMode: () => (this.forceLightMode = !this.forceLightMode),
-				importEml: () => this.importMail(),
-			}),
-		])
+		return m(EmlFileToolbar, {
+			mail,
+			showExternalContent: this.showExternalContent,
+			showExternalContentAction: () => (this.showExternalContent = true),
+			forceLightMode: this.forceLightMode,
+			toggleForceLightMode: () => (this.forceLightMode = !this.forceLightMode),
+			importEml: () => this.importMail(),
+		})
 	}
 
 	/** The warnings in the header of the mail. Add new ones here. */

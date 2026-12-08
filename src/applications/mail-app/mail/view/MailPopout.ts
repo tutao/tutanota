@@ -1,12 +1,16 @@
-import { type Mail, MailTypeRef } from "@tutao/entities/tutanota"
-import { noOp } from "../../../../platform-kit/utils"
+import { type Mail, type MailSet, MailTypeRef } from "@tutao/entities/tutanota"
+import { elementIdPart, isSameId, listIdPart, OperationType } from "../../../../platform-kit/meta"
+import { ofClass } from "../../../../platform-kit/utils"
 import { NotFoundError } from "../../../../platform-kit/rest-client/error"
+import { EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { type MailModel, MoveMode } from "../model/MailModel"
+import { isMailDeletable } from "../model/MailChecks.js"
+import { isPermanentDeleteAllowedForFolder } from "../MailUtils"
+import type { MailActionHost } from "./MailActions.js"
+import { listByConversationInFolder } from "./MailViewModel.js"
 import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
-import type { UndoModel } from "../../UndoModel.js"
 import { mailLocator } from "../../mailLocator.js"
-import { promptAndDeleteMails, trashMails } from "./MailGuiUtils.js"
-import { type MailViewerMoreActions, type MailViewerToolbarActions, startExport } from "./MailViewerUtils.js"
-import type { MailViewerViewModel } from "./MailViewerViewModel.js"
 import type { ConversationViewModel } from "./ConversationViewModel.js"
 
 /**
@@ -36,41 +40,87 @@ export async function loadPopoutConversationViewModel(mailId: string): Promise<C
 	return mailLocator.conversationViewModel({ mail, showFolder: false, loadLatestMail: showFullConversation })
 }
 
-/** What the toolbar of the mail viewer offers for the mail, and the actions that the viewer itself needs. */
-export interface PopoutMailActions {
-	readonly toolbar: MailViewerToolbarActions
-	/** for the menu of the toolbar and of the viewer */
-	readonly more: MailViewerMoreActions
-}
-
 /**
- * The actions that the mail viewer offers for the mail of the view model. They depend on the state of the mail, so they have to be asked for again
- * after it changed.
- * @param onMailGone called when an action moved the mail out of where it was shown or deleted it
+ * The mails that the actions of the viewer apply to, and what happens when they are gone, for the window of a popped out mail. For the main window see
+ * {@link MailViewModel}.
+ * There is no list, so the folder of the mail is what the list would show, and the mails of the conversation are the ones that are displayed.
  */
-export function getPopoutMailActions(viewModel: MailViewerViewModel, undoModel: UndoModel, onMailGone: () => void): PopoutMailActions {
-	const { mailModel, mailboxModel } = mailLocator
-	const mail = viewModel.mail
-	const goneIfDone = (action: () => Promise<boolean>) => async () => {
-		if (await action()) onMailGone()
+export class PopoutMailActionHost implements MailActionHost {
+	/** set when an action moved or deleted the mail, so that the window is closed as soon as it is done and not before */
+	private closeWhenGone = false
+	private readonly initialFolderId: IdTuple | null
+
+	constructor(
+		readonly mailModel: MailModel,
+		private readonly conversationViewModel: ConversationViewModel,
+		private readonly onMailGone: () => void,
+	) {
+		this.initialFolderId = this.getMailSet()?._id ?? null
 	}
-	const toolbar = viewModel.getMailActions(
-		goneIfDone(() => promptAndDeleteMails(mailModel, [mail._id], mailModel.getMailFolderForMail(mail)?._id ?? null, noOp)),
-		goneIfDone(() => trashMails(mailboxModel, mailModel, undoModel, [mail])),
-	)
-	const reportSpam = viewModel.getReportSpamAction()
-	return {
-		toolbar: {
-			...toolbar,
-			markSpam: reportSpam && (async () => (await reportSpam(), onMailGone())),
-			markNotSpam: viewModel.getReportNotSpamAction(),
-		},
-		more: {
-			...viewModel.getMailViewerMoreActions(),
-			exportAction: mailModel.isExportingMailsAllowed() ? () => startExport(async () => [mail._id]) : null,
-			// note: spam actions are explicitly empty here since they are in the toolbar
-			reportSpamAction: undefined,
-			reportNotSpamAction: undefined,
+
+	getConversationViewModel(): ConversationViewModel {
+		return this.conversationViewModel
+	}
+
+	getSelectedMails(): readonly Mail[] {
+		return [this.conversationViewModel.primaryMail]
+	}
+
+	getActionableMails(): readonly Mail[] {
+		return this.groupMailsByConversation() ? this.conversationViewModel.conversationMails() : [this.conversationViewModel.primaryMail]
+	}
+
+	async getResolvedMails(mails: readonly Mail[]): Promise<readonly IdTuple[]> {
+		return this.groupMailsByConversation() ? this.mailModel.resolveConversationsForMails(mails) : mails.map((mail) => mail._id)
+	}
+
+	getResolvedActionableMails(): Promise<readonly IdTuple[]> {
+		return this.getResolvedMails(this.getActionableMails())
+	}
+
+	getMailSet(): MailSet | null {
+		return this.mailModel.getMailFolderForMail(this.conversationViewModel.primaryMail)
+	}
+
+	groupMailsByConversation(): boolean {
+		return this.mailModel.canUseConversationView() && listByConversationInFolder(deviceConfig, this.getMailSet())
+	}
+
+	getMoveMode(_folder: MailSet): MoveMode {
+		return this.groupMailsByConversation() ? MoveMode.Conversation : MoveMode.Mails
+	}
+
+	isPermanentDeleteAllowed(): boolean {
+		const folder = this.getMailSet()
+		return folder != null && isMailDeletable(this.conversationViewModel.primaryMail) && isPermanentDeleteAllowedForFolder(folder)
+	}
+
+	isExportingMailsAllowed(): boolean {
+		return this.mailModel.isExportingMailsAllowed() && !ClientDetector.get().isMobileDevice()
+	}
+
+	/** The main window clears the mail that it still shows, here the window is closed once the mail is really gone. */
+	clearStickyMail(): void {
+		this.closeWhenGone = true
+	}
+
+	readonly entityUpdatesListener: EntityUpdatesListener = {
+		id: "PopoutMailActionHost",
+		priority: ListenerPriority.NORMAL,
+		onEntityUpdatesReceived: async (updates) => {
+			const mailId = this.conversationViewModel.primaryMail._id
+			for (const update of updates) {
+				if (!isUpdateForTypeRef(MailTypeRef, update) || update.instanceListId !== listIdPart(mailId) || update.instanceId !== elementIdPart(mailId)) {
+					continue
+				}
+				if (update.operation === OperationType.DELETE) {
+					this.onMailGone()
+				} else if (update.operation === OperationType.UPDATE && this.closeWhenGone) {
+					const mail = await mailLocator.entityClient.load(MailTypeRef, mailId).catch(ofClass(NotFoundError, () => null))
+					const folderId = mail && this.mailModel.getMailFolderForMail(mail)?._id
+					if (mail == null || !isSameId(folderId ?? null, this.initialFolderId)) this.onMailGone()
+				}
+			}
 		},
 	}
 }

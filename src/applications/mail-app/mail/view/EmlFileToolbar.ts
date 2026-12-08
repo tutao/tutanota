@@ -1,7 +1,7 @@
 import m, { Children, Component, Vnode } from "mithril"
 import { IconButton } from "../../../../ui/base/IconButton.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
-import { isDarkTheme } from "../../../../ui/theme.js"
+import { getPrintMailAction, getToggleLightModeButtonAttrs, mailViewerMoreActions, showHeaderDialog } from "./MailViewerUtils.js"
 import type { EmlMail } from "../model/EmlParser.js"
 
 export interface EmlFileToolbarAttrs {
@@ -16,30 +16,26 @@ export interface EmlFileToolbarAttrs {
 
 /**
  * Toolbar for the mail from an .eml file. The mail is not in any mailbox, so there is nothing to do with it besides looking at it,
- * until it is imported. A mail of a mailbox has its own toolbar, see {@link MailPopoutToolbar}.
+ * until it is imported. A mail of a mailbox has the toolbar of the mail viewer, see {@link MailViewerActions}.
  */
 export class EmlFileToolbar implements Component<EmlFileToolbarAttrs> {
 	view({ attrs }: Vnode<EmlFileToolbarAttrs>): Children {
-		return [
-			m(IconButton, { icon: Icons.PrinterFilled, label: "print_action", click: () => window.print() }),
-			m(IconButton, { icon: Icons.UnorderedList, label: "showHeaders_action", click: () => this.showHeaders(attrs.mail) }),
-			attrs.mail.hasExternalContent && !attrs.showExternalContent
-				? m(IconButton, { icon: Icons.PictureFilled, label: "showImages_action", click: attrs.showExternalContentAction })
-				: null,
-			isDarkTheme()
-				? m(IconButton, {
-						icon: attrs.forceLightMode ? Icons.LightbulbOutline : Icons.LightbulbFilled,
-						label: attrs.forceLightMode ? "viewInDarkMode_action" : "viewInLightMode_action",
-						click: attrs.toggleForceLightMode,
-					})
-				: null,
-			m(".flex-grow"),
+		// same buttons (labels and icons) as the toolbar and the menu of the mail viewer, see MailViewerActions
+		const mailActions = mailViewerMoreActions({
+			printAction: getPrintMailAction(),
+			showHeaders: () => this.showHeaders(attrs.mail),
+			showImagesAction: attrs.mail.hasExternalContent && !attrs.showExternalContent ? attrs.showExternalContentAction : undefined,
+		})
+		const toggleLightMode = getToggleLightModeButtonAttrs(attrs.forceLightMode, attrs.toggleForceLightMode)
+		return m(".flex.ml-between-4.items-center", [
+			...mailActions.map((action) => m(IconButton, action)),
+			toggleLightMode ? m(IconButton, toggleLightMode) : null,
+			m(".nav-bar-spacer"),
 			m(IconButton, { icon: Icons.CloudUploadFilled, label: "import_action", click: attrs.importEml }),
-		]
+		])
 	}
 
 	private async showHeaders(mail: EmlMail) {
-		const { showHeaderDialog } = await import("./MailViewerUtils.js")
 		await showHeaderDialog(Promise.resolve(mail.headers))
 	}
 }

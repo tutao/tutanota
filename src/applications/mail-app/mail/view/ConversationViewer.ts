@@ -6,10 +6,9 @@ import { theme } from "../../../../ui/theme.js"
 import { Button, ButtonType } from "../../../../ui/base/Button.js"
 import { CollapsedMailView } from "./CollapsedMailView.js"
 import { MailViewerViewModel } from "./MailViewerViewModel.js"
-import { component_size, px, size } from "../../../../ui/size.js"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager.js"
-import { Styles } from "../../../../ui/styles.js"
-import { responsiveCardHMargin } from "../../../../ui/cards.js"
+import { cardGap, responsiveCardHMargin } from "../../../../ui/cards.js"
+import { mailCard, mailCardFooter, mailCardScroller } from "./MailCards.js"
 import { assertNotNull, ofClass } from "../../../../platform-kit/utils"
 import { locator } from "../../../common/api/main/CommonLocator"
 import { UserError } from "../../../common/api/main/UserError"
@@ -30,7 +29,7 @@ export interface ConversationViewerAttrs {
 
 const SCROLL_FACTOR = 4 / 5
 
-export const conversationCardMargin = size.spacing_24
+export const conversationCardMargin = cardGap
 
 /**
  * Displays mails in a conversation
@@ -123,34 +122,18 @@ export class ConversationViewer implements Component<ConversationViewerAttrs> {
 		this.lastItems = viewModel.conversationItems()
 		this.doScroll(viewModel, this.lastItems)
 
-		return m(".fill-absolute.nav-bg.flex.col", [
-			// see comment for .scrollbar-gutter-stable-or-fallback
-			m(
-				".flex-grow.overflow-y-scroll",
-				{
-					oncreate: (vnode) => {
-						this.containerDom = vnode.dom as HTMLElement
-					},
+		return mailCardScroller(
+			{
+				oncreate: (vnode) => {
+					this.containerDom = vnode.dom as HTMLElement
 				},
+			},
+			[
 				this.renderItems(viewModel, this.lastItems, vnode.attrs.moreActions, vnode.attrs.deleteAction, vnode.attrs.trash),
 				this.renderLoadingState(viewModel),
-				this.renderFooter(),
-			),
-		])
-	}
-
-	private renderFooter() {
-		// Having more room at the bottom allows the last email so it is (almost) always in the same place on the screen.
-		// We reduce space by 100 for the header of the viewer and a bit more
-		const height =
-			document.body.offsetHeight -
-			(Styles.get().isUsingBottomNavigation() ? component_size.navbar_height_mobile + component_size.bottom_nav_bar : component_size.navbar_height) -
-			300
-		return m(".mt-32.noprint", {
-			style: {
-				height: px(height),
-			},
-		})
+				mailCardFooter(),
+			],
+		)
 	}
 
 	private renderItems(
@@ -210,38 +193,21 @@ export class ConversationViewer implements Component<ConversationViewerAttrs> {
 		trash: (() => unknown) | null,
 		position: number | null,
 	): Children {
-		const verificationBanner = null
-
-		return m(
-			".mlr-safe-inset",
-			{
-				key: elementIdPart(mailViewerViewModel.mail.conversationEntry),
-			},
-			m(
-				".border-radius-12.rel",
-				{
-					class: responsiveCardHMargin(),
-					style: {
-						backgroundColor: theme.surface,
-						marginTop: px(position == null || position === 0 ? 0 : conversationCardMargin),
-						// column resize element takes some space, reduce margin to make the gap smaller
-						marginLeft: Styles.get().isSingleColumnLayout() ? undefined : px(size.spacing_16),
-					},
-				},
-				mailViewerViewModel.isCollapsed()
-					? m(CollapsedMailView, {
-							viewModel: mailViewerViewModel,
-						})
-					: m(MailViewer, {
-							mailViewerViewModel,
-							isPrimary,
-							// we want to expand for the first email like when it's a forwarded email
-							defaultQuoteBehavior: position === 0 ? "expand" : "collapse",
-							moreActions,
-							deleteAction,
-							trash,
-						}),
-			),
+		return mailCard(
+			{ key: elementIdPart(mailViewerViewModel.mail.conversationEntry), isFirst: position == null || position === 0 },
+			mailViewerViewModel.isCollapsed()
+				? m(CollapsedMailView, {
+						viewModel: mailViewerViewModel,
+					})
+				: m(MailViewer, {
+						mailViewerViewModel,
+						isPrimary,
+						// we want to expand for the first email like when it's a forwarded email
+						defaultQuoteBehavior: position === 0 ? "expand" : "collapse",
+						moreActions,
+						deleteAction,
+						trash,
+					}),
 		)
 	}
 

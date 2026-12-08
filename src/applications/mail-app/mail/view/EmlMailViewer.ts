@@ -3,12 +3,12 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { isDarkTheme, theme } from "../../../../ui/theme.js"
 import { Styles } from "../../../../ui/styles.js"
 import { applyDarkThemeFix } from "./MailGuiUtils.js"
-import { px, size } from "../../../../ui/size.js"
-import { isSpaciousCardSpacing, responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
+import { responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
 import { AttachmentBubble, getAttachmentType } from "../../../../ui/AttachmentBubble.js"
 import { formatDateWithWeekdayAndTime } from "../../../../ui/utils/Formatter.js"
 import { getMailAddressDisplayText, MailBundleRecipient } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import type { DataFile } from "../../../../entities/tutanota/Utils.js"
+import { mailCard, mailCardFooter, mailCardScroller } from "./MailCards.js"
 import type { EmlMail } from "../model/EmlParser.js"
 
 export type EmlMailViewerAttrs = {
@@ -36,44 +36,28 @@ export class EmlMailViewer implements Component<EmlMailViewerAttrs> {
 
 	view({ attrs }: Vnode<EmlMailViewerAttrs>): Children {
 		const { mail } = attrs
-		// same structure as ConversationViewer and MailViewer so that the card looks like the one of any other mail
-		return m(".fill-absolute.nav-bg.flex.col", [
-			m(
-				".flex-grow.overflow-y-scroll",
-				m(
-					".mlr-safe-inset",
+		return mailCardScroller({}, [
+			mailCard(
+				{ isFirst: true },
+				m(".mail-viewer.overflow-x-hidden", [
+					m(".header.selectable", [
+						this.renderAddressesAndDate(mail),
+						this.renderAttachments(attrs),
+						// like in MailViewerHeader the banners take the place of the divider
+						attrs.banners.length > 0
+							? attrs.banners.map((banner) => m("." + responsiveCardHMargin(), banner))
+							: m("hr.hr.mt-4." + responsiveCardHMargin()),
+					]),
+					m("h4.font-weight-600.mt-16.mb-16.text-break.selectable." + responsiveCardHMargin(), mail.subject),
+					// the body is rendered into a shadow root so that the styles of the mail can not leak into the app
 					m(
-						".border-radius-12.rel",
-						{
-							class: responsiveCardHMargin(),
-							style: {
-								backgroundColor: theme.surface,
-								// so that the end of the scrolling is not exactly where the card ends
-								marginBottom: px(size.spacing_16),
-								// column resize element takes some space, reduce margin to make the gap smaller
-								marginLeft: isSpaciousCardSpacing() && !Styles.get().isSingleColumnLayout() ? px(size.spacing_16) : undefined,
-							},
-						},
-						m(".mail-viewer.overflow-x-hidden", [
-							m(".header.selectable", [
-								this.renderAddressesAndDate(mail),
-								this.renderAttachments(attrs),
-								// like in MailViewerHeader the banners take the place of the divider
-								attrs.banners.length > 0
-									? attrs.banners.map((banner) => m("." + responsiveCardHMargin(), banner))
-									: m("hr.hr.mt-4." + responsiveCardHMargin()),
-							]),
-							m("h4.font-weight-600.mt-16.mb-16.text-break.selectable." + responsiveCardHMargin(), mail.subject),
-							// the body is rendered into a shadow root so that the styles of the mail can not leak into the app
-							m(
-								".flex-grow.scroll-x.pt-16.pb-16.border-radius-12" + (isDarkTheme() && attrs.forceLightMode ? ".bg-white.content-black" : ""),
-								{ class: responsiveCardHPadding() },
-								m(".body"),
-							),
-						]),
+						".flex-grow.scroll-x.pt-16.pb-16.border-radius-12" + (isDarkTheme() && attrs.forceLightMode ? ".bg-white.content-black" : ""),
+						{ class: responsiveCardHPadding() },
+						m(".body"),
 					),
-				),
+				]),
 			),
+			mailCardFooter(),
 		])
 	}
 

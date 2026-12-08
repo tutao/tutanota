@@ -3,17 +3,17 @@ import type { TopLevelView } from "../../../../ui/base/TopLevelView.js"
 import { progressIcon } from "../../../../ui/base/Icon.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { theme } from "../../../../ui/theme.js"
-import { DesktopWindowToolbar } from "../../../../ui/DesktopToolbars.js"
+import { BackgroundColumnLayout } from "../../../../ui/BackgroundColumnLayout.js"
+import { DesktopViewerToolbar } from "../../../../ui/DesktopToolbars.js"
 import { useSpaciousCardSpacing } from "../../../../ui/cards.js"
-import type { MailViewerViewModel } from "./MailViewerViewModel.js"
 import { mailLocator } from "../../mailLocator.js"
 import { ConversationViewer } from "./ConversationViewer.js"
-import { MailPopoutToolbar } from "./MailPopoutToolbar.js"
-import { getPopoutMailActions, loadPopoutConversationViewModel } from "./MailPopout.js"
+import { MailViewerActions } from "./MailViewerToolbar.js"
+import { loadPopoutConversationViewModel, PopoutMailActionHost } from "./MailPopout.js"
+import { MailActions } from "./MailActions.js"
 import type { ConversationViewModel } from "./ConversationViewModel.js"
-import type { UndoModel } from "../../UndoModel.js"
 
-type LoadState = { state: "loading" } | { state: "failed" } | { state: "loaded"; viewModel: ConversationViewModel; undoModel: UndoModel }
+type LoadState = { state: "loading" } | { state: "failed" } | { state: "loaded"; viewModel: ConversationViewModel; actions: MailActions }
 
 /**
  * Content of the standalone window of a mail that was popped out of an app window, see ApplicationWindow.popout.
@@ -38,7 +38,9 @@ export class PopoutMailView implements TopLevelView {
 				this.loadState = { state: "failed" }
 			} else {
 				document.title = viewModel.primaryViewModel().getSubject()
-				this.loadState = { state: "loaded", viewModel, undoModel: await mailLocator.undoModel() }
+				const host = new PopoutMailActionHost(mailLocator.mailModel, viewModel, () => window.close())
+				mailLocator.eventController.addEntityUpdatesListener(host.entityUpdatesListener)
+				this.loadState = { state: "loaded", viewModel, actions: new MailActions(host, await mailLocator.undoModel()) }
 			}
 		} catch (e) {
 			console.warn("could not load the popped out mail", e)
@@ -49,23 +51,19 @@ export class PopoutMailView implements TopLevelView {
 
 	view(_vnode: Vnode): Children {
 		const loadState = this.loadState
-		return m(".fill-absolute.flex.col", { style: { backgroundColor: theme.surface_container } }, [
-			loadState.state === "loaded" ? this.renderToolbar(loadState) : null,
-			m(".flex-grow.rel", this.renderContent(loadState)),
-		])
+		const toolbar = () => (loadState.state === "loaded" ? m(DesktopViewerToolbar, { standalone: true }, this.renderToolbar(loadState)) : null)
+		// same layout as the viewer of the main window, only that there is no list next to it
+		return m(BackgroundColumnLayout, {
+			backgroundColor: theme.surface_container,
+			// the windows are narrow, which would make the layout use the mobile header, but they always show the toolbar
+			mobileHeader: toolbar,
+			desktopToolbar: toolbar,
+			columnLayout: this.renderContent(loadState),
+		})
 	}
 
-	/** Like in the main window, the toolbar acts on the latest mail of the conversation, or on the mail itself if only that is shown. */
-	private actionableViewModel(viewModel: ConversationViewModel): MailViewerViewModel {
-		return viewModel.getLatestMail()?.viewModel ?? viewModel.primaryViewModel()
-	}
-
-	private renderToolbar({ viewModel, undoModel }: LoadState & { state: "loaded" }): Children {
-		const actionable = this.actionableViewModel(viewModel)
-		return m(DesktopWindowToolbar, [
-			m(".flex-grow"),
-			m(MailPopoutToolbar, { viewModel: actionable, actions: getPopoutMailActions(actionable, undoModel, () => window.close()) }),
-		])
+	private renderToolbar({ viewModel, actions }: LoadState & { state: "loaded" }): Children {
+		return m(MailViewerActions, actions.getSingleMailViewerActionsAttrs(viewModel))
 	}
 
 	private renderContent(loadState: LoadState): Children {
@@ -75,16 +73,15 @@ export class PopoutMailView implements TopLevelView {
 			case "failed":
 				return m(".flex.justify-center.items-center.fill-absolute.pb-16.pt-16", lang.get("emlCouldNotBeRead_msg"))
 			case "loaded": {
-				const { viewModel, undoModel } = loadState
-				const actionsFor = (mailViewModel: MailViewerViewModel) => getPopoutMailActions(mailViewModel, undoModel, () => window.close())
+				const { viewModel, actions } = loadState
 				return m(ConversationViewer, {
 					viewModel,
-					actionableMailViewerViewModel: () => this.actionableViewModel(viewModel),
+					actionableMailViewerViewModel: () => actions.getReplyableViewModel(viewModel),
 					// there is no slider animation to wait for
 					delayBodyRendering: Promise.resolve(),
-					deleteAction: (mailViewModel) => actionsFor(mailViewModel).toolbar.deleteAction ?? null,
-					trash: (mailViewModel) => actionsFor(mailViewModel).toolbar.trash ?? null,
-					moreActions: (mailViewModel) => actionsFor(mailViewModel).more,
+					deleteAction: (mailViewModel) => actions.getDeleteActionForMail(mailViewModel),
+					trash: (mailViewModel) => actions.getTrashActionForMail(mailViewModel),
+					moreActions: (mailViewModel) => actions.getMoreActionsForMail(mailViewModel),
 				})
 			}
 		}

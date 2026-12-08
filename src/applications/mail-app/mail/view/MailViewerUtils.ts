@@ -332,15 +332,23 @@ export function singleMailViewerMoreActions(
 	return moreButtons
 }
 
-export function addToggleLightModeButtonAttrs(viewModel: MailViewerViewModel, toArray: DropdownButtonAttrs[]) {
-	if (isDarkTheme()) {
-		const willForceLightMode = !viewModel.getForceLightMode()
-		toArray.push({
-			label: willForceLightMode ? "viewInLightMode_action" : "viewInDarkMode_action",
-			click: () => viewModel.setForceLightMode(willForceLightMode),
-			icon: willForceLightMode ? Icons.LightbulbFilled : Icons.LightbulbOutline,
-		})
+/** The button that switches a mail between the dark theme and being shown like on paper. Null if the app is not in dark mode. */
+export function getToggleLightModeButtonAttrs(
+	forceLightMode: boolean,
+	setForceLightMode: (force: boolean) => unknown,
+): { label: MaybeTranslation; click: ClickHandler; icon: AllIcons } | null {
+	if (!isDarkTheme()) return null
+	const willForceLightMode = !forceLightMode
+	return {
+		label: willForceLightMode ? "viewInLightMode_action" : "viewInDarkMode_action",
+		click: () => setForceLightMode(willForceLightMode),
+		icon: willForceLightMode ? Icons.LightbulbFilled : Icons.LightbulbOutline,
 	}
+}
+
+export function addToggleLightModeButtonAttrs(viewModel: MailViewerViewModel, toArray: DropdownButtonAttrs[]) {
+	const attrs = getToggleLightModeButtonAttrs(viewModel.getForceLightMode(), (force) => viewModel.setForceLightMode(force))
+	if (attrs) toArray.push(attrs)
 }
 
 export function getMailActionAttrs(mailViewerActions: MailViewerToolbarActions): Array<{ label: MaybeTranslation; click: ClickHandler; icon: AllIcons }> {
@@ -457,7 +465,7 @@ export function getMailActionAttrs(mailViewerActions: MailViewerToolbarActions):
 	return actionAttrs
 }
 
-function mailViewerMoreActions({
+export function mailViewerMoreActions({
 	exportAction,
 	disallowExternalContentAction,
 	showImagesAction,

@@ -1,4 +1,5 @@
 import { Styles } from "./styles.js"
+import { px, size } from "./size.js"
 
 let alwaysSpacious = false
 
@@ -12,6 +13,17 @@ export function useSpaciousCardSpacing() {
 /** whether the cards use the large spacing, which is the case for anything but the single column layout, or in a window that shows one mail */
 export function isSpaciousCardSpacing(): boolean {
 	return alwaysSpacious || !Styles.get().isSingleColumnLayout()
+}
+
+/** The gap between the toolbar and the first card, and between two cards. Shared by every view that shows toolbar and mail cards, also in the windows. */
+export const cardGap = size.spacing_24
+
+/**
+ * Left margin of the cards, overrides the one of {@link responsiveCardHMargin}. In the wide layout the column resize element takes some space next to
+ * the cards, so the gap is made smaller. Undefined for the narrow layout.
+ */
+export function cardLeftMargin(): string | undefined {
+	return isSpaciousCardSpacing() ? px(size.spacing_16) : undefined
 }
 
 export function responsiveCardHMargin() {
