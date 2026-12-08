@@ -6,7 +6,7 @@ import {
 	isSameExternalEvent,
 } from "../../../common/api/common/utils/CommonCalendarUtils"
 import { ParsedIcalFileContentData } from "../../../calendar-app/calendar/view/CalendarInvites"
-import { CalendarEventsRepository, YearAndMonth } from "../../../common/calendar/date/CalendarEventsRepository"
+import { CalendarEventsRepository } from "../../../common/calendar/date/CalendarEventsRepository"
 import m, { ChildArray, Children, ClassComponent, Vnode, VnodeDOM } from "mithril"
 import { base64ToBase64Url, getStartOfDay, isNotNull, partition, stringToBase64 } from "@tutao/utils"
 import { theme } from "../../../../ui/theme"
@@ -31,6 +31,7 @@ import { TimeOverview } from "./TimeOverview"
 import { EventBannerTitleArea } from "./EventBannerTitleArea"
 import { EventBannerMiddleArea } from "./EventBannerMiddleArea"
 import { EventBannerSidebarArea } from "./EventBannerSidebarArea"
+import { YearMonth } from "../../../common/calendar/YearMonth"
 
 export type EventBannerImplAttrs = Omit<EventBannerAttrs, "iCalContents"> & {
 	iCalContents: ParsedIcalFileContentData
@@ -250,33 +251,27 @@ export async function loadEventsAroundInvite(
 	 * - Build an object that should contain the event before and after, these can be null, meaning that there's no event at the time
 	 */
 	const eventToAgenda: Map<string, InviteAgenda> = new Map()
-	const monthsToLoad: YearAndMonth[] = []
+	const monthsToLoad: YearMonth[] = []
 	for (const event of iCalContents.events) {
-		let startYear: number
-		let startMonth: number
-		let endYear: number
-		let endMonth: number
+		let startMonth: YearMonth
+		let endMonth: YearMonth
 		if (isAllDayEventByTimes(event.startTime, event.endTime)) {
-			startYear = event.startTime.getUTCFullYear()
-			startMonth = event.startTime.getUTCMonth() + 1
+			startMonth = YearMonth.fromUTCJSDate(event.startTime)
 
 			const endJSDate = event.endTime
 			endJSDate.setUTCDate(endJSDate.getUTCDate() - 1)
-			endYear = endJSDate.getUTCFullYear()
-			endMonth = endJSDate.getUTCMonth() + 1
+			endMonth = YearMonth.fromUTCJSDate(endJSDate)
 		} else {
-			startYear = event.startTime.getFullYear()
-			startMonth = event.startTime.getMonth() + 1
-			endYear = event.endTime.getFullYear()
-			endMonth = event.endTime.getMonth() + 1
+			startMonth = YearMonth.fromLocalJSDate(event.startTime)
+			endMonth = YearMonth.fromLocalJSDate(event.endTime)
 		}
 
-		if (!monthsToLoad.some(({ year, month }) => year === startYear && month === startMonth)) {
-			monthsToLoad.push({ year: startYear, month: startMonth })
+		if (!monthsToLoad.some((month) => month.isEqual(startMonth))) {
+			monthsToLoad.push(startMonth)
 		}
 
-		if (!monthsToLoad.some(({ year, month }) => year === endYear && month === endMonth)) {
-			monthsToLoad.push({ year: endYear, month: endMonth })
+		if (!monthsToLoad.some((month) => month.isEqual(endMonth))) {
+			monthsToLoad.push(endMonth)
 		}
 	}
 	const hasNewPaidPlan = await eventsRepository.canLoadBirthdaysCalendar()

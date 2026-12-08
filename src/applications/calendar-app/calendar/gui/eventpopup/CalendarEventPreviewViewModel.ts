@@ -5,7 +5,7 @@ import {
 	addDaysForRecurringEvent,
 	AlarmInterval,
 	calendarEventHasMoreThanOneOccurrencesLeft,
-	CalendarTimeRange,
+	TimestampRange,
 	getStartOfDayWithZone,
 	getTimeZone,
 } from "../../../../common/calendar/date/CalendarUtils.js"
@@ -266,7 +266,7 @@ export class CalendarEventPreviewViewModel {
 		newEventModel.editModels.whoModel.resetGuestsStatus()
 
 		if (newEventModel.editModels.whenModel.repeatEndType === EndType.Count) {
-			const generationRange: CalendarTimeRange = {
+			const generationRange: TimestampRange = {
 				start: progenitor.startTime.getTime(),
 				end: getStartOfDayWithZone(this.calendarEvent.startTime, timeZone).getTime(),
 			}

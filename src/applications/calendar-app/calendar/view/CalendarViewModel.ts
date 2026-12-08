@@ -1,14 +1,4 @@
-import {
-	clone,
-	elementIdToId,
-	getElementId,
-	getListId,
-	idToElementId,
-	isSameId,
-	isSameSingleId,
-	listIdPart,
-	OperationType,
-} from "../../../../platform-kit/meta"
+import { clone, elementIdToId, getElementId, getListId, idToElementId, isSameId, isSameSingleId, OperationType } from "../../../../platform-kit/meta"
 import {
 	CacheSyncStatus,
 	EntityUpdateData,
@@ -43,9 +33,9 @@ import stream from "mithril/stream"
 import Stream from "mithril/stream"
 import {
 	addDaysForRecurringEvent,
-	decodeContactIdFromBirthdayEvent,
-	CalendarTimeRange,
+	TimestampRange,
 	CalendarType,
+	decodeContactIdFromBirthdayEvent,
 	DefaultDateProvider,
 	eventComparator,
 	getDiffIn60mIntervals,
@@ -98,6 +88,7 @@ import { SearchRouter } from "../../../common/search/view/SearchRouter"
 import { encodeCalendarSearchKey } from "../search/model/CalendarSearchUtils"
 import { CalendarSearchModel } from "../../search/model/CalendarSearchModel"
 import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
+import { YearMonth } from "../../../common/calendar/YearMonth"
 import { memoized } from "../../../../ui/utils/memoized"
 
 export interface EventWrapperFlags {
@@ -415,23 +406,7 @@ export class CalendarViewModel implements EventDragHandlerCallbacks {
 		const monitorHandle = this.progressTracker.registerMonitorSync(totalWork)
 		const progressMonitor: ProgressMonitorInterface = assertNotNull(this.progressTracker.getMonitor(monitorHandle))
 
-		const selectedDate = this.selectedDate()
-		const selectedYear = selectedDate.getFullYear()
-		const selectedMonth = selectedDate.getMonth() + 1
-
-		let nextYear = selectedYear
-		let nextMonth = selectedMonth + 1
-		if (nextMonth > 12) {
-			++nextYear
-			nextMonth = 1
-		}
-
-		let previousYear = selectedYear
-		let previousMonth = selectedMonth - 1
-		if (previousMonth < 1) {
-			--previousYear
-			previousMonth = 12
-		}
+		const selectedMonth = YearMonth.fromLocalJSDate(this.selectedDate())
 
 		try {
 			const hasNewPaidPlan = await this.eventsRepository.canLoadBirthdaysCalendar()
@@ -439,12 +414,8 @@ export class CalendarViewModel implements EventDragHandlerCallbacks {
 				await this.eventsRepository.loadBirthdaysFromContacts()
 			}
 			await this.eventsRepository.loadMonthsIfNeeded(
-				// Year-month pairs provided in order of priority: the selected month should be loaded first
-				[
-					{ year: selectedYear, month: selectedMonth },
-					{ year: nextYear, month: nextMonth },
-					{ year: previousYear, month: previousMonth },
-				],
+				// Months provided in order of priority: the selected month should be loaded first
+				[selectedMonth, selectedMonth.getNextMonth(), selectedMonth.getPreviousMonth()],
 				this.abortController.signal,
 				progressMonitor,
 				isForceReload,
@@ -750,7 +721,7 @@ export class CalendarViewModel implements EventDragHandlerCallbacks {
 		newEventModel.editModels.whoModel.resetGuestsStatus()
 		newEventModel.editModels.whenModel.shiftEvent({ millisecond: diff })
 		if (newEventModel.editModels.whenModel.repeatEndType === EndType.Count) {
-			const generationRange: CalendarTimeRange = {
+			const generationRange: TimestampRange = {
 				start: progenitor.startTime.getTime(),
 				end: getStartOfDayWithZone(event.startTime, event.repeatRule!.timeZone).getTime(),
 			}

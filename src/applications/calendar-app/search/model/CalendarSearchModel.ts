@@ -2,9 +2,9 @@ import stream from "mithril/stream"
 import { getElementId, isSameId, listIdPart } from "@tutao/meta"
 import { CancelledError, EnvProvider } from "@tutao/app-env"
 import { SearchResult } from "../../../common/api/worker/search/SearchTypes"
-import { assertNonNull, assertNotNull, incrementMonth, isNotEmpty, lastIndex, lazyAsync, stringToBase64, tokenize } from "@tutao/utils"
+import { assertNonNull, assertNotNull, isNotEmpty, lastIndex, lazyAsync, stringToBase64, tokenize } from "@tutao/utils"
 import { ProgressTracker } from "../../../common/api/main/ProgressTracker.js"
-import { CalendarEventsRepository, YearAndMonth } from "../../../common/calendar/date/CalendarEventsRepository.js"
+import { CalendarEventsRepository } from "../../../common/calendar/date/CalendarEventsRepository.js"
 
 import { ProgressMonitorInterface } from "../../../../platform-kit/network/ProgressMonitorInterface"
 import { CalendarEvent, CalendarEventTypeRef, Contact, ContactTypeRef } from "@tutao/entities/tutanota"
@@ -17,6 +17,7 @@ import {
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { encodeCalendarSearchKey } from "../../calendar/search/model/CalendarSearchUtils"
 import { LiveSearchResult, SearchQuery } from "../../../common/search/SearchUtils"
+import { YearMonth } from "../../../common/calendar/YearMonth"
 
 EnvProvider.assertMainOrNode()
 
@@ -112,23 +113,11 @@ export class CalendarSearchModel {
 		const tokens = tokenize(query.trim())
 		const restriction = searchQuery.restriction
 
-		// we interpret restriction.start as the start of the first day of the first month we want to search
-		// restriction.end is the end of the last day of the last month we want to search
-		const startDate = new Date(assertNotNull(restriction.start))
-		const endDate = new Date(assertNotNull(restriction.end))
-		const months: YearAndMonth[] = []
-
-		let year = startDate.getFullYear()
-		let month = startDate.getMonth() + 1
-		const endYear = endDate.getFullYear()
-		const endMonth = endDate.getMonth() + 1
-		while (year < endYear || month <= endMonth) {
-			months.push({ year, month })
-			++month
-			if (month > 12) {
-				month = 1
-				++year
-			}
+		const months: YearMonth[] = []
+		const startMonth = YearMonth.fromTimestamp(assertNotNull(restriction.start))
+		const endMonth = YearMonth.fromTimestamp(assertNotNull(restriction.end))
+		for (let month = startMonth; month.isLessThanOrEqual(endMonth); month = month.getNextMonth()) {
+			months.push(month)
 		}
 
 		const monitorHandle = this.progressTracker.registerMonitorSync(months.length)

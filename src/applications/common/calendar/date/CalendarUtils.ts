@@ -56,7 +56,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { IcsCalendarEvent } from "../../../calendar-app/calendar/export/CalendarParser"
 import { memoized } from "../../../../ui/utils/memoized"
 
-export type CalendarTimeRange = {
+export type TimestampRange = {
 	start: number
 	end: number
 }
@@ -914,7 +914,7 @@ const MAX_EVENT_ITERATIONS = 10000
  * @param range
  * @param zone
  */
-export function addDaysForEventInstance(daysToEvents: Map<number, Array<EventWrapper>>, eventWrapper: EventWrapper, range: CalendarTimeRange, zone: string) {
+export function addDaysForEventInstance(daysToEvents: Map<number, Array<EventWrapper>>, eventWrapper: EventWrapper, range: TimestampRange, zone: string) {
 	const { start: rangeStart, end: rangeEnd } = range
 	const clippedRange = clipRanges(getEventStart(eventWrapper.event, zone).getTime(), getEventEnd(eventWrapper.event, zone).getTime(), rangeStart, rangeEnd)
 	// the event and range do not intersect
@@ -1012,7 +1012,7 @@ function filterEventOccurancesBySetPos(posRulesValues: string[], frequency: Repe
 export function addDaysForRecurringEvent(
 	daysToEvents: Map<number, Array<EventWrapper>>,
 	baseEvent: EventWrapper,
-	range: CalendarTimeRange,
+	range: TimestampRange,
 	timeZone: string = getTimeZone(),
 ) {
 	const repeatRule = baseEvent.event.repeatRule
@@ -1054,7 +1054,7 @@ export function addDaysForRecurringEvent(
  */
 export function generateCalendarInstancesInRange(
 	progenitors: ReadonlyArray<CalendarEvent>,
-	range: CalendarTimeRange,
+	range: TimestampRange,
 	max: number = Infinity,
 	timeZone: string = getTimeZone(),
 ): Array<CalendarEvent> {
@@ -1549,7 +1549,7 @@ export function getFirstDayOfMonth(d: Date): Date {
 }
 
 /** clip the range start-end to the range given by min-max. if the result would have length 0, null is returned. */
-export function clipRanges(start: number, end: number, min: number, max: number): CalendarTimeRange | null {
+export function clipRanges(start: number, end: number, min: number, max: number): TimestampRange | null {
 	const res = {
 		start: Math.max(start, min),
 		end: Math.min(end, max),

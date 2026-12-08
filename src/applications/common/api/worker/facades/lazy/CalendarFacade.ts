@@ -23,7 +23,7 @@ import { sha256Hash } from "@tutao/crypto"
 import { IServiceExecutor } from "../../../../../../platform-kit/network/ServiceRequest.js"
 import { UserFacade } from "../../../../../../platform-kit/base/facades/UserFacade.js"
 import { ExposedOperationProgressTracker, OperationId } from "../../../main/OperationProgressTracker.js"
-import { addDaysForEventInstance, addDaysForRecurringEvent, CalendarTimeRange, hasAlarmsForTheUser } from "../../../../calendar/date/CalendarUtils.js"
+import { addDaysForEventInstance, addDaysForRecurringEvent, TimestampRange, hasAlarmsForTheUser } from "../../../../calendar/date/CalendarUtils.js"
 import { CalendarInfo } from "../../../../../calendar-app/calendar/model/CalendarModel.js"
 import { geEventElementMaxId, getEventElementMinId } from "../../../common/utils/CommonCalendarUtils.js"
 import { DaysToEvents } from "../../../../calendar/date/CalendarEventsRepository.js"
@@ -121,12 +121,7 @@ export class CalendarFacade {
 	 * @param zone the time zone to consider the event times under
 	 * @returns a new daysToEventsMap where the given month is updated.
 	 */
-	async updateEventMap(
-		month: CalendarTimeRange,
-		calendarInfos: ReadonlyMap<Id, CalendarInfo>,
-		daysToEvents: DaysToEvents,
-		zone: string,
-	): Promise<DaysToEvents> {
+	async updateEventMap(month: TimestampRange, calendarInfos: ReadonlyMap<Id, CalendarInfo>, daysToEvents: DaysToEvents, zone: string): Promise<DaysToEvents> {
 		// Because of the timezones and all day events, we might not load an event which we need to display.
 		// So we add a margin on 24 hours to be sure we load everything we need. We will filter matching
 		// events anyway.
@@ -190,7 +185,7 @@ export class CalendarFacade {
 	private generateEventOccurrences(
 		eventMap: Map<number, EventWrapper[]>,
 		events: EventWrapper[],
-		range: CalendarTimeRange,
+		range: TimestampRange,
 		zone: string,
 		overwriteRange: boolean,
 	) {
