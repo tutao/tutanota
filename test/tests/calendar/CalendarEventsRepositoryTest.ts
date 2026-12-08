@@ -28,6 +28,7 @@ import { GroupMembership, UserTypeRef } from "@tutao/entities/sys"
 import { EntityUpdateData, EntityUpdatesListener } from "../../../src/platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { ContactModel } from "../../../src/applications/common/contactsFunctionality/ContactModel"
 import { YearMonth } from "../../../src/applications/common/calendar/YearMonth"
+import { lang } from "../../../src/ui/utils/LanguageViewModel"
 
 o.spec("CalendarEventRepositoryTest", function () {
 	const initialCalendarGroupId = "initialCalendarGroupId"
@@ -569,6 +570,13 @@ o.spec("CalendarEventRepositoryTest", function () {
 					return daysToEvents
 				},
 			)
+
+			when(calendarModelMock.getBirthdayEventTitle(matchers.anything())).thenDo((name) => {
+				return lang.get("birthdayEvent_title", { "{name}": name })
+			})
+			when(calendarModelMock.getAgeString(matchers.anything())).thenDo((age) => {
+				return lang.get("birthdayEventAge_title", { "{age}": age })
+			})
 		})
 
 		o.test("A birthday event will be created if the contact's birth year and month are loaded", async function () {

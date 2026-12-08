@@ -35,7 +35,6 @@ import {
 	UserSettingsGroupRootTypeRef,
 } from "@tutao/entities/tutanota"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { isoDateToBirthday } from "../../api/common/utils/BirthdayUtils"
 import { YearMonth } from "../YearMonth"
 
@@ -438,9 +437,7 @@ export class CalendarEventsRepository {
 		const listElementId = generateBirthdayEventId(contact._id, userId, startDate.getTime())
 		const calendarId = listIdPart(listElementId)
 		const uid = generateUid(calendarId, Date.now())
-		const summary = lang.get("birthdayEvent_title", {
-			"{name}": contact.firstName,
-		})
+		const summary = this.calendarModel.getBirthdayEventTitle(contact.firstName)
 
 		const birthdayEventProgenitor = createCalendarEvent({
 			sequence: "0",
@@ -544,7 +541,7 @@ export class CalendarEventsRepository {
 				...birthdayEventProgenitor,
 				summary:
 					!birthYearIsUnknown && age > 0
-						? `${birthdayEventProgenitor.summary} (${lang.get("birthdayEventAge_title", { "{age}": age })})`
+						? `${birthdayEventProgenitor.summary} (${this.calendarModel.getAgeString(age)})`
 						: birthdayEventProgenitor.summary,
 				startTime: getAllDateUTCFromYearMonthDay(yearMonth.year, birthdayMonth, birthdayDay),
 				endTime: getAllDateUTCFromYearMonthDay(yearMonth.year, birthdayMonth, birthdayDay + 1),
