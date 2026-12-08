@@ -1,23 +1,25 @@
-import esbuild from "esbuild"
+import { build } from "rolldown"
 import { Command } from "commander"
 import { spawnSync } from "node:child_process"
 
 const program = new Command()
-program.command("sign-desktop-clients").action(() => {
-	esbuild.buildSync({
-		entryPoints: {
+program.command("sign-desktop-clients").action(async () => {
+	await build({
+		input: {
 			signDesktopClients: "./buildSrc/bundled/signDesktopClients.js",
 		},
-		bundle: true,
-		format: "esm",
-		tsconfig: "./tsconfig.json",
 		platform: "node",
-		outdir: "./build",
-		sourcemap: true,
-		external: ["node:*", "zx", "fs", "dot", "path", "url"],
+		tsconfig: "./tsconfig.json",
+		external: [/^node:/, "zx", "fs", "dot", "path", "url"],
+		output: {
+			dir: "./build",
+			format: "esm",
+			sourcemap: true,
+			entryFileNames: "[name].js",
+		},
 	})
 
 	const exitCode = spawnSync("node", ["build/signDesktopClients.js"], { stdio: "inherit" }).status
 	process.exit(exitCode)
 })
-program.parse(process.argv)
+await program.parseAsync(process.argv)
