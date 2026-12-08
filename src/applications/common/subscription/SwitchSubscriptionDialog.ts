@@ -513,7 +513,7 @@ export async function showConfirmDowngradingToFreeDialog(): Promise<PlanType> {
 	const confirmCancelSubscription = Dialog.confirm("unsubscribeConfirm_msg", "ok_action", () => {
 		return m(
 			".pt-16",
-			m("", "Please note:"),
+			m("", lang.getTranslationText("pleaseNote_label")),
 			m("ul.usage-test-opt-in-bullets", [
 				m("li", lang.get("importedMailsWillBeDeleted_label")),
 				m("li", lang.get("accountWillHaveLessStorage_label")),

@@ -2706,3 +2706,4 @@ export type TranslationKeyType =
 	| "deletedAccountAfterSixMonths_label"
 	| "driveOpenBeta_label"
 	| "shareFeedback_action"
+	| "pleaseNote_label"

@@ -2707,5 +2707,6 @@ export default {
 		"loseAccessTutaDrive_label": "Du verlierst den Zugriff auf Tuta Drive und alle deine Dateien werden gelöscht.",
 		"driveOpenBetaFeedback_label": "Du hast ein Problem entdeckt oder eine Idee? Wir freuen uns, von dir zu hören!",
 		"driveOpenBeta_label": "Tuta Drive befindet sich in der Open Beta",
+		"pleaseNote_label": "Bitte beachten:"
 	}
 }
