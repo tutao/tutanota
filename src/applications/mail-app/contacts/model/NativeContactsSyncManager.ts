@@ -59,6 +59,111 @@ export class NativeContactsSyncManager {
 		})
 	}
 
+	isEnabled(): boolean {
+		return this.deviceConfig.getUserSyncContactsWithPhonePreference(this.loginController.getUserController().userId) ?? false
+	}
+
+	async saveContacts() {
+		const loginUsername = this.loginController.getUserController().loginUsername
+		const contactListId = await this.contactModel.getContactListId()
+		if (contactListId == null) return false
+		const contacts = await this.entityClient.loadAll(ContactTypeRef, contactListId)
+		const structuredContacts = contacts.map((c) => this.toStructuredContact(c))
+		this.mobileContactsFacade.saveContacts(loginUsername, structuredContacts)
+	}
+
+	/**
+	 * @return is sync succeeded. It might fail if we don't have a permission.
+	 */
+	async enableSync(): Promise<boolean> {
+		const loginUsername = this.loginController.getUserController().loginUsername
+		const contactListId = await this.contactModel.getContactListId()
+		if (contactListId == null) return false
+		const contacts = await this.entityClient.loadAll(ContactTypeRef, contactListId)
+		const structuredContacts = contacts.map((c) => this.toStructuredContact(c))
+		try {
+			await this.mobileContactsFacade.syncContacts(loginUsername, structuredContacts)
+		} catch (e) {
+			console.warn("Could not sync contacts:", e)
+			if (e instanceof PermissionError) {
+				return false
+			} else if (e instanceof ContactStoreError) {
+				return false
+			}
+
+			throw e
+		}
+
+		this.deviceConfig.setUserSyncContactsWithPhonePreference(this.loginController.getUserController().userId, true)
+		await this.askToDedupeContacts(structuredContacts)
+		return true
+	}
+
+	/**
+	 * Check if syncing contacts is possible/allowed right now.
+	 *
+	 * On Android, this method simply requests permission to access contacts. On iOS, this also checks iCloud sync, as
+	 * it can interfere with
+	 */
+	async canSync(): Promise<boolean> {
+		if (!EnvProvider.get().isApp()) {
+			throw new ProgrammingError("Can only check Contact permissions on app")
+		}
+
+		const isContactPermissionGranted = await locator.systemPermissionHandler.requestPermission(PermissionType.Contacts, "allowContactReadWrite_msg")
+		if (!isContactPermissionGranted) {
+			return false
+		}
+
+		return !EnvProvider.get().isIOSApp() || this.checkIfExternalCloudSyncOnIos()
+	}
+
+	/**
+	 * @return is sync succeeded. It might fail if we don't have a permission.
+	 */
+	async syncContacts(): Promise<boolean> {
+		if (!this.isEnabled()) {
+			return false
+		}
+
+		const contactListId = await this.contactModel.getContactListId()
+		if (contactListId == null) {
+			return false
+		}
+
+		const userId = this.loginController.getUserController().userId
+		const loginUsername = this.loginController.getUserController().loginUsername
+		const contacts = await this.entityClient.loadAll(ContactTypeRef, contactListId)
+		const structuredContacts: ReadonlyArray<StructuredContact> = contacts.map((contact) => this.toStructuredContact(contact))
+
+		try {
+			const syncResult = await this.mobileContactsFacade.syncContacts(loginUsername, structuredContacts)
+			await this.applyDeviceChangesToServerContacts(contacts, syncResult, contactListId)
+		} catch (e) {
+			if (e instanceof PermissionError) {
+				this.handleNoPermissionError(userId, e)
+				return false
+			} else if (e instanceof ContactStoreError) {
+				console.warn("Could not sync contacts:", e)
+				return false
+			}
+
+			throw e
+		}
+		return true
+	}
+
+	async disableSync(userId?: string, login?: string) {
+		const userIdToRemove = userId ?? this.loginController.getUserController().userId
+
+		if (this.deviceConfig.getUserSyncContactsWithPhonePreference(userIdToRemove)) {
+			this.deviceConfig.setUserSyncContactsWithPhonePreference(userIdToRemove, false)
+			await this.mobileContactsFacade
+				.deleteContacts(login ?? this.loginController.getUserController().loginUsername, null)
+				.catch(ofClass(PermissionError, (e) => console.log("No permission to clear contacts", e)))
+		}
+	}
+
 	private async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>) {
 		await this.entityUpdateLock
 
@@ -130,56 +235,6 @@ export class NativeContactsSyncManager {
 		}
 	}
 
-	isEnabled(): boolean {
-		return this.deviceConfig.getUserSyncContactsWithPhonePreference(this.loginController.getUserController().userId) ?? false
-	}
-
-	/**
-	 * @return is sync succeeded. It might fail if we don't have a permission.
-	 */
-	async enableSync(): Promise<boolean> {
-		const loginUsername = this.loginController.getUserController().loginUsername
-		const contactListId = await this.contactModel.getContactListId()
-		if (contactListId == null) return false
-		const contacts = await this.entityClient.loadAll(ContactTypeRef, contactListId)
-		const structuredContacts = contacts.map((c) => this.toStructuredContact(c))
-		try {
-			await this.mobileContactsFacade.syncContacts(loginUsername, structuredContacts)
-		} catch (e) {
-			console.warn("Could not sync contacts:", e)
-			if (e instanceof PermissionError) {
-				return false
-			} else if (e instanceof ContactStoreError) {
-				return false
-			}
-
-			throw e
-		}
-
-		this.deviceConfig.setUserSyncContactsWithPhonePreference(this.loginController.getUserController().userId, true)
-		await this.askToDedupeContacts(structuredContacts)
-		return true
-	}
-
-	/**
-	 * Check if syncing contacts is possible/allowed right now.
-	 *
-	 * On Android, this method simply requests permission to access contacts. On iOS, this also checks iCloud sync, as
-	 * it can interfere with
-	 */
-	async canSync(): Promise<boolean> {
-		if (!EnvProvider.get().isApp()) {
-			throw new ProgrammingError("Can only check Contact permissions on app")
-		}
-
-		const isContactPermissionGranted = await locator.systemPermissionHandler.requestPermission(PermissionType.Contacts, "allowContactReadWrite_msg")
-		if (!isContactPermissionGranted) {
-			return false
-		}
-
-		return !EnvProvider.get().isIOSApp() || this.checkIfExternalCloudSyncOnIos()
-	}
-
 	/**
 	 * Check that we are allowed to sync contacts on an iOS device
 	 * @returns false if no permission or iCloud sync is enabled and the user cancelled, or true if permission is granted and iCloud sync is disabled (or the user bypassed the warning dialog)
@@ -205,41 +260,6 @@ export class NativeContactsSyncManager {
 			}
 		}
 
-		return true
-	}
-
-	/**
-	 * @return is sync succeeded. It might fail if we don't have a permission.
-	 */
-	async syncContacts(): Promise<boolean> {
-		if (!this.isEnabled()) {
-			return false
-		}
-
-		const contactListId = await this.contactModel.getContactListId()
-		if (contactListId == null) {
-			return false
-		}
-
-		const userId = this.loginController.getUserController().userId
-		const loginUsername = this.loginController.getUserController().loginUsername
-		const contacts = await this.entityClient.loadAll(ContactTypeRef, contactListId)
-		const structuredContacts: ReadonlyArray<StructuredContact> = contacts.map((contact) => this.toStructuredContact(contact))
-
-		try {
-			const syncResult = await this.mobileContactsFacade.syncContacts(loginUsername, structuredContacts)
-			await this.applyDeviceChangesToServerContacts(contacts, syncResult, contactListId)
-		} catch (e) {
-			if (e instanceof PermissionError) {
-				this.handleNoPermissionError(userId, e)
-				return false
-			} else if (e instanceof ContactStoreError) {
-				console.warn("Could not sync contacts:", e)
-				return false
-			}
-
-			throw e
-		}
 		return true
 	}
 
@@ -281,17 +301,6 @@ export class NativeContactsSyncManager {
 			notes: contact.comment,
 			title: contact.title ?? "",
 			role: contact.role,
-		}
-	}
-
-	async disableSync(userId?: string, login?: string) {
-		const userIdToRemove = userId ?? this.loginController.getUserController().userId
-
-		if (this.deviceConfig.getUserSyncContactsWithPhonePreference(userIdToRemove)) {
-			this.deviceConfig.setUserSyncContactsWithPhonePreference(userIdToRemove, false)
-			await this.mobileContactsFacade
-				.deleteContacts(login ?? this.loginController.getUserController().loginUsername, null)
-				.catch(ofClass(PermissionError, (e) => console.log("No permission to clear contacts", e)))
 		}
 	}
 

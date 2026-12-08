@@ -9,7 +9,11 @@ import { Dialog } from "../../../ui/base/Dialog.js"
 import { mailLocator } from "../mailLocator.js"
 import { UpdatableSettingsViewer } from "../../common/settings/Interfaces.js"
 import { assert } from "../../../platform-kit/utils"
-import { CURRENT_PRIVACY_VERSION, renderTermsAndConditionsButton, TermsSection } from "../../common/subscription/TermsAndConditions"
+import {
+	CURRENT_PRIVACY_VERSION,
+	renderTermsAndConditionsButton,
+	TermsSection
+} from "../../common/subscription/TermsAndConditions"
 import { TutanotaProperties, TutanotaPropertiesTypeRef } from "@tutao/entities/tutanota"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { OperationType } from "../../../platform-kit/meta"
@@ -41,6 +45,21 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 				],
 			),
 		]
+	}
+
+	updateTutaPropertiesSettings(props: TutanotaProperties) {
+		this.noAutomaticContacts = props.noAutomaticContacts
+	}
+
+	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>): Promise<void> {
+		for (const update of updates) {
+			const { operation } = update
+			if (isUpdateForTypeRef(TutanotaPropertiesTypeRef, update) && operation === OperationType.UPDATE) {
+				const props = await locator.entityClient.load(TutanotaPropertiesTypeRef, locator.logins.getUserController().props._id)
+				this.updateTutaPropertiesSettings(props)
+			}
+		}
+		m.redraw()
 	}
 
 	private renderAutoCreateContactsPreference(): Children {
@@ -160,21 +179,6 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 		}
 	}
 
-	updateTutaPropertiesSettings(props: TutanotaProperties) {
-		this.noAutomaticContacts = props.noAutomaticContacts
-	}
-
-	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>): Promise<void> {
-		for (const update of updates) {
-			const { operation } = update
-			if (isUpdateForTypeRef(TutanotaPropertiesTypeRef, update) && operation === OperationType.UPDATE) {
-				const props = await locator.entityClient.load(TutanotaPropertiesTypeRef, locator.logins.getUserController().props._id)
-				this.updateTutaPropertiesSettings(props)
-			}
-		}
-		m.redraw()
-	}
-
 	private handleContactsSynchronizationFail() {
 		mailLocator.nativeContactsSyncManager()?.disableSync()
 		this.showContactsPermissionDialog()
@@ -201,6 +205,8 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 
 	private async setContactProviderEnabled(state: boolean) {
 		try {
+			//fixme
+			await mailLocator.nativeContactsSyncManager().saveContacts()
 			await mailLocator.mobileContactsFacade.setContactProviderEnabled(state)
 			this.contactProviderEnabled = state
 		} catch (e) {
