@@ -26,7 +26,7 @@ import {
 } from "@tutao/entities/tutanota"
 import { UserMigrationInfoTypeRef } from "@tutao/entities/sys"
 import { MigrationImportAttachments, MigrationImportDataFile } from "../../../../../../src/applications/common/api/worker/facades/lazy/ImportMailFacade"
-import { MailboxMigrationProvider } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 o.spec("MigrationImportUtils", () => {
 	o.spec("guessServerMigrationParamsFromEmail", () => {
@@ -51,7 +51,7 @@ o.spec("MigrationImportUtils", () => {
 					sharedPassword: "secret",
 					legacyOauthToken: null,
 				}),
-				legacyProvider: MailboxMigrationProvider.Other.toString(),
+				legacyProvider: MigrationProvider.Other.toString(),
 			})
 			const result = migrationSyncStateToMigrationCredentials(migrationSyncStateMock, null)
 			o.check(result.host).equals("imap.test.com")
@@ -59,7 +59,7 @@ o.spec("MigrationImportUtils", () => {
 			o.check(result.username).equals("user@test.com")
 			o.check(result.password).equals("secret")
 			o.check(result.tokenEndpointResponse).equals(undefined)
-			o.check(result.provider).equals(MailboxMigrationProvider.Other)
+			o.check(result.provider).equals(MigrationProvider.Other)
 		})
 
 		o.test("converts with token endpoint response", () => {
@@ -77,14 +77,14 @@ o.spec("MigrationImportUtils", () => {
 					sharedPassword: null,
 					legacyOauthToken: tokenResponseMock,
 				}),
-				legacyProvider: MailboxMigrationProvider.Gmail.toString(),
+				legacyProvider: MigrationProvider.Gmail.toString(),
 			})
 			const result = migrationSyncStateToMigrationCredentials(migrationSyncStateMock, null)
 			o.check(result.tokenEndpointResponse!.access_token).equals("access123")
 			o.check(result.tokenEndpointResponse!.refresh_token).equals("refresh456")
 			o.check(result.tokenEndpointResponse!.expires_in).equals(3600)
 			o.check(result.tokenEndpointResponse!.token_type.toLowerCase()).equals("bearer")
-			o.check(result.provider).equals(MailboxMigrationProvider.Gmail)
+			o.check(result.provider).equals(MigrationProvider.Gmail)
 		})
 
 		o.test("prefers shared credential when present", () => {
@@ -96,10 +96,10 @@ o.spec("MigrationImportUtils", () => {
 					sharedPassword: "fallbackSecret",
 					legacyOauthToken: null,
 				}),
-				legacyProvider: MailboxMigrationProvider.Outlook.toString(),
+				legacyProvider: MigrationProvider.Outlook.toString(),
 			})
 			const userMigrationInfoMock = createTestEntity(UserMigrationInfoTypeRef, {
-				provider: MailboxMigrationProvider.Outlook.toString(),
+				provider: MigrationProvider.Outlook.toString(),
 				credential: {
 					_id: "credentialId",
 					username: "user@outlook.com",
@@ -110,7 +110,7 @@ o.spec("MigrationImportUtils", () => {
 			const result = migrationSyncStateToMigrationCredentials(migrationSyncStateMock, userMigrationInfoMock)
 			o.check(result.username).equals("fallback@test.com")
 			o.check(result.password).equals("fallbackSecret")
-			o.check(result.provider).equals(MailboxMigrationProvider.Outlook)
+			o.check(result.provider).equals(MigrationProvider.Outlook)
 		})
 	})
 

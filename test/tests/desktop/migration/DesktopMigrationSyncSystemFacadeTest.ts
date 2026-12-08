@@ -8,7 +8,7 @@ import {
 	MigrationInitFolderSyncFactory,
 	MigrationSyncFactory,
 } from "../../../../src/applications/common/desktop/migration/DesktopMigrationSyncSystemFacade"
-import { MailboxMigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 const { anything } = matchers
 
@@ -27,7 +27,7 @@ o.spec("DesktopMigrationSyncSystemFacade", () => {
 		password: "pass",
 		ignoreCertificateErrors: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Other,
+		provider: MigrationProvider.Other,
 		useSSL: true,
 		isLegacy: false,
 	}

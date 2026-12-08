@@ -58,7 +58,7 @@ import {
 } from "../../../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { getElementId, idToElementId } from "@tutao/meta"
 import { randomHexColor } from "../../../common/utils/migrationImportUtils/MigrationImportUtils"
-import { MailboxMigrationProvider } from "../../../common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { UserFacade } from "../../../../../../platform-kit/base/facades/UserFacade"
 import { parseKeyVersion } from "../../../../../../platform-kit/crypto/CryptoUtils"
 
@@ -86,7 +86,7 @@ export class MailboxMigrationFacade {
 
 		let rootImportMailSetId: IdTuple | null = null
 		if (initializeParams.rootImportMailSetName) {
-			if (initializeParams.provider === MailboxMigrationProvider.Gmail) {
+			if (initializeParams.provider === MigrationProvider.Gmail) {
 				rootImportMailSetId = await this.mailFacade.createLabel(mailGroupId, {
 					name: initializeParams.rootImportMailSetName,
 					color: randomHexColor(),
@@ -281,12 +281,12 @@ export class MailboxMigrationFacade {
 	async initializeMigrationMailSet(
 		migrationMailbox: MigrationMailbox,
 		mailboxMigrationSyncState: MailboxMigrationSyncState,
-		provider: MailboxMigrationProvider,
+		provider: MigrationProvider,
 		parentMailSetId: IdTuple | null,
 		shouldSync: boolean,
 		shouldCreateLabels: boolean,
 	): Promise<MailboxMigrationFolderSyncState | undefined> {
-		const isGmail = provider === MailboxMigrationProvider.Gmail
+		const isGmail = provider === MigrationProvider.Gmail
 		const isGmailAllMailsFolder = isGmail && shouldSync && !shouldCreateLabels
 		let name: string | undefined
 		if (isGmailAllMailsFolder) {

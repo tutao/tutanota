@@ -9,7 +9,7 @@ import {
 	MigrationSyncContext,
 } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationMailboxSpecialUse } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationError, MigrationErrorCause } from "../../../../../src/applications/common/api/common/error/MigrationError"
 import { MailboxMigrationFolderSyncStatus, MigrationSyncEventType } from "../../../../../src/entities/tutanota/Utils"
 
@@ -30,7 +30,7 @@ o.spec("M365SyncSession", () => {
 		username: "user@test.com",
 		ignoreCertificateErrors: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Outlook,
+		provider: MigrationProvider.Outlook,
 		useSSL: true,
 		isLegacy: false,
 		tokenEndpointResponse: { access_token: "token123", token_type: "Bearer" } as any,

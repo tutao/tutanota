@@ -4,7 +4,7 @@ import { ImportResult, InitializeMigrationParams, MailboxImporter } from "../../
 import { newMailboxImportSession } from "../../../../src/applications/mail-app/workerUtils/migration/MailboxImportSession"
 import { createTestEntity } from "../../TestUtils"
 import { MigrationError, MigrationErrorCause } from "../../../../src/applications/common/api/common/error/MigrationError"
-import { MailboxMigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationCredentials } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { MailboxMigrationFolderSyncStatus, MailboxMigrationSyncStatus, MailSetKind } from "../../../../src/entities/tutanota/Utils"
@@ -113,7 +113,7 @@ o.spec("MailboxMigrationController", () => {
 		}
 		when(mailboxImporter.continueImport(mailboxMigrationSyncStateIdMock, false)).thenReject(authError, successResult)
 
-		mailboxMigrationSyncStateMock.legacyProvider = MailboxMigrationProvider.Gmail.toString()
+		mailboxMigrationSyncStateMock.legacyProvider = MigrationProvider.Gmail.toString()
 		mailboxMigrationSyncStateMock.imapConfiguration = createTestEntity(MailboxMigrationImapConfigurationTypeRef, {
 			legacyOauthToken: createTestEntity(OAuthTokenEndpointResponseLegacyTypeRef, {
 				refreshToken: "oldRefreshToken123",

@@ -6,7 +6,7 @@ import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { assertNotNull, first } from "@tutao/utils"
 import { MailBox, MailboxMigrationSyncState, MailboxMigrationSyncStateTypeRef } from "@tutao/entities/tutanota"
 import { UserMigrationInfo, UserMigrationInfoTypeRef } from "@tutao/entities/sys"
-import { MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { collapseId, getElementId, OperationType } from "@tutao/meta"
 import { MailboxMigrationSyncStatus } from "../../../../entities/tutanota/Utils"
 import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
@@ -27,7 +27,7 @@ import { mailLocator } from "../../mailLocator"
 EnvProvider.assertMainOrNode()
 
 export type MailboxMigrationUiSession = {
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	mailboxMigrationSyncStateId: IdTuple
 	mailGroupId: Id
 	username: string
@@ -428,7 +428,7 @@ export class MailboxMigrationController {
 			syncLabelData: null,
 			migrationMailboxes: [],
 			folderSystem: new FolderSystem([]),
-			provider: MailboxMigrationProvider.Other,
+			provider: MigrationProvider.Other,
 			isExchange: false,
 			customCertificateData: null,
 			ignoreCertificateErrors: false,

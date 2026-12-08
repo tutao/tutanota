@@ -1,7 +1,7 @@
 import { MigrationMail, MigrationMailAddress, MigrationMailAttachment } from "./MigrationMail.js"
 import { MigrationMailboxSpecialUse } from "./MigrationMailbox.js"
 import { plainTextToHtml } from "./PlainTextToHtmlConverter"
-import { getServerMigrationConfigForDomain, MailboxMigrationProvider, ServerMigrationConfig } from "./MigrationKnownConfigs"
+import { getServerMigrationConfigForDomain, MigrationProvider, ServerMigrationConfig } from "./MigrationKnownConfigs"
 
 import { MigrationCredentials } from "./MigrationSyncContext"
 import type { TokenEndpointResponse } from "oauth4webapi"
@@ -33,7 +33,7 @@ const ANSWERED_FLAG = "\\Answered"
 const FORWARDED_FLAG = "$Forwarded"
 
 export type MailboxMigrationCredential = {
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	username: string
 	password: string | null
 	oAuthToken: OAuthToken | OAuthTokenEndpointResponseLegacy | null
@@ -48,17 +48,14 @@ export function getMailboxMigrationCredential(
 	if (userMigrationInfo) {
 		const userMigrationCredential = userMigrationInfo.credential
 		return {
-			provider: parseInt(userMigrationInfo.provider) as MailboxMigrationProvider,
+			provider: parseInt(userMigrationInfo.provider) as MigrationProvider,
 			username: imapConfiguration?.sharedUsername ?? userMigrationCredential.username,
 			password: imapConfiguration?.sharedPassword ?? userMigrationCredential?.password ?? null,
 			oAuthToken: imapConfiguration?.legacyOauthToken ?? userMigrationCredential?.oAuthToken ?? null,
 		}
 	} else if (imapConfiguration) {
 		return {
-			provider:
-				migrationSyncState.legacyProvider !== null
-					? (parseInt(migrationSyncState.legacyProvider) as MailboxMigrationProvider)
-					: MailboxMigrationProvider.Other,
+			provider: migrationSyncState.legacyProvider !== null ? (parseInt(migrationSyncState.legacyProvider) as MigrationProvider) : MigrationProvider.Other,
 			username: assertNotNull(imapConfiguration.sharedUsername),
 			password: imapConfiguration.sharedPassword,
 			oAuthToken: imapConfiguration.legacyOauthToken,

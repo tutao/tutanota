@@ -12,7 +12,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { LegacyTextFieldType } from "../../../../ui/base/LegacyTextField"
 import { MailboxMigrationImapConfiguration, MailboxMigrationSyncState } from "@tutao/entities/tutanota"
 import { UserMigrationInfo } from "@tutao/entities/sys"
-import { getServerMigrationConfigForProvider, MailboxMigrationProvider } from "../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getServerMigrationConfigForProvider, MigrationProvider } from "../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { ToggleButton } from "../../../../ui/base/buttons/ToggleButton"
 import { ButtonSize } from "../../../../ui/base/ButtonSize"
 import { OAuthHandlerFactory } from "../../../mail-app/settings/migration/oauth/OAuthHandler"
@@ -87,7 +87,7 @@ export function showUpdateMigrationCredentialsDialog(
 								mainActionClick: async () => {
 									viewModel.disableUpdateButton = true
 									const provider = viewModel.provider
-									const isOAuth = provider !== MailboxMigrationProvider.Other
+									const isOAuth = provider !== MigrationProvider.Other
 									if (isOAuth) {
 										const oauthConfig = getServerMigrationConfigForProvider(provider)?.oauthConfig
 										if (oauthConfig) {
@@ -131,7 +131,7 @@ export function showUpdateMigrationCredentialsDialog(
 }
 
 function renderContent(viewModel: UpdateMigrationCredentialsDialogViewModel) {
-	const isOAuth = viewModel.provider !== MailboxMigrationProvider.Other
+	const isOAuth = viewModel.provider !== MigrationProvider.Other
 	return m(".mt-24", [
 		m(TitleSection, {
 			icon: Icons.SyncProblem,
@@ -225,7 +225,7 @@ function renderMigrationCredentials(viewModel: UpdateMigrationCredentialsDialogV
 class UpdateMigrationCredentialsDialogViewModel {
 	public renderPasswordVisibly: boolean = false
 	public disableUpdateButton: boolean = false
-	public readonly provider: MailboxMigrationProvider
+	public readonly provider: MigrationProvider
 	public username: string
 	public password: string
 	public host?: string

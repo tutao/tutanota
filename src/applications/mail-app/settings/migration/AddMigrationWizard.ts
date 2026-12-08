@@ -1,7 +1,7 @@
 import { MigrationCredentialsPage, MigrationCredentialsPageAttrs } from "./MigrationCredentialsPage.js"
 import MigrationConfigurePage, { MigrationConfigurePageAttrs } from "./MigrationConfigurePage.js"
 import { EnvProvider } from "@tutao/app-env"
-import { MailboxMigrationProvider, OauthConfigParams } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider, OauthConfigParams } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { TokenEndpointResponse } from "openid-client"
 import { MigrationMailbox } from "../../../common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { FolderSystem } from "../../../common/api/common/mail/FolderSystem"
@@ -19,7 +19,7 @@ import { mailLocator } from "../../mailLocator"
 EnvProvider.assertMainOrNode()
 
 export type MigrationData = {
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	isExchange: boolean
 	username: string
 	imapHost?: string

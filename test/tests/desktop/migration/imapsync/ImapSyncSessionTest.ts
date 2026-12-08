@@ -14,7 +14,7 @@ import { MigrationSessionMailbox } from "../../../../../src/applications/common/
 import { CertificateProvider } from "../../../../../src/applications/common/desktop/CertificateProvider"
 import { MigrationMailboxSpecialUse } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { getFirstOrThrow } from "../../../../../src/platform-kit/utils"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 o.spec("ImapSyncSession", () => {
 	let eventListenerMock: MigrationSyncEventListener
@@ -32,7 +32,7 @@ o.spec("ImapSyncSession", () => {
 		ignoreCertificateErrors: false,
 		isLegacy: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Other,
+		provider: MigrationProvider.Other,
 		useSSL: true,
 	}
 	const imapSyncContext: MigrationSyncContext = {

@@ -4,7 +4,7 @@ import { emitWizardEvent, WizardEventType, WizardPageAttrs, WizardPageN } from "
 import { MigrationData } from "./AddMigrationWizard"
 import { mailLocator } from "../../mailLocator"
 import { TitleSection, TitleSectionAttrs } from "../../../../ui/TitleSection"
-import { getTranslationForMigrationProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { ExchangeLogo, GmailLogo, Icons, MicrosoftLogo, OutlookLogo } from "../../../../ui/base/icons/Icons"
 import { theme } from "../../../../ui/theme"
 import { lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
@@ -18,7 +18,7 @@ import { MailboxDetail } from "../../../common/mailFunctionality/MailboxModel"
 import { OAuthHandler } from "./oauth/OAuthHandler"
 import { createManageLabelServiceLabelData } from "@tutao/entities/tutanota"
 import { locator } from "../../../common/api/main/CommonLocator"
-import { MailboxMigrationProviderUI, toMigrationProviderUI } from "./MigrationProviderSelectionPage"
+import { MigrationProviderUI, toMigrationProviderUI } from "./MigrationProviderSelectionPage"
 import { isMailAddress } from "../../../../ui/utils/FormatUtils"
 
 EnvProvider.assertMainOrNode()
@@ -35,24 +35,24 @@ export class MigrationIntroductionPage implements WizardPageN<MigrationData> {
 		const provider = migrationData.provider
 		const businessUse = locator.logins.getUserController().getCustomer()?.businessUse ?? false
 		switch (toMigrationProviderUI(provider, migrationData.isExchange)) {
-			case MailboxMigrationProviderUI.Gmail:
+			case MigrationProviderUI.Gmail:
 				this.titleSectionParams.icon = undefined
 				this.titleSectionParams.iconOptions = undefined
 				this.titleSectionParams.customIcon = m.trust(GmailLogo)
 				migrationData.matchMigrationMailboxesToTutaMailSets = false
 				migrationData.addLabelToImportedMails = false
 				break
-			case MailboxMigrationProviderUI.Outlook:
+			case MigrationProviderUI.Outlook:
 				this.titleSectionParams.icon = undefined
 				this.titleSectionParams.iconOptions = undefined
 				this.titleSectionParams.customIcon = m.trust(businessUse ? MicrosoftLogo : OutlookLogo)
 				break
-			case MailboxMigrationProviderUI.Exchange:
+			case MigrationProviderUI.Exchange:
 				this.titleSectionParams.icon = undefined
 				this.titleSectionParams.iconOptions = undefined
 				this.titleSectionParams.customIcon = m.trust(ExchangeLogo)
 				break
-			case MailboxMigrationProviderUI.Other:
+			case MigrationProviderUI.Other:
 				this.titleSectionParams.customIcon = undefined
 				this.titleSectionParams.icon = Icons.MailFilled
 				this.titleSectionParams.iconOptions = { color: theme.on_surface_variant }
@@ -60,11 +60,9 @@ export class MigrationIntroductionPage implements WizardPageN<MigrationData> {
 		}
 	}
 	view(vnode: Vnode<WizardPageAttrs<MigrationData>>): Children {
-		const mailboxMigrationProvider = vnode.attrs.data.provider
+		const migrationProvider = vnode.attrs.data.provider
 		const businessUse = locator.logins.getUserController().getCustomer()?.businessUse ?? false
-		const providerTranslationText = lang.getTranslationText(
-			getTranslationForMigrationProvider(mailboxMigrationProvider, businessUse, vnode.attrs.data.isExchange),
-		)
+		const providerTranslationText = lang.getTranslationText(getTranslationForMigrationProvider(migrationProvider, businessUse, vnode.attrs.data.isExchange))
 		return m(".mt-24", [
 			m(TitleSection, {
 				...this.titleSectionParams,
@@ -83,7 +81,7 @@ export class MigrationIntroductionPage implements WizardPageN<MigrationData> {
 					oninput: (value) => {
 						vnode.attrs.data.username = value
 						vnode.attrs.data.rootImportMailSetName = value
-						if (mailboxMigrationProvider !== MailboxMigrationProvider.Gmail) {
+						if (migrationProvider !== MigrationProvider.Gmail) {
 							vnode.attrs.data.syncLabelData = createManageLabelServiceLabelData({
 								name: value,
 								color: theme.primary,
@@ -149,7 +147,7 @@ export class MigrationIntroductionPage implements WizardPageN<MigrationData> {
 									this.changeTitleSectionToErrorState(lang.getTranslationText("migrationOAuthWindowClosedFailure_msg"))
 								}
 							} else {
-								if (vnode.attrs.data.provider === MailboxMigrationProvider.Other) {
+								if (vnode.attrs.data.provider === MigrationProvider.Other) {
 									//Get settings if user is not using IMAP and if none exist, allow the user
 									//to set it up.
 									const serverMigrationParams = guessServerMigrationParamsFromEmail(vnode.attrs.data.username)

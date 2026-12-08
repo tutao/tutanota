@@ -30,7 +30,7 @@ import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { isValidCSSHexColor } from "../../../../ui/base/Color"
 import { ColorOptionButton } from "../../../../ui/base/colorPicker/ColorOptionButton"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../common/api/common/utils/migrationImportUtils/MigrationMailbox"
-import { getTranslationForMigrationProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { FolderSystem } from "../../../common/api/common/mail/FolderSystem"
 import { UserMigrationCredentialParams } from "@tutao/entities/sys"
 import { tokenEndpointResponseToOAuthToken } from "../../../common/api/common/utils/migrationImportUtils/MigrationImportUtils"
@@ -44,7 +44,7 @@ class MigrationSummaryPage implements WizardPageN<MigrationData> {
 
 	view(vnode: Vnode<WizardPageAttrs<MigrationData>>): Children {
 		const data = vnode.attrs.data
-		const isGmail = data.provider === MailboxMigrationProvider.Gmail
+		const isGmail = data.provider === MigrationProvider.Gmail
 
 		return m(".mt-24", { style: { maxHeight: "65vh" } }, [
 			this.renderExportInformation(data),
@@ -59,7 +59,7 @@ class MigrationSummaryPage implements WizardPageN<MigrationData> {
 			!data.addLabelToImportedMails || (data.syncLabelData !== null && data.syncLabelData.name !== "" && isValidCSSHexColor(data.syncLabelData.color))
 		const isParentFolderCorrectlySet = data.rootImportMailSetName !== "" || data.matchMigrationMailboxesToTutaMailSets
 		const isInEditMode = this.enableParentFolderEdit || this.enableFolderMappingEdit
-		const isGmail = data.provider === MailboxMigrationProvider.Gmail
+		const isGmail = data.provider === MigrationProvider.Gmail
 		const shouldAllowContinuing = (isGmail || isLabelCorrectlySet) && isParentFolderCorrectlySet && !isInEditMode
 
 		return m(
@@ -288,7 +288,7 @@ class MigrationSummaryPage implements WizardPageN<MigrationData> {
 	}
 
 	private renderExportInformation(data: MigrationData) {
-		const shouldDisplayImapFields = data.provider === MailboxMigrationProvider.Other
+		const shouldDisplayImapFields = data.provider === MigrationProvider.Other
 		return m(Card, { classes: ["mt-16"] }, [
 			m(MenuTitle, { content: lang.getTranslationText("migrationSummarySourceInformation_label") }),
 			m(".flex", [
@@ -368,7 +368,7 @@ class MigrationSummaryPage implements WizardPageN<MigrationData> {
 	}
 
 	private renderLabel(data: MigrationData) {
-		return data.provider !== MailboxMigrationProvider.Gmail
+		return data.provider !== MigrationProvider.Gmail
 			? m(TextField, {
 					label: "label_label",
 					value: data.syncLabelData?.name ?? "-",
@@ -452,7 +452,7 @@ export class MigrationSummaryPageAttrs implements WizardPageAttrs<MigrationData>
 		const mailboxMigrationController = mailLocator.getMailboxMigrationController()
 		const isSharedMailbox = mailboxMigrationController.selectedMailBoxDetail?.mailGroup.adminGroupEncGKey !== null
 		const imapConfiguration =
-			this.data.provider === MailboxMigrationProvider.Other
+			this.data.provider === MigrationProvider.Other
 				? createMailboxMigrationImapConfiguration({
 						host: assertNotNull(this.data.imapHost),
 						port: assertNotNull(this.data.imapPort).toString(),

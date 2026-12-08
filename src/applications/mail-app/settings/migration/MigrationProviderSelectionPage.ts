@@ -8,7 +8,7 @@ import { emitWizardEvent, WizardEventType, WizardPageAttrs, WizardPageN } from "
 import {
 	getServerMigrationConfigForProvider,
 	MigrationAuthMethod,
-	MailboxMigrationProvider,
+	MigrationProvider,
 } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs.js"
 import { TitleSection } from "../../../../ui/TitleSection"
 import { px, size } from "../../../../ui/size"
@@ -20,40 +20,40 @@ import { locator } from "../../../common/api/main/CommonLocator"
 
 EnvProvider.assertMainOrNode()
 
-export const enum MailboxMigrationProviderUI {
+export const enum MigrationProviderUI {
 	Other,
 	Outlook,
 	Gmail,
 	Exchange,
 }
 
-function toMigrationProvider(provider: MailboxMigrationProviderUI): MailboxMigrationProvider {
+function toMigrationProvider(provider: MigrationProviderUI): MigrationProvider {
 	switch (provider) {
-		case MailboxMigrationProviderUI.Gmail:
-			return MailboxMigrationProvider.Gmail
-		case MailboxMigrationProviderUI.Outlook:
-			return MailboxMigrationProvider.Outlook
-		case MailboxMigrationProviderUI.Exchange:
-		case MailboxMigrationProviderUI.Other:
-			return MailboxMigrationProvider.Other
+		case MigrationProviderUI.Gmail:
+			return MigrationProvider.Gmail
+		case MigrationProviderUI.Outlook:
+			return MigrationProvider.Outlook
+		case MigrationProviderUI.Exchange:
+		case MigrationProviderUI.Other:
+			return MigrationProvider.Other
 	}
 }
 
-export function toMigrationProviderUI(provider: MailboxMigrationProvider, isExchange: boolean): MailboxMigrationProviderUI {
+export function toMigrationProviderUI(provider: MigrationProvider, isExchange: boolean): MigrationProviderUI {
 	switch (provider) {
-		case MailboxMigrationProvider.Gmail:
-			return MailboxMigrationProviderUI.Gmail
-		case MailboxMigrationProvider.Outlook:
-			return MailboxMigrationProviderUI.Outlook
-		case MailboxMigrationProvider.Other:
-			return isExchange ? MailboxMigrationProviderUI.Exchange : MailboxMigrationProviderUI.Other
+		case MigrationProvider.Gmail:
+			return MigrationProviderUI.Gmail
+		case MigrationProvider.Outlook:
+			return MigrationProviderUI.Outlook
+		case MigrationProvider.Other:
+			return isExchange ? MigrationProviderUI.Exchange : MigrationProviderUI.Other
 	}
 }
 
-type ProviderOption = RadioSelectorOption<MailboxMigrationProviderUI>
+type ProviderOption = RadioSelectorOption<MigrationProviderUI>
 
 export class MigrationProviderSelectionPage implements WizardPageN<MigrationData> {
-	private selectedProvider: MailboxMigrationProviderUI = MailboxMigrationProviderUI.Gmail
+	private selectedProvider: MigrationProviderUI = MigrationProviderUI.Gmail
 
 	private titleSectionParams = {
 		icon: Icons.DownloadFilled,
@@ -128,26 +128,26 @@ export class MigrationProviderSelectionPage implements WizardPageN<MigrationData
 		const options: ReadonlyArray<ProviderOption> = [
 			{
 				name: "migrationProviderGmail_label",
-				value: MailboxMigrationProviderUI.Gmail,
+				value: MigrationProviderUI.Gmail,
 				icon: m(".flex.ml-4", m.trust(GmailLogo)),
 			},
 			{
 				name: businessUse ? "migrationProviderMicrosoft365_label" : "migrationProviderOutlook_label",
-				value: MailboxMigrationProviderUI.Outlook,
+				value: MigrationProviderUI.Outlook,
 				icon: m(".flex.ml-4", m.trust(businessUse ? MicrosoftLogo : OutlookLogo)),
 			},
 			...(businessUse
 				? [
 						{
 							name: "migrationProviderExchange_label",
-							value: MailboxMigrationProviderUI.Exchange,
+							value: MigrationProviderUI.Exchange,
 							icon: m(".flex.ml-4", m.trust(ExchangeLogo)),
 						} satisfies ProviderOption,
 					]
 				: []),
 			{
 				name: "migrationProviderOther_label",
-				value: MailboxMigrationProviderUI.Other,
+				value: MigrationProviderUI.Other,
 				icon: m(Icon, {
 					icon: Icons.MailFilled,
 					size: IconSize.PX40,
@@ -163,10 +163,10 @@ export class MigrationProviderSelectionPage implements WizardPageN<MigrationData
 				options,
 				optionClass: ".flex.row",
 				selectedOption: this.selectedProvider,
-				onOptionSelected: (provider: MailboxMigrationProviderUI) => {
+				onOptionSelected: (provider: MigrationProviderUI) => {
 					this.selectedProvider = provider
 					data.username = ""
-					data.isExchange = provider === MailboxMigrationProviderUI.Exchange
+					data.isExchange = provider === MigrationProviderUI.Exchange
 					const migrationProvider = toMigrationProvider(provider)
 					const serverMigrationConfig = getServerMigrationConfigForProvider(migrationProvider)
 					if (serverMigrationConfig !== null && serverMigrationConfig.imapConfig) {
@@ -179,7 +179,7 @@ export class MigrationProviderSelectionPage implements WizardPageN<MigrationData
 					}
 				},
 				horizontalLayout: true,
-			} satisfies RadioSelectorAttrs<MailboxMigrationProviderUI>),
+			} satisfies RadioSelectorAttrs<MigrationProviderUI>),
 		)
 	}
 }

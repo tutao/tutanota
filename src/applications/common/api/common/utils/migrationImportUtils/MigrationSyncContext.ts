@@ -1,5 +1,5 @@
 import type { TokenEndpointResponse } from "oauth4webapi"
-import { MailboxMigrationProvider } from "./MigrationKnownConfigs"
+import { MigrationProvider } from "./MigrationKnownConfigs"
 
 export type MigrationMailId = {
 	sourceId: string
@@ -19,7 +19,7 @@ export type MigrationCredentials = {
 	username: string
 	password?: string
 	tokenEndpointResponse?: TokenEndpointResponse
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	host?: string
 	port?: number
 	customCertificateData?: Uint8Array<ArrayBuffer> | null
