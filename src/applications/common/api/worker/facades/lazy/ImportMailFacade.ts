@@ -29,7 +29,7 @@ import {
 	ImportMailDataMailReference,
 	ImportMailService_POST,
 } from "@tutao/entities/tutanota"
-import { assertNotNull, getFirstOrThrow, isEmpty, Nullable, promiseMap } from "@tutao/utils"
+import { assertNotNull, getFirstOrThrow, isEmpty, isNotEmpty, Nullable, promiseMap } from "@tutao/utils"
 import { ArchiveDataType } from "../../../../../../entities/sys/Utils"
 import { BlobReferenceTokenWrapper, createStringWrapper, StringWrapper } from "@tutao/entities/sys"
 import { IMPORT_MAIL_SERVICE_SIZE_LIMIT } from "@tutao/rest-client"
@@ -94,14 +94,15 @@ export class ImportMailFacade {
 	) {}
 
 	async importMails(importMailsParamsList: Array<ImportMailParams>, mailGroupId: Id): Promise<void> {
-		let encImports2: Array<StringWrapper> = []
 		const mailGroupKey = await this.keyLoader.getCurrentSymGroupKey(mailGroupId)
 		const mailKeyToMigrationImportAttachments = new Map<string, MigrationImportAttachments>(
 			importMailsParamsList.map((importMailParams) => [importMailParams.sourceId, importMailParams.attachments ?? []]),
 		)
 		const mailKeyToImportAttachments = await this._createAddedImportAttachments(mailKeyToMigrationImportAttachments, mailGroupId, mailGroupKey)
 		let currentEstimatedCallSize = 0
-		const chunkedEncImports2: Array<Array<StringWrapper>> = []
+
+		const allChunkedEncImports2: Array<Array<StringWrapper>> = []
+		let currentChunkEncImports2: Array<StringWrapper> = []
 		for (const importMailParams of importMailsParamsList) {
 			const sessionKey = this.symmetricCipherUtils.aes256RandomKey()
 			const kdfNonce = this.symmetricCipherUtils.generateKdfNonce()
@@ -195,21 +196,28 @@ export class ImportMailFacade {
 				new SessionKeyDecryptor(mailGroupKey, this.keyEncryption),
 			)
 
-			const encImport2 = createStringWrapper({
+			const currentEncImport2 = createStringWrapper({
 				value: untypedInstance.getJsonRepresentation(),
 			})
-			currentEstimatedCallSize += encImport2.value.length
+			currentEstimatedCallSize += currentEncImport2.value.length
 			if (currentEstimatedCallSize >= IMPORT_MAIL_SERVICE_SIZE_LIMIT) {
-				chunkedEncImports2.push(encImports2)
-				encImports2 = []
-				currentEstimatedCallSize = encImport2.value.length
+				if (isNotEmpty(currentChunkEncImports2)) {
+					allChunkedEncImports2.push(currentChunkEncImports2)
+				} else {
+					console.warn("mail too big to be imported. Size: ", currentEncImport2.value.length)
+				}
+				currentChunkEncImports2 = []
+				currentEstimatedCallSize = currentEncImport2.value.length
 			}
-			encImports2.push(encImport2)
+			currentChunkEncImports2.push(currentEncImport2)
 		}
-		if (encImports2.length > 0) {
-			chunkedEncImports2.push(encImports2)
+
+		// push last chunk
+		if (currentChunkEncImports2.length > 0) {
+			allChunkedEncImports2.push(currentChunkEncImports2)
 		}
-		for (const encImports2 of chunkedEncImports2) {
+
+		for (const encImports2 of allChunkedEncImports2) {
 			const importMailPostIn = createImportMailPostIn({
 				encImports: [],
 				importFileMailState: null,
