@@ -35,6 +35,8 @@ o.spec("GmailSyncSession", () => {
 		useSSL: true,
 		isLegacy: false,
 		tokenEndpointResponse: { access_token: "token123", token_type: "Bearer" } as any,
+		googleConnectionCount: 1,
+		m365ConnectionCount: 0,
 	}
 
 	const labelsResponse = {
