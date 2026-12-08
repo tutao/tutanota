@@ -113,6 +113,7 @@ export class GmailApiClient implements GmailMailApi {
 
 	constructor(
 		private readonly accessToken: string,
+		numberOfConcurrentConnections: number,
 		private readonly fetchFunction: typeof fetch = fetch,
 		private readonly pacer: ApiClientRequestPacer = new ApiClientRequestPacer(
 			(ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -120,6 +121,7 @@ export class GmailApiClient implements GmailMailApi {
 			isRetryableGmailError,
 			GMAIL_API_MAX_QUOTA_UNITS_PER_SECOND,
 			GMAIL_API_MIN_QUOTA_UNITS_PER_SECOND,
+			numberOfConcurrentConnections,
 		),
 	) {}
 

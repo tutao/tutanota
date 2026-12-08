@@ -15,6 +15,7 @@ o.spec("GraphApiClient", () => {
 		return new GraphApiClient(
 			"user@test.com",
 			"token",
+			1,
 			fetchFunction,
 			new ApiClientRequestPacer(
 				async (ms) => {

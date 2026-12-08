@@ -29,7 +29,7 @@ import {
 	MailSetRefTypeRef,
 } from "@tutao/entities/tutanota"
 import { UserMigrationService_POST } from "@tutao/entities/sys"
-import { MailboxMigrationSyncStatus, MailboxMigrationFolderSyncStatus } from "../../../../../src/entities/tutanota/Utils"
+import { MailboxMigrationFolderSyncStatus, MailboxMigrationSyncStatus } from "../../../../../src/entities/tutanota/Utils"
 import { ProgrammingError } from "../../../../../src/platform-kit/app-env"
 import { MailboxMigrationFacade } from "../../../../../src/applications/common/api/worker/facades/lazy/MailboxMigrationFacade"
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade"

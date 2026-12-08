@@ -19,12 +19,13 @@ const MICROSOFT_SYSTEM_FOLDERS: ReadonlyArray<{ name: string; specialUse: Migrat
 	{ name: "archive", specialUse: MigrationMailboxSpecialUse.ARCHIVE },
 ]
 
-export type GraphClientFactory = (username: string, accessToken: string) => GraphMailApi
+export type GraphClientFactory = (username: string, accessToken: string, numberOfConcurrentConnections: number) => GraphMailApi
 
 export class M365SyncSession extends ApiMigrationSyncSession<GraphMailApi> {
 	constructor(
 		migrationSyncEventListener: MigrationSyncEventListener,
-		private readonly graphClientFactory: GraphClientFactory = (username, accessToken) => new GraphApiClient(username, accessToken),
+		private readonly graphClientFactory: GraphClientFactory = (username, accessToken, numberOfConcurrentConnections) =>
+			new GraphApiClient(username, accessToken, numberOfConcurrentConnections),
 	) {
 		super(migrationSyncEventListener)
 	}
@@ -34,7 +35,7 @@ export class M365SyncSession extends ApiMigrationSyncSession<GraphMailApi> {
 		if (!accessToken) {
 			throw new MigrationError("No Microsoft Graph access token available", MigrationErrorCause.AUTH_FAILED)
 		}
-		return this.graphClientFactory(migrationCredentials.username, accessToken)
+		return this.graphClientFactory(migrationCredentials.username, accessToken, migrationCredentials.m365ConnectionCount ?? 1)
 	}
 
 	protected async syncMailbox(client: GraphMailApi, migrationMailbox: MigrationMailbox, mailboxState: MigrationMailboxState): Promise<boolean> {

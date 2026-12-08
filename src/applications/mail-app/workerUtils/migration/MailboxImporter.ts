@@ -18,7 +18,7 @@ import {
 } from "../../../common/api/worker/facades/lazy/ImportMailFacade"
 import { SuspensionError } from "../../../common/api/common/error/SuspensionError"
 import { MailboxImportSession, newMailboxImportSession } from "./MailboxImportSession"
-import { MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getMigrationFetchMethod, MigrationFetchMethod, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import {
 	findUserMigrationInfoForSyncState,
 	getFolderSyncStateForMailboxPath,
@@ -228,7 +228,22 @@ export class MailboxImporter implements MigrationSyncFacade {
 			}
 		}
 
-		const migrationCredentials = migrationSyncStateToMigrationCredentials(session.mailboxMigrationSyncState, session.userMigrationInfo)
+		const m365ConnectionCount = Array.from(this.mailboxImportSessions.values()).filter((session) => {
+			const migrationProvider = getMailboxMigrationCredential(session.mailboxMigrationSyncState, session.userMigrationInfo).provider
+			const isLegacy = session.userMigrationInfo === null
+			return getMigrationFetchMethod(migrationProvider, isLegacy) === MigrationFetchMethod.GraphApi
+		}).length
+		const googleConnectionCount = Array.from(this.mailboxImportSessions.values()).filter((session) => {
+			const migrationProvider = getMailboxMigrationCredential(session.mailboxMigrationSyncState, session.userMigrationInfo).provider
+			const isLegacy = session.userMigrationInfo === null
+			return getMigrationFetchMethod(migrationProvider, isLegacy) === MigrationFetchMethod.GoogleApi
+		}).length
+		const migrationCredentials = migrationSyncStateToMigrationCredentials(
+			session.mailboxMigrationSyncState,
+			session.userMigrationInfo,
+			m365ConnectionCount,
+			googleConnectionCount,
+		)
 		const migrationMailboxStates = await this.getAllMigrationMailboxStates(session)
 		const isGmail = migrationCredentials.provider === MigrationProvider.Gmail
 		const migrationSyncContext: MigrationSyncContext = {

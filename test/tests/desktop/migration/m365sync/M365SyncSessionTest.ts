@@ -34,6 +34,8 @@ o.spec("M365SyncSession", () => {
 		useSSL: true,
 		isLegacy: false,
 		tokenEndpointResponse: { access_token: "token123", token_type: "Bearer" } as any,
+		m365ConnectionCount: 1,
+		googleConnectionCount: 0,
 	}
 
 	let downloadedMessageIds: string[]

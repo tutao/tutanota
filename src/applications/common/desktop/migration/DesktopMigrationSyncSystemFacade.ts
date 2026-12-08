@@ -1,7 +1,7 @@
 import { MigrationMailbox } from "../../api/common/utils/migrationImportUtils/MigrationMailbox"
 import { MigrationCredentials, MigrationSyncContext } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationSyncSession } from "./MigrationSyncSession"
-import { getServerMigrationConfigForProvider, MigrationFetchMethod } from "../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getMigrationFetchMethod, MigrationFetchMethod } from "../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationSyncSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
 
 export type MigrationSyncFactory = (migrationSyncId: IdTuple, fetchMethod: MigrationFetchMethod) => MigrationSyncSession
@@ -19,7 +19,10 @@ export class DesktopMigrationSyncSystemFacade implements MigrationSyncSystemFaca
 	async startSync(mailboxMigrationSyncId: IdTuple, migrationSyncContext: MigrationSyncContext): Promise<void> {
 		await this.stopSync(mailboxMigrationSyncId)
 		const idKey = mailboxMigrationSyncId.join("/")
-		const migrationFetchMethod = getMigrationFetchMethod(migrationSyncContext.migrationCredentials)
+		const migrationFetchMethod = getMigrationFetchMethod(
+			migrationSyncContext.migrationCredentials.provider,
+			migrationSyncContext.migrationCredentials.isLegacy,
+		)
 		const sync = this.migrationSyncFactory(mailboxMigrationSyncId, migrationFetchMethod)
 		this.activeSyncs.set(idKey, sync)
 
@@ -27,7 +30,7 @@ export class DesktopMigrationSyncSystemFacade implements MigrationSyncSystemFaca
 	}
 
 	async getMigrationMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]> {
-		const migrationFetchMethod = getMigrationFetchMethod(migrationCredentials)
+		const migrationFetchMethod = getMigrationFetchMethod(migrationCredentials.provider, migrationCredentials.isLegacy)
 		return await this.migrationInitFolderSyncFactory(migrationFetchMethod).getMigrationMailboxes(migrationCredentials)
 	}
 
@@ -39,10 +42,4 @@ export class DesktopMigrationSyncSystemFacade implements MigrationSyncSystemFaca
 			this.activeSyncs.delete(idKey)
 		}
 	}
-}
-
-function getMigrationFetchMethod(migrationCredentials: MigrationCredentials): MigrationFetchMethod {
-	return migrationCredentials.isLegacy
-		? MigrationFetchMethod.Imap
-		: (getServerMigrationConfigForProvider(migrationCredentials.provider)?.fetchMethod ?? MigrationFetchMethod.Imap)
 }

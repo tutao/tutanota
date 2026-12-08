@@ -41,6 +41,48 @@ o.spec("ApiClientRequestPacer", () => {
 		o.check(sleeps).deepEquals([500, 700])
 	})
 
+	o.test("shares the quota units per second between concurrent connections", async () => {
+		const requestPacer = new ApiClientRequestPacer(
+			async (ms) => {
+				sleeps.push(ms)
+			},
+			() => 0,
+			(e) => e instanceof ApiClientError && (e.status === 429 || e.status >= 500),
+			100,
+			10,
+			4,
+		)
+
+		await requestPacer.withRetry(50, async () => {})
+		await requestPacer.withRetry(20, async () => {})
+
+		// 100 units per second shared by 4 connections are 25 units per second, so 50 units are 2 s
+		o.check(sleeps).deepEquals([2000])
+	})
+
+	o.test("halves the pace down to the shared minimum when rate limited with concurrent connections", async () => {
+		const requestPacer = new ApiClientRequestPacer(
+			async (ms) => {
+				sleeps.push(ms)
+			},
+			() => 0,
+			(e) => e instanceof ApiClientError && e.status === 429,
+			100,
+			40,
+			2,
+		)
+		let calls = 0
+
+		await requestPacer.withRetry(0, async () => {
+			if (++calls <= 2) throw new ApiClientError("rate limit", 429, "0")
+		})
+		await requestPacer.withRetry(20, async () => {})
+		await requestPacer.withRetry(20, async () => {})
+
+		// 50 units per second are halved twice but not below the shared minimum of 20 units per second, then sped up by 2 % on success
+		o.check(sleeps).deepEquals([(20 / (20 * 1.02)) * 1000])
+	})
+
 	o.test("does not retry errors that are not retryable", async () => {
 		let calls = 0
 

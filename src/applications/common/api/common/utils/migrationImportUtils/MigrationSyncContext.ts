@@ -26,6 +26,8 @@ export type MigrationCredentials = {
 	ignoreCertificateErrors?: boolean
 	useSSL?: boolean | null
 	isLegacy: boolean
+	m365ConnectionCount?: number
+	googleConnectionCount?: number
 }
 
 export type MigrationSyncContext = {

@@ -22,7 +22,7 @@ import {
 import { isGmailDailyLimitError, isGmailRateLimitError } from "../ApiClientRequestUtils"
 import { SyncSessionState } from "../MigrationSyncSession"
 
-export type GmailApiClientFactory = (accessToken: string) => GmailMailApi
+export type GmailApiClientFactory = (accessToken: string, numberOfConcurrentConnections: number) => GmailMailApi
 
 // we do not import the Trash and Spam label from Gmail
 export const GMAIL_SYSTEM_LABELS: ReadonlyArray<{ id: string; specialUse: MigrationMailboxSpecialUse }> = [
@@ -36,7 +36,8 @@ export const GMAIL_SYSTEM_LABELS: ReadonlyArray<{ id: string; specialUse: Migrat
 export class GmailSyncSession extends ApiMigrationSyncSession<GmailMailApi> {
 	constructor(
 		migrationSyncEventListener: MigrationSyncEventListener,
-		private readonly gmailApiClientFactory: GmailApiClientFactory = (accessToken) => new GmailApiClient(accessToken),
+		private readonly gmailApiClientFactory: GmailApiClientFactory = (accessToken, numberOfConcurrentConnections) =>
+			new GmailApiClient(accessToken, numberOfConcurrentConnections),
 	) {
 		super(migrationSyncEventListener)
 	}
@@ -46,7 +47,7 @@ export class GmailSyncSession extends ApiMigrationSyncSession<GmailMailApi> {
 		if (!accessToken) {
 			throw new MigrationError("No Gmail API access token available", MigrationErrorCause.AUTH_FAILED)
 		}
-		return this.gmailApiClientFactory(accessToken)
+		return this.gmailApiClientFactory(accessToken, migrationCredentials.googleConnectionCount ?? 1)
 	}
 
 	protected selectSyncSessionMailboxes(syncSessionMailboxes: MigrationSessionMailbox[]): MigrationSessionMailbox[] {
