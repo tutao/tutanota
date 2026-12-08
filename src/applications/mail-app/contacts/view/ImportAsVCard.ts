@@ -7,11 +7,12 @@ import { ContactModel } from "../../../common/contactsFunctionality/ContactModel
 import { exportContacts } from "../VCardExporter.js"
 import { mailLocator } from "../../mailLocator.js"
 import { ContactTypeRef } from "@tutao/entities/tutanota"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export async function importAsVCard() {
 	const allowedExtensions = ["vcf"]
-	const contactFiles = Singletons.envProvider.isApp()
+	const contactFiles = EnvProviderSingleton.envProvider.isApp()
 		? await showNativeFilePicker(allowedExtensions, true)
 		: await showFileChooser(FileChooserMultiMode.Multi, allowedExtensions)
 	if (contactFiles.length <= 0) return

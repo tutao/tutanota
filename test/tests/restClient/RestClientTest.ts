@@ -10,7 +10,7 @@ import {
 	RestTextBody,
 	SuspensionBehavior,
 } from "../../../src/platform-kit/rest-client/types"
-import { CancelledError } from "../../../src/platform-kit/app-env"
+import { CancelledError, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
 import { defer, noOp } from "../../../src/platform-kit/utils"
 import http from "node:http"
 import express from "express"
@@ -23,7 +23,6 @@ import { APPLICATION_TYPES_HASH_HEADER, ServerModelInfo, UpdateAppTypesHashMiddl
 import { DEFAULT_REST_CLIENT_OPTIONS } from "../../../src/platform-kit/instance-pipeline/RestClientOptions"
 import { ApplicationTypesService_GET } from "@tutao/entities/base"
 import { HttpUtils, HttpResponse, HttpClient } from "../../../src/platform-kit/http-client"
-import { Singletons } from "../../../src/platform-kit/singletons/singleton"
 import { HttpClientJavascript } from "../../../src/lang-api/dependencies/HttpClientJavascript"
 
 type SuspensionHandler = restSuspension.SuspensionHandler
@@ -58,11 +57,11 @@ o.spec("RestClientTest", function () {
 
 		o.beforeEach(() => {
 			restClient = new RestClient(
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 				suspensionHandlerMock as SuspensionHandler,
 				domainConfigStub,
 				String(ClientPlatform.UNKNOWN),
-				new HttpClientJavascript(Singletons.envProvider),
+				new HttpClientJavascript(EnvProviderSingleton.envProvider),
 			)
 		})
 
@@ -411,7 +410,7 @@ o.spec("RestClientTest", function () {
 
 			const activateSuspensionCalls: Array<{ seconds: number; url: string }> = []
 			restClient = new RestClient(
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 				{
 					...suspensionHandlerMock,
 					activateSuspensionIfInactive: (seconds: number, url: URL) => {
@@ -420,7 +419,7 @@ o.spec("RestClientTest", function () {
 				} as SuspensionHandler,
 				domainConfigStub,
 				String(ClientPlatform.UNKNOWN),
-				new HttpClientJavascript(Singletons.envProvider),
+				new HttpClientJavascript(EnvProviderSingleton.envProvider),
 			)
 
 			const res = await restClient.request("/get/suspend-then-succeed", HttpMethod.GET, {
@@ -461,11 +460,11 @@ o.spec("RestClientTest", function () {
 			const middlewareOne = new CountingMiddleWare()
 			const middlewareTwo = new CountingMiddleWare()
 			restClient = new RestClient(
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 				suspensionHandlerMock as SuspensionHandler,
 				domainConfigStub,
 				String(ClientPlatform.UNKNOWN),
-				new HttpClientJavascript(Singletons.envProvider),
+				new HttpClientJavascript(EnvProviderSingleton.envProvider),
 			)
 				.addMiddleware(middlewareOne)
 				.addMiddleware(middlewareTwo)
@@ -483,7 +482,7 @@ o.spec("RestClientTest", function () {
 		o("passes upload and download progress listeners to the HttpClient in the correct argument positions", async function () {
 			const httpClient = new RecordingHttpClient()
 			const client = new RestClient(
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 				suspensionHandlerMock as SuspensionHandler,
 				domainConfigStub,
 				String(ClientPlatform.UNKNOWN),

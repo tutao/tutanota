@@ -22,7 +22,7 @@ import {
 	isUpdateForTypeRef,
 	ListenerPriority,
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { PaymentDataResultType, PaymentSetup } from "@tutao/app-env"
+import { PaymentDataResultType, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
 import { Country, CountryType } from "../../gui/CountryList"
 import { idToElementId } from "@tutao/meta"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
@@ -34,7 +34,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { theme } from "../../../../ui/theme"
 import type { PrimaryButtonAttrs } from "../../../../ui/base/buttons/VariantButtons"
 import { isPersonalPlanAvailable } from "./PlanSelectorUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export function isOnAccountAllowed(country: Country | null, accountingInfo: AccountingInfo, isBusiness: boolean): boolean {
 	if (!country) {
@@ -144,10 +144,10 @@ function verifyCreditCard(accountingInfo: AccountingInfo, braintree3ds: Braintre
 		}
 
 		locator.eventController.addEntityUpdatesListener(entityUpdatesListener)
-		const app = Singletons.clientDetector.isCalendarApp() ? "calendar" : "mail"
+		const app = ClientDetectorSingleton.clientDetector.isCalendarApp() ? "calendar" : "mail"
 		let params = `clientToken=${encodeURIComponent(braintree3ds.clientToken)}&nonce=${encodeURIComponent(braintree3ds.nonce)}&bin=${encodeURIComponent(
 			braintree3ds.bin,
-		)}&price=${encodeURIComponent(price)}&message=${encodeURIComponent(lang.get("creditCardVerification_msg"))}&clientType=${Singletons.envProvider.getClientType()}&app=${app}`
+		)}&price=${encodeURIComponent(price)}&message=${encodeURIComponent(lang.get("creditCardVerification_msg"))}&clientType=${EnvProviderSingleton.envProvider.getClientType()}&app=${app}`
 		Dialog.message("creditCardVerificationNeededPopup_msg").then(() => {
 			const paymentUrlString = locator.domainConfigProvider().getCurrentDomainConfig().paymentUrl
 			const paymentUrl = new URL(paymentUrlString)
@@ -306,9 +306,11 @@ export function getVisiblePaymentMethods({
 	// Have a payment method set that is non-external
 	// Have an external payment method, are on a free plan and are on web/desktop
 	if (
-		(!currentPaymentMethod && !Singletons.envProvider.isExternalPaymentSetup()) ||
+		(!currentPaymentMethod && !EnvProviderSingleton.envProvider.isExternalPaymentSetup()) ||
 		(currentPaymentMethod && !isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType)) ||
-		(isFreePlan && isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType) && Singletons.envProvider.getPaymentSetup() === PaymentSetup.Default)
+		(isFreePlan &&
+			isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType) &&
+			EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Default)
 	) {
 		availablePaymentMethods.push({
 			name: lang.get("paymentMethodCreditCard_label"),
@@ -342,13 +344,13 @@ export function getVisiblePaymentMethods({
 	// the payment setup is Google/Apple
 	// and the user don't have an external payment method already set
 	// and the user is a free account
-	if (Singletons.envProvider.getPaymentSetup() === PaymentSetup.Playstore && isFreePlan) {
+	if (EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Playstore && isFreePlan) {
 		// ** Google Play Store **
 		availablePaymentMethods.push({
 			name: "Google",
 			value: { paymentMethod: PaymentMethodType.GooglePlay, form: PaymentDataInput.GooglePlay },
 		})
-	} else if (Singletons.envProvider.getPaymentSetup() === PaymentSetup.Appstore && isFreePlan) {
+	} else if (EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Appstore && isFreePlan) {
 		// ** App Store **
 		availablePaymentMethods.push({
 			name: "App Store",
@@ -357,7 +359,8 @@ export function getVisiblePaymentMethods({
 	}
 	if (
 		upgradeType !== "Signup" &&
-		((!currentPaymentMethod && !Singletons.envProvider.isExternalPaymentSetup()) || !isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType))
+		((!currentPaymentMethod && !EnvProviderSingleton.envProvider.isExternalPaymentSetup()) ||
+			!isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType))
 	) {
 		// ** Other Payment Methods **
 		availablePaymentMethods.push({
@@ -432,7 +435,7 @@ export async function signup(
 			powChallengeSolution,
 		})
 		if (regDataId) {
-			const app = Singletons.clientDetector.isCalendarApp() ? SubscriptionApp.Calendar : SubscriptionApp.Mail
+			const app = ClientDetectorSingleton.clientDetector.isCalendarApp() ? SubscriptionApp.Calendar : SubscriptionApp.Mail
 			const recoverCode = await customerFacade.signup(keyPairs, regDataId, mailAddress, password, registrationCode, lang.code, app)
 			let userGroupId
 			if (!logins.isUserLoggedIn()) {

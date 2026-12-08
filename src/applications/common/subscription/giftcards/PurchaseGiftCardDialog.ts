@@ -25,7 +25,7 @@ import { GiftCard, GiftCardOption, GiftCardService_GET, GiftCardTypeRef } from "
 import { isExternalPaymentMethod, PaymentMethodType, PlanType } from "../../../../entities/sys/Utils"
 import { NULL_ENTITY } from "@tutao/meta"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 class PurchaseGiftCardModel {
 	message = lang.get("defaultGiftCardMessage_msg")
@@ -262,7 +262,7 @@ export async function showPurchaseGiftCardDialog(paymentMethodType: PaymentMetho
 		exec: () => dialog.close(),
 		help: "close_alt",
 	})
-	if (Singletons.clientDetector.isMobileDevice()) {
+	if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 		// Prevent focusing text field automatically on mobile. It opens keyboard and you don't see all details.
 		dialog.setFocusOnLoadFunction(noOp)
 	}

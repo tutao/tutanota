@@ -40,7 +40,7 @@ import {
 	WebGlobalDispatcher,
 } from "@tutao/native-bridge/generatedIpc/dispatchers"
 import { NativeFileApp } from "../../../app-kit/native-bridge/common/FileApp.js"
-import { AppType, EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { AppType, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { deviceConfig } from "../misc/DeviceConfig.js"
 import { CalendarFacade } from "../api/worker/facades/lazy/CalendarFacade.js"
 import { LoginController } from "../api/main/LoginController.js"
@@ -48,7 +48,6 @@ import { WebMobileFacade } from "./WebMobileFacade.js"
 import { CryptoFacade } from "../../../platform-kit/base/base-crypto/CryptoFacade"
 import { EntityClient } from "../../../platform-kit/network/EntityClient"
 import { AlarmFacade } from "../api/worker/facades/lazy/AlarmFacade"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 export type NativeInterfaces = {
 	native: NativeInterfaceMain
@@ -92,7 +91,7 @@ export function createNativeInterfaces(
 	logins: LoginController,
 	app: AppType,
 ): NativeInterfaces {
-	if (Singletons.envProvider.isBrowser()) {
+	if (EnvProviderSingleton.envProvider.isBrowser()) {
 		throw new ProgrammingError("Tried to make native interfaces in non-native")
 	}
 
@@ -134,7 +133,7 @@ export function createNativeInterfaces(
 }
 
 export function createDesktopInterfaces(native: NativeInterfaceMain): DesktopInterfaces {
-	if (!(Singletons.envProvider.isDesktop() || Singletons.envProvider.isAdminClient())) {
+	if (!(EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient())) {
 		throw new ProgrammingError("tried to create desktop interfaces in non-electron client")
 	}
 	return {

@@ -10,7 +10,7 @@ import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { LeavingUserSurveyData, showLeavingUserSurveyWizard } from "../subscription/LeavingUserSurveyWizard.js"
 import { PasswordField } from "../misc/passwords/PasswordField.js"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface TerminationFormAttrs {
 	onSubmit: (surveyData: LeavingUserSurveyData | null) => unknown
@@ -67,7 +67,7 @@ export class TerminationForm implements Component<TerminationFormAttrs> {
 						},
 						type: LegacyTextFieldType.Email,
 						onDomInputCreated: (dom) => {
-							if (!Singletons.clientDetector.isMobileDevice()) {
+							if (!ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 								dom.focus() // have email address auto-focus so the user can immediately type their username (unless on mobile)
 							}
 						},

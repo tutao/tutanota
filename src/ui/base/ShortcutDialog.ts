@@ -4,10 +4,11 @@ import { Dialog } from "./Dialog"
 import { LegacyTextField } from "./LegacyTextField.js"
 import type { Shortcut } from "../utils/KeyManager"
 import { Keys } from "../utils/KeyboardKeys"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 function makeShortcutName(shortcut: Shortcut): Translation {
-	const mainModifier = Singletons.envProvider.isAppleDevice() ? Keys.META.name : Keys.CTRL.name
+	const mainModifier = EnvProviderSingleton.envProvider.isAppleDevice() ? Keys.META.name : Keys.CTRL.name
 
 	return lang.makeTranslation(
 		shortcut.help,

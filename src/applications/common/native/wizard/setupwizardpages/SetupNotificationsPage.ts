@@ -6,9 +6,8 @@ import Stream from "mithril/stream"
 import { SetupPageLayout } from "./SetupPageLayout.js"
 import { SystemPermissionHandler } from "../../SystemPermissionHandler.js"
 import { NotificationPermissionsBody } from "../../../settings/NotificationPermissionsDialog.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { NativePushServiceApp } from "../../NativePushServiceApp"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 export interface NotificationPermissionsData {
 	isNotificationPermissionGranted: boolean
@@ -80,7 +79,7 @@ export class SetupNotificationsPageAttrs implements WizardPageAttrs<Notification
 
 	private isPageNeeded(data: NotificationPermissionsData): boolean {
 		// Skip this page if the needed permissions are already granted
-		if (Singletons.envProvider.isAndroidApp()) {
+		if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 			return !data.isNotificationPermissionGranted || !data.isBatteryPermissionGranted
 		}
 		return !data.isNotificationPermissionGranted

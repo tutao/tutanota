@@ -3,7 +3,7 @@ import { Dialog, DialogType } from "../../../../ui/base/Dialog.js"
 import { ImageWithOptionsDialog } from "../../../../ui/dialogs/ImageWithOptionsDialog.js"
 import { TranslationKeyType } from "../../../../ui/utils/TranslationKey.js"
 import { locator } from "../../api/main/CommonLocator.js"
-import { EnvProvider, UpgradePromptType } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { showUpgradeDialog } from "../../gui/nav/NavFunctions.js"
 import { windowFacade } from "../../misc/WindowFacade.js"
 import { progressIcon } from "../../../../ui/base/Icon.js"
@@ -15,7 +15,6 @@ import { GENERATED_MAX_ID } from "@tutao/meta"
 import { getReferralLink, ReferralLinkViewer } from "../../misc/news/items/ReferralLinkViewer"
 import { BookingTypeRef } from "@tutao/entities/sys"
 import { LegacyPrivatePlans, NewPaidPlans, PlanType } from "../../../../entities/sys/Utils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 interface SupportTutaPageAttrs {
 	dialog: Dialog
@@ -41,7 +40,7 @@ export class SupportTutaPage implements Component<SupportTutaPageAttrs> {
 		}
 
 		return m(ImageWithOptionsDialog, {
-			image: `${Singletons.envProvider.getPathPrefix()}/images/dynamic-color-svg/off-surveillance.svg`,
+			image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/off-surveillance.svg`,
 			imageStyle: { maxWidth: px(320) },
 			titleText: "ratingSupportTuta_title",
 			messageText: "ratingSupportTuta_msg",

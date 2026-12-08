@@ -11,7 +11,7 @@ import type { BrowserData } from "../../src/platform-kit/app-env/boot/ClientCons
 import { NamedClientModel } from "../../src/platform-kit/instance-pipeline"
 import { initClientModels } from "../../src/applications/common/api/common/ClientModelInfoInitializer.js"
 import { ClientPlatform } from "../../src/platform-kit/app-env/boot/ClientDetector.js"
-import { SessionType } from "../../src/platform-kit/app-env"
+import { SessionType, EnvProviderSingleton } from "../../src/platform-kit/app-env"
 import { MailboxGroupRootTypeRef, MailBoxTypeRef, MailTypeRef } from "../../src/entities/tutanota/TypeRefs.js"
 import { tutanotaModelInfo, tutanotaTypeModels } from "../../src/entities/tutanota"
 import { baseModelInfo, baseTypeModels } from "../../src/entities/base"
@@ -36,7 +36,6 @@ import { TutanotaEntityMigrator } from "../../src/applications/common/api/worker
 import { DefaultEntityRestCache } from "../../src/applications/common/api/worker/rest/DefaultEntityRestCache.js"
 import { DomainConfigProvider } from "../../src/applications/common/api/common/DomainConfigProvider.js"
 import { IdentityKeyTrustDatabase } from "../../src/platform-kit/base/base-crypto/persistence/IdentityKeyTrustDatabase"
-import { Singletons } from "../../src/platform-kit/singletons/singleton.js"
 
 export async function runPlatformKitExample() {
 	// ── argon2 facade (wasm from test/build/) ─────────────────────────────────────
@@ -183,7 +182,7 @@ export async function runPlatformKitExample() {
 			),
 		entityRestCache: (entityRestClient, patchMerger, typeModelResolver, lastProcessed) =>
 			new DefaultEntityRestCache(entityRestClient, maybeUninitializedStorage, typeModelResolver, patchMerger, lastProcessed),
-		envProvider: Singletons.envProvider(),
+		envProvider: EnvProviderSingleton.envProvider(),
 	})
 
 	console.log("Logging in as map-free@tutanota.de...")

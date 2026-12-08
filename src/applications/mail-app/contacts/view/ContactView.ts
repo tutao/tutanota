@@ -7,7 +7,7 @@ import { ContactEditor } from "../ContactEditor"
 import { ContactListView } from "./ContactListView"
 import { lang, Translation, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { assertNotNull, clear, getFirstOrThrow, isEmpty, isNotEmpty, noOp, ofClass } from "../../../../platform-kit/utils"
-import { ContactMergeAction, EnvProvider, UpgradePromptType } from "../../../../platform-kit/app-env"
+import { ContactMergeAction, EnvProvider, EnvProviderSingleton, UpgradePromptType } from "../../../../platform-kit/app-env"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { Dialog } from "../../../../ui/base/Dialog"
@@ -66,7 +66,7 @@ import { windowFacade } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { ContactQuickSearchBar } from "./ContactQuickSearchBar"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -506,7 +506,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 				path: `/contact`,
 				onClick: () => this.viewSlider.focus(this.listColumn),
 				moreButton: this.createMoreButtonAttrs(),
-				alwaysShowMoreButton: Singletons.clientDetector.isMobileDevice(),
+				alwaysShowMoreButton: ClientDetectorSingleton.clientDetector.isMobileDevice(),
 			} satisfies SidebarSectionRowAttrs),
 			m(
 				SidebarSection,
@@ -580,7 +580,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 				colors: ButtonColor.Nav,
 			},
 			childAttrs: async () => {
-				const vcardButtons: Array<DropdownButtonAttrs> = Singletons.envProvider.isApp()
+				const vcardButtons: Array<DropdownButtonAttrs> = EnvProviderSingleton.envProvider.isApp()
 					? [
 							{
 								label: "importContacts_label",
@@ -624,7 +624,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 				this.contactListViewModel.updateSelectedContactList(contactListInfo.groupRoot.entries)
 				this.viewSlider.focus(this.listColumn)
 			},
-			alwaysShowMoreButton: Singletons.clientDetector.isMobileDevice(),
+			alwaysShowMoreButton: ClientDetectorSingleton.clientDetector.isMobileDevice(),
 			moreButton: moreButton,
 		} satisfies SidebarSectionRowAttrs)
 	}

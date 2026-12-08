@@ -7,11 +7,10 @@ import { px, size } from "../../size"
 import { Checkbox } from "../Checkbox"
 import { lang } from "../../utils/LanguageViewModel"
 import { TextField } from "../TextField"
-import { EnvProvider, TabIndex } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex } from "@tutao/app-env"
 import { isKeyPressed } from "../../utils/KeyManager"
 import { Keys } from "../../utils/KeyboardKeys"
 import { CheckBrowser } from "../../CheckBrowser"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 const HUE_GRADIENT_BORDER_WIDTH = 1
 const HUE_GRADIENT_HEIGHT = 40
@@ -326,7 +325,7 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 						},
 					},
 					m("img.block.full-width", {
-						src: `${Singletons.envProvider.getPathPrefix()}/images/color-hue-picker/hue-gradient-${isDarkTheme() ? "dark" : "light"}.png`,
+						src: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/color-hue-picker/hue-gradient-${isDarkTheme() ? "dark" : "light"}.png`,
 						alt: "",
 						draggable: false,
 						style: {

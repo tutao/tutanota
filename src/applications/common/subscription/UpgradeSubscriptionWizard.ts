@@ -1,4 +1,4 @@
-import { EnvProvider, PaymentSetup, UpgradePromptType } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { Translation, TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { locator } from "../api/main/CommonLocator"
 import { SelectedSubscriptionOptions } from "./FeatureListProvider"
@@ -16,7 +16,6 @@ import { showUpgradeDialog } from "./UpgradeView"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { completeUpgradeStage } from "../ratings/UserSatisfactionUtils"
 import { Dialog } from "../../../ui/base/Dialog"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 export type SubscriptionParameters = {
@@ -77,11 +76,11 @@ export async function showUpgradeWizard({
 	acceptedPlans?: readonly AvailablePlanType[]
 	msg?: Translation
 }): Promise<boolean> {
-	if (Singletons.envProvider.getPaymentSetup() === PaymentSetup.None) {
+	if (EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.None) {
 		await Dialog.message("appStoreSubscriptionError_msg")
 		return false
 	}
-	if (Singletons.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
+	if (EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 		const term = await getExternalSubscriptionError()
 		if (term) {
 			await Dialog.message(term)

@@ -46,14 +46,13 @@ import {
 import { TypeModelResolver } from "../../../../../src/platform-kit/instance-pipeline"
 import { EntityClient } from "../../../../../src/platform-kit/network/EntityClient"
 import { CryptoFacade, RecipientKeyData } from "../../../../../src/platform-kit/base/base-crypto/CryptoFacade"
-import { ProgrammingError, SessionType } from "../../../../../src/platform-kit/app-env"
+import { ProgrammingError, SessionType, EnvProviderSingleton } from "../../../../../src/platform-kit/app-env"
 import { assertNotNull, Nullable } from "../../../../../src/platform-kit/utils"
 import { GroupType } from "../../../../../src/entities/sys/Utils"
 import { AdminKeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/AdminKeyLoaderFacade"
 import { IServiceExecutor } from "../../../../../src/platform-kit/network/ServiceRequest"
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade"
 import { InstanceKeySharingRolloutAction } from "../../../../../src/platform-kit/base/base-crypto/InstanceKeySharingRolloutAction"
-import { Singletons } from "../../../../../src/platform-kit/singletons/singleton"
 
 const { anything } = matchers
 
@@ -448,7 +447,12 @@ o.spec("InstanceKeySharingRolloutAction", function () {
 		const user: User = object()
 		when(userFacadeMock.getUser()).thenReturn(user)
 
-		const rolloutAction = new InstanceKeySharingRolloutAction(Singletons.envProvider, instanceKeyFacadeMock, userFacadeMock, SessionType.Persistent)
+		const rolloutAction = new InstanceKeySharingRolloutAction(
+			EnvProviderSingleton.envProvider,
+			instanceKeyFacadeMock,
+			userFacadeMock,
+			SessionType.Persistent,
+		)
 		await rolloutAction.execute()
 		verify(instanceKeyFacadeMock.loadAndProcessPendingInstanceKeySharing(user), { times: 1 })
 	})

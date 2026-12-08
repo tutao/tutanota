@@ -2,10 +2,9 @@ import m, { Children, Component, Vnode, VnodeDOM } from "mithril"
 import jsQR, { QRCode } from "jsqr"
 import { assertNotNull } from "@tutao/utils"
 import { lang } from "../../../ui/utils/LanguageViewModel.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { locator } from "../api/main/CommonLocator.js"
 import { PermissionType } from "@tutao/native-bridge/generatedIpc/enums"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -171,7 +170,7 @@ export class QrCodeScanner implements Component<QrCodeScannerAttrs> {
 
 	private async requestDefaultCameraPermission(): Promise<boolean> {
 		let hasPermission = true
-		if (Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			hasPermission = await locator.systemFacade.hasPermission(PermissionType.Camera)
 			if (!hasPermission) {
 				try {
@@ -181,7 +180,7 @@ export class QrCodeScanner implements Component<QrCodeScannerAttrs> {
 					hasPermission = false
 				}
 			}
-		} else if (Singletons.envProvider.isDesktop() && Singletons.envProvider.isAppleDevice()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop() && EnvProviderSingleton.envProvider.isAppleDevice()) {
 			hasPermission = await locator.desktopSystemFacade.requestVideoPermission()
 		}
 

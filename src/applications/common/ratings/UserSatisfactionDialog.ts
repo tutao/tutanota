@@ -14,7 +14,7 @@ import Stream from "mithril/stream"
 import { SupportDialogState } from "../support/SupportDialog.js"
 import { showSnackBar } from "../../../ui/base/SnackBar.js"
 import { windowFacade } from "../misc/WindowFacade.js"
-import { TutanotaConstants } from "@tutao/app-env"
+import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { noOp } from "@tutao/utils"
 import { Dialog } from "../../../ui/base/Dialog.js"
 import { createUserSettingsGroupRoot, SupportCategory, SupportTopic } from "@tutao/entities/tutanota"
@@ -22,7 +22,7 @@ import { locator } from "../api/main/CommonLocator.js"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog.js"
 import { ImageWithOptionsDialog } from "../../../ui/dialogs/ImageWithOptionsDialog.js"
 import { px } from "../../../ui/size.js"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 export type UserSatisfactionDialogPage = "evaluation" | "dissatisfaction" | "rateUs" | "thankYou" | "supportTuta" | "suggestion" | "contactSupport"
 
@@ -97,7 +97,7 @@ export async function showUserSatisfactionDialog(
 			},
 			thankYou: {
 				content: m(ImageWithOptionsDialog, {
-					image: `${Singletons.envProvider.getPathPrefix()}/images/dynamic-color-svg/rate-us.svg`,
+					image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/rate-us.svg`,
 					imageStyle: { maxWidth: px(320) },
 					titleText: "ratingGooglePlay_title",
 					messageText: () => {
@@ -177,7 +177,7 @@ export async function showUserSatisfactionDialog(
 export async function handleRatingByEvent(triggerType: TriggerType) {
 	createEvent(deviceConfig)
 
-	if (await shouldShowSatisfactionDialog(Singletons.envProvider.isApp())) {
+	if (await shouldShowSatisfactionDialog(EnvProviderSingleton.envProvider.isApp())) {
 		void showUserSatisfactionDialog(triggerType)
 	}
 }
@@ -187,12 +187,14 @@ function onSupportRequestSend(dialog: Dialog) {
 
 	void showSnackBar({
 		message: "ratingSupportContactedSnackbar_msg",
-		button: Singletons.clientDetector.isCalendarApp()
+		button: ClientDetectorSingleton.clientDetector.isCalendarApp()
 			? {
 					label: lang.makeTranslation("", "Get Tuta Mail"),
 					click: () =>
 						windowFacade.openLink(
-							Singletons.envProvider.isIOSApp() ? TutanotaConstants.TUTA_MAIL_APP_STORE_URL : TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
+							EnvProviderSingleton.envProvider.isIOSApp()
+								? TutanotaConstants.TUTA_MAIL_APP_STORE_URL
+								: TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
 						),
 				}
 			: {

@@ -16,9 +16,8 @@ import { BusinessPlanContainer } from "./components/BusinessPlanContainer.js"
 import { getSafeAreaInsetBottom } from "../../../ui/HtmlUtils.js"
 import { DiscountDetails, hasRelevantGlobalFirstYearCampaign, isPersonalPlanAvailable, shouldFixButtonPosition } from "./utils/PlanSelectorUtils.js"
 import { Styles } from "../../../ui/styles"
-import { EnvProvider, PaymentSetup } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
 import { AvailablePlanType, NewBusinessPlans, NewPersonalPlans, PlanType, SubscriptionType } from "../../../entities/sys/Utils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 export type PlanSelectorAttr = {
 	options: SelectedSubscriptionOptions
@@ -219,7 +218,7 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 	}
 
 	private renderAdditionalButton(newSignupFlow: undefined | boolean, options: SelectedSubscriptionOptions) {
-		if (!newSignupFlow || Singletons.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
+		if (!newSignupFlow || EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			return null
 		}
 		if (options.businessUse()) {

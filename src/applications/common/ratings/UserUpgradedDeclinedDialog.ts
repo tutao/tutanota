@@ -14,7 +14,7 @@ import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstant
 import { SurveyDataType } from "./pages/SuggestionPage"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { showSnackBar } from "../../../ui/base/SnackBar"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 let lastUpgradeDeclined: number = 0
 export type UserUpgradedDeclinedDialogPages = "upgraded" | "declined"
@@ -91,7 +91,7 @@ export async function sendSurveyData(attrs: UserUpgradedDeclinedDialogState, tri
 					details: attrs.feedbackInputText,
 					reason: "33", // 33 == "Provide details"
 					clientVersion: env.versionNumber,
-					clientPlatform: Singletons.clientDetector.getClientPlatform().valueOf().toString(),
+					clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 				}),
 				surveyType: triggerType === "DidUpgrade" ? SurveyDataType.UPGRADED.toString() : SurveyDataType.DECLINED.toString(),
 			}),

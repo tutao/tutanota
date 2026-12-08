@@ -1,7 +1,7 @@
 import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { disableErrorHandlingDuringLogout, handleUncaughtError } from "../common/misc/ErrorHandler.js"
-import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError } from "../../platform-kit/app-env"
+import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError, EnvProviderSingleton } from "../../platform-kit/app-env"
 import { assertNotNull } from "../../platform-kit/utils"
 import { windowFacade } from "../common/misc/WindowFacade.js"
 import { deviceConfig } from "../common/misc/DeviceConfig.js"
@@ -40,7 +40,7 @@ import { DriveSearchViewModel } from "./search/view/DriveSearchViewModel"
 import { FolderItem } from "./drive/view/DriveUtils"
 import { KeyManager } from "../../ui/utils/KeyManager"
 import { PickedDestinationAction } from "./drive/view/DriveItemPicker"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 EnvProvider.bootFinished()
@@ -49,12 +49,14 @@ const urlQueryParams = m.parseQueryString(location.search)
 
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
-await Singletons.init(navigator.userAgent, navigator.platform, AppType.Drive)
-CheckBrowser.ensureIsSupported(Singletons.clientDetector)
+await (async function (userAgent: string, platform: string, appType: AppType): Promise<void> {
+	await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, userAgent, platform, appType)
+})(navigator.userAgent, navigator.platform, AppType.Drive)
+CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
-	client: Singletons.clientDetector,
+	client: ClientDetectorSingleton.clientDetector,
 	m,
 	lang,
 	root,
@@ -95,7 +97,7 @@ import("../../ui/translations/en.js")
 
 		// this needs to stay after client.init
 		windowFacade.init(driveLocator.logins, driveLocator.connectivityModel)
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(driveLocator.desktopSettingsFacade))
 		}
 
@@ -115,7 +117,7 @@ import("../../ui/translations/en.js")
 		driveLocator.logins.addPostLoginAction(async () => {
 			return {
 				async onPartialLoginSuccess() {
-					if (Singletons.envProvider.isApp()) {
+					if (EnvProviderSingleton.envProvider.isApp()) {
 						driveLocator.fileApp.clearFileData().catch((e) => console.log("Failed to clean file data", e))
 					}
 				},
@@ -330,7 +332,7 @@ import("../../ui/translations/en.js")
 
 		// We need to initialize native once we start the mithril routing, specifically for the case of mailto handling in android
 		// If native starts telling the web side to navigate too early, mithril won't be ready and the requests will be lost
-		if (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			await driveLocator.native.init()
 		}
 		// if (isDesktop()) {

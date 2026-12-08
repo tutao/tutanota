@@ -1,7 +1,7 @@
 import { EnvProvider, Mode } from "../Env"
 import { BrowserData, BrowserType, DeviceType } from "./ClientConstants"
 import { AppType } from "../AppType"
-import { assert, console, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, TutanotaError, TypeChecks } from "@tutao/lang-api"
+import { assert, assertNotNull, console, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, TutanotaError, TypeChecks } from "@tutao/lang-api"
 import { BotKind, FingerprintJs } from "@tutao/fingerprintJs"
 
 EnvProvider.assertMainOrNodeBoot()
@@ -342,4 +342,27 @@ export enum ClientPlatform {
 	DESKTOP_MAC,
 	DESKTOP_LINUX,
 	DESKTOP_WINDOWS,
+}
+
+/**
+ * @TTranspileIgnore
+ *
+ * Singletons are a temporary solution.
+ * In the long-run, ClientDetector and other singletons will be injected from the locators
+ */
+export class ClientDetectorSingleton {
+	private static _clientDetector: Nullable<ClientDetector> = null
+
+	public static async init(envProvider: EnvProvider, userAgent: string, platform: string, appType: AppType): Promise<void> {
+		ClientDetectorSingleton._clientDetector = await ClientDetector.init(envProvider, userAgent, platform, appType)
+	}
+
+	public static get clientDetector(): ClientDetector {
+		return assertNotNull(ClientDetectorSingleton._clientDetector, "ClientDetector is not yet initialized")
+	}
+
+	public static initClientDetectorForTest(envProvider: EnvProvider): void {
+		assert(EnvProvider.isTest(), "This method is only supposed to be used from test")
+		ClientDetectorSingleton._clientDetector = new ClientDetector(envProvider, "", AppType.Calendar, false, "")
+	}
 }

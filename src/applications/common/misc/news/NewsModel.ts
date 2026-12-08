@@ -3,7 +3,8 @@ import { NotFoundError } from "@tutao/rest-client/error"
 import { NewsListItem } from "./NewsListItem.js"
 import { createNewsIn, NewsId, NewsOut, NewsService_GET, NewsService_POST } from "@tutao/entities/tutanota"
 import { NULL_ENTITY } from "@tutao/meta"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 /**
  * Interface for storing information about displayed news items on the device.

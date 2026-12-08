@@ -5,11 +5,10 @@ import { showDropdownAtPosition } from "../../../../ui/base/Dropdown.js"
 import { CalendarOperation } from "../gui/eventeditor-model/CalendarEventModel.js"
 import { newPromise } from "../../../../platform-kit/utils"
 import { isKeyPressed, isModifierKeyPressed, Key } from "../../../../ui/utils/KeyManager.js"
-import { EnvProvider } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../../../platform-kit/app-env"
 import { EventWrapper } from "./CalendarViewModel"
 import { CalendarEvent } from "@tutao/entities/tutanota"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 const DRAG_THRESHOLD = 10
 export type MousePos = {
@@ -197,7 +196,7 @@ export class EventDragHandler {
 			// not allowed to drag events where that's not the case.
 			// note that we're not allowing changing the whole series from dragging an altered instance.
 			const { repeatRule, recurrenceId } = dragData.originalEventWrapper.event
-			const ctrlOrCmd = Singletons.envProvider.isAppleDevice() ? Keys.META : Keys.CTRL
+			const ctrlOrCmd = EnvProviderSingleton.envProvider.isAppleDevice() ? Keys.META : Keys.CTRL
 			let mode: CalendarOperation | null = CalendarOperation.Create
 			if (!isKeyPressed(pressedKey?.code, ctrlOrCmd)) {
 				// prettier-ignore

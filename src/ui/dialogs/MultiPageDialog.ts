@@ -10,7 +10,7 @@ import { DialogHeaderBarAttrs } from "../base/DialogHeaderBar.js"
 import { lang } from "../utils/LanguageViewModel.js"
 import { WindowSizeListener } from "../utils/WindowUtils"
 import { IWindowFacade } from "../IWindowFacade"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 type Pages<PageKey extends string> = {
 	[key in PageKey]: {
@@ -140,7 +140,7 @@ export class MultiPageDialog<PageKey extends string> {
 			},
 		)
 
-		if (Singletons.clientDetector.isMobileDevice()) {
+		if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 			// Prevent focusing text field automatically on mobile. It opens keyboard, and you don't see all details.
 			this.dialog.setFocusOnLoadFunction(noOp)
 		}

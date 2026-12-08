@@ -9,7 +9,7 @@ import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { ExpanderButton, ExpanderPanel } from "../../../ui/base/Expander"
 import { downcast, neverNull, newPromise, typedKeys, uint8ArrayToString } from "@tutao/utils"
 import { locator } from "../api/main/CommonLocator"
-import { Mode, PresentableKeyVerificationState, ProgrammingError } from "@tutao/app-env"
+import { Mode, PresentableKeyVerificationState, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { copyToClipboard } from "../../../ui/utils/ClipboardUtils"
 import { px } from "../../../ui/size"
 import { createLogFile } from "../api/common/Logger.js"
@@ -21,8 +21,8 @@ import { createErrorReportData, createErrorReportFile, createReportErrorIn, Repo
 import { ErrorReportClientType } from "../../../platform-kit/app-env/boot/ClientConstants"
 import { ErrorInfo, errorToString } from "../../../platform-kit/utils/ErrorInfo"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 import { convertTextToHtml } from "../../../ui/utils/FormatUtils"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 type FeedbackContent = {
 	message: string
@@ -335,7 +335,7 @@ export async function sendFeedbackMail(content: FeedbackContent): Promise<void> 
 
 async function sendToServer(error: ErrorInfo, userMessage: string | null, logs: DataFile[]) {
 	const clientType = (() => {
-		switch (Singletons.envProvider.getMode()) {
+		switch (EnvProviderSingleton.envProvider.getMode()) {
 			case Mode.Browser:
 				return ErrorReportClientType.Browser
 			case Mode.Android:
@@ -363,7 +363,7 @@ async function sendToServer(error: ErrorInfo, userMessage: string | null, logs: 
 			errorMessage: error.message,
 			userMessage: userMessage,
 			stackTrace: error.stack ?? "",
-			additionalInfo: Singletons.clientDetector.getUserAgent(),
+			additionalInfo: ClientDetectorSingleton.clientDetector.getUserAgent(),
 			time: new Date(),
 		}),
 		files: logs.map((log) => {
@@ -406,7 +406,7 @@ export function clientInfoString(
 		? neverNull(typedKeys(AccountType).find((typeName) => AccountType[typeName] === locator.logins.getUserController().user.accountType))
 		: "UNKNOWN"
 
-	const client: string = Singletons.envProvider.getMode()
+	const client: string = EnvProviderSingleton.envProvider.getMode()
 	let message = `${lineBreak}${lineBreak} Client: ${client}`
 	message += `${lineBreak} Type: ${type}`
 	message += `${lineBreak} Tutanota version: ${env.versionNumber}`
@@ -433,9 +433,9 @@ export async function getLogAttachments(timestamp?: Date): Promise<Array<DataFil
 		logs.push(workerLogFile)
 	}
 
-	if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isApp()) {
+	if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 		const nativeLog = await locator.commonSystemFacade.getLog()
-		const nativeLogFile = createLogFile(nativeLog, Singletons.envProvider.isDesktop() ? "desktop" : "device", timestamp?.getTime())
+		const nativeLogFile = createLogFile(nativeLog, EnvProviderSingleton.envProvider.isDesktop() ? "desktop" : "device", timestamp?.getTime())
 		logs.push(nativeLogFile)
 	}
 

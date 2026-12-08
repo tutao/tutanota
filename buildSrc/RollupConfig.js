@@ -35,11 +35,11 @@ export const allowedImports = {
 	"wasm-fallback": [],
 	wasm: ["wasm-fallback"],
 	"common-min": ["polyfill-helpers"],
-	boot: ["polyfill-helpers", "common-min", "common", "singletons"],
-	common: ["polyfill-helpers", "common-min", "singletons"],
-	"gui-base": ["polyfill-helpers", "common-min", "common", "boot", "singletons"],
-	main: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "date", "qr", "plugin-sdk", "plugin-manager", "singletons"],
-	sanitizer: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "singletons"],
+	boot: ["polyfill-helpers", "common-min", "common"],
+	common: ["polyfill-helpers", "common-min"],
+	"gui-base": ["polyfill-helpers", "common-min", "common", "boot"],
+	main: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "date", "qr", "plugin-sdk", "plugin-manager"],
+	sanitizer: ["polyfill-helpers", "common-min", "common", "boot", "gui-base"],
 	date: ["polyfill-helpers", "common-min", "common"],
 	"date-gui": [
 		"polyfill-helpers",
@@ -57,8 +57,8 @@ export const allowedImports = {
 		"singletons",
 	],
 	"calendar-importer": ["polyfill-helpers", "common-min", "common", "boot", "date", "date-gui"],
-	"mail-view": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "ui-extra", "plugin-sdk", "singletons"],
-	"mail-editor": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "sanitizer", "sharing", "singletons"],
+	"mail-view": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "ui-extra", "plugin-sdk"],
+	"mail-editor": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "sanitizer", "sharing"],
 	search: [
 		"polyfill-helpers",
 		"common-min",
@@ -76,7 +76,7 @@ export const allowedImports = {
 		"singletons",
 	],
 	// ContactMergeView needs HtmlEditor even though ContactEditor doesn't?
-	contacts: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "date", "date-gui", "mail-editor", "singletons"],
+	contacts: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "date", "date-gui", "mail-editor"],
 	"calendar-view": [
 		"polyfill-helpers",
 		"common-min",
@@ -91,10 +91,10 @@ export const allowedImports = {
 		"calendar-importer",
 		"singletons",
 	],
-	login: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "singletons"],
-	signup: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "settings", "login", "singletons"],
-	"spam-classifier": ["polyfill-helpers", "common", "common-min", "singletons"],
-	worker: ["polyfill-helpers", "common-min", "common", "native-common", "native-worker", "wasm", "wasm-fallback", "singletons"],
+	login: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main"],
+	signup: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "settings", "login"],
+	"spam-classifier": ["polyfill-helpers", "common", "common-min"],
+	worker: ["polyfill-helpers", "common-min", "common", "native-common", "native-worker", "wasm", "wasm-fallback"],
 	"pow-worker": [],
 	settings: [
 		"polyfill-helpers",
@@ -190,7 +190,7 @@ export const allowedImports = {
 	],
 	sharing: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main"],
 	"native-common": ["polyfill-helpers", "common-min", "common"],
-	"native-main": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "native-common", "login", "singletons"],
+	"native-main": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "native-common", "login"],
 	"native-worker": ["polyfill-helpers", "common-min", "common"],
 	"setup-wizard": [
 		"boot",
@@ -207,17 +207,16 @@ export const allowedImports = {
 		"singletons",
 	],
 	jszip: ["polyfill-helpers"],
-	"worker-lazy": ["common-min", "common", "worker", "worker-search", "date", "singletons"],
-	"worker-search": ["common-min", "common", "worker", "worker-lazy", "singletons"],
+	"worker-lazy": ["common-min", "common", "worker", "worker-search", "date"],
+	"worker-search": ["common-min", "common", "worker", "worker-lazy"],
 	linkify: [],
 	qr: ["polyfill-helpers"],
 	"openid-client": [],
 	pdf: ["common-min", "qr"],
 	"material-color-utilities": [],
-	drive: ["common-min", "common", "boot", "gui-base", "main", "plugin-manager", "singletons"],
+	drive: ["common-min", "common", "boot", "gui-base", "main", "plugin-manager"],
 	"plugin-manager": ["common-min", "plugin-sdk", "common"],
 	"plugin-sdk": ["common-min", "common"],
-	singletons: ["boot", "common-min"],
 }
 
 /** resolves certain imports to vendored libraries for the dist build */
@@ -509,8 +508,6 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "calendar-importer"
 	} else if (isIn("src/applications/common/calendar/")) {
 		return "common"
-	} else if (isIn("src/platform-kit/singletons")) {
-		return "singletons"
 	} else if (isIn("src/plugin-kit/sdk")) {
 		return `plugin-sdk`
 	} else if (isIn("src/plugin-kit/plugin-manager")) {

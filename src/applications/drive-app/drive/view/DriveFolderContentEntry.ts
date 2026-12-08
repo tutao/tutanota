@@ -7,13 +7,12 @@ import { IconButton, IconButtonAttrs } from "../../../../ui/base/IconButton"
 import { attachDropdown } from "../../../../ui/base/Dropdown"
 import { theme } from "../../../../ui/theme"
 import { FileFolderItem, FolderItem } from "./DriveUtils"
-import { EnvProvider, TabIndex } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex } from "../../../../platform-kit/app-env"
 import { driveFolderName, getFileContextActions, isDraggingDriveItems } from "./DriveGuiUtils"
 import { getDisplayType, getFileIcon, getItemIconFill } from "../model/DriveMimeUtils"
 import { SearchToken } from "../../../../ui/utils/QueryTokenUtils"
 import { highlightTextInQueryAsChildren } from "../../../../ui/TextHighlightViewUtils"
 import { isNull } from "../../../../platform-kit/utils/Utils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export interface FileActions {
 	onCut: (f: FolderItem) => unknown
@@ -91,7 +90,7 @@ export class DriveFolderContentEntry implements Component<DriveFolderContentEntr
 
 		const pumpkat = isOctober
 			? m("img", {
-					src: `${Singletons.envProvider.getPathPrefix()}/images/drive/pumpkat.png`,
+					src: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/drive/pumpkat.png`,
 					alt: "",
 					rel: "noreferrer",
 					loading: "lazy",

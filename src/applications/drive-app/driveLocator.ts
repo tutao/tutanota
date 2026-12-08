@@ -1,4 +1,4 @@
-import { AppType, EnvProvider, FeatureType, Mode, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
+import { AppType, EnvProvider, FeatureType, Mode, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { EventController } from "../common/api/main/EventController.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
 import { ContactModel } from "../common/contactsFunctionality/ContactModel.js"
@@ -132,7 +132,7 @@ import { DriveFileShareDialog } from "./drive/view/DriveFileShareDialog"
 import { DriveFileSharingFacade } from "../common/api/worker/facades/lazy/DriveFileSharingFacade"
 import { PluginManager } from "../../plugin-kit/plugin-manager/PluginManager"
 import { PluginConfigurationProvider } from "../common/plugin/PluginConfigurationProvider"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -273,7 +273,7 @@ class DriveLocator implements CommonLocator {
 			this.eventController,
 			this.logins,
 			this.userManagementFacade,
-			Singletons.envProvider.isDesktop() ? new WebFileResolver(window.nativeApp, this.fileApp, this.desktopSystemFacade) : null,
+			EnvProviderSingleton.envProvider.isDesktop() ? new WebFileResolver(window.nativeApp, this.fileApp, this.desktopSystemFacade) : null,
 			redraw,
 			this.syncTracker,
 			this.searchModel,
@@ -288,9 +288,9 @@ class DriveLocator implements CommonLocator {
 	}
 
 	async driveFilePicker(): Promise<DriveFilePicker> {
-		if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 			const { AppFilePicker } = await import("./drive/view/DriveFilePicker.js")
-			return new AppFilePicker(this.fileApp, Singletons.envProvider.isApp(), Singletons.envProvider.isDesktop())
+			return new AppFilePicker(this.fileApp, EnvProviderSingleton.envProvider.isApp(), EnvProviderSingleton.envProvider.isDesktop())
 		} else {
 			const { WebFilePicker } = await import("./drive/view/DriveFilePicker.js")
 			return new WebFilePicker()
@@ -352,7 +352,7 @@ class DriveLocator implements CommonLocator {
 		return null
 	}
 	private async contactSuggestionProvider(): Promise<ContactSuggestionProvider> {
-		if (Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			const { MobileContactSuggestionProvider } = await import("../common/native/MobileContactSuggestionProvider.js")
 			return new MobileContactSuggestionProvider(this.mobileContactsFacade)
 		} else {
@@ -483,7 +483,7 @@ class DriveLocator implements CommonLocator {
 
 	async credentialsRemovalHandler(): Promise<CredentialRemovalHandler> {
 		const { NoopCredentialRemovalHandler, AppsCredentialRemovalHandler } = await import("../common/login/CredentialRemovalHandler.js")
-		return Singletons.envProvider.isBrowser()
+		return EnvProviderSingleton.envProvider.isBrowser()
 			? new NoopCredentialRemovalHandler()
 			: new AppsCredentialRemovalHandler(this.pushService, this.configFacade, async () => {
 					// nothing needs to be specifically done for the calendar app right now.
@@ -495,11 +495,11 @@ class DriveLocator implements CommonLocator {
 		const { LoginViewModel } = await import("../common/login/LoginViewModel.js")
 		const credentialsRemovalHandler = await driveLocator.credentialsRemovalHandler()
 		const { MobileAppLock, NoOpAppLock } = await import("../common/login/AppLock.js")
-		const appLock = Singletons.envProvider.isApp()
+		const appLock = EnvProviderSingleton.envProvider.isApp()
 			? new MobileAppLock(assertNotNull(this.nativeInterfaces).mobileSystemFacade, assertNotNull(this.nativeInterfaces).nativeCredentialsFacade)
 			: new NoOpAppLock()
 		return () => {
-			const domainConfig = Singletons.envProvider.isBrowser()
+			const domainConfig = EnvProviderSingleton.envProvider.isBrowser()
 				? driveLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
 				: // in this case, we know that we have a staticUrl set that we need to use
 					driveLocator.domainConfigProvider().getCurrentDomainConfig()
@@ -511,7 +511,7 @@ class DriveLocator implements CommonLocator {
 				deviceConfig,
 				domainConfig,
 				credentialsRemovalHandler,
-				Singletons.envProvider.isBrowser() ? null : this.pushService,
+				EnvProviderSingleton.envProvider.isBrowser() ? null : this.pushService,
 				appLock,
 			)
 		}
@@ -656,7 +656,7 @@ class DriveLocator implements CommonLocator {
 		this.usageTestController = new UsageTestController(this.usageTestModel)
 
 		this.Const = TutanotaConstants.Const
-		if (!Singletons.envProvider.isBrowser()) {
+		if (!EnvProviderSingleton.envProvider.isBrowser()) {
 			const { WebDesktopFacade } = await import("../common/native/WebDesktopFacade")
 			const { WebMobileFacade } = await import("../common/native/WebMobileFacade.js")
 			const { WebCommonNativeFacade } = await import("../common/native/WebCommonNativeFacade.js")
@@ -676,7 +676,7 @@ class DriveLocator implements CommonLocator {
 
 			const pluginConfigurationProvider = new PluginConfigurationProvider(this.entityClient, this.logins)
 			this.logins.addPostLoginAction(async () => pluginConfigurationProvider)
-			this.pluginManager = new PluginManager(Singletons.envProvider, pluginConfigurationProvider, new DialogProvider())
+			this.pluginManager = new PluginManager(EnvProviderSingleton.envProvider, pluginConfigurationProvider, new DialogProvider())
 			this.eventController.addEntityUpdatesListener(this.pluginManager.entityUpdatesListener)
 			pluginConfigurationProvider.setPluginManager(this.pluginManager)
 
@@ -713,19 +713,27 @@ class DriveLocator implements CommonLocator {
 				AppType.Calendar,
 			)
 
-			if (Singletons.envProvider.isDesktop() || Singletons.envProvider.getMode() === Mode.Admin) {
+			if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.getMode() === Mode.Admin) {
 				const desktopInterfaces = createDesktopInterfaces(this.native)
 				this.searchTextFacade = desktopInterfaces.searchTextFacade
 				this.interWindowEventSender = desktopInterfaces.interWindowEventSender
-				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), this.domainConfigProvider(), Singletons.envProvider.isApp())
-				if (Singletons.envProvider.isDesktop()) {
+				this.webAuthn = new WebauthnClient(
+					new WebAuthnFacadeSendDispatcher(this.native),
+					this.domainConfigProvider(),
+					EnvProviderSingleton.envProvider.isApp(),
+				)
+				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					this.desktopSettingsFacade = desktopInterfaces.desktopSettingsFacade
 					this.desktopSystemFacade = desktopInterfaces.desktopSystemFacade
 				}
-			} else if (Singletons.envProvider.isAndroidApp() || Singletons.envProvider.isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isIOSApp()) {
 				const { SystemPermissionHandler } = await import("../common/native/SystemPermissionHandler.js")
 				this.systemPermissionHandler = new SystemPermissionHandler(this.systemFacade)
-				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), this.domainConfigProvider(), Singletons.envProvider.isApp())
+				this.webAuthn = new WebauthnClient(
+					new WebAuthnFacadeSendDispatcher(this.native),
+					this.domainConfigProvider(),
+					EnvProviderSingleton.envProvider.isApp(),
+				)
 
 				this.systemFacade.storeServerRemoteOrigin(assertNotNull(env.staticUrl)).catch((e) => console.log("Failed to store remote URL: ", e))
 			}
@@ -735,7 +743,7 @@ class DriveLocator implements CommonLocator {
 			this.webAuthn = new WebauthnClient(
 				new BrowserWebauthn(navigator.credentials, this.domainConfigProvider().getCurrentDomainConfig()),
 				this.domainConfigProvider(),
-				Singletons.envProvider.isApp(),
+				EnvProviderSingleton.envProvider.isApp(),
 			)
 		}
 		this.secondFactorHandler = new SecondFactorHandler(
@@ -799,11 +807,11 @@ class DriveLocator implements CommonLocator {
 			},
 		}
 		const selectedThemeFacade =
-			Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()
+			EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 				? new NativeThemeFacade(new LazyLoaded<ThemeFacade>(async () => driveLocator.themeFacade))
 				: new WebThemeFacade(deviceConfig)
 		const lazySanitizer =
-			Singletons.envProvider.getMode() === Mode.Test
+			EnvProviderSingleton.envProvider.getMode() === Mode.Test
 				? () => Promise.resolve(sanitizerStub as HtmlSanitizer)
 				: () => import("../common/misc/HtmlSanitizer.js").then(({ getHtmlSanitizer }) => getHtmlSanitizer())
 
@@ -813,7 +821,7 @@ class DriveLocator implements CommonLocator {
 			lazySanitizer,
 			AppType.Calendar,
 			this.whitelabelThemeGenerator,
-			Singletons.clientDetector,
+			ClientDetectorSingleton.clientDetector,
 		)
 
 		// For native targets WebCommonNativeFacade notifies themeController because Android and Desktop do not seem to work reliably via media queries
@@ -887,9 +895,9 @@ class DriveLocator implements CommonLocator {
 			this.fileController,
 			this.contactModel,
 			timeZone,
-			!Singletons.envProvider.isBrowser() ? this.externalCalendarFacade : null,
+			!EnvProviderSingleton.envProvider.isBrowser() ? this.externalCalendarFacade : null,
 			deviceConfig,
-			!Singletons.envProvider.isBrowser() ? this.pushService : null,
+			!EnvProviderSingleton.envProvider.isBrowser() ? this.pushService : null,
 			this.syncTracker,
 			lang,
 		)
@@ -1016,7 +1024,7 @@ class DriveLocator implements CommonLocator {
 	})
 
 	showSetupWizard = async () => {
-		if (Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			const { showSetupWizard } = await import("../common/native/wizard/SetupWizard.js")
 			return showSetupWizard(
 				this.systemPermissionHandler,
@@ -1033,10 +1041,10 @@ class DriveLocator implements CommonLocator {
 	}
 
 	async updateClients(): Promise<void> {
-		if (Singletons.envProvider.isApp()) {
-			if (Singletons.envProvider.isAndroidApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
+			if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.calendar")
-			} else if (Singletons.envProvider.isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 				this.nativeInterfaces?.mobileSystemFacade.openLink("itms-apps://itunes.apple.com/app/id6657977811")
 			}
 		}
@@ -1044,9 +1052,9 @@ class DriveLocator implements CommonLocator {
 
 	readonly credentialFormatMigrator: () => Promise<CredentialFormatMigrator> = lazyMemoized(async () => {
 		const { CredentialFormatMigrator } = await import("../common/misc/credentials/CredentialFormatMigrator.js")
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			return new CredentialFormatMigrator(deviceConfig, this.nativeCredentialsFacade, null)
-		} else if (Singletons.envProvider.isApp()) {
+		} else if (EnvProviderSingleton.envProvider.isApp()) {
 			return new CredentialFormatMigrator(deviceConfig, this.nativeCredentialsFacade, this.systemFacade)
 		} else {
 			return new CredentialFormatMigrator(deviceConfig, null, null)
@@ -1065,11 +1073,11 @@ class DriveLocator implements CommonLocator {
 	 */
 	private async createCredentialsProvider(): Promise<CredentialsProvider> {
 		const { CredentialsProvider } = await import("../common/misc/credentials/CredentialsProvider.js")
-		if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 			return new CredentialsProvider(
 				this.nativeCredentialsFacade,
 				this.sqlCipherFacade,
-				Singletons.envProvider.isDesktop() ? this.interWindowEventSender : null,
+				EnvProviderSingleton.envProvider.isDesktop() ? this.interWindowEventSender : null,
 			)
 		} else {
 			const { WebCredentialsFacade } = await import("../common/misc/credentials/WebCredentialsFacade.js")

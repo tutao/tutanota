@@ -19,7 +19,7 @@ import {
 } from "../view/DriveUtils"
 import { DriveTransferController, DriveTransfers, DriveTransferState } from "../view/DriveTransferController"
 import { DownloadProgressInfo, TransferId, UploadProgressInfo } from "../../../../entities/drive/Utils"
-import { EnvProvider, OperationStatus } from "@tutao/app-env"
+import { EnvProvider, OperationStatus, EnvProviderSingleton } from "@tutao/app-env"
 import { DriveFacade } from "../../../common/api/worker/facades/lazy/DriveFacade"
 import { MoveCycleError } from "../../../common/api/common/error/MoveCycleError"
 import { UserError } from "../../../common/api/main/UserError"
@@ -36,7 +36,6 @@ import { isWebFile } from "../../../../ui/utils/FileUtils"
 import { WindowFacade } from "../../../common/misc/WindowFacade"
 import { isDriveFile } from "../../../common/api/common/drive/DriveUtils"
 import { DuplicateFilesDialogDecision } from "../view/DriveDuplicateFileDialog"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export const enum ClipboardAction {
 	Cut,
@@ -80,7 +79,7 @@ export class DriveModel {
 	private ensureWindowCloseListener() {
 		if (this.deleteWindowCloseListener == null) {
 			this.deleteWindowCloseListener = this.windowFacade.addWindowCloseListener(async () => {
-				if (Singletons.envProvider.isDesktop()) {
+				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					const cancelAndClose: boolean = await this.showWindowCloseConfirmation()
 
 					if (cancelAndClose) {

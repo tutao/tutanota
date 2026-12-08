@@ -8,8 +8,7 @@ import {
 } from "@tutao/native-bridge/generatedIpc/types"
 import { InterWindowEventFacadeSendDispatcher } from "@tutao/native-bridge/generatedIpc/dispatchers"
 import { CredentialType } from "../../../../platform-kit/network/types"
-import { EnvProvider } from "@tutao/app-env"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 
 /**
  * Main entry point to interact with credentials, i.e. storing and retrieving credentials from/to persistence.
@@ -126,5 +125,5 @@ export class CredentialsProvider {
 }
 
 export function usingKeychainAuthenticationWithOptions(): boolean {
-	return !Singletons.envProvider.isBrowser() && !Singletons.envProvider.isAdminClient()
+	return !EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()
 }

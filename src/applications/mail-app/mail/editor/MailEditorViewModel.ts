@@ -9,7 +9,7 @@ import { UserError } from "../../../common/api/main/UserError"
 import { showUserError } from "../../../common/misc/ErrorHandlerImpl"
 import { locator } from "../../../common/api/main/CommonLocator"
 import { DownloadPostProcessing, FileChooserMultiMode, showFileChooser } from "../../../common/file/FileController.js"
-import { EnvProvider, Mode, ProgrammingError } from "@tutao/app-env"
+import { EnvProvider, Mode, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { AttachmentBubbleAttrs, AttachmentType } from "../../../../ui/AttachmentBubble.js"
 import { Attachment, DataFile, FileReference } from "../../../../entities/tutanota/Utils"
 import { AttachmentDownloader, showDownloadProgressDialog } from "../view/MailGuiUtils"
@@ -17,7 +17,6 @@ import { mailLocator } from "../../mailLocator"
 import { FolderItemId } from "../../../drive-app/drive/view/DriveUtils"
 import { DriveFileTypeRef } from "@tutao/entities/drive"
 import { ArchiveDataType } from "../../../../entities/sys/Utils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export async function attachDriveFile(model: SendMailModel): Promise<void> {
 	const roots = await mailLocator.driveFacade.loadRootFolders("withNetwork")
@@ -50,11 +49,11 @@ export async function chooseAndAttachFile(
 		const files = await showFileChooserForAttachments(boundingRect, fileTypes)
 		if (!files || files.length === 0) return
 
-		if (Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			// we have file refs and want to keep them
 			model.attachFiles(files)
 			return files
-		} else if (Singletons.envProvider.isDesktop()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop()) {
 			// this is important for the desktop client so it can attach them as inline images. // we have file refs and want to read them.
 			const dataFiles: Array<DataFile> = (
 				await Promise.all((files as Array<FileReference>).map(async (f) => locator.fileApp.readDataFile(f.location)))
@@ -81,7 +80,7 @@ export function showFileChooserForAttachments(
 	fileTypes?: ReadonlyArray<string>,
 ): Promise<ReadonlyArray<FileReference | DataFile> | void> {
 	const fileSelector =
-		Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()
+		EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 			? locator.fileApp.openFileChooser(boundingRect, fileTypes)
 			: showFileChooser(FileChooserMultiMode.Multi, fileTypes)
 	return fileSelector

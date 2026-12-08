@@ -7,10 +7,9 @@ import { assertNotNull } from "../../../../../platform-kit/utils"
 import { Button, ButtonType } from "../../../../../ui/base/Button.js"
 import { lang } from "../../../../../ui/utils/LanguageViewModel.js"
 import { NotificationContentSelector } from "../../../../mail-app/settings/NotificationContentSelector.js"
-import { EnvProvider } from "../../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../../../../platform-kit/app-env"
 import { NewsId } from "@tutao/entities/tutanota"
 import { SystemPermissionHandler } from "../../../native/SystemPermissionHandler"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 export class RichNotificationsNews implements NewsListItem {
 	private notificationMode: ExtendedNotificationMode | null = null
@@ -23,7 +22,7 @@ export class RichNotificationsNews implements NewsListItem {
 
 	async isShown(_newsId: NewsId): Promise<boolean> {
 		return (
-			Singletons.envProvider.isApp() &&
+			EnvProviderSingleton.envProvider.isApp() &&
 			this.pushApp != null &&
 			(this.notificationMode = await this.pushApp.getExtendedNotificationMode()) !== ExtendedNotificationMode.SenderAndSubject
 		)

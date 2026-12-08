@@ -7,7 +7,7 @@ import { BannerButtonAttrs, BannerType, InfoBanner } from "../../../../ui/base/I
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { RecipientButton } from "../../../../ui/base/RecipientButton.js"
 import { createAsyncDropdown, createDropdown, DropdownButtonAttrs } from "../../../../ui/base/Dropdown.js"
-import { EnvProvider, MailAuthenticationStatus, TabIndex, TimeFormat, TutanotaConstants } from "@tutao/app-env"
+import { EnvProvider, MailAuthenticationStatus, EnvProviderSingleton, TabIndex, TimeFormat, TutanotaConstants } from "@tutao/app-env"
 import { Icon, progressIcon } from "../../../../ui/base/Icon.js"
 import { formatDateWithWeekday, formatDateWithWeekdayAndYear, formatStorageSize, formatTime } from "../../../../ui/utils/Formatter.js"
 import { Button, ButtonType } from "../../../../ui/base/Button.js"
@@ -45,7 +45,6 @@ import { DownloadPostProcessing } from "../../../common/file/FileController"
 import { elementIdToId } from "@tutao/meta"
 import { contextDropdown } from "../../../../ui/base/GuiUtils"
 import { ExtensionPoint, PluginLanguageCode } from "../../../../plugin-kit/sdk/hostApi/PluginHostApi"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
 
 export type MailAddressDropdownCreator = (args: {
@@ -659,7 +658,7 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 							},
 							m(".flex.col." + responsiveCardHMargin(), [
 								m(".flex.flex-wrap.gap-12", this.renderAttachmentContainer(viewModel, attachments, importFile)),
-								Singletons.envProvider.isIOSApp()
+								EnvProviderSingleton.envProvider.isIOSApp()
 									? null
 									: m(
 											".flex",

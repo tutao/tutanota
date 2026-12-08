@@ -5,7 +5,7 @@ import { DatePicker } from "./DatePicker.js"
 import { px, size } from "../../../../../ui/size.js"
 import { EnvProvider } from "../../../../../platform-kit/app-env"
 import { debounceStart, newPromise, noOp } from "../../../../../platform-kit/utils"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -108,7 +108,7 @@ export function showDateRangeSelectionDialog({
 				}),
 			type: DialogType.EditMedium,
 		})
-		if (Singletons.clientDetector.isMobileDevice()) {
+		if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 			// Prevent focusing text field automatically on mobile. It opens keyboard and you don't see all details.
 			dialog.setFocusOnLoadFunction(noOp)
 		}

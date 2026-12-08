@@ -67,7 +67,7 @@ import type {
 	SearchIndexMetadataEntry,
 	SearchIndexMetaDataRow,
 } from "../../../common/api/worker/search/SearchTypes.js"
-import { CancelledError, ProgrammingError, TutanotaConstants, EnvProvider } from "../../../../platform-kit/app-env"
+import { CancelledError, ProgrammingError, TutanotaConstants, EnvProvider, EnvProviderSingleton } from "../../../../platform-kit/app-env"
 import { InvalidDatabaseStateError } from "../../../common/api/common/error/InvalidDatabaseStateError.js"
 import {
 	appendBinaryBlocks,
@@ -92,7 +92,6 @@ import { ContactList } from "@tutao/entities/tutanota"
 import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
 import { $Promisable, PromisableWrapper, promiseMapCompat, PromiseMapFn } from "./IndexerPromiseUtils"
 import { Aes } from "@tutao/crypto"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 const SEARCH_INDEX_ROW_LENGTH = 1000
 
@@ -355,7 +354,7 @@ export class IndexerCore {
 					if (operation.isAbortedForBackgroundMode) {
 						console.log("transaction has been aborted because of background mode")
 					} else {
-						if (!Singletons.envProvider.isTest()) {
+						if (!EnvProviderSingleton.envProvider.isTest()) {
 							console.log("rejecting operation with error", e)
 						}
 

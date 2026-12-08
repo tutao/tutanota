@@ -45,8 +45,8 @@ import { ListFetchResult, onlySingleSelection } from "../../../../ui/base/ListUt
 import { MailSearchModel } from "../model/MailSearchModel"
 import { isDriveEnabled } from "../../../common/misc/DriveUtils"
 import { MailIndexingAbortReason } from "../../workerUtils/index/MailIndexer"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { memoizedWithHiddenArgument } from "../../../../ui/utils/memoized"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 const SEARCH_PAGE_SIZE = 100
 export class MailSearchViewModel {
@@ -385,7 +385,7 @@ export class MailSearchViewModel {
 	)
 
 	isExportingMailsAllowed(): boolean {
-		return this.mailModel.isExportingMailsAllowed() && !Singletons.clientDetector.isMobileDevice()
+		return this.mailModel.isExportingMailsAllowed() && !ClientDetectorSingleton.clientDetector.isMobileDevice()
 	}
 
 	async loadAll() {

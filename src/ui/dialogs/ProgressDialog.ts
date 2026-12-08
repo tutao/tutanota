@@ -1,5 +1,5 @@
 import m from "mithril"
-import { EnvProvider, TabIndex } from "../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex } from "../../platform-kit/app-env"
 import { Dialog, DialogType } from "../base/Dialog"
 import { DefaultAnimationTime } from "../animation/Animations"
 import type { MaybeTranslation } from "../utils/LanguageViewModel"
@@ -10,7 +10,6 @@ import Stream from "mithril/stream"
 import { delay } from "../../platform-kit/utils"
 import { MaybeLazy, resolveMaybeLazy } from "../base/MaybeLazy"
 import { DialogHeaderBar, DialogHeaderBarAttrs } from "../base/DialogHeaderBar.js"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -28,7 +27,7 @@ export async function showProgressDialog<T>(
 		progressStream,
 		headerBarAttrs,
 		delayDisplayMillis = 0,
-		minDialogVisibilityMillis = Singletons.envProvider.isAdminClient() ? 0 : 1000,
+		minDialogVisibilityMillis = EnvProviderSingleton.envProvider.isAdminClient() ? 0 : 1000,
 	}: ProgressDialogAttrs = {},
 ): Promise<T> {
 	if (progressStream != null) {

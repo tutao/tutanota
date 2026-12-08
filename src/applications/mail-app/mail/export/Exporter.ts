@@ -5,7 +5,7 @@ import { locator } from "../../../common/api/main/CommonLocator"
 import { FileController, zipDataFiles } from "../../../common/file/FileController"
 import { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade.js"
 import { OperationId } from "../../../common/api/main/OperationProgressTracker.js"
-import { CancelledError, EnvProvider } from "../../../../platform-kit/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton } from "../../../../platform-kit/app-env"
 import { CryptoFacade } from "../../../../platform-kit/base/base-crypto/CryptoFacade.js"
 import { MailBundle, MailExportMode } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { generateExportFileName, mailToEmlFile } from "./emlUtils.js"
@@ -13,7 +13,6 @@ import { Mail } from "@tutao/entities/tutanota"
 import { elementIdPart } from "../../../../platform-kit/meta"
 
 import { DataFile } from "../../../../entities/tutanota/Utils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 const EXPORT_CHUNK_SIZE = 10000
 
@@ -22,7 +21,7 @@ export async function generateMailFile(bundle: MailBundle, fileName: string, mod
 }
 
 export async function getMailExportMode(): Promise<MailExportMode> {
-	if (Singletons.envProvider.isDesktop()) {
+	if (EnvProviderSingleton.envProvider.isDesktop()) {
 		const ConfigKeys = await import("../../../../platform-kit/app-env/ConfigKeys")
 		const mailExportMode = (await locator.desktopSettingsFacade
 			.getStringConfigValue(ConfigKeys.DesktopConfigKey.mailExportMode)

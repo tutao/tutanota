@@ -1,6 +1,6 @@
 import m, { ChildArray, Children, ClassComponent, Component, Vnode, VnodeDOM } from "mithril"
 import { font_size, layout_size, px, rem, size } from "../../../../ui/size"
-import { EventTextTimeOption, WeekStart } from "../../../../platform-kit/app-env"
+import { EventTextTimeOption, EnvProviderSingleton, WeekStart } from "../../../../platform-kit/app-env"
 import {
 	CalendarDay,
 	CalendarMonth,
@@ -45,7 +45,7 @@ import { shallowIsSameEvent } from "../../../common/calendar/import/ImportExport
 import { LegacyContinuingCalendarEventBubble, LegacyContinuingCalendarEventBubbleAttrs } from "./LegacyContinuingEventBubble"
 import { theme } from "../../../../ui/theme"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 type CalendarMonthAttrs = {
 	selectedDate: Date
@@ -151,7 +151,8 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 			weekdayDaysClasses = "content-bg border-radius-top-12"
 		} else {
 			containerStyle = {
-				paddingBottom: Singletons.envProvider.isIOSApp() && Singletons.clientDetector.isCalendarApp() ? px(getSafeAreaInsetBottom()) : null,
+				paddingBottom:
+					EnvProviderSingleton.envProvider.isIOSApp() && ClientDetectorSingleton.clientDetector.isCalendarApp() ? px(getSafeAreaInsetBottom()) : null,
 			}
 			weekdayDaysClasses = "nav-bg"
 		}
@@ -175,7 +176,8 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 					".flex.col.rel.flex-grow.overflow-hidden",
 					{
 						class:
-							(!Styles.get().isUsingBottomNavigation() || (Singletons.envProvider.isIOSApp() && Singletons.clientDetector.isCalendarApp())
+							(!Styles.get().isUsingBottomNavigation() ||
+							(EnvProviderSingleton.envProvider.isIOSApp() && ClientDetectorSingleton.clientDetector.isCalendarApp())
 								? "content-bg"
 								: "") + (!isDesktopLayout ? " border-radius-top-12" : ""),
 						style: containerStyle,
@@ -259,7 +261,7 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 					mouseEvent.redraw = false
 
 					let key
-					if (mouseEvent.metaKey && Singletons.envProvider.isAppleDevice()) {
+					if (mouseEvent.metaKey && EnvProviderSingleton.envProvider.isAppleDevice()) {
 						key = Keys.META
 					} else if (mouseEvent.ctrlKey) {
 						key = Keys.CTRL
@@ -312,7 +314,7 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 				},
 				key: day.date.getTime(),
 				onclick: (e: MouseEvent) => {
-					if (Singletons.clientDetector.isDesktopDevice()) {
+					if (ClientDetectorSingleton.clientDetector.isDesktopDevice()) {
 						const newDate = setNextHalfHour(new Date(day.date))
 
 						attrs.onDateSelected(new Date(day.date), CalendarViewType.MONTH)
@@ -361,7 +363,9 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 				onclick: (e: MouseEvent) => {
 					onDateSelected(
 						new Date(date),
-						Singletons.clientDetector.isDesktopDevice() || Styles.get().isDesktopLayout() ? CalendarViewType.DAY : CalendarViewType.AGENDA,
+						ClientDetectorSingleton.clientDetector.isDesktopDevice() || Styles.get().isDesktopLayout()
+							? CalendarViewType.DAY
+							: CalendarViewType.AGENDA,
 					)
 					e.stopPropagation()
 				},
@@ -534,7 +538,8 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 				},
 				fadeIn: !this.eventDragHandler.isDragging,
 				opacity: isTemporary ? TEMPORARY_EVENT_OPACITY : 1,
-				enablePointerEvents: !this.eventDragHandler.isDragging && !isTemporary && Singletons.clientDetector.isDesktopDevice() && !isDisabled,
+				enablePointerEvents:
+					!this.eventDragHandler.isDragging && !isTemporary && ClientDetectorSingleton.clientDetector.isDesktopDevice() && !isDisabled,
 			} satisfies LegacyContinuingCalendarEventBubbleAttrs),
 		)
 	}

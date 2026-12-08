@@ -76,7 +76,8 @@ import { OfflineStorageArgs } from "../../../../../src/platform-kit/base/facades
 import { changeInstanceDirection } from "../../../instance-pipeline/InstancePipelineTestUtils"
 import { InstanceDirection } from "../../../../../src/platform-kit/instance-pipeline/ParsedValue"
 import { WebsocketConnectivityListener } from "../../../../../src/platform-kit/network/WebsocketConnectivityListener"
-import { Singletons } from "../../../../../src/platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "../../../../../src/platform-kit/app-env"
 
 const { anything } = matchers
 
@@ -112,7 +113,7 @@ async function getOfflineStorage(userId: Id, handlerMap: CustomCacheHandlerMap):
 		offlineMapperFromTypeModelResolver(typeModelResolver),
 		handlerMap,
 		{},
-		Singletons.envProvider,
+		EnvProviderSingleton.envProvider,
 	)
 	await offlineStorage.init(new OfflineStorageArgs(userId, offlineDatabaseTestKey, false))
 	return offlineStorage

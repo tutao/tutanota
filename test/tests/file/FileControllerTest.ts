@@ -1,5 +1,5 @@
 import o, { assertThrows } from "@tutao/otest"
-import { EnvType, Mode } from "../../../src/platform-kit/app-env"
+import { EnvType, Mode, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
 import { BlobFacade } from "../../../src/applications/common/api/worker/facades/lazy/BlobFacade.js"
 import { NativeFileApp } from "../../../src/app-kit/native-bridge/common/FileApp.js"
 import { matchers, object, verify, when } from "testdouble"
@@ -14,7 +14,6 @@ import { TransferId } from "../../../src/entities/drive/Utils"
 import { BlobTypeRef } from "@tutao/entities/sys"
 import { FileReference } from "../../../src/entities/tutanota/Utils"
 import { buildDirectoryStructure } from "../../../src/applications/common/file/FileController"
-import { Singletons } from "../../../src/platform-kit/singletons/singleton"
 
 const { anything, argThat } = matchers
 
@@ -46,7 +45,7 @@ o.spec("FileControllerTest", function () {
 			})
 			const fileReference = object<FileReference>()
 			when(blobFacadeMock.downloadAndDecryptNative(anything(), anything(), anything(), anything(), transferId)).thenResolve(fileReference)
-			const result = await Singletons.withOverriddenEnvForTest(androidEnv, () =>
+			const result = await EnvProviderSingleton.withOverriddenEnvForTest(androidEnv, () =>
 				fileController.downloadAndDecrypt(file, transferId, ArchiveDataType.Attachments),
 			)
 			verify(
@@ -78,7 +77,11 @@ o.spec("FileControllerTest", function () {
 				)
 				await assertThrows(
 					restError.ConnectionError,
-					async () => await Singletons.withOverriddenEnvForTest(androidEnv, async () => await (await testableFileController.download(file)).promise),
+					async () =>
+						await EnvProviderSingleton.withOverriddenEnvForTest(
+							androidEnv,
+							async () => await (await testableFileController.download(file)).promise,
+						),
 				)
 				verify(fileAppMock.deleteFile(anything()), { times: 0 }) // mock for cleanup
 			})
@@ -111,7 +114,7 @@ o.spec("FileControllerTest", function () {
 				await assertThrows(
 					restError.ConnectionError,
 					async () =>
-						await Singletons.withOverriddenEnvForTest(
+						await EnvProviderSingleton.withOverriddenEnvForTest(
 							androidEnv,
 							async () => await (await testableFileController.downloadAll([fileWorks, fileNotWorks], ArchiveDataType.Attachments)).promise,
 						),

@@ -32,7 +32,7 @@ import {
 } from "@tutao/entities/sys"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { GENERATED_MAX_ID, idToElementId } from "@tutao/meta"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 export type AccountMaintenanceUpdateNotifier = (updates: ReadonlyArray<EntityUpdateData>) => void
 
@@ -163,7 +163,7 @@ export class AccountMaintenanceSettings implements Component<AccountMaintenanceS
 											reason: reason.reason,
 											version: SURVEY_VERSION_NUMBER,
 											clientVersion: env.versionNumber,
-											clientPlatform: Singletons.clientDetector.getClientPlatform().valueOf().toString(),
+											clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 										})
 										showDeleteAccountDialog(surveyData)
 									} else {

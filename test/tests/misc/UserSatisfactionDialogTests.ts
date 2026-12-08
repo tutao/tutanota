@@ -4,9 +4,8 @@ import { DeviceConfig } from "../../../src/applications/common/misc/DeviceConfig
 import { object, verify, when } from "testdouble"
 import { CommonLocator, initCommonLocator } from "../../../src/applications/common/api/main/CommonLocator.js"
 import { UserController } from "../../../src/applications/common/api/main/UserController.js"
-import { EnvProvider } from "../../../src/platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
 import { PlanType } from "../../../src/entities/sys/Utils"
-import { Singletons } from "../../../src/platform-kit/singletons/singleton"
 
 o.spec("UserSatisfactionDialog", () => {
 	let deviceConfigMock: DeviceConfig = object()
@@ -43,7 +42,7 @@ o.spec("UserSatisfactionDialog", () => {
 			when(deviceConfigMock.getInstallationDate()).thenReturn(date)
 
 			// Act
-			const res = await evaluateRatingEligibility(now, deviceConfigMock, Singletons.envProvider.isApp())
+			const res = await evaluateRatingEligibility(now, deviceConfigMock, EnvProviderSingleton.envProvider.isApp())
 
 			// Assert
 			o(res).satisfies((disallowReasons) => ({
@@ -61,7 +60,7 @@ o.spec("UserSatisfactionDialog", () => {
 			when(locatorMock.logins.isInternalUserLoggedIn()).thenReturn(true)
 
 			// Act
-			const res = await evaluateRatingEligibility(now, deviceConfigMock, Singletons.envProvider.isApp())
+			const res = await evaluateRatingEligibility(now, deviceConfigMock, EnvProviderSingleton.envProvider.isApp())
 
 			// Assert
 			o(res).satisfies((disallowReasons) => ({
@@ -82,7 +81,7 @@ o.spec("UserSatisfactionDialog", () => {
 			when(locatorMock.logins.isInternalUserLoggedIn()).thenReturn(true)
 
 			// Act
-			const res = await evaluateRatingEligibility(now, deviceConfigMock, Singletons.envProvider.isApp())
+			const res = await evaluateRatingEligibility(now, deviceConfigMock, EnvProviderSingleton.envProvider.isApp())
 
 			// Assert
 			o(res).satisfies((disallowReasons) => ({
@@ -100,7 +99,7 @@ o.spec("UserSatisfactionDialog", () => {
 			when(locatorMock.logins.isInternalUserLoggedIn()).thenReturn(false)
 
 			// Act
-			const res = await evaluateRatingEligibility(now, deviceConfigMock, Singletons.envProvider.isApp())
+			const res = await evaluateRatingEligibility(now, deviceConfigMock, EnvProviderSingleton.envProvider.isApp())
 
 			// Assert
 			o(res).satisfies((disallowReasons) => ({
@@ -121,7 +120,7 @@ o.spec("UserSatisfactionDialog", () => {
 			when(locatorMock.logins.isInternalUserLoggedIn()).thenReturn(true)
 
 			// Act
-			const res = await evaluateRatingEligibility(now, deviceConfigMock, Singletons.envProvider.isApp())
+			const res = await evaluateRatingEligibility(now, deviceConfigMock, EnvProviderSingleton.envProvider.isApp())
 
 			// Assert
 			verify(locatorMock.logins.getUserController().loadCustomerInfo(), { times: 1 })

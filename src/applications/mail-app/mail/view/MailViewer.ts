@@ -36,8 +36,8 @@ import { createEmailSenderListElement } from "@tutao/entities/sys"
 import { DownloadPostProcessing } from "../../../common/file/FileController"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { getElementId } from "@tutao/meta"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { memoized } from "../../../../ui/utils/memoized"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -317,7 +317,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				this.setDomBody(dom)
 				this.updateLineHeight(dom)
 				this.renderShadowMailBody(sanitizedMailBody, attrs, vnode.dom as HTMLElement)
-				if (Singletons.clientDetector.isMobileDevice()) {
+				if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 					this.resizeObserverViewport?.disconnect()
 					this.resizeObserverViewport = createResizeObserver(() => {
 						if (this.pinchZoomable) {
@@ -347,7 +347,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				}
 				this.currentQuoteBehavior = attrs.defaultQuoteBehavior
 
-				if (Singletons.clientDetector.isMobileDevice() && !this.pinchZoomable && this.shadowDomMailContent) {
+				if (ClientDetectorSingleton.clientDetector.isMobileDevice() && !this.pinchZoomable && this.shadowDomMailContent) {
 					this.createPinchZoom(this.shadowDomMailContent, vnode.dom as HTMLElement)
 				}
 			},
@@ -415,7 +415,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		}
 		const wrapNode = document.createElement("div")
 		wrapNode.id = "shadow-mail-body"
-		wrapNode.className = "drag selectable touch-callout break-word-links" + (Singletons.clientDetector.isMobileDevice() ? " break-pre" : "")
+		wrapNode.className = "drag selectable touch-callout break-word-links" + (ClientDetectorSingleton.clientDetector.isMobileDevice() ? " break-pre" : "")
 		wrapNode.setAttribute("data-testid", "mailBody_label")
 		wrapNode.style.lineHeight = String(this.bodyLineHeight ? this.bodyLineHeight.toString() : font_size.line_height)
 		wrapNode.style.transformOrigin = "0px 0px"
@@ -444,7 +444,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		this.shadowDomRoot.appendChild(Styles.get().getStyleSheetElement("main"))
 		this.shadowDomRoot.appendChild(wrapNode)
 
-		if (Singletons.clientDetector.isMobileDevice()) {
+		if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 			this.pinchZoomable = null
 			this.resizeObserverZoomable?.disconnect()
 			this.resizeObserverZoomable = createResizeObserver(() => {

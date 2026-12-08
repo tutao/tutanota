@@ -3,9 +3,8 @@ import { windowFacade } from "../misc/WindowFacade"
 import m, { Component } from "mithril"
 import { handleUncaughtError } from "../misc/ErrorHandler"
 import { isNotSupportedError, isSecurityError, objToError } from "../api/common/utils/ErrorUtils.js"
-import { DomainConfig, EnvProvider } from "@tutao/app-env"
+import { DomainConfig, EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import type { ServiceWorkerMessage } from "./ServiceWorkerTypes"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 function showUpdateOverlay({ showChangelogLink, onUpdate }: { showChangelogLink: boolean; onUpdate: () => void }) {
 	const notificationMessage: Component = {
@@ -65,10 +64,10 @@ export function init(domainConfig: DomainConfig) {
 		// We don't want service worker in certain environments
 		if (
 			env.dist &&
-			!Singletons.envProvider.isApp() &&
-			!Singletons.envProvider.isDesktop() &&
+			!EnvProviderSingleton.envProvider.isApp() &&
+			!EnvProviderSingleton.envProvider.isDesktop() &&
 			window.nativeAppWebDialog == null &&
-			!Singletons.envProvider.isNextCloudPlugin()
+			!EnvProviderSingleton.envProvider.isNextCloudPlugin()
 		) {
 			console.log("Registering ServiceWorker")
 			serviceWorker

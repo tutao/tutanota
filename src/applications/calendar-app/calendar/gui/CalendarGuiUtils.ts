@@ -38,7 +38,7 @@ import {
 	getWeekNumber,
 	StandardAlarmInterval,
 } from "../../../common/calendar/date/CalendarUtils.js"
-import { EndType, RepeatPeriod, ShareCapability, TimeConstants, TutanotaConstants, Weekday, WeekStart } from "@tutao/app-env"
+import { EndType, RepeatPeriod, ShareCapability, EnvProviderSingleton, TimeConstants, TutanotaConstants, Weekday, WeekStart } from "@tutao/app-env"
 import { AllIcons } from "../../../../ui/base/Icon.js"
 import { SelectorItemList } from "../../../../ui/base/DropDownSelector.js"
 import { Duration } from "luxon"
@@ -68,7 +68,6 @@ import { clone } from "@tutao/meta"
 import { IcsCalendarEvent } from "../export/CalendarParser"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { pureComponent } from "../../../../ui/base/PureComponent"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { cleanMailAddress } from "../../../../ui/utils/FormatUtils"
 
 export interface IntervalOption {
@@ -1004,7 +1003,7 @@ export function extractCalendarEventModifierKey<T extends MouseEvent | KeyboardE
 	},
 ): Key | undefined {
 	let key
-	if (event.metaKey && Singletons.envProvider.isAppleDevice()) {
+	if (event.metaKey && EnvProviderSingleton.envProvider.isAppleDevice()) {
 		key = Keys.META
 	} else if (event.ctrlKey) {
 		key = Keys.CTRL

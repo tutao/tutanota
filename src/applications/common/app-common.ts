@@ -1,11 +1,10 @@
 import type { IWindowFacade } from "../../ui/IWindowFacade"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import type { BaseThemeProvider } from "../../ui/theme"
 import { TopLevelAttrs, TopLevelView } from "../../ui/base/TopLevelView"
 import { LoginController } from "./api/main/LoginController"
 import { RouteResolver } from "mithril"
 import { PrimaryNavigationType, RootView } from "../../ui/base/RootView"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -20,7 +19,7 @@ export async function initUiSingletons(windowFacade: IWindowFacade, themeControl
 
 	windowFacade.addKeyboardSizeListener(Dialog.onKeyboardSizeChanged)
 
-	RootView.currentNavigationType = Singletons.envProvider.isApp() ? PrimaryNavigationType.Touch : PrimaryNavigationType.Mouse
+	RootView.currentNavigationType = EnvProviderSingleton.envProvider.isApp() ? PrimaryNavigationType.Touch : PrimaryNavigationType.Mouse
 }
 
 export type MakeViewResolverOptions<FullAttrs extends TopLevelAttrs, ComponentType extends TopLevelView<FullAttrs>, RouteCache> = {

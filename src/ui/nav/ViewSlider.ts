@@ -11,7 +11,7 @@ import { LayerType } from "../base/RootView.js"
 import { EnvProvider } from "../../platform-kit/app-env"
 import { WindowSizeListener } from "../utils/WindowUtils"
 import { IWindowFacade } from "../IWindowFacade"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export type GestureInfo = {
@@ -140,7 +140,7 @@ export class ViewSlider implements Component<ViewSliderAttrs> {
 									}),
 								),
 							),
-							Styles.get().isUsingBottomNavigation() && !Singletons.clientDetector.isCalendarApp() ? attrs.bottomNav : null,
+							Styles.get().isUsingBottomNavigation() && !ClientDetectorSingleton.clientDetector.isCalendarApp() ? attrs.bottomNav : null,
 						],
 					),
 					this.getColumnsForOverlay().map((c) => m(c, { onResize: noOp })),

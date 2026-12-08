@@ -60,7 +60,7 @@ import { DriveFilePicker } from "../../drive/view/DriveFilePicker"
 import { FileType } from "../../drive/model/DriveMimeUtils"
 import { DriveFileShareDialog } from "../../drive/view/DriveFileShareDialog"
 import { showDriveDuplicateFileDialog } from "../../drive/view/DriveDuplicateFileDialog"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface DriveSearchViewAttrs extends TopLevelAttrs {
 	header: AppHeaderAttrs
@@ -371,7 +371,7 @@ export class DriveSearchView extends BaseTopLevelView implements TopLevelView<Dr
 
 	private renderFilterChips(): Children {
 		return [
-			!Singletons.clientDetector.isDriveApp() ? this.renderCategoryChip("driveView_action", Icons.DriveFilled) : null,
+			!ClientDetectorSingleton.clientDetector.isDriveApp() ? this.renderCategoryChip("driveView_action", Icons.DriveFilled) : null,
 			m(FilterChip, {
 				label: lang.makeTranslation(
 					"btn:date",

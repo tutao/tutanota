@@ -1,5 +1,5 @@
 import { newPromise } from "../../platform-kit/utils"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 function fallbackCopyToClipboard(text: string): Promise<void> {
 	return newPromise((resolve, reject) => {
@@ -44,7 +44,7 @@ export async function copyToClipboard(text: string): Promise<void> {
 	} catch {
 		console.log("copy failed, trying fallback")
 
-		if (Singletons.clientDetector.isIos()) {
+		if (ClientDetectorSingleton.clientDetector.isIos()) {
 			return iosCopyToClipboard(text)
 		} else {
 			return fallbackCopyToClipboard(text)

@@ -15,9 +15,6 @@
 			"path": "../entities/tsconfig.entities.tutanota.json"
 		},
 		{
-			"path": "tsconfig.singletons.json"
-		},
-		{
 			"path": "../lang-api/tsconfig.js-http-client.json"
 		}
 	]

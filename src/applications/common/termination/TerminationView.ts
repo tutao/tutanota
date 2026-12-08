@@ -14,7 +14,7 @@ import { LeavingUserSurveyData } from "../subscription/LeavingUserSurveyWizard.j
 import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstants.js"
 import { createSurveyData, CustomerAccountTerminationRequest } from "@tutao/entities/sys"
 import { px } from "../../../ui/size"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -95,7 +95,7 @@ export class TerminationView extends BaseTopLevelView implements TopLevelView<Te
 				details: surveyResult.details,
 				version: SURVEY_VERSION_NUMBER,
 				clientVersion: env.versionNumber,
-				clientPlatform: Singletons.clientDetector.getClientPlatform().valueOf().toString(),
+				clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 			})
 			await showProgressDialog("pleaseWait_msg", this.model.createAccountTerminationRequest(data))
 		} else {

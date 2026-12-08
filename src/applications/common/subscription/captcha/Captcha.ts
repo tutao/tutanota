@@ -18,7 +18,8 @@ import { showCaptchaDialog } from "./CaptchaDialog.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { PowSolution } from "../../api/common/pow-worker"
 import { AdAttributionType } from "../utils/SubscriptionUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 function trackPromiseResolved<T>(promise: Promise<T>) {
 	const resolved = { state: false }
@@ -71,7 +72,7 @@ export async function runCaptchaFlow({
 		let captchaReturn
 		try {
 			let attributionToken: string | null = null
-			if (Singletons.envProvider.isIOSApp()) {
+			if (EnvProviderSingleton.envProvider.isIOSApp()) {
 				attributionToken = await locator.systemFacade.getAppleAdsAttributionToken()
 			}
 
@@ -85,7 +86,7 @@ export async function runCaptchaFlow({
 					paidSubscriptionSelected: isPaidSubscription,
 					timelockChallengeSolution: solution.toString(),
 					language: lang.languageTag,
-					isAutomatedBrowser: Singletons.clientDetector.isAutomatedBrowser,
+					isAutomatedBrowser: ClientDetectorSingleton.clientDetector.isAutomatedBrowser,
 					adAttribution: attributionToken
 						? createAdAttribution({
 								attributionId: attributionToken,
@@ -177,7 +178,7 @@ export async function runPowChallenge(signupToken: string): Promise<PowSolution>
 
 	const data = createTimelockCaptchaGetIn({
 		signupToken,
-		deviceInfo: createClientPerformanceInfo({ isAutomatedBrowser: Singletons.clientDetector.isAutomatedBrowser }),
+		deviceInfo: createClientPerformanceInfo({ isAutomatedBrowser: ClientDetectorSingleton.clientDetector.isAutomatedBrowser }),
 		timeToSolveCalibrationChallenge: powWorker.timeToSolveCalibrationChallenge.toString(),
 	})
 	const ret = await locator.serviceExecutor.execute(TimelockCaptchaService_GET, data, null)

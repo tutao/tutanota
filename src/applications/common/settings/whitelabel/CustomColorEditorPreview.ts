@@ -10,8 +10,7 @@ import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { ToggleButton } from "../../../../ui/base/buttons/ToggleButton.js"
 import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
-import { EnvProvider } from "@tutao/app-env"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 
 export const BUTTON_WIDTH = 270
 
@@ -42,7 +41,7 @@ export class CustomColorEditorPreview implements Component {
 						},
 					},
 					m(PrimaryButton, {
-						label: Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop() ? "addAccount_action" : "login_action",
+						label: EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop() ? "addAccount_action" : "login_action",
 						onclick: noOp,
 					}),
 				),

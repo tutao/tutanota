@@ -22,7 +22,7 @@ import { LegacyTextFieldType } from "./LegacyTextField"
 import { PosRect } from "../utils/PosRect"
 import { Icons } from "./icons/Icons"
 import { Keys } from "../utils/KeyboardKeys"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export type DropdownInfoAttrs = {
@@ -229,7 +229,7 @@ export class Dropdown implements ModalComponent {
 									this._renderDirection = renderDirection
 									const buttons = (vnode.dom as HTMLElement).getElementsByTagName("button")
 									const firstButton = buttons.item(0)
-									if (this.domInput && !Singletons.clientDetector.isMobileDevice()) {
+									if (this.domInput && !ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 										this.domInput.focus()
 									} else if (firstButton !== null) {
 										firstButton.focus()

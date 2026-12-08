@@ -3,7 +3,7 @@ import { lang } from "../../../ui/utils/LanguageViewModel"
 import type { DropDownSelectorAttrs } from "../../../ui/base/DropDownSelector.js"
 import { DropDownSelector } from "../../../ui/base/DropDownSelector.js"
 import { locator } from "../../common/api/main/CommonLocator.js"
-import { EnvProvider, FeatureType } from "../../../platform-kit/app-env"
+import { EnvProvider, FeatureType, EnvProviderSingleton } from "../../../platform-kit/app-env"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { Dialog } from "../../../ui/base/Dialog.js"
 import { mailLocator } from "../mailLocator.js"
@@ -13,7 +13,6 @@ import { CURRENT_PRIVACY_VERSION, renderTermsAndConditionsButton, TermsSection }
 import { TutanotaProperties, TutanotaPropertiesTypeRef } from "@tutao/entities/tutanota"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { OperationType } from "../../../platform-kit/meta"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -65,7 +64,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderImportContactsButton(): Children {
-		if (!Singletons.envProvider.isApp()) {
+		if (!EnvProviderSingleton.envProvider.isApp()) {
 			return null
 		}
 		return m("#importcontacts.flex.flex-space-between.items-center", [
@@ -79,7 +78,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderContactsSyncDropdown(): Child {
-		if (!Singletons.envProvider.isApp()) return null
+		if (!EnvProviderSingleton.envProvider.isApp()) return null
 
 		return m(
 			"#contactsync",
@@ -110,7 +109,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private async onContactSyncSelectionChanged(contactSyncEnabled: boolean) {
-		assert(Singletons.envProvider.isApp(), "isApp")
+		assert(EnvProviderSingleton.envProvider.isApp(), "isApp")
 		const syncManager = mailLocator.nativeContactsSyncManager()
 
 		if (!contactSyncEnabled) {

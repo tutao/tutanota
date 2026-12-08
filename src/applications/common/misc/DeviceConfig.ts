@@ -1,7 +1,7 @@
 import { base64ToUint8Array, getDayShifted, getStartOfDay, typedEntries, uint8ArrayToBase64 } from "@tutao/utils"
 import type { LanguageCode } from "../../../ui/utils/LanguageViewModel"
 import type { ThemePreference } from "../../../ui/theme"
-import { CredentialEncryptionMode, EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { CredentialEncryptionMode, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { PersistedAssignmentData, UsageTestStorage } from "./UsageTestModel"
 import { NewsItemStorage } from "./news/NewsModel.js"
 import { CredentialsInfo } from "@tutao/native-bridge/generatedIpc/types"
@@ -11,7 +11,6 @@ import Stream from "mithril/stream"
 import stream from "mithril/stream"
 import { ThemeConfigurator } from "../../../ui/ThemeController"
 import { CheckBrowser } from "../../../ui/CheckBrowser"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNodeBoot()
 export const defaultThemePreference: ThemePreference = "auto:light|dark"
@@ -163,7 +162,7 @@ export class DeviceConfig implements UsageTestStorage, NewsItemStorage, ThemeCon
 			syncContactsWithPhonePreference: loadedConfig.syncContactsWithPhonePreference ?? {},
 			isCalendarDaySelectorExpanded: loadedConfig.isCalendarDaySelectorExpanded ?? false,
 			mailAutoSelectBehavior:
-				loadedConfig.mailAutoSelectBehavior ?? (Singletons.envProvider.isApp() ? ListAutoSelectBehavior.NONE : ListAutoSelectBehavior.OLDER),
+				loadedConfig.mailAutoSelectBehavior ?? (EnvProviderSingleton.envProvider.isApp() ? ListAutoSelectBehavior.NONE : ListAutoSelectBehavior.OLDER),
 			isSetupComplete: loadedConfig.isSetupComplete ?? false,
 			isCredentialsMigratedToNative: loadedConfig.isCredentialsMigratedToNative ?? false,
 			lastExternalCalendarSync: loadedConfig.lastExternalCalendarSync ?? {},

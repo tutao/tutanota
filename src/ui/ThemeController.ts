@@ -1,6 +1,6 @@
 import stream from "mithril/stream"
 import Stream from "mithril/stream"
-import { AppType, EnvProvider } from "@tutao/app-env"
+import { AppType, EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { downcast, findAndRemove, LazyLoaded, mapAndFilterNull, typedValues } from "../platform-kit/utils"
 import m from "mithril"
 import { BaseThemeId, BaseThemeProvider, Theme, ThemeId, ThemePreference } from "./theme"
@@ -11,7 +11,6 @@ import type { WhitelabelThemeGenerator } from "./WhitelabelThemeGenerator"
 import { ThemeCustomizations, UnknownThemeCustomizations, WHITELABEL_CUSTOMIZATION_VERSION } from "./WhitelabelCustomizations"
 import { HtmlSanitizerInterface } from "./utils/HtmlSanitizerInterface"
 import { type ThemeFacade } from "../app-kit/native-bridge/common/generatedipc/types/ThemeFacade"
-import { Singletons } from "../platform-kit/singletons/singleton"
 import { ClientDetector } from "../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
@@ -67,7 +66,7 @@ export class ThemeController implements BaseThemeProvider {
 			// mithril's parseQueryString does not follow standard exactly so we try to use the same thing we use on the native side
 			const themeJson = window.location.href ? new URL(window.location.href).searchParams.get("theme") : null
 
-			if ((Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) && themeJson) {
+			if ((EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) && themeJson) {
 				const parsedTheme: ThemeCustomizations = this.parseCustomizations(themeJson)
 
 				// We also don't need to save anything in this case
@@ -190,7 +189,7 @@ export class ThemeController implements BaseThemeProvider {
 
 	private async resolveThemePreference(newThemePreference: ThemePreference): Promise<ThemeId> {
 		if (newThemePreference === "auto:light|dark") {
-			if (Singletons.envProvider.isNextCloudPlugin()) {
+			if (EnvProviderSingleton.envProvider.isNextCloudPlugin()) {
 				const nextcloudTheme = document.body.dataset.themes
 				if (nextcloudTheme?.includes("default")) {
 					return (await this.themeFacade.prefersDark()) ? "dark" : "light"
@@ -296,7 +295,7 @@ export class ThemeController implements BaseThemeProvider {
 	}
 
 	shouldAllowChangingTheme(): boolean {
-		return window.whitelabelCustomizations == null && !Singletons.envProvider.isNextCloudPlugin()
+		return window.whitelabelCustomizations == null && !EnvProviderSingleton.envProvider.isNextCloudPlugin()
 	}
 
 	/**

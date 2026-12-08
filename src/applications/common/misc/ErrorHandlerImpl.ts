@@ -13,7 +13,7 @@ import {
 } from "@tutao/rest-client/error"
 import { Dialog } from "../../../ui/base/Dialog"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { CancelledError, EnvProvider, InvalidModelError } from "@tutao/app-env"
+import { CancelledError, EnvProvider, InvalidModelError, EnvProviderSingleton } from "@tutao/app-env"
 import { assertNotNull, newPromise, noOp } from "@tutao/utils"
 import { OutOfSyncError } from "../../../platform-kit/app-env/OutOfSyncError"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
@@ -35,7 +35,6 @@ import { locator } from "../api/main/CommonLocator"
 import { UserTypeRef } from "@tutao/entities/sys"
 import { elementIdToId } from "@tutao/meta"
 import { errToErrorInfo } from "../../../platform-kit/utils/ErrorInfo"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -93,8 +92,8 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		reloginForExpiredSession()
 	} else if (e instanceof OutOfSyncError || e instanceof InvalidModelError) {
 		const isOffline =
-			!Singletons.envProvider.isBrowser() &&
-			!Singletons.envProvider.isAdminClient() &&
+			!EnvProviderSingleton.envProvider.isBrowser() &&
+			!EnvProviderSingleton.envProvider.isAdminClient() &&
 			logins.isUserLoggedIn() &&
 			logins.getUserController().sessionType === SessionType.Persistent
 
@@ -105,7 +104,7 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		}
 
 		const { userId } = logins.getUserController()
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			await interWindowEventSender?.localUserDataInvalidated(userId)
 		}
 		await worker.getWorkerInterface().cacheStorage.purgeStorage()

@@ -44,7 +44,7 @@ import { contextDropdown } from "../../../ui/base/GuiUtils"
 import { ColumnWidth, createRowActions, Table, TableLineAttrs } from "../../../ui/base/Table"
 import { getInboxRuleConditionTypeName } from "../mail/model/InboxRuleHandler"
 import { LegacyInboxRuleHandler } from "../mail/model/LegacyInboxRuleHandler"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -110,7 +110,7 @@ export class InboxRuleSettingsViewer implements UpdatableSettingsViewer {
 		const hasRules = this.isUsingLegacyInboxRules
 			? tableLines.length > 0
 			: this.mailboxes.some((mailbox) => this.model.getOrderedInboxRules(mailbox.mailboxDetail.mailboxGroupRoot).length > 0)
-		const isMobile = Singletons.clientDetector.isMobileDevice()
+		const isMobile = ClientDetectorSingleton.clientDetector.isMobileDevice()
 
 		// Making the scroll section based on mobile view allows for the title section to also be scrolled away
 		const inboxRuleSectionClasses = `.overflow-hidden.flex-v-start${isMobile ? ".overflow-y-scroll-settings-page.scrollbar-gutter-stable-or-fallback" : ""}`
@@ -294,7 +294,7 @@ export class InboxRuleSettingsViewer implements UpdatableSettingsViewer {
 						if (
 							window.getSelection()?.toString() === "" &&
 							mailboxViewState.draggingOverRuleIndex == null &&
-							!Singletons.clientDetector.isMobileDevice()
+							!ClientDetectorSingleton.clientDetector.isMobileDevice()
 						) {
 							contextDropdown(e, this.getActionsForRule(mailboxViewState, index, rule))
 						}

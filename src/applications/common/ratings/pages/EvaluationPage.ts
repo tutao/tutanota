@@ -7,9 +7,8 @@ import { DateTime } from "luxon"
 import { ImageWithOptionsDialog } from "../../../../ui/dialogs/ImageWithOptionsDialog"
 import { UserSatisfactionDialogPage } from "../UserSatisfactionDialog.js"
 import { px } from "../../../../ui/size.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { getCurrentDate } from "../../../mail-app/mail/MailUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 interface EvaluationPageAttrs {
 	triggerType: TriggerType
@@ -20,7 +19,7 @@ interface EvaluationPageAttrs {
 export class EvaluationPage implements Component<EvaluationPageAttrs> {
 	view({ attrs }: Vnode<EvaluationPageAttrs>): Children {
 		return m(ImageWithOptionsDialog, {
-			image: `${Singletons.envProvider.getPathPrefix()}/images/dynamic-color-svg/love-it.svg`,
+			image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/love-it.svg`,
 			imageStyle: { maxWidth: px(320) },
 			titleText: "ratingHowAreWeDoing_title",
 			messageText: "ratingExplanation_msg",
@@ -41,7 +40,7 @@ export class EvaluationPage implements Component<EvaluationPageAttrs> {
 			lastRatingPromptedDate != null && DateTime.fromJSDate(getCurrentDate()).diff(DateTime.fromJSDate(lastRatingPromptedDate), ["years"]).years <= 1
 
 		if (!hasRated) {
-			const env = Singletons.envProvider
+			const env = EnvProviderSingleton.envProvider
 			if (env.isIOSApp()) {
 				// We cannot get the result of the user rating on iOS, so we have to set the date here.
 				deviceConfig.setLastRatingPromptedDate(getCurrentDate())

@@ -7,7 +7,8 @@ import type { ClickHandler } from "../../../ui/base/GuiUtils.js"
 import { MainCreateButton } from "../../../ui/MainCreateButton.js"
 import { Styles } from "../../../ui/styles"
 import { Icons } from "../../../ui/base/icons/Icons"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export type Attrs = {
 	/** Button to be displayed on top of the column*/
@@ -20,7 +21,7 @@ export type Attrs = {
 export class FolderColumnView implements Component<Attrs> {
 	view({ attrs }: Vnode<Attrs>): Children {
 		const isAndroidWithBottomNavAndDrawer =
-			Singletons.envProvider.isAndroidApp() && Styles.get().isAppUsingBottomNav() && !Styles.get().isMobileDesktopLayout()
+			EnvProviderSingleton.envProvider.isAndroidApp() && Styles.get().isAppUsingBottomNav() && !Styles.get().isMobileDesktopLayout()
 		return m(
 			".flex.height-100p.nav-bg" +
 				(isAndroidWithBottomNavAndDrawer ? ".pb-safe-inset" : "") +

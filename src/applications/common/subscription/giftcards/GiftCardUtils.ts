@@ -16,8 +16,8 @@ import QRCode from "qrcode-svg"
 import { CustomerInfo, CustomerInfoTypeRef, CustomerTypeRef, GiftCard, GiftCardTypeRef } from "@tutao/entities/sys"
 import { idToElementId } from "@tutao/meta"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { urlEncodeHtmlTags } from "../../../../ui/utils/FormatUtils"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export const enum GiftCardStatus {
 	Deactivated = "0",
@@ -103,7 +103,7 @@ export function showGiftCardToShare(giftCard: GiftCard) {
 							label: "shareViaEmail_action",
 							icon: Icons.MailFilled,
 						}),
-						Singletons.envProvider.isAndroidApp()
+						EnvProviderSingleton.envProvider.isAndroidApp()
 							? m(IconButton, {
 									click: () => {
 										locator.systemFacade.shareText(
@@ -129,7 +129,7 @@ export function showGiftCardToShare(giftCard: GiftCard) {
 									label: "copyToClipboard_action",
 									icon: Icons.ClipboardFilled,
 								}),
-						!Singletons.envProvider.isApp()
+						!EnvProviderSingleton.envProvider.isApp()
 							? m(IconButton, {
 									click: () => {
 										infoMessage = "emptyString_msg"

@@ -5,7 +5,8 @@ import { copyToClipboard } from "../../../ui/utils/ClipboardUtils.js"
 import m from "mithril"
 import { locator } from "../api/main/CommonLocator.js"
 import { clientInfoString } from "../misc/ErrorReporter.js"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export async function prepareLogContent() {
 	const entries: string[] = []
@@ -21,7 +22,7 @@ ${workerLog.join("\n")}
 `)
 	}
 
-	if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isApp()) {
+	if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 		entries.push(`== NATIVE LOG ==
 ${await locator.commonSystemFacade.getLog()}
 `)

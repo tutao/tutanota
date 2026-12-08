@@ -13,8 +13,8 @@ import { getCalendarMonth, getElementWidth } from "../CalendarGuiUtils.js"
 import { isKeyPressed, keyboardEventToKeyPress, keyHandler, KeyPress, useKeyHandler } from "../../../../../ui/utils/KeyManager.js"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
 import { TabIndex } from "@tutao/app-env"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 import { memoized } from "../../../../../ui/utils/memoized"
+import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 // TODO(gg): Remove this option. Auto-detect available space and flip above/below position automatically. Write it as a
 // general Popover/Modal component. IntersectionObserver/ResizeObserver are overkill, viewport and getClientBoundingRect
@@ -146,7 +146,7 @@ export class DatePicker implements Component<DatePickerAttrs> {
 					this.inputTextEl.value = formatDate(attrs.date ?? new Date())
 				}
 				if (attrs.disabled) return
-				if (Singletons.clientDetector.isMobileDevice()) {
+				if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 					this.showNativeDatePicker()
 				} else {
 					// Show the non-native VisualDatePicker instead
@@ -312,7 +312,7 @@ export class DatePicker implements Component<DatePickerAttrs> {
 		}
 		// There's no way to detect if showPicker() is no-op https://github.com/whatwg/html/issues/7790.
 		// Only way to open a native picker on iOS is <input type="date"> focus(). Not even click().
-		if (Singletons.clientDetector.isMobileDevice()) {
+		if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 			this.inputDateEl.tabIndex = Number(TabIndex.Default)
 			this.inputDateEl.focus() // Important for our `inputContent` `document.activeElement` check condition
 		}

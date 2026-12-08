@@ -1,7 +1,7 @@
 import { assertNotNull } from "@tutao/utils"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { LoginController } from "../api/main/LoginController"
-import { AppType, PushServiceType } from "@tutao/app-env"
+import { AppType, PushServiceType, EnvProviderSingleton } from "@tutao/app-env"
 import { DeviceConfig } from "../misc/DeviceConfig"
 import { locator } from "../api/main/CommonLocator"
 import { DeviceStorageUnavailableError } from "../api/common/error/DeviceStorageUnavailableError"
@@ -13,7 +13,7 @@ import { EntityClient } from "../../../platform-kit/network/EntityClient"
 import { createPushIdentifier, PushIdentifier, PushIdentifierTypeRef, sysModelInfo } from "@tutao/entities/sys"
 import { elementIdToId, getElementId } from "@tutao/meta"
 import { AlarmFacade } from "../api/worker/facades/lazy/AlarmFacade"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 // keep in sync with SYS_MODEL_VERSION in app-android/gradle.properties
 // keep in sync with app-ios/TutanotaSharedFramework/Utils/Utils.swift
@@ -22,7 +22,7 @@ const MOBILE_SYS_MODEL_VERSION = 126
 function effectiveModelVersion(): number {
 	// on desktop, we use generated classes
 	// on mobile, we use handwritten classes
-	return Singletons.envProvider.isDesktop() ? sysModelInfo.version : MOBILE_SYS_MODEL_VERSION
+	return EnvProviderSingleton.envProvider.isDesktop() ? sysModelInfo.version : MOBILE_SYS_MODEL_VERSION
 }
 
 interface CurrentPushIdentifier {
@@ -46,7 +46,7 @@ export class NativePushServiceApp {
 
 	async register(): Promise<void> {
 		console.log(`Registering for push notifications for app type ${this.app}`)
-		if (Singletons.envProvider.isAndroidApp() || Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			try {
 				const identifier = (await this.loadPushIdentifierFromNative()) ?? (await locator.workerFacade.generateSsePushIdentifier())
 				const pushIdentifier = (await this.loadPushIdentifier(identifier)) ?? (await this.createPushIdentifierInstance(identifier, PushServiceType.SSE))
@@ -69,7 +69,7 @@ export class NativePushServiceApp {
 					throw e
 				}
 			}
-		} else if (Singletons.envProvider.isIOSApp()) {
+		} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 			const identifier = await this.loadPushIdentifierFromNative()
 
 			if (identifier) {
@@ -135,7 +135,7 @@ export class NativePushServiceApp {
 	private async createPushIdentifierInstance(identifier: string, pushServiceType: PushServiceType): Promise<PushIdentifier> {
 		const list = assertNotNull(this.logins.getUserController().user.pushIdentifierList?.list)
 		const pushIdentifier = createPushIdentifier({
-			displayName: Singletons.clientDetector.getIdentifier(),
+			displayName: ClientDetectorSingleton.clientDetector.getIdentifier(),
 			pushServiceType: pushServiceType,
 			identifier,
 			language: lang.code,
@@ -202,6 +202,6 @@ export class NativePushServiceApp {
 	}
 
 	async allowReceiveCalendarNotifications() {
-		return !Singletons.envProvider.isApp() || (await this.getReceiveCalendarNotificationConfig())
+		return !EnvProviderSingleton.envProvider.isApp() || (await this.getReceiveCalendarNotificationConfig())
 	}
 }

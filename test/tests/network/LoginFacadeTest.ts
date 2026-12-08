@@ -27,7 +27,7 @@ import { EntityClient } from "../../../src/platform-kit/network/EntityClient"
 import { CryptoFacade } from "../../../src/platform-kit/base/base-crypto/CryptoFacade"
 import { UserFacade } from "../../../src/platform-kit/base/facades/UserFacade"
 import { defer, DeferredObject, uint8ArrayToBase64 } from "../../../src/platform-kit/utils"
-import { RolloutType, TutanotaConstants } from "../../../src/platform-kit/app-env"
+import { RolloutType, EnvProviderSingleton, TutanotaConstants } from "../../../src/platform-kit/app-env"
 import { SessionType } from "../../../src/platform-kit/app-env/SessionType"
 import { EventBusClient } from "../../../src/app-kit/local-store/event/EventBusClient.js"
 import { BlobAccessTokenFacade } from "../../../src/platform-kit/network/BlobAccessTokenFacade.js"
@@ -67,7 +67,6 @@ import { InstanceKeyFacade } from "../../../src/platform-kit/base/base-crypto/In
 import { InstanceKeySharingRolloutAction } from "../../../src/platform-kit/base/base-crypto/InstanceKeySharingRolloutAction"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
-import { Singletons } from "../../../src/platform-kit/singletons/singleton"
 import { TsIterator } from "../../../src/lang-api/common"
 
 const { anything, argThat } = matchers
@@ -225,7 +224,7 @@ o.spec("LoginFacadeTest", function () {
 			symmetricCipherUtils,
 			random,
 			new Bcrypt(random),
-			Singletons.envProvider,
+			EnvProviderSingleton.envProvider,
 		)
 
 		eventBusClientMock = instance(EventBusClient)

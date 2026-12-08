@@ -7,8 +7,7 @@ import { isNull } from "../../../lang-api/common"
 import { CustomerConfigPluginError, GeneralPluginError } from "../../sdk/PluginError"
 import { PluginVersion } from "../../sdk/PluginManifest"
 import { HttpClient, HttpMethod, HttpResponse, MediaType, RestBinaryBody } from "../../../platform-kit/http-client"
-import { TimeConstants } from "../../../platform-kit/app-env"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { EnvProviderSingleton, TimeConstants } from "../../../platform-kit/app-env"
 import { HttpClientJavascript } from "../../../lang-api/dependencies/HttpClientJavascript"
 
 export type NextcloudCredentials = {
@@ -39,7 +38,7 @@ export class NextcloudApi {
 	}
 
 	public static initializeHttpClient() {
-		NextcloudApi.httpClient = new HttpClientJavascript(Singletons.envProvider)
+		NextcloudApi.httpClient = new HttpClientJavascript(EnvProviderSingleton.envProvider)
 	}
 
 	public setNextcloudCredentials(nextcloudCredentials: NextcloudCredentials): this {
@@ -68,7 +67,7 @@ export class NextcloudApi {
 				"OCS-APIRequest": "true",
 			},
 			MediaType.Json,
-			Singletons.envProvider.getTimeOutValue(),
+			EnvProviderSingleton.envProvider.getTimeOutValue(),
 			null,
 			null,
 			null,
@@ -96,7 +95,7 @@ export class NextcloudApi {
 					"Content-Type": "application/x-www-form-urlencoded",
 				},
 				MediaType.Json,
-				Singletons.envProvider.getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -147,7 +146,7 @@ export class NextcloudApi {
 				null,
 				headers,
 				MediaType.Binary,
-				Singletons.envProvider.getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -197,7 +196,7 @@ export class NextcloudApi {
 				new RestBinaryBody(dataFile.data),
 				putHeaders,
 				MediaType.Json,
-				Singletons.envProvider.getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -235,7 +234,7 @@ export class NextcloudApi {
 				null,
 				postHeaders,
 				MediaType.Json,
-				Singletons.envProvider.getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,

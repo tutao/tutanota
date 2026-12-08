@@ -3,8 +3,7 @@ import { AppFilePicker, DriveFilePicker } from "../../../src/applications/drive-
 import { NativeFileApp } from "../../../src/app-kit/native-bridge/common/FileApp"
 import { object, when } from "testdouble"
 import { PosRect } from "../../../src/ui/utils/PosRect"
-import { Mode } from "../../../src/platform-kit/app-env"
-import { Singletons } from "../../../src/platform-kit/singletons/singleton"
+import { Mode, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
 
 o.spec("DriveFilePicker", function () {
 	let picker: DriveFilePicker
@@ -12,7 +11,7 @@ o.spec("DriveFilePicker", function () {
 	let rect: PosRect
 	o.beforeEach(async () => {
 		fileApp = object()
-		await Singletons.withOverriddenEnvForTest({ mode: Mode.Linux }, () => {
+		await EnvProviderSingleton.withOverriddenEnvForTest({ mode: Mode.Linux }, () => {
 			picker = new AppFilePicker(fileApp, false, true)
 		})
 		rect = object()

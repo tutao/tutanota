@@ -30,7 +30,7 @@ import { Mail } from "@tutao/entities/tutanota"
 import { MailSetKind, ReplyType } from "../../../../entities/tutanota/Utils"
 import { getMailFolderType } from "../MailUtils"
 import { TutanotaConstants } from "@tutao/app-env"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 const iconMap: Record<MailSetKind, string> = {
 	[MailSetKind.CUSTOM]: FontIcons.FolderFilled,
@@ -140,7 +140,7 @@ export class MailRow implements VirtualRow<Mail> {
 			// and it NEEDS to have aria-label or it won't read it at all.
 			// Some other readers e.g. TalkBack need aria-description instead
 			// (at least if it's a child of <li>).
-			if (!Singletons.clientDetector.isIos()) {
+			if (!ClientDetectorSingleton.clientDetector.isIos()) {
 				// @ts-ignore
 				this.domElement.ariaDescription = description
 			}

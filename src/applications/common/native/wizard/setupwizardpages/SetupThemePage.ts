@@ -6,7 +6,7 @@ import { themeOptions, ThemePreference } from "../../../../../ui/theme.js"
 import { SetupPageLayout } from "./SetupPageLayout.js"
 import { locator } from "../../../api/main/CommonLocator.js"
 import { type RadioSelectorOption } from "../../../../../ui/base/RadioSelectorItem"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 export class SetupThemePage implements WizardPageN<SetupThemePageAttrs> {
 	// The whitelabel themes formatted as `RadioSelectorOption`s.
@@ -37,7 +37,7 @@ export class SetupThemePage implements WizardPageN<SetupThemePageAttrs> {
 					? null
 					: m(RadioSelector, {
 							groupName: "theme_label",
-							options: [...themeOptions(Singletons.clientDetector.isCalendarApp()), ...this.customThemes],
+							options: [...themeOptions(ClientDetectorSingleton.clientDetector.isCalendarApp()), ...this.customThemes],
 							selectedOption: locator.themeController.themePreference,
 							onOptionSelected: (option) => {
 								locator.themeController.setThemePreference(option, true)

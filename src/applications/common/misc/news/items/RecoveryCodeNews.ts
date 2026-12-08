@@ -10,10 +10,9 @@ import { UserController } from "../../../api/main/UserController.js"
 import { progressIcon } from "../../../../../ui/base/Icon.js"
 import { showRequestPasswordDialog } from "../../passwords/PasswordRequestDialog.js"
 import { RecoverCodeFacade } from "../../../../../platform-kit/base/facades/lazy/RecoverCodeFacade.js"
-import { EnvProvider, TimeConstants } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, TimeConstants } from "@tutao/app-env"
 import m, { Children } from "mithril"
 import { AccessBlockedError, NotAuthenticatedError } from "@tutao/rest-client/error"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 /**
  * News item that informs admin users about their recovery code.
@@ -93,7 +92,7 @@ export class RecoveryCodeNews implements NewsListItem {
 	}
 
 	private renderPrintButton(): Children {
-		if (Singletons.envProvider.isApp() || typeof window.print !== "function") {
+		if (EnvProviderSingleton.envProvider.isApp() || typeof window.print !== "function") {
 			return null
 		}
 

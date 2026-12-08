@@ -8,7 +8,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { Styles } from "../../../../ui/styles"
 import { DriveFolder } from "@tutao/entities/drive"
 import { getFileBaseNameAndExtensions } from "../../../../ui/utils/FileUtils"
-import { EnvProvider, OperationStatus } from "@tutao/app-env"
+import { EnvProvider, OperationStatus, EnvProviderSingleton } from "@tutao/app-env"
 import { assertNotNull, getFirstOrThrow, isNotNull } from "@tutao/utils"
 import { FileActions } from "./DriveFolderContentEntry"
 import { DriveSelectedItemsActions } from "./DriveFolderNav"
@@ -22,7 +22,6 @@ import { Shortcut } from "../../../../ui/utils/KeyManager"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { DriveItemPickerAttrs, DriveItemPickerBehavior, PickedDestinationAction, PickedItemAction, showItemPicker } from "./DriveItemPicker"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export function newItemActions({
 	onUploadFiles,
@@ -52,7 +51,7 @@ export function newItemActions({
 		label: lang.getTranslation("uploadFile_action"),
 		icon: Icons.Upload,
 	})
-	if (Singletons.envProvider.isBrowser() || Singletons.envProvider.isDesktop()) {
+	if (EnvProviderSingleton.envProvider.isBrowser() || EnvProviderSingleton.envProvider.isDesktop()) {
 		newItemDropdown.push({
 			click: (event, dom) => {
 				onUploadFolders(event, dom)

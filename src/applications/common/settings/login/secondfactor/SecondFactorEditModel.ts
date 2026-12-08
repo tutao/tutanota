@@ -3,14 +3,13 @@ import { validateWebauthnDisplayName, WebauthnClient } from "../../../misc/2fa/w
 import type { TotpSecret } from "@tutao/crypto"
 import { assertNotNull, LazyLoaded, neverNull, singleAsync } from "@tutao/utils"
 import { TranslationKey } from "../../../../../ui/utils/LanguageViewModel.js"
-import { DomainConfig, EnvProvider, ProgrammingError, SecondFactorType } from "@tutao/app-env"
+import { DomainConfig, EnvProvider, ProgrammingError, SecondFactorType, EnvProviderSingleton } from "@tutao/app-env"
 import { LoginFacade } from "../../../../../platform-kit/base/facades/LoginFacade.js"
 import { UserError } from "../../../api/main/UserError.js"
 import { getHtmlSanitizer } from "../../../misc/HtmlSanitizer.js"
 import QRCode from "qrcode-svg"
 import { createSecondFactor, GroupInfoTypeRef, U2fRegisteredDevice, User } from "@tutao/entities/sys"
 import { elementIdToId } from "@tutao/meta"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 export const enum VerificationStatus {
 	Initial = "Initial",
@@ -62,7 +61,7 @@ export class SecondFactorEditModel {
 		this.otpInfo = new LazyLoaded(async () => {
 			const url = await this.getOtpAuthUrl(this.totpKeys.readableKey)
 
-			const totpQRCodeSvg = Singletons.envProvider.isApp()
+			const totpQRCodeSvg = EnvProviderSingleton.envProvider.isApp()
 				? null
 				: getHtmlSanitizer().sanitizeSVG(
 						new QRCode({

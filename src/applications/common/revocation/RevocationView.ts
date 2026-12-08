@@ -13,7 +13,7 @@ import { LoginScreenHeader } from "../../../ui/LoginScreenHeader.js"
 import { LeavingUserSurveyData } from "../subscription/LeavingUserSurveyWizard.js"
 import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstants.js"
 import { createSurveyData } from "@tutao/entities/sys"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -91,7 +91,7 @@ export class RevocationView extends BaseTopLevelView implements TopLevelView<Rev
 				details: surveyResult.details,
 				version: SURVEY_VERSION_NUMBER,
 				clientVersion: env.versionNumber,
-				clientPlatform: Singletons.clientDetector.getClientPlatform().valueOf().toString(),
+				clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 			})
 			await showProgressDialog("pleaseWait_msg", this.model.createSubscriptionRevocationRequest(data))
 		} else {

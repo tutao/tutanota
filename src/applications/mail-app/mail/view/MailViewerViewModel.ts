@@ -118,7 +118,7 @@ import {
 	isUpdateForTypeRef,
 	ListenerPriority,
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { EncryptionAuthStatus, FeatureType, MailAuthenticationStatus, ProgrammingError } from "@tutao/app-env"
+import { EncryptionAuthStatus, FeatureType, MailAuthenticationStatus, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { OperationProgressTracker } from "../../../common/api/main/OperationProgressTracker"
 import { SyncListener, SyncTracker } from "../../../common/api/main/SyncTracker"
 import { PosRect } from "../../../../ui/utils/PosRect"
@@ -127,7 +127,6 @@ import { PluginDataFile } from "../../../../plugin-kit/sdk/AttachmentButtonExten
 import { PluginManager } from "../../../../plugin-kit/plugin-manager/PluginManager"
 import { InboxRuleModel } from "../model/InboxRuleModel"
 import { ExpandedInboxRuleHandler } from "../model/ExpandedInboxRuleHandler"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { urlEncodeHtmlTags } from "../../../../ui/utils/FormatUtils"
 import { SETTINGS_PREFIX } from "../../../../ui/utils/RouteChange"
 import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
@@ -832,7 +831,7 @@ export class MailViewerViewModel {
 	}
 
 	canPersistBlockingStatus(): boolean {
-		return Singletons.envProvider.isOfflineStorageAvailable() || this.mailModel.indexingSupported
+		return EnvProviderSingleton.envProvider.isOfflineStorageAvailable() || this.mailModel.indexingSupported
 	}
 
 	async exportMail(): Promise<void> {
@@ -976,7 +975,7 @@ export class MailViewerViewModel {
 		}
 
 		const unsubscribePostUrl = assertNotNull(unsubscribeAction.requestUrl)
-		if (Singletons.envProvider.isBrowser()) {
+		if (EnvProviderSingleton.envProvider.isBrowser()) {
 			// In case we are on the webApp we can not execute the POST request directly
 			// from the client. However, the user is informed that the list unsubscribe url will
 			// be sent to our server in this case.

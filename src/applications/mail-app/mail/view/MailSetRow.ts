@@ -11,7 +11,7 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { MailSet } from "@tutao/entities/tutanota"
 import { contextDropdown } from "../../../../ui/base/GuiUtils"
 import { DropdownButtonAttrs } from "../../../../ui/base/Dropdown"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type MailSetRowAttrs = {
 	count: number
@@ -123,7 +123,7 @@ export class MailSetRow implements Component<MailSetRowAttrs> {
 					disableSelectedBackground: true,
 				}),
 				// show the edit button in either edit mode or on hover (excluding hover on mobile)
-				rightButton && (editMode || (!Singletons.clientDetector.isMobileDevice() && this.hovered))
+				rightButton && (editMode || (!ClientDetectorSingleton.clientDetector.isMobileDevice() && this.hovered))
 					? m(IconButton, {
 							...rightButton,
 							click: (event, dom) => {

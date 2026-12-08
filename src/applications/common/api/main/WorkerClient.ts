@@ -1,6 +1,6 @@
 import { Commands, Request, Transport } from "../../../../app-kit/native-bridge/shared/MessageTypes"
 import { WebWorkerTransport } from "../../../../app-kit/native-bridge/common/threading/WebTransport.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import type { DeferredObject } from "@tutao/utils"
 import { defer, downcast } from "@tutao/utils"
 import { handleUncaughtError } from "../../misc/ErrorHandler"
@@ -11,7 +11,7 @@ import { objToError } from "../common/utils/ErrorUtils.js"
 import { CommonLocator } from "./CommonLocator.js"
 import { CommonWorkerInterface, MainInterface } from "../worker/workerInterfaces.js"
 import { MessageDispatcher } from "../../../../app-kit/native-bridge/shared/MessageDispatcher.js"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -49,7 +49,7 @@ export class WorkerClient {
 				objToError,
 			)
 			await this._dispatcher.postRequest(
-				new Request("setup", [this.getInitialEntropy(), Singletons.clientDetector.browserData(), locator.clientModelInfo.getApps()]),
+				new Request("setup", [this.getInitialEntropy(), ClientDetectorSingleton.clientDetector.browserData(), locator.clientModelInfo.getApps()]),
 			)
 		} else {
 			// node: we do not use workers but connect the client and the worker queues directly with each other
@@ -57,7 +57,7 @@ export class WorkerClient {
 			// @ts-ignore
 			const WorkerImpl = globalThis.testWorker
 			const workerImpl = new WorkerImpl(this, true)
-			await workerImpl.init(Singletons.clientDetector.browserData())
+			await workerImpl.init(ClientDetectorSingleton.clientDetector.browserData())
 			workerImpl._queue._transport = {
 				postMessage: (msg: any) => this._dispatcher.handleMessage(msg),
 			}
@@ -155,7 +155,7 @@ export class WorkerClient {
 }
 
 export function bootstrapWorker(locator: CommonLocator): WorkerClient {
-	const worker = new WorkerClient(Singletons.envProvider)
+	const worker = new WorkerClient(EnvProviderSingleton.envProvider)
 	const start = Date.now()
 	worker.init(locator).then(() => console.log("worker init time (ms):", Date.now() - start))
 	return worker

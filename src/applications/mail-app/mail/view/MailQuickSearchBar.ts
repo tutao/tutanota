@@ -12,8 +12,7 @@ import { mailLocator } from "../../mailLocator"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { Dialog } from "../../../../ui/base/Dialog"
 import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
-import { EnvProvider, TutanotaConstants } from "@tutao/app-env"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { EnvProvider, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 
 export interface MailSearchBarAttrs {
 	loadResults: (searchQuery: QuickSearchQuery) => Promise<LiveSearchResult<Mail>>
@@ -38,7 +37,7 @@ export class MailQuickSearchBar implements ClassComponent<MailSearchBarAttrs> {
 			shouldOfferUpgrade: attrs.shouldOfferUpgrade,
 			confirmSearch: async () => {
 				if (!attrs.indexingSupported) {
-					Dialog.message(Singletons.envProvider.isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
+					Dialog.message(EnvProviderSingleton.envProvider.isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
 					return false
 				}
 				if (await attrs.needsToEnableSearch()) {

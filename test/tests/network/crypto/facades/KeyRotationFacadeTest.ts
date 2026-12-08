@@ -45,6 +45,7 @@ import {
 	RolloutType,
 	SessionType,
 	ShareCapability,
+	EnvProviderSingleton,
 	TutanotaError,
 } from "../../../../../src/platform-kit/app-env"
 
@@ -115,7 +116,6 @@ import { _aes128RandomKey } from "../../../crypto/AesTest"
 import { elementIdToId, idToElementId } from "../../../../../src/platform-kit/meta"
 import { InstanceKeyFacade } from "../../../../../src/platform-kit/base/base-crypto/InstanceKeyFacade"
 import { CacheManager } from "../../../../../src/platform-kit/base/base-crypto/persistence/CacheManager"
-import { Singletons } from "../../../../../src/platform-kit/singletons/singleton"
 
 const { anything } = matchers
 
@@ -2260,7 +2260,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
-					Singletons.envProvider,
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,
@@ -2284,7 +2284,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
-					Singletons.envProvider,
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,
@@ -2306,7 +2306,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
-					Singletons.envProvider,
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,
@@ -2328,7 +2328,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
-					Singletons.envProvider,
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,

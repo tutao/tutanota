@@ -18,7 +18,7 @@ import { NativeFileApp } from "../../../app-kit/native-bridge/common/FileApp.js"
 import { NativeContactsSyncManager } from "./model/NativeContactsSyncManager"
 import { _compareContactsForMerge } from "./ContactMergeUtils"
 import { ContactSelectionDialogAttrs, ContactSelectionDialogSize, showContactSelectionDialog } from "./view/ContactSelectionDialog"
-import { ContactComparisonResult, EnvProvider } from "../../../platform-kit/app-env"
+import { ContactComparisonResult, EnvProvider, EnvProviderSingleton } from "../../../platform-kit/app-env"
 import {
 	Contact,
 	ContactTypeRef,
@@ -32,7 +32,6 @@ import {
 	createContactWebsite,
 } from "@tutao/entities/tutanota"
 import { FileReference } from "../../../entities/tutanota/Utils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 export class ContactImporter {
 	constructor(
@@ -183,7 +182,7 @@ export class ContactImporter {
 		// this if syncing is successful, assuming syncing is enabled.
 		//
 		// Do nothing further if not on iOS, or if syncing is disabled or failed.
-		if (imported && Singletons.envProvider.isIOSApp()) {
+		if (imported && EnvProviderSingleton.envProvider.isIOSApp()) {
 			const contactsWeJustImported = selectedStructuredContacts.map((contact) => assertNotNull(contact.rawId))
 			const remove = await Dialog.confirm("importContactRemoveImportedContactsConfirm_msg")
 			if (remove) {

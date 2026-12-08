@@ -1,7 +1,7 @@
 import m from "mithril"
 import { Dialog, DialogType } from "../../../ui/base/Dialog"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { formatDate } from "../../../ui/utils/Formatter"
 import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
 import { neverNull } from "@tutao/utils"
@@ -17,7 +17,6 @@ import {
 	SignOrderProcessingAgreementService_POST,
 } from "@tutao/entities/sys"
 import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 const PRINT_DIV_ID = "print-div"
@@ -121,7 +120,7 @@ export function showForViewing(agreement: OrderProcessingAgreement, signerUserGr
 	Dialog.showActionDialog({
 		title: "orderProcessingAgreement_label",
 		okAction:
-			!Singletons.envProvider.isApp() && "function" === typeof window.print
+			!EnvProviderSingleton.envProvider.isApp() && "function" === typeof window.print
 				? () => printElementContent(document.getElementById("agreement-content"))
 				: null,
 		okActionTextId: "print_action",

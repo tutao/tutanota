@@ -7,7 +7,7 @@ import { assertNotNull } from "../../platform-kit/utils"
 import { IconButton, IconButtonAttrs } from "./IconButton"
 import { theme } from "../theme"
 import { DropdownButtonAttrs } from "./Dropdown"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 export interface SidebarSectionRowAttrs {
 	icon: AllIcons
@@ -85,7 +85,7 @@ export class SidebarSectionRow implements Component<SidebarSectionRowAttrs> {
 					}),
 				),
 				m(NavButton, navButtonAttrs),
-				attrs.alwaysShowMoreButton || (!Singletons.clientDetector.isMobileDevice() && this.hovered)
+				attrs.alwaysShowMoreButton || (!ClientDetectorSingleton.clientDetector.isMobileDevice() && this.hovered)
 					? m(IconButton, {
 							...attrs.moreButton,
 							click: (event, dom) => {

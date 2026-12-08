@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { ApprovalStatus, EnvProvider, PaymentSetup, TutanotaConstants } from "@tutao/app-env"
+import { ApprovalStatus, EnvProvider, PaymentSetup, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { GENERATED_MAX_ID, getEtId, idToElementId } from "@tutao/meta"
 import { assertNotNull, base64ExtToBase64, base64ToUint8Array, downcast, getDayShifted, neverNull, promiseMap, stringToBase64 } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
@@ -86,7 +86,7 @@ import { UpdatableSettingsViewer } from "../Interfaces"
 import { openExternalSubscriptionPage, showDowngradeOrResubscribeDialog } from "../../misc/SubscriptionDialogs"
 import { InfoIconAttrs } from "../../../../ui/base/InfoIcon"
 import { showPostUpgradeFeedbackDialog } from "../../ratings/UserUpgradedDeclinedDialog"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
@@ -361,7 +361,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 							},
 						},
 						m(DynamicColorSvg, {
-							path: `${Singletons.envProvider.getPathPrefix()}/images/leaving-wizard/feature.svg`,
+							path: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/leaving-wizard/feature.svg`,
 						}),
 					),
 					m("", lang.getTranslationText("subscriptionSettingsFreePlan_label")),
@@ -468,7 +468,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 					".flex.justify-end.gap-8",
 					m(SecondaryButton, {
 						label:
-							Singletons.envProvider.getPaymentSetup() === PaymentSetup.Appstore
+							EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Appstore
 								? "subscriptionSettingManageSubscription_action"
 								: "subscriptionSettingManageSubscriptionGoogle_action",
 						width: "flex",
@@ -570,7 +570,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private async handleUpgradeSubscription(): Promise<boolean> {
-		if (Singletons.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
+		if (EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			const term = await getExternalSubscriptionError()
 			if (term) {
 				await Dialog.message(term)
@@ -693,9 +693,9 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 
 		const isMailSubscription = this._lastBooking?.subscriptionReference.subscriptionApp === SubscriptionApp.Mail
 
-		if (Singletons.clientDetector.isCalendarApp() && isMailSubscription) {
+		if (ClientDetectorSingleton.clientDetector.isCalendarApp() && isMailSubscription) {
 			return await this.handleAppOpen(SubscriptionApp.Mail)
-		} else if (!Singletons.clientDetector.isCalendarApp() && !isMailSubscription) {
+		} else if (!ClientDetectorSingleton.clientDetector.isCalendarApp() && !isMailSubscription) {
 			return await this.handleAppOpen(SubscriptionApp.Calendar)
 		}
 

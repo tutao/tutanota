@@ -13,7 +13,7 @@ import {
 	NotFoundError,
 	TooManyRequestsError,
 } from "@tutao/rest-client/error"
-import { ApprovalStatus, CancelledError, EnvProvider, PaymentSetup } from "@tutao/app-env"
+import { ApprovalStatus, CancelledError, EnvProvider, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
 import type { ResetAction } from "../login/recover/RecoverLoginDialog"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { UserError } from "../api/main/UserError"
@@ -28,7 +28,6 @@ import { Customer } from "@tutao/entities/sys"
 import { AvailablePlans, AvailablePlanType, NewBusinessPlans, PlanType, SubscriptionType } from "../../../entities/sys/Utils"
 import { CacheMode } from "../../../platform-kit/instance-pipeline/RestClientOptions"
 import { AccessGoneError } from "@tutao/http-client/error"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 function getAccountAgeInMs(customer: Customer) {
 	return new Date().getTime() - generatedIdToTimestamp(elementIdToId(customer._id))
@@ -204,7 +203,7 @@ export function getWebsiteLangFromParams(urlParams: Params): { code: LanguageCod
 }
 
 export function getAvailablePlansFromSubscriptionParameters(params: SubscriptionParameters | null): readonly AvailablePlanType[] {
-	if (Singletons.envProvider.getPaymentSetup() === PaymentSetup.None) {
+	if (EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.None) {
 		// there is no point in returning paid plans if payments are not working.
 		return [PlanType.Free]
 	}

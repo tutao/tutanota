@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider, PaymentSetup, PostingType, UpgradePromptType } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, PostingType, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { assertNotNull, last, neverNull, newPromise, ofClass } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
@@ -63,7 +63,7 @@ import Stream from "mithril/stream"
 import { GiftCardMessageEditorField } from "./giftcards/GiftCardMessageEditorField"
 import { CURRENT_GIFT_CARD_TERMS_VERSION, renderTermsAndConditionsButton, TermsSection } from "./TermsAndConditions"
 import { SettingsExpander } from "../settings/SettingsExpander"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -186,7 +186,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 			if (lastSubscriptionFromTutao) {
 				this.changePaymentMethod()
 			} else if (isMatching && !isExpired) {
-				if (Singletons.envProvider.getPaymentSetup() === PaymentSetup.Default) {
+				if (EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Default) {
 					this.changePaymentMethod()
 					return
 				} else {
@@ -378,12 +378,12 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 	}
 
 	private async doPdfInvoiceDownload(posting: CustomerAccountPosting): Promise<unknown> {
-		if (Singletons.clientDetector.compressionStreamSupported()) {
+		if (ClientDetectorSingleton.clientDetector.compressionStreamSupported()) {
 			return showProgressDialog("pleaseWait_msg", locator.customerFacade.generatePdfInvoice(neverNull(posting.invoiceNumber))).then((pdfInvoice) =>
 				locator.fileController.saveDataFile(pdfInvoice),
 			)
 		} else {
-			if (Singletons.clientDetector.device === DeviceType.ANDROID) {
+			if (ClientDetectorSingleton.clientDetector.device === DeviceType.ANDROID) {
 				return Dialog.message("invoiceFailedWebview_msg", () =>
 					m(
 						"div",
@@ -397,7 +397,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 						),
 					),
 				)
-			} else if (Singletons.clientDetector.isIos()) {
+			} else if (ClientDetectorSingleton.clientDetector.isIos()) {
 				return Dialog.message("invoiceFailedIOS_msg")
 			} else {
 				return Dialog.message("invoiceFailedBrowser_msg")

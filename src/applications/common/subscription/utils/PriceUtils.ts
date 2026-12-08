@@ -1,4 +1,4 @@
-import { EnvProvider, PaymentSetup, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { assertTranslation, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { assertNotNull, downcast, neverNull } from "@tutao/utils"
 import { UpgradePriceType, WebsitePlanPrices } from "../FeatureListProvider"
@@ -18,7 +18,6 @@ import {
 import { BookingItemFeatureType, isExternalPaymentMethod, PaymentMethodType, PlanType } from "../../../../entities/sys/Utils"
 import { PlanTypeToName } from "./SubscriptionUtils"
 import { reverse } from "../../misc/EnumUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export enum PaymentInterval {
 	Monthly = 1,
@@ -165,7 +164,7 @@ export class PriceAndConfigProvider {
 			referralCode: referralCode,
 		})
 		this.upgradePriceData = await serviceExecutor.execute(UpgradePriceService_GET, data, null)
-		if (Singletons.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
+		if (EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			this.turnOffGlobalCampaign(this.upgradePriceData)
 			this.mobilePrices = new Map()
 			let allPrices: ReadonlyArray<MobilePlanPrice>
@@ -285,7 +284,7 @@ export class PriceAndConfigProvider {
 	 * Return if the user is eligible for paid plans with an introductory discount offer from appstore/playstore.
 	 */
 	isEligibleForIntroOffer(): boolean {
-		const paymentSetup = Singletons.envProvider.getPaymentSetup()
+		const paymentSetup = EnvProviderSingleton.envProvider.getPaymentSetup()
 		if (paymentSetup !== PaymentSetup.Appstore && paymentSetup !== PaymentSetup.Playstore) return false
 		for (const price of this.mobilePrices?.values() ?? []) {
 			if (price.isEligibleForIntroOffer) return true

@@ -18,8 +18,7 @@ import {
 import { SearchQuery } from "../../../common/search/SearchUtils"
 import { nanToNull } from "../../../../platform-kit/utils/Utils"
 import { compareMails } from "../../mail/model/MailUtils"
-import { EnvProvider } from "@tutao/app-env"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 
 EnvProvider.assertMainOrNode()
 
@@ -193,8 +192,8 @@ export function isIncompleteMailResult(searchResult: SearchResult, currentIndexT
  * @return true if non-blocking search is used on the current client
  */
 export function isNonBlockingSearchAvailable(): boolean {
-	return Singletons.envProvider.isBrowser()
+	return EnvProviderSingleton.envProvider.isBrowser()
 }
-export const mailSearchComparator: (l: Mail, r: Mail) => number = Singletons.envProvider.isOfflineStorageAvailable()
+export const mailSearchComparator: (l: Mail, r: Mail) => number = EnvProviderSingleton.envProvider.isOfflineStorageAvailable()
 	? (l, r) => compareMails(l, r)
 	: (l, r) => sortCompareByReverseId(l, r, EntityIdEncoding.Base64Ext)

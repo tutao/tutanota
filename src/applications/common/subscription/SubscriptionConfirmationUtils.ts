@@ -21,7 +21,7 @@ import {
 	waitUntilCustomerInfoPlanTypeIsCorrect,
 } from "./utils/SubscriptionUtils"
 import { TutanotaConstants } from "@tutao/app-env"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 type SubscriptionCheckoutData = Pick<
 	PaymentDetailsModel,
@@ -45,7 +45,7 @@ async function upgradeWithTuta(data: SubscriptionCheckoutData, referralCode: str
 		referralCode,
 		specialPriceUserSingle: null,
 		surveyData: null,
-		app: Singletons.clientDetector.isCalendarApp() ? SubscriptionApp.Calendar : SubscriptionApp.Mail,
+		app: ClientDetectorSingleton.clientDetector.isCalendarApp() ? SubscriptionApp.Calendar : SubscriptionApp.Mail,
 	})
 
 	try {

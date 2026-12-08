@@ -18,7 +18,7 @@ import { ButtonSize } from "../../../../ui/base/ButtonSize.js"
 import { PasswordField } from "../../misc/passwords/PasswordField.js"
 import { RecoverCodeInput } from "../../settings/login/RecoverCodeDialog.js"
 import { MoreInfoLink } from "../../misc/news/MoreInfoLink"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export type ResetAction = "password" | "secondFactor"
@@ -115,7 +115,7 @@ export function showRecoveryDialog(mailAddress?: string | null, resetAction?: Re
 							cleanMailAddress,
 							cleanRecoverCodeValue,
 							passwordModel.getNewPassword(),
-							Singletons.clientDetector.getIdentifier(),
+							ClientDetectorSingleton.clientDetector.getIdentifier(),
 						),
 					)
 						.then(async () => {

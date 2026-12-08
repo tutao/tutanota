@@ -1,4 +1,14 @@
-import { AppType, DomainConfig, EnvProvider, FeatureType, NEXTCLOUD_PREFIX, PaymentSetup, ProgrammingError, SessionType } from "../../platform-kit/app-env"
+import {
+	AppType,
+	DomainConfig,
+	EnvProvider,
+	FeatureType,
+	NEXTCLOUD_PREFIX,
+	PaymentSetup,
+	ProgrammingError,
+	SessionType,
+	EnvProviderSingleton,
+} from "../../platform-kit/app-env"
 import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { lang, languageCodeToTag, languages } from "../../ui/utils/LanguageViewModel.js"
@@ -67,7 +77,7 @@ import { PickedDestinationAction } from "../drive-app/drive/view/DriveItemPicker
 import { MigrationPreLogoutAction } from "./mail/migration/MigrationPreLogoutAction"
 import { DriveFileShareView, DriveFileShareViewAttrs } from "../drive-app/drive/view/DriveFileShareView"
 import { DataFile } from "../../entities/tutanota/Utils"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 EnvProvider.bootFinished()
@@ -98,12 +108,14 @@ if (isSessionStorageAvailable()) {
 
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
-await Singletons.init(navigator.userAgent, navigator.platform, AppType.Mail)
-CheckBrowser.ensureIsSupported(Singletons.clientDetector)
+await (async function (userAgent: string, platform: string, appType: AppType): Promise<void> {
+	await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, userAgent, platform, appType)
+})(navigator.userAgent, navigator.platform, AppType.Mail)
+CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
-	client: Singletons.clientDetector,
+	client: ClientDetectorSingleton.clientDetector,
 	m,
 	lang,
 	root,
@@ -117,7 +129,7 @@ window.tutao = {
 setupExceptionHandling()
 
 const startRoute = getStartUrl(urlQueryParams)
-const nextCloudPrefix = Singletons.envProvider.isNextCloudPlugin() ? NEXTCLOUD_PREFIX : ""
+const nextCloudPrefix = EnvProviderSingleton.envProvider.isNextCloudPlugin() ? NEXTCLOUD_PREFIX : ""
 history.replaceState(null, "", nextCloudPrefix + startRoute)
 
 registerForMailto()
@@ -140,11 +152,11 @@ import("../../ui/translations/en.js")
 			{ app: "accounting", clientModel: accountingTypeModels, modelInfo: accountingModelInfo },
 		]
 		let shadowRoot: ShadowRoot | null = null
-		if (Singletons.envProvider.isNextCloudPlugin()) {
+		if (EnvProviderSingleton.envProvider.isNextCloudPlugin()) {
 			const htmlContainer = assertNotNull(document.getElementById("nextcloud-tutamail"))
 			const appRoot = assertNotNull(htmlContainer.getAttribute("app-root"))
 			const prefix = new URL(appRoot).pathname.split("/")[1]
-			Singletons.envProvider.setPathPrefix(`/${prefix}/tutamail/js`)
+			EnvProviderSingleton.envProvider.setPathPrefix(`/${prefix}/tutamail/js`)
 			shadowRoot = htmlContainer.attachShadow({ mode: "open" })
 		}
 
@@ -159,7 +171,7 @@ import("../../ui/translations/en.js")
 
 		// this needs to stay after client.init
 		windowFacade.init(mailLocator.logins, mailLocator.connectivityModel)
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(mailLocator.desktopSettingsFacade))
 		}
 
@@ -174,7 +186,7 @@ import("../../ui/translations/en.js")
 				console.error("Failed to fetch translation: " + userLanguage.code, e)
 			})
 
-			if (Singletons.envProvider.isDesktop()) {
+			if (EnvProviderSingleton.envProvider.isDesktop()) {
 				mailLocator.desktopSettingsFacade.changeLanguage(language.code, language.languageTag)
 			}
 		}
@@ -195,10 +207,10 @@ import("../../ui/translations/en.js")
 					if (sessionType === SessionType.Temporary) {
 						return
 					}
-					if (Singletons.envProvider.isApp()) {
+					if (EnvProviderSingleton.envProvider.isApp()) {
 						mailLocator.fileApp.clearFileData().catch((e) => console.log("Failed to clean file data", e))
 						const syncManager = mailLocator.nativeContactsSyncManager()
-						if (syncManager.isEnabled() && Singletons.envProvider.isIOSApp()) {
+						if (syncManager.isEnabled() && EnvProviderSingleton.envProvider.isIOSApp()) {
 							const canSync = await syncManager.canSync()
 							if (!canSync) {
 								await syncManager.disableSync()
@@ -215,7 +227,7 @@ import("../../ui/translations/en.js")
 						return
 					}
 					// We might have outdated Customer features, force reload the customer to make sure the customizations are up-to-date
-					if (!Singletons.envProvider.isBrowser() && !Singletons.envProvider.isAdminClient()) {
+					if (!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 						await mailLocator.logins.loadCustomizations(CacheMode.WriteOnly)
 						m.redraw()
 					}
@@ -290,7 +302,7 @@ import("../../ui/translations/en.js")
 			}
 		})
 
-		if (!Singletons.envProvider.isBrowser() && !Singletons.envProvider.isAdminClient()) {
+		if (!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 			mailLocator.logins.addPostLoginAction(async () => {
 				const { CalendarPostLoginAction } = await import("../common/offline/CalendarPostLoginAction.js")
 				return new CalendarPostLoginAction(
@@ -320,7 +332,7 @@ import("../../ui/translations/en.js")
 			return new SpamClassificationPostLoginAction(mailLocator.spamClassifier, mailLocator.customerFacade, mailLocator.syncTracker)
 		})
 
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			mailLocator.logins.addPostLoginAction(async () => {
 				const { MigrationPostLoginAction } = await import("./mail/migration/MigrationPostLoginAction")
 				return new MigrationPostLoginAction(
@@ -341,7 +353,7 @@ import("../../ui/translations/en.js")
 			const { newMailEditorFromLocalDraftData } = await import("./mail/editor/MailEditor.js")
 			const { createEditDraftDialog } = await import("./mail/view/MailViewerUtils.js")
 			const { AttachmentDownloader } = await import("./mail/view/MailGuiUtils.js")
-			const fileApp = Singletons.envProvider.isBrowser() ? null : mailLocator.fileApp
+			const fileApp = EnvProviderSingleton.envProvider.isBrowser() ? null : mailLocator.fileApp
 			const driveModel = await mailLocator.driveModel()
 			return new OpenLocallySavedDraftAction(
 				mailLocator.autosaveFacade,
@@ -358,7 +370,7 @@ import("../../ui/translations/en.js")
 			)
 		})
 
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			mailLocator.logins.addPostLoginAction(async () => {
 				return {
 					onPartialLoginSuccess: async () => {},
@@ -413,7 +425,7 @@ import("../../ui/translations/en.js")
 		const { makeSignupViewResolver } = await import("../common/signup/SignupViewResolver.js")
 
 		const sendDriveFileViaMail =
-			Singletons.envProvider.isDesktop() || Singletons.envProvider.isWebClient()
+			EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isWebClient()
 				? async (file: DriveFile) => {
 						const { newMailEditorForDriveFiles } = await import("./mail/editor/MailEditor.js")
 						const editor = await newMailEditorForDriveFiles(
@@ -958,7 +970,7 @@ import("../../ui/translations/en.js")
 			),
 		})
 		// We set the prefix to empty string intentionally here. See (https://mithril.js.org/route.html?utm_source=chatgpt.com#routing-strategies)
-		m.route.prefix = Singletons.envProvider.isNextCloudPlugin() ? NEXTCLOUD_PREFIX : ""
+		m.route.prefix = EnvProviderSingleton.envProvider.isNextCloudPlugin() ? NEXTCLOUD_PREFIX : ""
 
 		// keep in sync with RewriteAppResourceUrlHandler.java
 		const resolvers: RouteDefs = {
@@ -981,7 +993,7 @@ import("../../ui/translations/en.js")
 			},
 		}
 
-		if (Singletons.envProvider.isNextCloudPlugin()) {
+		if (EnvProviderSingleton.envProvider.isNextCloudPlugin()) {
 			const mountPoint = document.createElement("div")
 			assertNotNull(shadowRoot).appendChild(mountPoint)
 			m.route(mountPoint, startRoute, resolvers)
@@ -992,10 +1004,10 @@ import("../../ui/translations/en.js")
 
 		// We need to initialize native once we start the mithril routing, specifically for the case of mailto handling in android
 		// If native starts telling the web side to navigate too early, mithril won't be ready and the requests will be lost
-		if (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			await mailLocator.native.init()
 		}
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			const { exposeNativeInterface } = await import("../common/api/common/ExposeNativeInterface.js")
 			mailLocator.logins.addPostLoginAction(async () => exposeNativeInterface(mailLocator.native).postLoginActions)
 		}
@@ -1236,7 +1248,7 @@ function getStartUrl(urlQueryParams: Mithril.Params): string {
 
 function registerForMailto() {
 	// don't do this if we're in an iframe, in an app or the navigator doesn't allow us to do this.
-	if (window.parent === window && !Singletons.envProvider.isDesktop() && typeof navigator.registerProtocolHandler === "function") {
+	if (window.parent === window && !EnvProviderSingleton.envProvider.isDesktop() && typeof navigator.registerProtocolHandler === "function") {
 		let origin = location.origin
 		try {
 			// @ts-ignore third argument removed from spec, but use is still recommended

@@ -1,5 +1,5 @@
 import { Dialog } from "../../../ui/base/Dialog.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { assertNotNull, filterInt, isNotNull, neverNull, newPromise, promiseMap } from "@tutao/utils"
 import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { deduplicateFilenames, sanitizeFilename } from "../../../ui/utils/FileUtils"
@@ -16,7 +16,7 @@ import { convertToDataFile, createDataFile } from "../api/worker/utils/DataFile.
 import { BrowserType } from "../../../platform-kit/app-env/boot/ClientConstants"
 import { createReferencingInstance, DownloadableFileEntity } from "../../../entities/storage/BlobUtils"
 import { DiskFolder } from "../../drive-app/drive/view/DriveUtils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -349,8 +349,8 @@ export async function openDataFileInBrowser(dataFile: DataFile): Promise<void> {
 		// Then we should do that instead of this, because it's preferable to keep the mime type.
 		const needsPdfWorkaround =
 			dataFile.mimeType === "application/pdf" &&
-			Singletons.clientDetector.browser === BrowserType.FIREFOX &&
-			Singletons.clientDetector.browserVersion! >= 98
+			ClientDetectorSingleton.clientDetector.browser === BrowserType.FIREFOX &&
+			ClientDetectorSingleton.clientDetector.browserVersion! >= 98
 
 		const mimeType = needsPdfWorkaround ? "application/octet-stream" : dataFile.mimeType
 
@@ -371,7 +371,11 @@ export async function openDataFileInBrowser(dataFile: DataFile): Promise<void> {
 				window.URL.revokeObjectURL(url)
 			}, 2000)
 		} else {
-			if (Singletons.clientDetector.isIos() && Singletons.clientDetector.browser === BrowserType.CHROME && typeof FileReader === "function") {
+			if (
+				ClientDetectorSingleton.clientDetector.isIos() &&
+				ClientDetectorSingleton.clientDetector.browser === BrowserType.CHROME &&
+				typeof FileReader === "function"
+			) {
 				const reader = new FileReader()
 				const downloadPromise = newPromise((resolve) => {
 					reader.onloadend = async function () {
@@ -403,7 +407,7 @@ export async function downloadAndDecryptFromArchive(
 }
 
 export async function showNativeFilePicker(fileTypes?: Array<string>, isFileOnly: boolean = false): Promise<ReadonlyArray<DataFile>> {
-	if (Singletons.envProvider.isApp()) {
+	if (EnvProviderSingleton.envProvider.isApp()) {
 		const rect = { width: 0, height: 0, left: 0, top: 0 } as DOMRect
 		try {
 			const fileApp = locator.fileApp

@@ -14,7 +14,7 @@ import { DialogHeaderBar, DialogHeaderBarAttrs } from "./DialogHeaderBar"
 import { LegacyTextField, LegacyTextFieldType } from "./LegacyTextField.js"
 import type { DropDownSelectorAttrs, SelectorItemList } from "./DropDownSelector.js"
 import { DropDownSelector } from "./DropDownSelector.js"
-import { EnvProvider, TabIndex, TutanotaConstants } from "../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex, TutanotaConstants } from "../../platform-kit/app-env"
 import { AriaWindow } from "../AriaUtils"
 import { Styles } from "../styles"
 import { assertNotNull, identity, isNull, lazy, newPromise, noOp, Thunk } from "../../platform-kit/utils"
@@ -26,7 +26,6 @@ import { TextField } from "./TextField"
 import { isOfflineError } from "../../platform-kit/rest-client/error"
 import { Keys } from "../utils/KeyboardKeys"
 import { Checkbox } from "./Checkbox"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 export const INPUT = "input.text, input.tutaui-text-field, textarea, div[contenteditable='true']"
@@ -129,7 +128,7 @@ export class Dialog implements ModalComponent {
 			const sidesMargin = Styles.get().isSingleColumnLayout() && isEditLarge ? "4px" : px(margin)
 			const bottomMarginForType = isEditLarge ? 0 : margin
 			// for android, bottomMarginForType is always applied regardless of whether keyboard is open or not
-			const marginBottom = Singletons.envProvider.isAndroidApp()
+			const marginBottom = EnvProviderSingleton.envProvider.isAndroidApp()
 				? `calc(${px(bottomMarginForType)} + ${isKeyboardOpen ? px(Dialog.keyboardHeight) : "var(--safe-area-inset-bottom)"})`
 				: px(isKeyboardOpen ? Dialog.keyboardHeight : bottomMarginForType)
 			return m(
@@ -784,7 +783,7 @@ export class Dialog implements ModalComponent {
 					m(
 						".plr-24",
 						m(ImageWithOptionsDialog, {
-							image: `${Singletons.envProvider.getPathPrefix()}/images/dynamic-color-svg/update.svg`,
+							image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/update.svg`,
 							titleText: "updateNeeded_msg",
 							messageText: allowDefer ? "updateFound_label" : "outdatedClient_msg",
 							mainActionText: "update_action",
@@ -887,8 +886,8 @@ export class Dialog implements ModalComponent {
 						".plr-48",
 						m(ImageWithOptionsDialog, {
 							image: success
-								? `${Singletons.envProvider.getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_success.svg`
-								: `${Singletons.envProvider.getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_failure_${getUnsubscribeImageSuffix(theme.themeId)}.svg`,
+								? `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_success.svg`
+								: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_failure_${getUnsubscribeImageSuffix(theme.themeId)}.svg`,
 							titleText: success ? "unsubscribeSuccessful_title" : "unsubscribeFailed_title",
 							messageText: success ? "unsubscribeSuccessful_msg" : "unsubscribeFailed_msg",
 							mainActionText: "ok_action",
@@ -919,7 +918,7 @@ export class Dialog implements ModalComponent {
 					m(
 						".plr-48",
 						m(ImageWithOptionsDialog, {
-							image: `${Singletons.envProvider.getPathPrefix()}/images/imap-import/initialization-success.svg`,
+							image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/imap-import/initialization-success.svg`,
 							titleText: "migrationSetupComplete_title",
 							messageText: "migrationSetupFinished_msg",
 							mainActionText: "ok_action",

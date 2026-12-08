@@ -1,10 +1,9 @@
 import { AppName, Entity, TypeModel, TypeRef } from "@tutao/meta"
 import { IndexUpdate, SearchCategoryType, SearchIndexMetadataEntry, SearchRestriction } from "../../worker/search/SearchTypes"
-import { EnvProvider, TutanotaConstants } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { GroupMembership, User } from "@tutao/entities/sys"
 import { GroupType } from "../../../../../entities/sys/Utils"
 import { ContactTypeRef, MailTypeRef, tutanotaTypeModels } from "@tutao/entities/tutanota"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 export type TypeInfo = {
 	appId: number
@@ -292,7 +291,7 @@ export function markEnd(name: string) {
 }
 
 export function shouldMeasure(): boolean {
-	return !env.dist && !Singletons.envProvider.isTest()
+	return !env.dist && !EnvProviderSingleton.envProvider.isTest()
 }
 
 export function getSearchEndTimestamp(currentMailIndexTimestamp: number, restriction: SearchRestriction): number {

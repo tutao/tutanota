@@ -6,14 +6,13 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { IdentifierRow } from "../../../common/settings/IdentifierRow.js"
 import { noOp, ofClass } from "../../../../platform-kit/utils"
 import { NotFoundError } from "@tutao/rest-client/error"
-import { AppType, EnvProvider, PushServiceType } from "../../../../platform-kit/app-env"
+import { AppType, EnvProvider, PushServiceType, EnvProviderSingleton } from "../../../../platform-kit/app-env"
 import { NotificationTargetsList, NotificationTargetsListAttrs } from "../../../common/settings/NotificationTargetsList.js"
 import { calendarLocator } from "../../calendarLocator.js"
 import { locator } from "../../../common/api/main/CommonLocator.js"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { PushIdentifier, PushIdentifierTypeRef, User } from "@tutao/entities/sys"
 import { elementIdToId } from "@tutao/meta"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 	private currentIdentifier: string | null = null
@@ -32,7 +31,7 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 		identifier.disabled = !identifier.disabled
 		locator.entityClient.update(identifier).then(() => m.redraw)
 
-		if (!Singletons.envProvider.isBrowser() && identifier.identifier === this.currentIdentifier) {
+		if (!EnvProviderSingleton.envProvider.isBrowser() && identifier.identifier === this.currentIdentifier) {
 			if (identifier.disabled) {
 				locator.pushService.invalidateAlarmsForUser(elementIdToId(this.user._id))
 			} else {
@@ -45,7 +44,8 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 		const rows = this.identifiers
 			.map((identifier) => {
 				const isCurrentDevice =
-					(Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) && identifier.identifier === this.currentIdentifier
+					(EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) &&
+					identifier.identifier === this.currentIdentifier
 
 				return m(IdentifierRow, {
 					name: this.identifierDisplayName(isCurrentDevice, identifier.pushServiceType, identifier.displayName),
@@ -94,7 +94,7 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 
 	private getCurrentIdentifier(): string | null {
 		const identifier = calendarLocator.pushService.getLoadedPushIdentifier()?.identifier
-		return (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) && identifier ? identifier : null
+		return (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) && identifier ? identifier : null
 	}
 
 	async onEntityUpdatesReceived(updates: readonly EntityUpdateData[]): Promise<void> {

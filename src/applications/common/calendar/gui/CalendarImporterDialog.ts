@@ -7,7 +7,7 @@ import { serializeCalendar } from "../../../calendar-app/calendar/export/Calenda
 import { locator } from "../../api/main/CommonLocator.js"
 import { promiseMap, stringToUtf8Uint8Array } from "@tutao/utils"
 import { CalendarInfo, CalendarInfoBase, CalendarModel } from "../../../calendar-app/calendar/model/CalendarModel"
-import { EnvProvider, ShareCapability } from "@tutao/app-env"
+import { EnvProvider, ShareCapability, EnvProviderSingleton } from "@tutao/app-env"
 import { CALENDAR_MIME_TYPE } from "../../../../platform-kit/utils/FileConstants"
 import { CalendarEvent, CalendarEventTypeRef, CalendarGroupRoot, createFile } from "@tutao/entities/tutanota"
 import { convertToDataFile } from "../../api/worker/utils/DataFile"
@@ -28,7 +28,6 @@ import { DropDownSelector, DropDownSelectorAttrs } from "../../../../ui/base/Dro
 import { getSharedGroupName } from "../../sharing/GroupUtils"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { renderCalendarColor } from "../../../calendar-app/calendar/gui/CalendarGuiUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 /**
  * Shows a dialog with a preview of a given list of events
@@ -172,7 +171,7 @@ export function calendarSelectionDialog(
 
 export async function selectAndParseIcalFile(): Promise<ParsedEventAlarmTuple[]> {
 	const allowedExtensions = ["ical", "ics", "ifb", "icalendar"]
-	const dataFiles = Singletons.envProvider.isApp()
+	const dataFiles = EnvProviderSingleton.envProvider.isApp()
 		? await showNativeFilePicker(allowedExtensions, true)
 		: await showFileChooser(FileChooserMultiMode.Multi, allowedExtensions)
 	const contents: ParsedEventAlarmTuple[] = []

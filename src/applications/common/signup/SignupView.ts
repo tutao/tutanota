@@ -1,5 +1,5 @@
 import m, { Children, Vnode } from "mithril"
-import { EnvProvider, PaymentSetup, SessionType } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, SessionType, EnvProviderSingleton } from "@tutao/app-env"
 import { BaseTopLevelView } from "../../../ui/BaseTopLevelView.js"
 import { TopLevelAttrs, TopLevelView } from "../../../ui/base/TopLevelView.js"
 import { createWizard, WizardAttrs } from "../../../ui/base/wizard/Wizard"
@@ -26,7 +26,6 @@ import { layout_size } from "../../../ui/size"
 import { locator } from "../api/main/CommonLocator"
 import { upgrade } from "../subscription/SubscriptionConfirmationUtils"
 import { getVisiblePaymentMethods } from "../subscription/utils/PaymentUtils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -95,7 +94,7 @@ export class SignupView extends BaseTopLevelView implements TopLevelView<SignupV
 		else if (this.wizardViewModel.referralData && !this.wizardViewModel.referralData.isCalledBySatisfactionDialog) referralConversion = "organic_referral"
 		SignupFlowUsageTestController.initSignupFlowUsageTest(referralConversion)
 
-		if (!Singletons.envProvider.isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isDesktop()) {
 			this.unregisterListener = windowFacade.addWindowCloseListener(async () => {})
 		}
 
@@ -176,7 +175,7 @@ export class SignupView extends BaseTopLevelView implements TopLevelView<SignupV
 							this.wizardViewModel.targetPlanType,
 							this.wizardViewModel.options.paymentInterval(),
 						)
-						if (Singletons.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
+						if (EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 							SignupFlowUsageTestController.completeStage(
 								SignupFlowStage.SELECT_PAYMENT_METHOD,
 								this.wizardViewModel.targetPlanType,
@@ -197,7 +196,8 @@ export class SignupView extends BaseTopLevelView implements TopLevelView<SignupV
 							this.wizardViewModel.paymentData.paymentMethod,
 						)
 					},
-					isEnabled: (ctx) => ctx.viewModel.targetPlanType !== PlanType.Free && Singletons.envProvider.getPaymentSetup() === PaymentSetup.Default,
+					isEnabled: (ctx) =>
+						ctx.viewModel.targetPlanType !== PlanType.Free && EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Default,
 				},
 				{
 					title: "Order Confirmation",

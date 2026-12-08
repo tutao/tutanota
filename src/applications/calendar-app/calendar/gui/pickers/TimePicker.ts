@@ -1,6 +1,6 @@
 import m, { Children, Component, Vnode, VnodeDOM } from "mithril"
 import { LegacyTextField, LegacyTextFieldType as TextFieldType } from "../../../../../ui/base/LegacyTextField.js"
-import { EnvProvider, TabIndex, TimeFormat } from "@tutao/app-env"
+import { EnvProviderSingleton, TabIndex, TimeFormat } from "@tutao/app-env"
 import { Time } from "../../../../common/calendar/Time.js"
 import { Select, SelectAttributes } from "../../../../../ui/base/Select.js"
 import { SingleLineTextField } from "../../../../../ui/base/SingleLineTextField.js"
@@ -9,7 +9,7 @@ import stream from "mithril/stream"
 import { isKeyPressed } from "../../../../../ui/utils/KeyManager.js"
 import { lang, Translation } from "../../../../../ui/utils/LanguageViewModel"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type TimePickerAttrs = {
 	time: Time
@@ -90,7 +90,7 @@ export class TimePicker implements Component<TimePickerAttrs> {
 			onblur: () => this.onConfirmInput(attrs),
 			oninput: (textInputValue: string) => this.handleTextInput(textInputValue, attrs),
 			onclick: (event: Event) => {
-				if (Singletons.clientDetector.isMobileDevice() && this.inputTimeEl) {
+				if (ClientDetectorSingleton.clientDetector.isMobileDevice() && this.inputTimeEl) {
 					// Don't open the dropdown list. This is tricky since non-mobile Firefox doesn't implement a picker
 					event.preventDefault()
 					event.stopPropagation()
@@ -105,7 +105,7 @@ export class TimePicker implements Component<TimePickerAttrs> {
 						}
 					}
 					// There's no way to detect if showPicker() is no-op https://github.com/whatwg/html/issues/7790.
-					if (Singletons.clientDetector.isIos()) {
+					if (ClientDetectorSingleton.clientDetector.isIos()) {
 						this.inputTimeEl.tabIndex = Number(TabIndex.Default)
 						this.inputTimeEl.focus()
 					}
@@ -135,7 +135,7 @@ export class TimePicker implements Component<TimePickerAttrs> {
 						style: {
 							textAlign: "center",
 							fontSize: rem(font_size.smaller_em),
-							borderWidth: Singletons.envProvider.isApp() ? "2px" : "",
+							borderWidth: EnvProviderSingleton.envProvider.isApp() ? "2px" : "",
 						},
 						// TODO(gg): Sensitive typing here, `vnode` is `NoLifecycle` but `satisfies XYZAttrs` breaks
 						oncreate: (vnode) => {

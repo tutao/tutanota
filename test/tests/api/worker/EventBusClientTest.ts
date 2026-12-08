@@ -2,7 +2,7 @@ import o from "@tutao/otest"
 import { EventBusClient, EventBusListener } from "../../../../src/app-kit/local-store/event/EventBusClient.js"
 import { OperationType, timestampToGeneratedId } from "../../../../src/platform-kit/meta"
 import { DefaultEntityRestCache } from "../../../../src/applications/common/api/worker/rest/DefaultEntityRestCache.js"
-import { OutOfSyncError, ProgrammingError } from "../../../../src/platform-kit/app-env"
+import { OutOfSyncError, ProgrammingError, EnvProviderSingleton } from "../../../../src/platform-kit/app-env"
 import { func, matchers, object, verify, when } from "testdouble"
 import { SleepDetector } from "../../../../src/applications/common/api/worker/utils/SleepDetector.js"
 import { UserFacade } from "../../../../src/platform-kit/base/facades/UserFacade"
@@ -37,7 +37,6 @@ import { ProgressMonitorInterface } from "../../../../src/platform-kit/network/P
 import { AesCbcFacade, random, SymmetricCipherFacade, SymmetricCipherUtils } from "../../../../src/platform-kit/crypto"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
-import { Singletons } from "../../../../src/platform-kit/singletons/singleton"
 
 export const noPatchesAndInstance: Pick<EntityUpdateData, "instance" | "patches" | "blobInstance" | "cachingStatus"> = {
 	instance: null,
@@ -85,7 +84,7 @@ o.spec("EventBusClient", function () {
 			() => Promise.resolve(lastProcessedEventBatchStorageFacade),
 			serverDateProvider,
 			createProgressMonitor,
-			Singletons.envProvider,
+			EnvProviderSingleton.envProvider,
 		)
 	}
 

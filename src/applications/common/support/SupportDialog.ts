@@ -1,4 +1,4 @@
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { LoginController } from "../api/main/LoginController.js"
 import Stream from "mithril/stream"
 import { locator } from "../api/main/CommonLocator.js"
@@ -25,7 +25,7 @@ import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../platform-kit/instance-pipeline/RestClientOptions"
 import { idToElementId } from "@tutao/meta"
 import { DataFile } from "../../../entities/tutanota/Utils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -337,10 +337,10 @@ function filterCategories(supportData: SupportData) {
 			const visibility = Number(topic.visibility)
 
 			const meetsPlatform =
-				(isSupportVisibilityEnabled(visibility, SupportVisibilityMask.TutaCalendarMobile) && Singletons.clientDetector.isCalendarApp()) ||
-				(isSupportVisibilityEnabled(visibility, SupportVisibilityMask.TutaMailMobile) && Singletons.clientDetector.isMailApp()) ||
+				(isSupportVisibilityEnabled(visibility, SupportVisibilityMask.TutaCalendarMobile) && ClientDetectorSingleton.clientDetector.isCalendarApp()) ||
+				(isSupportVisibilityEnabled(visibility, SupportVisibilityMask.TutaMailMobile) && ClientDetectorSingleton.clientDetector.isMailApp()) ||
 				(isSupportVisibilityEnabled(visibility, SupportVisibilityMask.DesktopOrWebApp) &&
-					(Singletons.clientDetector.isDesktopDevice() || Singletons.envProvider.isWebClient()))
+					(ClientDetectorSingleton.clientDetector.isDesktopDevice() || EnvProviderSingleton.envProvider.isWebClient()))
 
 			const isFreeAccount = !locator.logins.getUserController().isPaidAccount()
 			const meetsCustomerStatus =

@@ -1,4 +1,4 @@
-import { AppType, EnvProvider, FeatureType, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
+import { AppType, EnvProvider, FeatureType, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { EventController } from "../common/api/main/EventController.js"
 import { MailSearchModel } from "./search/model/MailSearchModel.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
@@ -179,8 +179,8 @@ import { InboxRuleModel } from "./mail/model/InboxRuleModel"
 import { LegacyInboxRuleHandler } from "./mail/model/LegacyInboxRuleHandler"
 import { showMeteredConnectionWarningDialog } from "../common/gui/dialogs/MeteredConnectionWarningDialog"
 import { MailIndexingAbortReason } from "./workerUtils/index/MailIndexer"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 import { DriveFileSharingFacade } from "../common/api/worker/facades/lazy/DriveFileSharingFacade"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -374,7 +374,7 @@ class MailLocator implements CommonLocator {
 	})
 
 	readonly mailOpenedListener: MailOpenedListener = {
-		onEmailOpened: Singletons.envProvider.isDesktop()
+		onEmailOpened: EnvProviderSingleton.envProvider.isDesktop()
 			? (mail) => {
 					this.desktopSystemFacade.sendSocketMessage(getDisplayedSender(mail).address)
 				}
@@ -556,7 +556,7 @@ class MailLocator implements CommonLocator {
 	})
 
 	private async contactSuggestionProvider(): Promise<ContactSuggestionProvider> {
-		if (Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			const { MobileContactSuggestionProvider } = await import("../common/native/MobileContactSuggestionProvider.js")
 			return new MobileContactSuggestionProvider(this.mobileContactsFacade)
 		} else {
@@ -595,8 +595,8 @@ class MailLocator implements CommonLocator {
 		return new ContactImporter(
 			this.contactFacade,
 			this.systemPermissionHandler,
-			Singletons.envProvider.isApp() ? this.mobileContactsFacade : null,
-			Singletons.envProvider.isApp() ? this.nativeContactsSyncManager() : null,
+			EnvProviderSingleton.envProvider.isApp() ? this.mobileContactsFacade : null,
+			EnvProviderSingleton.envProvider.isApp() ? this.nativeContactsSyncManager() : null,
 		)
 	}
 
@@ -605,7 +605,7 @@ class MailLocator implements CommonLocator {
 		const { AttachmentDownloader } = await import("./mail/view/MailGuiUtils.js")
 		const eventRepository = await this.calendarEventsRepository()
 		const undoModel = await this.undoModel()
-		const fileApp = Singletons.envProvider.isBrowser() ? null : this.fileApp
+		const fileApp = EnvProviderSingleton.envProvider.isBrowser() ? null : this.fileApp
 		const driveModel = await this.driveModel()
 		const fileDownloader = new AttachmentDownloader(this.fileController, fileApp, this.transferProgressDispatcher, driveModel, (action) =>
 			mailLocator.showDriveDestinationPickerDialog(action),
@@ -619,7 +619,7 @@ class MailLocator implements CommonLocator {
 				this.entityClient,
 				this.mailboxModel,
 				this.mailModel,
-				Singletons.envProvider.isBrowser() ? null : this.commonSystemFacade,
+				EnvProviderSingleton.envProvider.isBrowser() ? null : this.commonSystemFacade,
 				this.contactModel,
 				this.configFacade,
 				this.fileController,
@@ -765,14 +765,14 @@ class MailLocator implements CommonLocator {
 
 	async credentialsRemovalHandler(): Promise<CredentialRemovalHandler> {
 		const { NoopCredentialRemovalHandler, AppsCredentialRemovalHandler } = await import("../common/login/CredentialRemovalHandler.js")
-		return Singletons.envProvider.isBrowser()
+		return EnvProviderSingleton.envProvider.isBrowser()
 			? new NoopCredentialRemovalHandler()
 			: new AppsCredentialRemovalHandler(this.pushService, this.configFacade, async (login, userId) => {
-					if (Singletons.envProvider.isApp()) {
+					if (EnvProviderSingleton.envProvider.isApp()) {
 						await mailLocator.nativeContactsSyncManager().disableSync(userId, login)
 					}
 					await mailLocator.indexerFacade.deleteIndex(userId)
-					if (Singletons.envProvider.isDesktop()) {
+					if (EnvProviderSingleton.envProvider.isDesktop()) {
 						await mailLocator.exportFacade.clearExportState(userId)
 					}
 				})
@@ -782,11 +782,11 @@ class MailLocator implements CommonLocator {
 		const { LoginViewModel } = await import("../common/login/LoginViewModel.js")
 		const credentialsRemovalHandler = await mailLocator.credentialsRemovalHandler()
 		const { MobileAppLock, NoOpAppLock } = await import("../common/login/AppLock.js")
-		const appLock = Singletons.envProvider.isApp()
+		const appLock = EnvProviderSingleton.envProvider.isApp()
 			? new MobileAppLock(assertNotNull(this.nativeInterfaces).mobileSystemFacade, assertNotNull(this.nativeInterfaces).nativeCredentialsFacade)
 			: new NoOpAppLock()
 		return () => {
-			const domainConfig = Singletons.envProvider.isBrowser()
+			const domainConfig = EnvProviderSingleton.envProvider.isBrowser()
 				? mailLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
 				: // in this case, we know that we have a staticUrl set that we need to use
 					mailLocator.domainConfigProvider().getCurrentDomainConfig()
@@ -798,7 +798,7 @@ class MailLocator implements CommonLocator {
 				deviceConfig,
 				domainConfig,
 				credentialsRemovalHandler,
-				Singletons.envProvider.isBrowser() ? null : this.pushService,
+				EnvProviderSingleton.envProvider.isBrowser() ? null : this.pushService,
 				appLock,
 			)
 		}
@@ -991,7 +991,7 @@ class MailLocator implements CommonLocator {
 
 		this.pluginConfigurationProvider = new PluginConfigurationProvider(this.entityClient, this.logins)
 		this.pluginManager = new PluginManager(
-			Singletons.envProvider,
+			EnvProviderSingleton.envProvider,
 			this.pluginConfigurationProvider,
 			new DialogProvider(),
 			new MailPluginIntegrationAdapter(this.mailboxModel),
@@ -1000,7 +1000,7 @@ class MailLocator implements CommonLocator {
 		this.pluginConfigurationProvider.setPluginManager(this.pluginManager)
 		this.logins.addPostLoginAction(async () => this.pluginConfigurationProvider)
 
-		if (!Singletons.envProvider.isBrowser()) {
+		if (!EnvProviderSingleton.envProvider.isBrowser()) {
 			const { WebDesktopFacade } = await import("../common/native/WebDesktopFacade")
 			const { WebMobileFacade } = await import("../common/native/WebMobileFacade.js")
 			const { WebCommonNativeFacade } = await import("../common/native/WebCommonNativeFacade.js")
@@ -1098,12 +1098,16 @@ class MailLocator implements CommonLocator {
 			)
 
 			this.credentialsProvider = await this.createCredentialsProvider()
-			if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isAdminClient()) {
+			if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient()) {
 				const desktopInterfaces = createDesktopInterfaces(this.native)
 				this.searchTextFacade = desktopInterfaces.searchTextFacade
 				this.interWindowEventSender = desktopInterfaces.interWindowEventSender
-				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), this.domainConfigProvider(), Singletons.envProvider.isApp())
-				if (Singletons.envProvider.isDesktop()) {
+				this.webAuthn = new WebauthnClient(
+					new WebAuthnFacadeSendDispatcher(this.native),
+					this.domainConfigProvider(),
+					EnvProviderSingleton.envProvider.isApp(),
+				)
+				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					this.desktopSettingsFacade = desktopInterfaces.desktopSettingsFacade
 					this.desktopSystemFacade = desktopInterfaces.desktopSystemFacade
 					this.fileMailImportController = new FileMailImportController(
@@ -1131,10 +1135,14 @@ class MailLocator implements CommonLocator {
 						new MigrationErrorHandler(this.entityClient, this.serviceExecutor, this.logins),
 					)
 				}
-			} else if (Singletons.envProvider.isAndroidApp() || Singletons.envProvider.isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isIOSApp()) {
 				const { SystemPermissionHandler } = await import("../common/native/SystemPermissionHandler.js")
 				this.systemPermissionHandler = new SystemPermissionHandler(this.systemFacade)
-				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), this.domainConfigProvider(), Singletons.envProvider.isApp())
+				this.webAuthn = new WebauthnClient(
+					new WebAuthnFacadeSendDispatcher(this.native),
+					this.domainConfigProvider(),
+					EnvProviderSingleton.envProvider.isApp(),
+				)
 
 				this.systemFacade.storeServerRemoteOrigin(assertNotNull(env.staticUrl)).catch((e) => console.log("Failed to store remote URL: ", e))
 			}
@@ -1146,7 +1154,7 @@ class MailLocator implements CommonLocator {
 			this.webAuthn = new WebauthnClient(
 				new BrowserWebauthn(navigator.credentials, this.domainConfigProvider().getCurrentDomainConfig()),
 				this.domainConfigProvider(),
-				Singletons.envProvider.isApp(),
+				EnvProviderSingleton.envProvider.isApp(),
 			)
 		}
 		this.secondFactorHandler = new SecondFactorHandler(
@@ -1183,7 +1191,7 @@ class MailLocator implements CommonLocator {
 					const { RichNotificationsNews } = await import("../common/misc/news/items/RichNotificationsNews.js")
 					return new RichNotificationsNews(
 						this.newsModel,
-						Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop() ? this.pushService : null,
+						EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop() ? this.pushService : null,
 						this.systemPermissionHandler,
 					)
 				}
@@ -1223,10 +1231,10 @@ class MailLocator implements CommonLocator {
 			},
 		}
 		const selectedThemeFacade =
-			Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()
+			EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 				? new NativeThemeFacade(new LazyLoaded<ThemeFacade>(async () => mailLocator.themeFacade))
 				: new WebThemeFacade(deviceConfig)
-		const lazySanitizer = Singletons.envProvider.isTest()
+		const lazySanitizer = EnvProviderSingleton.envProvider.isTest()
 			? () => Promise.resolve(sanitizerStub as HtmlSanitizer)
 			: () => import("../common/misc/HtmlSanitizer").then(({ getHtmlSanitizer }) => getHtmlSanitizer())
 
@@ -1236,7 +1244,7 @@ class MailLocator implements CommonLocator {
 			lazySanitizer,
 			AppType.Mail,
 			this.whitelabelThemeGenerator,
-			Singletons.clientDetector,
+			ClientDetectorSingleton.clientDetector,
 		)
 
 		// For native targets WebCommonNativeFacade notifies themeController because Android and Desktop do not seem to work reliably via media queries
@@ -1263,9 +1271,9 @@ class MailLocator implements CommonLocator {
 			this.fileController,
 			this.contactModel,
 			timeZone,
-			!Singletons.envProvider.isBrowser() ? this.externalCalendarFacade : null,
+			!EnvProviderSingleton.envProvider.isBrowser() ? this.externalCalendarFacade : null,
 			deviceConfig,
-			!Singletons.envProvider.isBrowser() ? this.pushService : null,
+			!EnvProviderSingleton.envProvider.isBrowser() ? this.pushService : null,
 			this.syncTracker,
 			lang,
 		)
@@ -1444,7 +1452,7 @@ class MailLocator implements CommonLocator {
 	}
 
 	readonly nativeContactsSyncManager: () => NativeContactsSyncManager = lazyMemoized(() => {
-		assert(Singletons.envProvider.isApp(), "isApp")
+		assert(EnvProviderSingleton.envProvider.isApp(), "isApp")
 		return new NativeContactsSyncManager(this.logins, this.mobileContactsFacade, this.entityClient, this.eventController, this.contactModel, deviceConfig)
 	})
 
@@ -1469,7 +1477,7 @@ class MailLocator implements CommonLocator {
 	})
 
 	showSetupWizard = async () => {
-		if (Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			const { showSetupWizard } = await import("../common/native/wizard/SetupWizard.js")
 			return showSetupWizard(
 				this.systemPermissionHandler,
@@ -1486,12 +1494,12 @@ class MailLocator implements CommonLocator {
 	}
 
 	async updateClients(): Promise<void> {
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			await this.desktopSettingsFacade.manualUpdate()
-		} else if (Singletons.envProvider.isApp()) {
-			if (Singletons.envProvider.isAndroidApp()) {
+		} else if (EnvProviderSingleton.envProvider.isApp()) {
+			if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.tutanota")
-			} else if (Singletons.envProvider.isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 				this.nativeInterfaces?.mobileSystemFacade.openLink("itms-apps://itunes.apple.com/app/id922429609")
 			}
 		} else {
@@ -1507,9 +1515,9 @@ class MailLocator implements CommonLocator {
 
 	readonly credentialFormatMigrator: () => Promise<CredentialFormatMigrator> = lazyMemoized(async () => {
 		const { CredentialFormatMigrator } = await import("../common/misc/credentials/CredentialFormatMigrator.js")
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			return new CredentialFormatMigrator(deviceConfig, this.nativeCredentialsFacade, null)
-		} else if (Singletons.envProvider.isApp()) {
+		} else if (EnvProviderSingleton.envProvider.isApp()) {
 			return new CredentialFormatMigrator(deviceConfig, this.nativeCredentialsFacade, this.systemFacade)
 		} else {
 			return new CredentialFormatMigrator(deviceConfig, null, null)
@@ -1545,11 +1553,11 @@ class MailLocator implements CommonLocator {
 	 */
 	private async createCredentialsProvider(): Promise<CredentialsProvider> {
 		const { CredentialsProvider } = await import("../common/misc/credentials/CredentialsProvider.js")
-		if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 			return new CredentialsProvider(
 				this.nativeCredentialsFacade,
 				this.sqlCipherFacade,
-				Singletons.envProvider.isDesktop() ? this.interWindowEventSender : null,
+				EnvProviderSingleton.envProvider.isDesktop() ? this.interWindowEventSender : null,
 			)
 		} else {
 			const { WebCredentialsFacade } = await import("../common/misc/credentials/WebCredentialsFacade.js")
@@ -1594,7 +1602,7 @@ class MailLocator implements CommonLocator {
 			this.eventController,
 			this.logins,
 			this.userManagementFacade,
-			Singletons.envProvider.isDesktop() ? new WebFileResolver(window.nativeApp, this.fileApp, this.desktopSystemFacade) : null,
+			EnvProviderSingleton.envProvider.isDesktop() ? new WebFileResolver(window.nativeApp, this.fileApp, this.desktopSystemFacade) : null,
 			redraw,
 			this.syncTracker,
 			this.driveSearchModel,
@@ -1623,9 +1631,9 @@ class MailLocator implements CommonLocator {
 	}
 
 	async driveFilePicker(): Promise<DriveFilePicker> {
-		if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isApp()) {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 			const { AppFilePicker } = await import("../drive-app/drive/view/DriveFilePicker.js")
-			return new AppFilePicker(this.fileApp, Singletons.envProvider.isApp(), Singletons.envProvider.isDesktop())
+			return new AppFilePicker(this.fileApp, EnvProviderSingleton.envProvider.isApp(), EnvProviderSingleton.envProvider.isDesktop())
 		} else {
 			const { WebFilePicker } = await import("../drive-app/drive/view/DriveFilePicker.js")
 			return new WebFilePicker()

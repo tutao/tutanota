@@ -41,7 +41,8 @@ import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { $Promisable } from "../../workerUtils/index/IndexerPromiseUtils"
 import { PosRect } from "../../../../ui/utils/PosRect"
 import { ClickHandler } from "../../../../ui/base/GuiUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 // These are actions that generally show in the main toolbar for an email
 export type MailViewerToolbarActions = {
@@ -585,7 +586,7 @@ async function showUnsubscribeDialog(nextUnsubscribeActions: Array<UnsubscribeAc
 				"p.m-0.mt-8",
 				nextUnsubscribeAction.type !== UnsubscribeType.HTTP_POST_UNSUBSCRIBE
 					? nextUnsubscribeAction.requestUrl
-					: Singletons.envProvider.isBrowser()
+					: EnvProviderSingleton.envProvider.isBrowser()
 						? lang.get("unsubscribeHttpPostInfoWeb_msg")
 						: lang.get("unsubscribeHttpPostInfoApp_msg"),
 			),
@@ -624,7 +625,7 @@ async function showUnsubscribeDialog(nextUnsubscribeActions: Array<UnsubscribeAc
 											newMailDialog.show()
 										}
 									} else if (nextUnsubscribeAction?.type === UnsubscribeType.HTTP_GET_UNSUBSCRIBE) {
-										if (Singletons.envProvider.isApp()) {
+										if (EnvProviderSingleton.envProvider.isApp()) {
 											mailLocator.systemFacade.openLink(nextUnsubscribeAction.requestUrl)
 										} else {
 											open(nextUnsubscribeAction.requestUrl)
@@ -795,11 +796,11 @@ export function getMailFilterForType(filter: MailFilterType): ListFilter<Mail> {
 }
 
 export function canDoDragAndDropExport(): boolean {
-	return Singletons.envProvider.isDesktop()
+	return EnvProviderSingleton.envProvider.isDesktop()
 }
 
 export function getPrintMailAction(): (() => void) | undefined {
-	if (Singletons.envProvider.isApp()) {
+	if (EnvProviderSingleton.envProvider.isApp()) {
 		return () => locator.systemFacade.print()
 	} else if (typeof window.print === "function") {
 		return () => window.print()

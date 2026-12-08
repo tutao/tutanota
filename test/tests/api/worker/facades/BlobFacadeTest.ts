@@ -13,7 +13,7 @@ import { MAX_BLOB_SIZE_BYTES, RestClient, restSuspension } from "../../../../../
 import { HttpMethod, RestBinaryBody, RestClientOptions, RestTextBody } from "../../../../../src/platform-kit/rest-client/types"
 import { NativeFileApp } from "../../../../../src/app-kit/native-bridge/common/FileApp.js"
 import { AesApp } from "../../../../../src/app-kit/native-bridge/worker/AesApp.js"
-import { Mode, ProgrammingError } from "../../../../../src/platform-kit/app-env"
+import { Mode, ProgrammingError, EnvProviderSingleton } from "../../../../../src/platform-kit/app-env"
 import { elementIdPart, getElementId, getTypeString, listIdPart, ServerTypeModel } from "../../../../../src/platform-kit/meta"
 import { func, instance, matchers, object, verify, when } from "testdouble"
 import {
@@ -59,7 +59,6 @@ import { NotAuthorizedError, NotFoundError } from "../../../../../src/platform-k
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
 import { ArchiveDownloaderFacade } from "../../../../../src/app-kit/native-bridge/common/generatedipc/types"
-import { Singletons } from "../../../../../src/platform-kit/singletons/singleton"
 
 const { anything, captor } = matchers
 
@@ -358,7 +357,7 @@ o.spec("BlobFacade", function () {
 		})
 
 		o.test("encryptAndUploadNative", async function () {
-			await Singletons.withOverriddenEnvForTest({ networkDebugging: false }, async () => {
+			await EnvProviderSingleton.withOverriddenEnvForTest({ networkDebugging: false }, async () => {
 				const ownerGroup = "ownerId"
 				const sessionKey = symmetricCipherUtils.aes256RandomKey()
 				const transferId = "abcde" as TransferId
@@ -405,7 +404,7 @@ o.spec("BlobFacade", function () {
 					},
 				])
 
-				const referenceTokens = await Singletons.withOverriddenEnvForTest({ mode: Mode.Linux }, () =>
+				const referenceTokens = await EnvProviderSingleton.withOverriddenEnvForTest({ mode: Mode.Linux }, () =>
 					blobFacade.encryptAndUploadNative(archiveDataType, uploadedFileUri, ownerGroup, sessionKey, transferId),
 				)
 
@@ -628,7 +627,7 @@ o.spec("BlobFacade", function () {
 			when(fileAppMock.joinFiles(file.name, [decryptedChunkUri])).thenResolve(decryptedUri)
 			when(fileAppMock.getSize(decryptedUri)).thenResolve(size)
 
-			const decryptedFileReference: FileReference = await Singletons.withOverriddenEnvForTest({ mode: Mode.Linux }, () => {
+			const decryptedFileReference: FileReference = await EnvProviderSingleton.withOverriddenEnvForTest({ mode: Mode.Linux }, () => {
 				return blobFacade.downloadAndDecryptNative(archiveDataType, wrapTutanotaFile(file), file.name, neverNull(file.mimeType), transferId)
 			})
 
@@ -702,7 +701,7 @@ o.spec("BlobFacade", function () {
 			when(fileAppMock.joinFiles(file.name, [decryptedChunkUri2, decryptedChunkUri])).thenResolve(decryptedUri)
 			when(fileAppMock.getSize(decryptedUri)).thenResolve(size)
 
-			const decryptedFileReference: FileReference = await Singletons.withOverriddenEnvForTest({ mode: Mode.Linux }, () => {
+			const decryptedFileReference: FileReference = await EnvProviderSingleton.withOverriddenEnvForTest({ mode: Mode.Linux }, () => {
 				return blobFacade.downloadAndDecryptNative(archiveDataType, wrapTutanotaFile(file), file.name, neverNull(file.mimeType), transferId)
 			})
 
@@ -767,7 +766,7 @@ o.spec("BlobFacade", function () {
 			when(fileAppMock.joinFiles(file.name, [decryptedChunkUri])).thenResolve(decryptedUri)
 			when(fileAppMock.getSize(decryptedUri)).thenResolve(size)
 
-			await Singletons.withOverriddenEnvForTest({ mode: Mode.Linux }, async () => {
+			await EnvProviderSingleton.withOverriddenEnvForTest({ mode: Mode.Linux }, async () => {
 				await assertThrows(ProgrammingError, () =>
 					blobFacade.downloadAndDecryptNative(archiveDataType, wrapTutanotaFile(file), file.name, neverNull(file.mimeType), transferId),
 				)

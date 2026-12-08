@@ -22,7 +22,7 @@ import {
 	uint8ArrayToBase64,
 	uint8ArrayToString,
 } from "@tutao/utils"
-import { CancelledError, EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { CancelledError, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { BlobElementEntity, getTypeString, PersistentEntity, TypeRef } from "@tutao/meta"
 import { Aes, AesKey, sha256Hash } from "@tutao/crypto"
 import type { FileUri, NativeFileApp } from "../../../../../../app-kit/native-bridge/common/FileApp.js"
@@ -58,7 +58,6 @@ import { IncomingServerJson } from "../../../../../../platform-kit/instance-pipe
 import { EntityUtils } from "../../../../../../platform-kit/instance-pipeline/EntityUtils"
 import { ArchiveDownloaderFacade, ArchiveDownloadRangeHeaders } from "@tutao/native-bridge/generatedIpc/types"
 import { IServiceExecutor } from "../../../../../../platform-kit/network/ServiceRequest"
-import { Singletons } from "../../../../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -408,7 +407,7 @@ export class BlobFacade {
 		sessionKey: AesKey,
 		transferId: TransferId,
 	): Promise<BlobReferenceTokenWrapper[]> {
-		if (!Singletons.envProvider.isApp() && !Singletons.envProvider.isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isApp() && !EnvProviderSingleton.envProvider.isDesktop()) {
 			throw new ProgrammingError("Environment is not app or Desktop!")
 		}
 		const fileHandle = await this.fileApp.openFileForReading(fileUri)
@@ -784,7 +783,7 @@ export class BlobFacade {
 		mimeType: string,
 		transferId: TransferId,
 	): Promise<FileReference> {
-		if (!Singletons.envProvider.isApp() && !Singletons.envProvider.isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isApp() && !EnvProviderSingleton.envProvider.isDesktop()) {
 			throw new ProgrammingError("Environment is not app or Desktop!")
 		}
 		const sessionKey = await this.resolveSessionKey(referencingInstance.entity)
@@ -1172,7 +1171,7 @@ export class BlobFacade {
 			v: String(storageTypeModels[BlobGetInTypeRef.typeId].version),
 			cv: env.versionNumber,
 		}
-		if (Singletons.envProvider.networkDebuggingEnabled()) {
+		if (EnvProviderSingleton.envProvider.networkDebuggingEnabled()) {
 			headers["Network-Debugging"] = "enable-network-debugging"
 		}
 		return headers

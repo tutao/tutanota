@@ -4,7 +4,7 @@ import { alpha, AlphaEnum, Animation, animations, DefaultAnimationTime, transfor
 import { ease } from "../../../../src/ui/animation/Easing.js"
 import { DeviceType } from "../../../../src/platform-kit/app-env/boot/ClientConstants.js"
 import { assertNotNull, downcast } from "../../../../src/platform-kit/utils"
-import { Singletons } from "../../../../src/platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../src/platform-kit/app-env/boot/ClientDetector"
 
 globalThis.HTMLElement =
 	window.HTMLElement ||
@@ -240,7 +240,7 @@ o.spec("Animations", function () {
 
 			let m = transform(TransformEnum.TranslateX, 0, 120).chain(TransformEnum.TranslateY, 8, 8)
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.transform).equals("translateX(0px) translateY(8px)")
 
@@ -253,7 +253,7 @@ o.spec("Animations", function () {
 			m.updateDom(target, 200 / 200, ease.linear)
 			o(target.style.transform).equals("translateX(120px) translateY(8px)")
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.OTHER_MOBILE)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.OTHER_MOBILE)
 			m.updateDom(target, 20 / 200, ease.linear)
 			o(target.style.transform).equals("translateX(12px) translateY(8px)")
 		})
@@ -263,7 +263,7 @@ o.spec("Animations", function () {
 
 			let m = transform(TransformEnum.TranslateY, 0, 120)
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.transform).equals("translateY(0px)")
 
@@ -276,11 +276,11 @@ o.spec("Animations", function () {
 
 			let m = transform(TransformEnum.TranslateX, 0, 120)
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.transform).equals("translateX(0px)")
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.OTHER_MOBILE)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.OTHER_MOBILE)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.transform).equals("translateX(0px)")
 		})
@@ -290,7 +290,7 @@ o.spec("Animations", function () {
 
 			let m = transform(TransformEnum.RotateY, 0, 120)
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.transform).equals("rotateY(0deg)")
 
@@ -305,7 +305,7 @@ o.spec("Animations", function () {
 
 			let m = alpha(AlphaEnum.BackgroundColor, "#000000", 0, 1)
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.backgroundColor).equals("rgba(0, 0, 0, 0)")
 
@@ -327,7 +327,7 @@ o.spec("Animations", function () {
 
 			let m = alpha(AlphaEnum.Color, "#ffffff", 0, 1)
 
-			Singletons.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
+			ClientDetectorSingleton.clientDetector.overrideDeviceForTest(DeviceType.DESKTOP)
 			m.updateDom(target, 0 / 200, ease.linear)
 			o(target.style.color).equals("rgba(255, 255, 255, 0)")
 

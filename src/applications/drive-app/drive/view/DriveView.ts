@@ -17,7 +17,7 @@ import { DriveSidebar } from "./Sidebar"
 import { listSelectionKeyboardShortcuts } from "../../../../ui/base/ListUtils"
 import { ListState, MultiselectMode } from "../../../../ui/base/List"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
-import { AppType, CancelledError, UpgradePromptType } from "@tutao/app-env"
+import { AppType, CancelledError, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { formatStorageSize } from "../../../../ui/utils/Formatter"
 import { DriveProgressBar } from "./DriveProgressBar"
 import { modal } from "../../../../ui/base/Modal"
@@ -60,8 +60,8 @@ import { DriveQuickSearchBar } from "./DriveQuickSearchBar"
 import { DriveFileShareDialog } from "./DriveFileShareDialog"
 import { wholeListSelected } from "../../../common/misc/ListModel"
 import { showDriveDuplicateFileDialog } from "./DriveDuplicateFileDialog"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { DriveBetaBanner } from "../../../../ui/base/DriveBetaMessageBanner"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type MailFileSender = (item: DriveFile) => unknown
 
@@ -228,7 +228,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 			"#drive.main-view",
 			{
 				class:
-					Singletons.envProvider.isAndroidApp() && Styles.get().isAppNotUsingBottomNav() && !this.driveViewModel.listState().inMultiselect
+					EnvProviderSingleton.envProvider.isAndroidApp() && Styles.get().isAppNotUsingBottomNav() && !this.driveViewModel.listState().inMultiselect
 						? "mb-safe-inset"
 						: undefined,
 			},
@@ -490,7 +490,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 						clickAction: () => this.driveViewModel.enterMultiselect(),
 					}),
 					APP_TYPE === AppType.Drive
-						? Singletons.clientDetector.isDriveApp()
+						? ClientDetectorSingleton.clientDetector.isDriveApp()
 							? m(IconButton, {
 									label: "searchDrive_placeholder",
 									icon: Icons.Search,

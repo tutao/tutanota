@@ -1,5 +1,6 @@
 import { noOp } from "@tutao/utils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 type LogFn = (...args: any) => void
 export const log: {
@@ -8,7 +9,7 @@ export const log: {
 	error: LogFn
 	info: LogFn
 } =
-	typeof env !== "undefined" && Singletons.envProvider.isTest()
+	typeof env !== "undefined" && EnvProviderSingleton.envProvider.isTest()
 		? {
 				debug: noOp,
 				warn: noOp,

@@ -7,7 +7,8 @@ import { getWhitelabelCustomizations } from "../../../ui/utils/WhitelabelUtils.j
 import { prepareLogContent, showLogsDialog } from "./LogDialogUtils.js"
 import { LanguageDropdown } from "./LanguageDropdown"
 import { deviceConfig } from "../misc/DeviceConfig"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export function renderInfoLinks(): Children {
 	const privacyPolicyLink = getPrivacyStatementLink()
@@ -17,7 +18,7 @@ export function renderInfoLinks(): Children {
 		".flex.col.mt-32",
 		m(
 			".flex.wrap.justify-center.gap-16",
-			!Singletons.envProvider.isApp() && privacyPolicyLink
+			!EnvProviderSingleton.envProvider.isApp() && privacyPolicyLink
 				? m(ExternalLink, {
 						href: privacyPolicyLink,
 						text: lang.get("privacyLink_label"),
@@ -25,7 +26,7 @@ export function renderInfoLinks(): Children {
 						specialType: "privacy-policy",
 					})
 				: null,
-			!Singletons.envProvider.isApp() && imprintLink
+			!EnvProviderSingleton.envProvider.isApp() && imprintLink
 				? m(ExternalLink, {
 						href: imprintLink,
 						text: lang.get("imprint_label"),

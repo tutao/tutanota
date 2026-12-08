@@ -5,11 +5,11 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { SectionButton } from "../../../../ui/base/buttons/SectionButton.js"
 import { windowFacade } from "../../misc/WindowFacade.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
-import { TutanotaConstants } from "@tutao/app-env"
+import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { SupportDialogState } from "../SupportDialog.js"
 import { getSupportUsageTestStage } from "../SupportUsageTestUtils.js"
 import { DynamicColorSvg } from "../../../../ui/base/DynamicColorSvg.js"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 type SupportRequestSentPageAttrs = {
 	data: SupportDialogState
@@ -30,7 +30,7 @@ export class SupportRequestSentPage implements Component<SupportRequestSentPageA
 	}
 
 	view(): Children {
-		const isCalendarApp = Singletons.clientDetector.isCalendarApp()
+		const isCalendarApp = ClientDetectorSingleton.clientDetector.isCalendarApp()
 
 		return m(
 			".pt-16.pb-16.flex.gap-16.col",
@@ -46,7 +46,7 @@ export class SupportRequestSentPage implements Component<SupportRequestSentPageA
 						m(
 							".pb-16.block.full-width.height-100p",
 							m(DynamicColorSvg, {
-								path: `${Singletons.envProvider.getPathPrefix()}/images/leaving-wizard/other.svg`,
+								path: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/leaving-wizard/other.svg`,
 							}),
 						),
 					),
@@ -58,7 +58,9 @@ export class SupportRequestSentPage implements Component<SupportRequestSentPageA
 							text: "getTutaMail_action",
 							onclick: () => {
 								windowFacade.openLink(
-									Singletons.envProvider.isIOSApp() ? TutanotaConstants.TUTA_MAIL_APP_STORE_URL : TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
+									EnvProviderSingleton.envProvider.isIOSApp()
+										? TutanotaConstants.TUTA_MAIL_APP_STORE_URL
+										: TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
 								)
 							},
 							rightIcon: { icon: Icons.DownloadFilled, title: "download_action" },

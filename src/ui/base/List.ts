@@ -13,8 +13,8 @@ import { Styles } from "../styles.js"
 import { Keys } from "../utils/KeyboardKeys"
 import { DropdownButtonAttrs } from "./Dropdown"
 import { contextDropdown } from "./GuiUtils"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 import { memoized } from "../utils/memoized"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 export type ListState<T> = Readonly<{
 	items: ReadonlyArray<T>
@@ -263,7 +263,7 @@ export class List<T, VH extends ViewHolder<T>> implements ClassComponent<ListAtt
 			},
 			oncreate: (vnode: VnodeDOM) => {
 				const dom = vnode.dom as HTMLElement
-				if (renderConfig.swipe && Singletons.clientDetector.isMobileDevice()) applySafeAreaInsetMarginLR(dom)
+				if (renderConfig.swipe && ClientDetectorSingleton.clientDetector.isMobileDevice()) applySafeAreaInsetMarginLR(dom)
 				const row = {
 					row: renderConfig.createElement(dom),
 					domElement: dom,
@@ -386,9 +386,9 @@ export class List<T, VH extends ViewHolder<T>> implements ClassComponent<ListAtt
 		// (there are also key press handlers but they are invoked from another place)
 		let changeType: Parameters<typeof this.changeSelection>[1]
 		if (
-			(Singletons.clientDetector.isMobileDevice() && this.lastAttrs.state.inMultiselect) ||
+			(ClientDetectorSingleton.clientDetector.isMobileDevice() && this.lastAttrs.state.inMultiselect) ||
 			event.ctrlKey ||
-			(Singletons.clientDetector.isMacOS && event.metaKey)
+			(ClientDetectorSingleton.clientDetector.isMacOS && event.metaKey)
 		) {
 			changeType = "togglingIncludingSingle"
 		} else if (event.shiftKey) {
@@ -631,7 +631,7 @@ export class List<T, VH extends ViewHolder<T>> implements ClassComponent<ListAtt
 		this.width = containerDom.clientWidth
 		this.height = containerDom.clientHeight
 
-		if (this.swipeHandler && Singletons.clientDetector.isMobileDevice()) {
+		if (this.swipeHandler && ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 			// with different zoom levels Blink does weird things and shows parts of elements that it shouldn't so we shift them around by a pixel
 			const translateX = this.width + 1
 			this.domSwipeSpacerLeft.style.width = px(this.width)

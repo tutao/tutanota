@@ -2,7 +2,7 @@ import m, { Child, Children, Component, Vnode } from "mithril"
 import { CalendarEventWhenModel } from "../eventeditor-model/CalendarEventWhenModel.js"
 import { LegacyTextFieldType } from "../../../../../ui/base/LegacyTextField.js"
 import { lang } from "../../../../../ui/utils/LanguageViewModel.js"
-import { EndType, EnvProvider, RepeatPeriod, TabIndex, Weekday } from "../../../../../platform-kit/app-env"
+import { EndType, EnvProvider, RepeatPeriod, EnvProviderSingleton, TabIndex, Weekday } from "../../../../../platform-kit/app-env"
 import { DatePicker, DatePickerAttrs, PickerPosition } from "../pickers/DatePicker.js"
 
 import {
@@ -30,7 +30,6 @@ import { WeekdaySelector, WeekdayToTranslation } from "./WeekdaySelector.js"
 import { WeekRepetitionSelector } from "./WeekRepetitionSelector.js"
 import { DateTime } from "luxon"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 export type RepeatRuleEditorAttrs = {
 	model: CalendarEventWhenModel
@@ -356,8 +355,8 @@ export class RepeatRuleEditor implements Component<RepeatRuleEditorAttrs> {
 					m(SingleLineTextField, {
 						classes: ["tutaui-button-outline", "text-center", "border-content-message-bg"],
 						value: isNaN(this.repeatOccurrences) ? "" : this.repeatOccurrences.toString(),
-						inputMode: Singletons.envProvider.isApp() ? InputMode.NONE : InputMode.TEXT,
-						readonly: Singletons.envProvider.isApp(),
+						inputMode: EnvProviderSingleton.envProvider.isApp() ? InputMode.NONE : InputMode.TEXT,
+						readonly: EnvProviderSingleton.envProvider.isApp(),
 						disabled: attrs.model.repeatEndType !== EndType.Count,
 						oninput: (val: string) => {
 							if (this.repeatOccurrences === Number(val)) {

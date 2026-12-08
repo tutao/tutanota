@@ -1,4 +1,4 @@
-import { EnvProvider, FeatureType, SessionType } from "@tutao/app-env"
+import { EnvProvider, FeatureType, SessionType, EnvProviderSingleton } from "@tutao/app-env"
 import { assertNotNull, downcast, first, mapAndFilterNull, newPromise, ofClass } from "@tutao/utils"
 import { elementIdPart, elementIdToId, idToElementId, isSameId, isSameSingleId, listIdPart, NULL_ENTITY } from "@tutao/meta"
 import { NotFoundError } from "@tutao/rest-client/error"
@@ -46,7 +46,6 @@ import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/i
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { OperationType } from "../../../../platform-kit/meta/EntityConstants"
 import { HttpUtils } from "@tutao/http-client"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -320,7 +319,7 @@ export class UserController {
 			} else {
 				// Fall back to sync XHR if Beacon API is not available (which it should be everywhere by now but maybe it is suppressed somehow)
 				const apiUrl = new URL(
-					HttpUtils.rewriteSchemeForIos(locator.domainConfigProvider().getCurrentDomainConfig().apiUrl, Singletons.envProvider.isIOSApp()),
+					HttpUtils.rewriteSchemeForIos(locator.domainConfigProvider().getCurrentDomainConfig().apiUrl, EnvProviderSingleton.envProvider.isIOSApp()),
 				)
 				apiUrl.pathname += `/rest/sys/session/${listIdPart(this.sessionId)}/${elementIdPart(this.sessionId)}`
 				const xhr = new XMLHttpRequest()
@@ -356,7 +355,7 @@ export class UserController {
 
 	async isWhitelabelAccount(): Promise<boolean> {
 		// isTutanotaDomain always returns true on desktop
-		if (!Singletons.envProvider.isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isDesktop()) {
 			return !!getWhitelabelCustomizations(window)
 		}
 

@@ -9,13 +9,12 @@ import { theme } from "../theme"
 import { Styles } from "../styles"
 import type { MaybeTranslation } from "../utils/LanguageViewModel"
 import { lang } from "../utils/LanguageViewModel"
-import { EnvProvider } from "../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../platform-kit/app-env"
 import { isKeyPressed } from "../utils/KeyManager"
 import { DragEnterHandler, DragLeaveHandler, DragStartHandler, DropData, DropHandler, DropType } from "./GuiUtils"
 import { fileListToArray } from "../utils/FileUtils.js"
 import { Keys } from "../utils/KeyboardKeys"
 import { throttleRoute } from "../utils/RouteChange"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 export type NavButtonAttrs = {
@@ -192,7 +191,7 @@ export class NavButton implements Component<NavButtonAttrs> {
 						data: ev.dataTransfer.getData(DropType.DriveItems),
 					}
 					neverNull(a.dropHandler)(dropData)
-				} else if (Singletons.envProvider.isDesktop() && ev.dataTransfer?.files && ev.dataTransfer.files.length > 0) {
+				} else if (EnvProviderSingleton.envProvider.isDesktop() && ev.dataTransfer?.files && ev.dataTransfer.files.length > 0) {
 					neverNull(a.dropHandler)({
 						dropType: DropType.ExternalFile,
 						files: fileListToArray(ev.dataTransfer.files),

@@ -1,11 +1,11 @@
 import { Cat, log, timer } from "./utils/Log"
 import { layout_size } from "./size"
-import { EnvProvider } from "../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../platform-kit/app-env"
 import { theme } from "./theme"
 import { assertNotNull, neverNull } from "../platform-kit/utils"
 import { ThemeController } from "./ThemeController.js"
 import { isNull } from "../platform-kit/utils/Utils"
-import { Singletons } from "../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 export type StyleSheetId = "main" | "outline"
@@ -44,7 +44,7 @@ export class Styles {
 		this.bodyWidth = neverNull(document.body).offsetWidth
 		this.bodyHeight = neverNull(document.body).offsetHeight
 
-		if (Singletons.envProvider.isTest()) {
+		if (EnvProviderSingleton.envProvider.isTest()) {
 			this.themeColorMeta = null
 		} else {
 			this.themeColorMeta = document.createElement("meta")
@@ -101,15 +101,15 @@ export class Styles {
 	}
 
 	isUsingBottomNavigation(): boolean {
-		return !Singletons.envProvider.isAdminClient() && (Singletons.clientDetector.isMobileDevice() || !this.isDesktopLayout())
+		return !EnvProviderSingleton.envProvider.isAdminClient() && (ClientDetectorSingleton.clientDetector.isMobileDevice() || !this.isDesktopLayout())
 	}
 
 	isAppUsingBottomNav(): boolean {
-		return Singletons.clientDetector.isMailApp()
+		return ClientDetectorSingleton.clientDetector.isMailApp()
 	}
 
 	isAppNotUsingBottomNav(): boolean {
-		return Singletons.clientDetector.isCalendarApp() || Singletons.clientDetector.isDriveApp()
+		return ClientDetectorSingleton.clientDetector.isCalendarApp() || ClientDetectorSingleton.clientDetector.isDriveApp()
 	}
 
 	registerStyle(id: StyleSheetId, styleCreator: (...args: Array<any>) => Record<string, Partial<CSSStyleDeclaration> | object>) {
@@ -139,7 +139,7 @@ export class Styles {
 
 	private updateDomStyles() {
 		// This is hacking but we currently import gui stuff from a lot of tested things
-		if (Singletons.envProvider.isTest()) {
+		if (EnvProviderSingleton.envProvider.isTest()) {
 			return
 		}
 
@@ -155,7 +155,7 @@ export class Styles {
 	private updateDomStyle(id: StyleSheetId, styleCreator: (...args: Array<any>) => any) {
 		const styleSheet = this.getDomStyleSheet(`css-${id}`)
 		let prepend = ""
-		if (Singletons.envProvider.isNextCloudPlugin()) {
+		if (EnvProviderSingleton.envProvider.isNextCloudPlugin()) {
 			// ignore nextcloud styles for our plugin
 			prepend = `#nextcloud-tutamail {
 				all: unset;

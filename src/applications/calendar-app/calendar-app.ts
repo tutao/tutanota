@@ -23,7 +23,7 @@ import { CalendarViewModel } from "./calendar/view/CalendarViewModel.js"
 import { LoginController } from "../common/api/main/LoginController.js"
 import { MobileSettingsViewAttrs, SettingsViewSection } from "../common/settings/Interfaces.js"
 import type { MobileSettingsView } from "../common/settings/MobileSettingsView.js"
-import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError } from "@tutao/app-env"
+import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { CALENDAR_PREFIX } from "../../ui/utils/RouteChange"
 import { initUiSingletons, MakeViewResolverOptions } from "../common/app-common"
 import { NamedClientModel } from "@tutao/instance-pipeline"
@@ -43,7 +43,7 @@ import { CheckBrowser } from "../../ui/CheckBrowser"
 import { CalendarSearchView, CalendarSearchViewAttrs } from "./calendar/search/view/CalendarSearchView"
 import { CalendarSearchViewModel } from "./calendar/search/view/CalendarSearchViewModel"
 import { KeyManager } from "../../ui/utils/KeyManager"
-import { Singletons } from "../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 EnvProvider.bootFinished()
@@ -52,12 +52,14 @@ const urlQueryParams = m.parseQueryString(location.search)
 
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
-await Singletons.init(navigator.userAgent, navigator.platform, AppType.Calendar)
-CheckBrowser.ensureIsSupported(Singletons.clientDetector)
+await (async function (userAgent: string, platform: string, appType: AppType): Promise<void> {
+	await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, userAgent, platform, appType)
+})(navigator.userAgent, navigator.platform, AppType.Calendar)
+CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
-	client: Singletons.clientDetector,
+	client: ClientDetectorSingleton.clientDetector,
 	m,
 	lang,
 	root,
@@ -101,7 +103,7 @@ import("../../ui/translations/en.js")
 
 		// this needs to stay after client.init
 		windowFacade.init(calendarLocator.logins, calendarLocator.connectivityModel)
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(calendarLocator.desktopSettingsFacade))
 		}
 
@@ -130,7 +132,7 @@ import("../../ui/translations/en.js")
 		calendarLocator.logins.addPostLoginAction(async () => {
 			return {
 				async onPartialLoginSuccess() {
-					if (Singletons.envProvider.isApp()) {
+					if (EnvProviderSingleton.envProvider.isApp()) {
 						calendarLocator.fileApp.clearFileData().catch((e) => console.log("Failed to clean file data", e))
 					}
 				},
@@ -138,7 +140,7 @@ import("../../ui/translations/en.js")
 			}
 		})
 
-		if (!Singletons.envProvider.isBrowser() && !Singletons.envProvider.isAdminClient()) {
+		if (!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 			calendarLocator.logins.addPostLoginAction(async () => {
 				const { CalendarPostLoginAction } = await import("../common/offline/CalendarPostLoginAction.js")
 				return new CalendarPostLoginAction(
@@ -454,7 +456,7 @@ import("../../ui/translations/en.js")
 
 		// We need to initialize native once we start the mithril routing, specifically for the case of mailto handling in android
 		// If native starts telling the web side to navigate too early, mithril won't be ready and the requests will be lost
-		if (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			await calendarLocator.native.init()
 		}
 		// if (isDesktop()) {

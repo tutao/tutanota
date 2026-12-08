@@ -11,10 +11,10 @@ import { BrowserType } from "../../platform-kit/app-env/boot/ClientConstants"
 import { ToggleButton } from "./buttons/ToggleButton.js"
 import { IconButton, IconButtonAttrs } from "./IconButton.js"
 import { ButtonSize } from "./ButtonSize.js"
-import { Singletons } from "../../platform-kit/singletons/singleton"
 import { Dialog } from "./Dialog.js"
 import { ColorPickerView } from "./colorPicker/ColorPickerView.js"
 import { theme } from "../theme"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 export interface RichTextToolbarAttrs {
 	editor: Editor
@@ -54,8 +54,8 @@ export class RichTextToolbar implements Component<RichTextToolbarAttrs> {
 				style: {
 					top: "0px",
 					position:
-						Singletons.clientDetector.browser === BrowserType.SAFARI
-							? Singletons.clientDetector.isMacOS
+						ClientDetectorSingleton.clientDetector.browser === BrowserType.SAFARI
+							? ClientDetectorSingleton.clientDetector.isMacOS
 								? "-webkit-sticky" // safari on macos
 								: "inherit" // sticky changes the rendering order on iOS
 							: "sticky", // normal browsers

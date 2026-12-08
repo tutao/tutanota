@@ -1,5 +1,5 @@
 import { showProgressDialog } from "../../../../../ui/dialogs/ProgressDialog.js"
-import { EnvProvider, ProgrammingError, SecondFactorType } from "@tutao/app-env"
+import { EnvProvider, ProgrammingError, SecondFactorType, EnvProviderSingleton } from "@tutao/app-env"
 import type { DropDownSelectorAttrs } from "../../../../../ui/base/DropDownSelector.js"
 import { DropDownSelector } from "../../../../../ui/base/DropDownSelector.js"
 import { lang } from "../../../../../ui/utils/LanguageViewModel.js"
@@ -22,7 +22,6 @@ import { UserError } from "../../../api/main/UserError.js"
 import { NotAuthorizedError } from "@tutao/rest-client/error"
 import { PrimaryButton } from "../../../../../ui/base/buttons/VariantButtons.js"
 import { User } from "@tutao/entities/sys"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 export interface SecondFactorEditDialogAttrs {
 	allowCancel?: boolean
@@ -146,12 +145,12 @@ export class SecondFactorEditDialog {
 		return m(".mb-16", [
 			m(LegacyTextField, {
 				label: "totpSecret_label",
-				helpLabel: () => lang.get(Singletons.envProvider.isApp() ? "totpTransferSecretApp_msg" : "totpTransferSecret_msg"),
+				helpLabel: () => lang.get(EnvProviderSingleton.envProvider.isApp() ? "totpTransferSecretApp_msg" : "totpTransferSecret_msg"),
 				value: this.model.totpKeys.readableKey,
 				injectionsRight: () => m(IconButton, copyButtonAttrs),
 				isReadOnly: true,
 			}),
-			Singletons.envProvider.isApp()
+			EnvProviderSingleton.envProvider.isApp()
 				? m(
 						".pt-16",
 						m(PrimaryButton, {

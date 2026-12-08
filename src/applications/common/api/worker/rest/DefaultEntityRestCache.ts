@@ -24,7 +24,7 @@ import {
 	ValueTypeEnum,
 } from "@tutao/meta"
 import { assertNotNull, getFirstOrThrow, groupBy, isNotEmpty, isNotNull, lastThrow, lazyAsync, Nullable } from "@tutao/utils"
-import { EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { ENTITY_EVENT_BATCH_EXPIRE_MS } from "../../../../../app-kit/local-store/event/EventBusClient.js"
 import { DecryptedParsedInstance, OwnerEncSessionKeyProvider, PatchMerger, TypeModelResolver } from "@tutao/instance-pipeline"
 import { LastProcessedEventBatchProvider } from "../../../../../platform-kit/network/LastProcessedEventBatchProvider.js"
@@ -71,7 +71,6 @@ import {
 	getCacheModeBehavior,
 } from "../../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { KdfNonce } from "@tutao/crypto"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -839,7 +838,7 @@ export class DefaultEntityRestCache implements EntityRestCache {
 	private shouldUseCache(typeRef: TypeRef<any>, opts?: EntityRestClientLoadOptions): boolean {
 		// if the cacheStorage for some reason is not (yet) initialized we can not use the cache,
 		// but still want to be able to use the client and do a login, etc.
-		if (!Singletons.envProvider.isTest() && !this.cacheStorage.isInitialized()) {
+		if (!EnvProviderSingleton.envProvider.isTest() && !this.cacheStorage.isInitialized()) {
 			return false
 		}
 

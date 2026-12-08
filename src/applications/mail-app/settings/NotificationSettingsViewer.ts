@@ -7,7 +7,7 @@ import { lang } from "../../../ui/utils/LanguageViewModel.js"
 import { IconButton } from "../../../ui/base/IconButton.js"
 import { Icons } from "../../../ui/base/icons/Icons.js"
 import { ButtonSize } from "../../../ui/base/ButtonSize.js"
-import { EnvProvider, PushServiceType } from "../../../platform-kit/app-env"
+import { EnvProvider, PushServiceType, EnvProviderSingleton } from "../../../platform-kit/app-env"
 import { mailLocator } from "../mailLocator.js"
 import { UpdatableSettingsViewer } from "../../common/settings/Interfaces.js"
 import { NotificationContentSelector } from "./NotificationContentSelector.js"
@@ -20,7 +20,6 @@ import { PushIdentifier, PushIdentifierTypeRef, User } from "@tutao/entities/sys
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { NotFoundError } from "@tutao/rest-client/error"
 import { elementIdToId } from "@tutao/meta"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 	private extendedNotificationMode: ExtendedNotificationMode | null = null
@@ -33,12 +32,16 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 	constructor() {
 		this.expanded = stream<boolean>(false)
 		this.user = locator.logins.getUserController().user
-		this.model = new NotificationSettingsViewerModel(Singletons.envProvider.isBrowser() ? null : locator.pushService, this.user, locator.entityClient)
+		this.model = new NotificationSettingsViewerModel(
+			EnvProviderSingleton.envProvider.isBrowser() ? null : locator.pushService,
+			this.user,
+			locator.entityClient,
+		)
 
-		if (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			const promises: Promise<any>[] = [locator.pushService.getExtendedNotificationMode()]
 
-			if (Singletons.envProvider.isApp()) {
+			if (EnvProviderSingleton.envProvider.isApp()) {
 				promises.push(
 					locator.systemPermissionHandler.hasPermission(PermissionType.Notification),
 					locator.pushService.getReceiveCalendarNotificationConfig(),
@@ -46,7 +49,7 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 			}
 			Promise.all(promises).then(([extendedNotificationMode, hasPermission, canReceiveCalendarNotifications]) => {
 				this.extendedNotificationMode = extendedNotificationMode
-				if (Singletons.envProvider.isApp()) {
+				if (EnvProviderSingleton.envProvider.isApp()) {
 					if (this.hasNotificationPermission !== hasPermission) this.hasNotificationPermission = hasPermission
 					if (this.receiveCalendarNotifications !== canReceiveCalendarNotifications)
 						this.receiveCalendarNotifications = canReceiveCalendarNotifications
@@ -62,7 +65,7 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 		identifier.disabled = !identifier.disabled
 		locator.entityClient.update(identifier).then(() => m.redraw)
 
-		if (!Singletons.envProvider.isBrowser() && identifier.identifier === this.model.getCurrentIdentifier()) {
+		if (!EnvProviderSingleton.envProvider.isBrowser() && identifier.identifier === this.model.getCurrentIdentifier()) {
 			if (identifier.disabled) {
 				locator.pushService.invalidateAlarmsForUser(elementIdToId(this.user._id))
 			} else {
@@ -84,7 +87,8 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 
 		const rows = this.model.getLoadedPushIdentifiers().map((identifier) => {
 			const isCurrentDevice =
-				(Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) && identifier.identifier === this.model.getCurrentIdentifier()
+				(EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) &&
+				identifier.identifier === this.model.getCurrentIdentifier()
 
 			return m(IdentifierRow, {
 				name: this.identifierDisplayName(isCurrentDevice, identifier.pushServiceType, identifier.displayName),
@@ -118,7 +122,7 @@ export class NotificationSettingsViewer implements UpdatableSettingsViewer {
 							}),
 						)
 					: null,
-				Singletons.envProvider.isApp() ? this.renderCalendarNotificationsDropdown() : null,
+				EnvProviderSingleton.envProvider.isApp() ? this.renderCalendarNotificationsDropdown() : null,
 				m("#targets", m(NotificationTargetsList, { rows, rowAdd, onExpandedChange: this.expanded } satisfies NotificationTargetsListAttrs)),
 			]),
 		])

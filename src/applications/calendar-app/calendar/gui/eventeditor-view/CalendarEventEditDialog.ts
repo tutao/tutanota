@@ -27,8 +27,8 @@ import { getStartOfTheWeekOffsetForUser } from "../../../../common/misc/weekOffs
 import { getTimeFormatForUser } from "../../../../common/api/common/utils/UserUtils"
 import { PosRect } from "../../../../../ui/utils/PosRect"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../../platform-kit/singletons/singleton"
 import { convertTextToHtml } from "../../../../../ui/utils/FormatUtils"
+import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 const enum ConfirmationResult {
 	Cancel,
@@ -161,7 +161,7 @@ export class EventEditorDialog {
 				help: "save_action",
 			})
 
-		if (Singletons.clientDetector.isMobileDevice()) {
+		if (ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 			// Prevent focusing text field automatically on mobile. It opens keyboard and you don't see all details.
 			dialog.setFocusOnLoadFunction(noOp)
 		}

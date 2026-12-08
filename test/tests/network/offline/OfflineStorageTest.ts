@@ -55,7 +55,8 @@ import { OfflineMapper } from "../../../../src/platform-kit/instance-pipeline/Of
 import { InstanceDirection } from "../../../../src/platform-kit/instance-pipeline/ParsedValue"
 import { changeInstanceDirection } from "../../instance-pipeline/InstancePipelineTestUtils"
 import { OfflineStorageArgs } from "../../../../src/platform-kit/base/facades/CacheStorageLateInitializer"
-import { Singletons } from "../../../../src/platform-kit/singletons/singleton"
+
+import { EnvProviderSingleton } from "../../../../src/platform-kit/app-env"
 
 function incrementMailSetEntryId(mailSetEntryId, mailId, ms: number) {
 	const { receiveDate } = deconstructMailSetEntryId(mailSetEntryId)
@@ -118,7 +119,7 @@ o.spec("OfflineStorageDbTest", function () {
 			offlineMapper,
 			customCacheHandlerMap,
 			{},
-			Singletons.envProvider,
+			EnvProviderSingleton.envProvider,
 		)
 	})
 
@@ -161,7 +162,7 @@ o.spec("OfflineStorageDbTest", function () {
 						purgedWithCache: true,
 					},
 				},
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 			)
 			await storageWithMockedSql.init(new OfflineStorageArgs(userId, databaseKey, false))
 			verify(sqlMock.run("some statement will be run here", []))
@@ -200,7 +201,7 @@ o.spec("OfflineStorageDbTest", function () {
 						purgedWithCache: true,
 					},
 				},
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 			)
 			await storageWithMockedSql.init(new OfflineStorageArgs(userId, databaseKey, false))
 			await storageWithMockedSql.purgeStorage()
@@ -240,7 +241,7 @@ o.spec("OfflineStorageDbTest", function () {
 						purgedWithCache: true,
 					},
 				},
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 			)
 			await storageWithMockedSql.init(new OfflineStorageArgs(userId, databaseKey, false))
 			await storageWithMockedSql.purgeStorage()
@@ -266,7 +267,7 @@ o.spec("OfflineStorageDbTest", function () {
 						purgedWithCache: false,
 					},
 				},
-				Singletons.envProvider,
+				EnvProviderSingleton.envProvider,
 			)
 
 			when(migratorMock.migrate(storageWithMockedSql)).thenDo(() => {

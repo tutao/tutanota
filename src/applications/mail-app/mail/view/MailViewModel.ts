@@ -67,7 +67,7 @@ import { MailSearchModel } from "../../search/model/MailSearchModel"
 import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
 import { LoginController } from "../../../common/api/main/LoginController"
 import { ExpandedInboxRuleHandler } from "../model/ExpandedInboxRuleHandler"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface MailOpenedListener {
 	onEmailOpened(mail: Mail): unknown
@@ -454,7 +454,7 @@ export class MailViewModel {
 	}
 
 	isExportingMailsAllowed(): boolean {
-		return this.mailModel.isExportingMailsAllowed() && !Singletons.clientDetector.isMobileDevice()
+		return this.mailModel.isExportingMailsAllowed() && !ClientDetectorSingleton.clientDetector.isMobileDevice()
 	}
 
 	private async getFolderForUserInbox(): Promise<MailSet> {

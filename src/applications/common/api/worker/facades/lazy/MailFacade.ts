@@ -12,7 +12,7 @@ import {
 	listIdPart,
 	OperationType,
 } from "@tutao/meta"
-import { CryptoProtocolVersion, EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus, ProgrammingError } from "@tutao/app-env"
+import { CryptoProtocolVersion, EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import {
 	AeadCipherVersion,
 	Aes,
@@ -197,7 +197,6 @@ import { UNCOMPRESSED_MAX_SIZE } from "../../../../../../platform-kit/instance-p
 import { InstanceKeyFacade } from "../../../../../../platform-kit/base/base-crypto/InstanceKeyFacade"
 import { InboxRuleModel } from "../../../../../mail-app/mail/model/InboxRuleModel"
 import { isNull } from "../../../../../../platform-kit/utils/Utils"
-import { Singletons } from "../../../../../../platform-kit/singletons/singleton"
 import { TsIterable } from "@tutao/lang-api"
 import { freshVersioned } from "../../../../../../platform-kit/crypto/CryptoUtils"
 
@@ -444,7 +443,7 @@ export class MailFacade {
 			)
 		} else {
 			// user added attachment
-			if (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) {
+			if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 				const { location } = await this.fileApp.writeDataFile(providedFile)
 				referenceTokens = await this.blobFacade.encryptAndUploadNative(
 					ArchiveDataType.Attachments,
@@ -743,7 +742,7 @@ export class MailFacade {
 			.then((attachments) => attachments.filter(isNotNull))
 			.then((it) => {
 				// only delete the temporary files after all attachments have been uploaded
-				if (Singletons.envProvider.isApp() || Singletons.envProvider.isDesktop()) {
+				if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 					this.fileApp.clearFileData().catch((e) => console.warn("Failed to clear files", e))
 				}
 

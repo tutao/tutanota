@@ -16,7 +16,7 @@ import * as restError from "../../../../src/platform-kit/rest-client/error"
 import { MailFacade } from "../../../../src/applications/common/api/worker/facades/lazy/MailFacade.js"
 import { FileController } from "../../../../src/applications/common/file/FileController.js"
 import { createTestEntity } from "../../TestUtils.js"
-import { EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus } from "../../../../src/platform-kit/app-env"
+import { EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus, EnvProviderSingleton } from "../../../../src/platform-kit/app-env"
 import { CryptoFacade } from "../../../../src/platform-kit/base/base-crypto/CryptoFacade.js"
 import { ContactImporter } from "../../../../src/applications/mail-app/contacts/ContactImporter.js"
 import { MailboxDetail, MailboxModel } from "../../../../src/applications/common/mailFunctionality/MailboxModel.js"
@@ -44,7 +44,6 @@ import { GroupInfoTypeRef } from "@tutao/entities/sys"
 import { ExternalImageRule, MailPhishingStatus, MailState } from "../../../../src/entities/tutanota/Utils"
 import { AttachmentDownloader } from "../../../../src/applications/mail-app/mail/view/MailGuiUtils"
 import { InboxRuleModel } from "../../../../src/applications/mail-app/mail/model/InboxRuleModel"
-import { Singletons } from "../../../../src/platform-kit/singletons/singleton"
 
 o.spec("MailViewerViewModel", function () {
 	let mail: Mail
@@ -257,7 +256,7 @@ o.spec("MailViewerViewModel", function () {
 			const unsubscribeAction = unsubscribeActions.shift()!
 			const postResult = await viewModel.unsubscribePost(unsubscribeAction)
 
-			if (!Singletons.envProvider.isBrowser()) {
+			if (!EnvProviderSingleton.envProvider.isBrowser()) {
 				verify(commonSystemFacade.executePostRequest(unsubscribeAction.requestUrl, LIST_UNSUBSCRIBE_POST_PAYLOAD), {
 					times: expectedPostResult ? 1 : 0,
 				})

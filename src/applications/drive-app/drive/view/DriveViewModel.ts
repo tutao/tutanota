@@ -7,7 +7,7 @@ import { assertNotNull, debounceStart, last, lazyAsync, promiseMap } from "@tuta
 import { DriveTransfers, DriveTransferState } from "./DriveTransferController"
 import { getDefaultSenderFromUser } from "../../../common/mailFunctionality/SharedMailUtils"
 import { EventController } from "../../../common/api/main/EventController"
-import { TimeConstants, TutanotaConstants } from "@tutao/app-env"
+import { EnvProviderSingleton, TimeConstants, TutanotaConstants } from "@tutao/app-env"
 import { ListModel } from "../../../common/misc/ListModel"
 import { ListAutoSelectBehavior } from "../../../common/misc/DeviceConfig"
 import { ListFetchResult, ListItemSelectionCallbacks } from "../../../../ui/base/ListUtils"
@@ -49,7 +49,6 @@ import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common
 import { SyncListener, SyncTracker } from "../../../common/api/main/SyncTracker"
 import { NameTooLongError } from "../../../common/api/common/error/NameTooLongError"
 import { DuplicateFilesDialogDecision, showDriveDuplicateFileDialog } from "./DriveDuplicateFileDialog"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 import { memoizedWithHiddenArgument } from "../../../../ui/utils/memoized"
 
 export interface RegularFolder {
@@ -550,7 +549,7 @@ export class DriveViewModel {
 	}
 
 	async filesDropped(files: File[], folderTransferItems: FileSystemDirectoryEntry[]) {
-		if (Singletons.envProvider.isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			const webFileResolver = assertNotNull(this.webFileResolver)
 			const fileRefs = await promiseMap(files, (file) => webFileResolver.resolveWebFile(file))
 

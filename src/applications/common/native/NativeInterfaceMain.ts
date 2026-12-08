@@ -1,4 +1,4 @@
-import { EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { MessageDispatcher } from "../../../app-kit/native-bridge/shared/MessageDispatcher.js"
 import type { DeferredObject } from "@tutao/utils"
 import { defer } from "@tutao/utils"
@@ -9,7 +9,6 @@ import { DesktopNativeTransport } from "../../../app-kit/native-bridge/main/Desk
 import { IosNativeTransport } from "../../../app-kit/native-bridge/main/IosNativeTransport.js"
 import { Request, Transport } from "../../../app-kit/native-bridge/shared/MessageTypes"
 import { objToError } from "../api/common/utils/ErrorUtils"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertMainOrNode()
 
@@ -23,13 +22,13 @@ export class NativeInterfaceMain implements NativeInterface {
 	async init() {
 		let transport: Transport<NativeRequestType, JsRequestType>
 
-		if (Singletons.envProvider.isAndroidApp()) {
+		if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 			const androidTransport = new AndroidNativeTransport(window)
 			androidTransport.start()
 			transport = androidTransport
-		} else if (Singletons.envProvider.isIOSApp()) {
+		} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 			transport = new IosNativeTransport(window)
-		} else if (Singletons.envProvider.isDesktop() || Singletons.envProvider.isAdminClient()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient()) {
 			transport = new DesktopNativeTransport(window.nativeApp)
 		} else {
 			throw new ProgrammingError("Tried to create a native interface in the browser")

@@ -36,7 +36,15 @@ import { InfoLink, lang, Translation } from "../../../../ui/utils/LanguageViewMo
 import { MailboxDetail, MailboxModel } from "../../../common/mailFunctionality/MailboxModel.js"
 import { checkApprovalStatus } from "../../../common/misc/LoginUtils"
 import { locator } from "../../../common/api/main/CommonLocator"
-import { FeatureType, MailAuthenticationStatus, ProgrammingError, TimeConstants, TutanotaConstants, UpgradePromptType } from "@tutao/app-env"
+import {
+	FeatureType,
+	MailAuthenticationStatus,
+	ProgrammingError,
+	EnvProviderSingleton,
+	TimeConstants,
+	TutanotaConstants,
+	UpgradePromptType,
+} from "@tutao/app-env"
 import { isOfflineError, TooManyRequestsError } from "@tutao/rest-client/error"
 import type { DialogHeaderBarAttrs } from "../../../../ui/base/DialogHeaderBar"
 import { Button, ButtonColor, ButtonType } from "../../../../ui/base/Button.js"
@@ -154,7 +162,8 @@ import type { NativeFileApp } from "../../../../app-kit/native-bridge/common/Fil
 import { formatDate, formatDateWithWeekdayAndYear } from "../../../../ui/utils/Formatter"
 import { AriaPopupType } from "../../../../ui/AriaUtils"
 import { keyboardEventFrom } from "../../../../ui/base/GuiUtils" // Interval where we save drafts locally.
-import { Singletons } from "../../../../platform-kit/singletons/singleton" // Interval where we save drafts locally.
+// Interval where we save drafts locally.
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 // Interval where we save drafts locally.
 //
@@ -263,7 +272,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					blockExternalContent: !isPaste && this.blockExternalContent,
 				})
 
-				if (isPaste && Singletons.envProvider.isIOSApp()) {
+				if (isPaste && EnvProviderSingleton.envProvider.isIOSApp()) {
 					// For iOS, we want to clear styling because WebKit, when copying, includes way more styling than
 					// desired (regardless of the origin of the text) and all of this styling is then pasted in. This
 					// results in emails being sent with light text and sans-serif fonts that the user did not manually
@@ -897,7 +906,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					this.templateModel ? m(IconButton, templatePopupButtonAttrs) : null,
 					toolbarButton(),
 					m(IconButton, attachFilesButtonAttrs),
-					this.sendMailModel.isDriveEnabled() && !Singletons.envProvider.isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
+					this.sendMailModel.isDriveEnabled() && !EnvProviderSingleton.envProvider.isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
 				]),
 				m("hr.hr"),
 				m(
@@ -1052,7 +1061,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				m(RichTextToolbar, {
 					editor: this.editor,
 					//Inline images require transporting over IPC boundary and we have not implemented a suitable way yet
-					imageButtonClickHandler: Singletons.envProvider.isApp()
+					imageButtonClickHandler: EnvProviderSingleton.envProvider.isApp()
 						? null
 						: (event: Event) => this.imageButtonClickHandler(model, (event.target as HTMLElement).getBoundingClientRect()),
 				}),
@@ -1508,7 +1517,7 @@ async function createMailEditorDialog(
 			saveStatus = stream<SaveStatus>({ status: SaveStatusEnum.Saved })
 		}
 
-		if (Singletons.clientDetector.isCalendarApp()) {
+		if (ClientDetectorSingleton.clientDetector.isCalendarApp()) {
 			return dialog.close()
 		}
 
@@ -1556,10 +1565,10 @@ async function createMailEditorDialog(
 		},
 		middle: dialogTitleTranslationKey(model.getConversationType()),
 		create: () => {
-			if (Singletons.envProvider.isBrowser()) {
+			if (EnvProviderSingleton.envProvider.isBrowser()) {
 				// Have a simple listener on browser, so their browser will make the user ask if they are sure they want to close when closing the tab/window
 				windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {})
-			} else if (Singletons.envProvider.isDesktop()) {
+			} else if (EnvProviderSingleton.envProvider.isDesktop()) {
 				// Simulate clicking the Close button when on the desktop so they can see they can save a draft rather than completely closing it
 				windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {
 					minimize()
@@ -1820,7 +1829,7 @@ async function confirmNewEditor(autosaveFacade: AutosaveFacade, minimizedEditorV
  * Prompts for confirmation, resolves attachments, check for the size limit.
  */
 async function processMailtoAttachmentsOnDesktop(fileApp: NativeFileApp, rawAttachmentUrls: readonly string[]): Promise<Attachment[]> {
-	if (!Singletons.envProvider.isDesktop()) {
+	if (!EnvProviderSingleton.envProvider.isDesktop()) {
 		throw new ProgrammingError()
 	}
 	// Limit number of attachments as untrusted URL could lock up the app otherwise
@@ -1880,7 +1889,7 @@ export async function newMailtoUrlMailEditor(mailtoUrl: string, confidential: bo
 	const mailTo = parseMailtoUrl(mailtoUrl)
 	let attachments: readonly Attachment[]
 
-	if (Singletons.envProvider.isDesktop() && mailTo.attach) {
+	if (EnvProviderSingleton.envProvider.isDesktop() && mailTo.attach) {
 		attachments = await processMailtoAttachmentsOnDesktop(locator.fileApp, mailTo.attach)
 	} else {
 		attachments = []
@@ -1925,7 +1934,7 @@ export async function newMailEditorFromTemplate(
 		model,
 		new AttachmentDownloader(
 			locator.fileController,
-			Singletons.envProvider.isBrowser() ? null : mailLocator.fileApp,
+			EnvProviderSingleton.envProvider.isBrowser() ? null : mailLocator.fileApp,
 			locator.transferProgressDispatcher,
 			driveModel,
 			(action) => mailLocator.showDriveDestinationPickerDialog(action),
@@ -2006,7 +2015,7 @@ export async function writeGiftCardMail(link: string, mailboxDetails?: MailboxDe
 				model,
 				new AttachmentDownloader(
 					locator.fileController,
-					Singletons.envProvider.isBrowser() ? null : locator.fileApp,
+					EnvProviderSingleton.envProvider.isBrowser() ? null : locator.fileApp,
 					locator.transferProgressDispatcher,
 					driveModel,
 					(action) => mailLocator.showDriveDestinationPickerDialog(action),

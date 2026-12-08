@@ -1,6 +1,6 @@
 import type { DeferredObject, lazy, lazyAsync } from "@tutao/utils"
 import { assertNotNull, defer } from "@tutao/utils"
-import { EnvProvider, FeatureType, InvalidModelError, ProgrammingError, SessionType } from "@tutao/app-env"
+import { EnvProvider, FeatureType, InvalidModelError, ProgrammingError, SessionType, EnvProviderSingleton } from "@tutao/app-env"
 import type { UserController, UserControllerInitData } from "./UserController"
 import { getWhitelabelCustomizations } from "../../../../ui/utils/WhitelabelUtils.js"
 import { NotFoundError } from "@tutao/rest-client/error"
@@ -15,7 +15,7 @@ import { PostLoginAction } from "../../../../app-kit/native-bridge/common/PostLo
 import { CacheMode } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { elementIdToId } from "@tutao/meta"
 import { PreLogoutAction } from "../../../../app-kit/native-bridge/common/PreLogoutAction"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -58,11 +58,25 @@ export class LoginController {
 	 * @param password
 	 */
 	async createPostSignupSession(username: string, password: string) {
-		return await this.loginFacade.createSession(username, password, Singletons.clientDetector.getIdentifier(), SessionType.Persistent, null, true)
+		return await this.loginFacade.createSession(
+			username,
+			password,
+			ClientDetectorSingleton.clientDetector.getIdentifier(),
+			SessionType.Persistent,
+			null,
+			true,
+		)
 	}
 
 	async createTemporarySessionOnly(username: string, password: string) {
-		return await this.loginFacade.createSession(username, password, Singletons.clientDetector.getIdentifier(), SessionType.Temporary, null, true)
+		return await this.loginFacade.createSession(
+			username,
+			password,
+			ClientDetectorSingleton.clientDetector.getIdentifier(),
+			SessionType.Temporary,
+			null,
+			true,
+		)
 	}
 
 	async deleteSession(accessToken: Base64Url): Promise<void> {
@@ -82,7 +96,13 @@ export class LoginController {
 		sessionType: SessionType,
 		databaseKey: Uint8Array<ArrayBuffer> | null = null,
 	): Promise<NewSessionData> {
-		const newSessionData = await this.loginFacade.createSession(username, password, Singletons.clientDetector.getIdentifier(), sessionType, databaseKey)
+		const newSessionData = await this.loginFacade.createSession(
+			username,
+			password,
+			ClientDetectorSingleton.clientDetector.getIdentifier(),
+			sessionType,
+			databaseKey,
+		)
 		const { user, credentials, sessionId, userGroupInfo } = newSessionData
 		await this.onPartialLoginSuccess(
 			{
@@ -110,7 +130,7 @@ export class LoginController {
 		const { initUserController } = await import("./UserController")
 		this.userController = await initUserController(initData)
 
-		if (!Singletons.envProvider.isAdminClient()) {
+		if (!EnvProviderSingleton.envProvider.isAdminClient()) {
 			await this.loadCustomizations()
 		}
 		await this._determineIfWhitelabel()

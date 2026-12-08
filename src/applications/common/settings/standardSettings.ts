@@ -3,7 +3,7 @@ import { SettingsViewSection } from "./Interfaces"
 import { LoginSettingsViewer } from "./login/LoginSettingsViewer"
 import { AppearanceSettingsViewer } from "./AppearanceSettingsViewer"
 import { WhitelabelSettingsViewer } from "./whitelabel/WhitelabelSettingsViewer"
-import { EnvProvider, FeatureType, PaymentSetup } from "@tutao/app-env"
+import { EnvProvider, FeatureType, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
 import { shouldHideBusinessPlans } from "../subscription/utils/SubscriptionUtils"
 import { SubscriptionSettingsViewer } from "./subscription/SubscriptionSettingsViewer"
 import { PaymentViewer } from "../subscription/PaymentViewer"
@@ -20,7 +20,6 @@ import { ThemeController } from "../../../ui/ThemeController"
 import { WhitelabelThemeGenerator } from "../../../ui/WhitelabelThemeGenerator"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { UserController } from "../api/main/UserController"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 export function calendarSettings(entityClient: EntityClient, userController: UserController): SettingsFolder<void> {
 	return new SettingsFolder(
@@ -79,7 +78,7 @@ export function subscriptionSettingsSection(logins: LoginController, mobilePayme
 				() => "adminSubscription_label",
 				() => Icons.TrophyFilled,
 				"subscription",
-				() => new SubscriptionSettingsViewer(Singletons.envProvider.getPaymentSetup() !== PaymentSetup.Default ? mobilePaymentsFacade : null),
+				() => new SubscriptionSettingsViewer(EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default ? mobilePaymentsFacade : null),
 				undefined,
 			).setIsVisibleHandler(() => shouldShowSubscriptionSetting()),
 			new SettingsFolder<void>(

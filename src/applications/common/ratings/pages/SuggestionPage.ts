@@ -12,7 +12,8 @@ import { SURVEY_VERSION_NUMBER } from "../../subscription/LeavingUserSurveyConst
 import { DynamicColorSvg } from "../../../../ui/base/DynamicColorSvg.js"
 import { createSurveyData, createSurveyDataPostIn, SurveyService_POST } from "@tutao/entities/sys"
 import { TriggerType } from "../UserSatisfactionUtils"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 interface SuggestionPageAttrs {
 	dialog: Dialog
@@ -42,7 +43,7 @@ export class SuggestionPage implements Component<SuggestionPageAttrs> {
 						},
 					},
 					m(DynamicColorSvg, {
-						path: `${Singletons.envProvider.getPathPrefix()}/images/dynamic-color-svg/on-your-mind.svg`,
+						path: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/on-your-mind.svg`,
 					}),
 				),
 				m(".h3.text-center.pt-8.pb-8", lang.get("ratingSuggestionPage_title")),
@@ -92,7 +93,7 @@ export class SuggestionPage implements Component<SuggestionPageAttrs> {
 						details: this.textFieldInput,
 						reason: "33", // 33 == "Provide details"
 						clientVersion: env.versionNumber,
-						clientPlatform: Singletons.clientDetector.getClientPlatform().valueOf().toString(),
+						clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 					}),
 					surveyType: this.getSurveyType(),
 				}),

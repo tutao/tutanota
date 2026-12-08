@@ -53,7 +53,7 @@ import { SearchViewSearchBar } from "../../../common/search/SearchViewSearchBar"
 import { Dialog } from "../../../../ui/base/Dialog"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { Styles } from "../../../../ui/styles"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface ContactSearchViewAttrs extends TopLevelAttrs {
 	drawerAttrs: DrawerMenuAttrs
@@ -277,7 +277,7 @@ export class ContactSearchView extends BaseTopLevelView implements TopLevelView<
 						},
 						icon: Icons.CalendarFilled,
 					},
-					!Singletons.clientDetector.isMailApp() && this.searchViewModel.isDriveEnabled()
+					!ClientDetectorSingleton.clientDetector.isMailApp() && this.searchViewModel.isDriveEnabled()
 						? {
 								label: "driveView_action",
 								click: () => {

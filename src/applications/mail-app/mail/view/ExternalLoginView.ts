@@ -26,7 +26,7 @@ import { renderInfoLinks } from "../../../common/gui/RenderLoginInfoLinks.js"
 import { EnvProvider } from "../../../../platform-kit/app-env"
 import { asKdfType, KdfType } from "../../../../platform-kit/base/base-crypto/Constants"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -58,7 +58,7 @@ export class ExternalLoginViewModel {
 
 	private async doFormLogin() {
 		const password = this.password
-		const clientIdentifier = Singletons.clientDetector.browser + " " + Singletons.clientDetector.device
+		const clientIdentifier = ClientDetectorSingleton.clientDetector.browser + " " + ClientDetectorSingleton.clientDetector.device
 		const persistentSession = this.doSavePassword
 
 		const sessionType = persistentSession ? SessionType.Persistent : SessionType.Login

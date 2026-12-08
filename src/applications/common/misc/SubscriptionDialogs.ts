@@ -5,11 +5,10 @@ import type { ClickHandler } from "../../../ui/base/GuiUtils"
 import { locator } from "../api/main/CommonLocator"
 import type { UserController } from "../api/main/UserController.js"
 import { GENERATED_MAX_ID } from "@tutao/meta"
-import { EnvProvider, PaymentSetup, ProgrammingError, TutanotaConstants, UpgradePromptType } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, ProgrammingError, EnvProviderSingleton, TutanotaConstants, UpgradePromptType } from "@tutao/app-env"
 import { BookingTypeRef } from "@tutao/entities/sys"
 import { AvailablePlanType, NewBusinessPlans, NewPaidPlans, NewPersonalPlans, PaymentMethodType } from "../../../entities/sys/Utils"
 import { windowFacade } from "./WindowFacade"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 let upgradeDialogShowing = false
 
@@ -168,11 +167,14 @@ export async function showManageSubscriptionThroughExternalStoreDialog(paymentMe
 }
 
 export function openExternalSubscriptionPage(paymentMethod?: PaymentMethodType | null) {
-	if (paymentMethod === PaymentMethodType.AppStore || (paymentMethod == null && Singletons.envProvider.getPaymentSetup() === PaymentSetup.Appstore)) {
+	if (
+		paymentMethod === PaymentMethodType.AppStore ||
+		(paymentMethod == null && EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Appstore)
+	) {
 		windowFacade.openLink("https://apps.apple.com/account/subscriptions")
 	} else if (
 		paymentMethod === PaymentMethodType.GooglePlay ||
-		(paymentMethod == null && Singletons.envProvider.getPaymentSetup() === PaymentSetup.Playstore)
+		(paymentMethod == null && EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Playstore)
 	) {
 		windowFacade.openLink("https://play.google.com/store/account/subscriptions")
 	}

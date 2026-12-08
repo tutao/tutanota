@@ -1,4 +1,4 @@
-import { isNotNull, Nullable, ProgrammingError, RuntimeInfo, TsJson, TsRecord } from "@tutao/lang-api"
+import { assert, assertNotNull, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, structuredClone, TsJson, TsRecord } from "@tutao/lang-api"
 import { ClientType } from "./TutanotaConstants"
 
 // keep in sync with LaunchHtml.js meta tag title
@@ -286,5 +286,30 @@ export class EnvProvider {
 
 	public static isTest(): boolean {
 		return globalThis.env.mode === Mode.Test
+	}
+}
+
+/**
+ * @TTranspileIgnore
+ */
+export class EnvProviderSingleton {
+	private static _envProvider: Nullable<EnvProvider> = null
+	public static get envProvider(): EnvProvider {
+		if (isNull(EnvProviderSingleton._envProvider)) {
+			EnvProviderSingleton._envProvider = new EnvProvider(assertNotNull(globalThis.env, "global env is not yet defined"))
+		}
+		return EnvProviderSingleton._envProvider
+	}
+
+	public static async withOverriddenEnvForTest<R>(override: Partial<EnvType>, action: () => R): Promise<R> {
+		assert(EnvProvider.isTest(), "This method is only meant for testing")
+
+		const previousEnv = structuredClone(globalThis.env)
+		Object.assign(globalThis.env, override)
+		try {
+			return await action()
+		} finally {
+			Object.assign(globalThis.env, previousEnv)
+		}
 	}
 }

@@ -5,7 +5,7 @@ import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient.js"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate.js"
-import { EnvProvider, ProgrammingError, TutanotaConstants } from "../../../../platform-kit/app-env"
+import { EnvProvider, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "../../../../platform-kit/app-env"
 import type { CalendarFacade } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
 import type { NativeInterface } from "../../../../app-kit/native-bridge/common/NativeInterface.js"
 import { NativeFileApp } from "../../../../app-kit/native-bridge/common/FileApp.js"
@@ -64,7 +64,6 @@ import { OfflineMapper } from "../../../../platform-kit/instance-pipeline/Offlin
 import { CachingOfflineStorage } from "../../../../app-kit/local-store/CachingOfflineStorage"
 import { random } from "@tutao/crypto"
 import { DriveFileSharingFacade } from "../../../common/api/worker/facades/lazy/DriveFileSharingFacade"
-import { Singletons } from "../../../../platform-kit/singletons/singleton"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -126,13 +125,13 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 		return new PdfWriter(new TextEncoder(), undefined)
 	}
 
-	if (!Singletons.envProvider.isBrowser() && !Singletons.envProvider.isAdminClient()) {
+	if (!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 		locator.sqlCipherFacade = new SqlCipherFacadeSendDispatcher(locator.native)
 	}
 
 	// offlineStorageProvider and ephemeralStorageProvider reference locator.base.* lazily — only called during login init
 	let offlineStorageProvider: () => Promise<CachingOfflineStorage | null>
-	if (!Singletons.envProvider.isBrowser() && !Singletons.envProvider.isAdminClient()) {
+	if (!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 		offlineStorageProvider = async () => {
 			const customCacheHandler = new CustomCacheHandlerMap({
 				ref: UserTypeRef,
@@ -175,14 +174,14 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 	locator.cacheStorage = maybeUninitializedStorage
 
 	const lastProcessedEventBatchStorageFacade: lazyAsync<LastProcessedEventBatchProvider> = lazyMemoized(async () => {
-		if (Singletons.envProvider.isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			return new OfflineStorageLastProcessedEventBatchStorageFacade(locator.sqlCipherFacade)
 		} else {
 			return new NoOpLastProcessedEventBatchStorageFacade()
 		}
 	})
 
-	locator.identityKeyTrustDatabase = new LocalIdentityKeyTrustDatabase(locator.sqlCipherFacade, () => locator.base.login, Singletons.envProvider)
+	locator.identityKeyTrustDatabase = new LocalIdentityKeyTrustDatabase(locator.sqlCipherFacade, () => locator.base.login, EnvProviderSingleton.envProvider)
 
 	locator.cacheManagement = lazyMemoized(async () => {
 		const { CacheManagementFacade } = await import("../../../common/api/worker/facades/lazy/CacheManagementFacade.js")
@@ -199,8 +198,8 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 		cacheManagement: locator.cacheManagement,
 		identityKeyTrustDatabase: locator.identityKeyTrustDatabase,
 		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
-		rsa: await createRsaImplementation(worker, random, Singletons.envProvider),
-		fileFacade: Singletons.envProvider.isDesktopOrApp() ? new FileFacadeSendDispatcher(worker) : null,
+		rsa: await createRsaImplementation(worker, random, EnvProviderSingleton.envProvider),
+		fileFacade: EnvProviderSingleton.envProvider.isDesktopOrApp() ? new FileFacadeSendDispatcher(worker) : null,
 		nativeCryptoFacade: new NativeCryptoFacadeSendDispatcher(worker),
 		argon2idFacade: null,
 		entityMigratorFactory: ({
@@ -231,7 +230,7 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 			),
 		entityRestCache: (entityRestClient, patchMerger, typeModelResolver, lastProcessed) =>
 			new DefaultEntityRestCache(entityRestClient, maybeUninitializedStorage, typeModelResolver, patchMerger, lastProcessed),
-		envProvider: Singletons.envProvider,
+		envProvider: EnvProviderSingleton.envProvider,
 	})
 
 	locator.workerFacade = new WorkerFacade(locator.base.symmetricCipherUtils)
@@ -420,7 +419,7 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 		locator.base.cache as EntityRestCache,
 		locator.base.user,
 		locator.base.instancePipeline,
-		(path) => new WebSocket(Singletons.envProvider.getWebsocketBaseUrl(domainConfig) + path),
+		(path) => new WebSocket(EnvProviderSingleton.envProvider.getWebsocketBaseUrl(domainConfig) + path),
 		new SleepDetector(scheduler, dateProvider),
 		locator.base.typeModelResolver,
 		locator.base.crypto,

@@ -5,7 +5,7 @@ import m, { Children, Vnode, VnodeDOM } from "mithril"
 import type { DomainConfigProvider } from "../api/common/DomainConfigProvider"
 import { SettingsList } from "./SettingsList"
 import { isNotEmpty } from "@tutao/utils"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { SettingsSupportButton } from "./SettingsSupportButton"
 import { SettingsAboutLInk } from "./SettingsAboutLInk"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
@@ -24,7 +24,6 @@ import { NavButtonAttrs, NavButtonColor } from "../../../ui/base/NavButton"
 import { CustomerTypeRef } from "@tutao/entities/sys"
 import { windowFacade } from "../misc/WindowFacade"
 import { renderHeaderButtons } from "../../calendar-app/gui/HeaderButtons"
-import { Singletons } from "../../../platform-kit/singletons/singleton"
 
 export class MobileSettingsView extends BaseTopLevelView implements TopLevelView<MobileSettingsViewAttrs> {
 	viewSlider: ViewSlider
@@ -115,7 +114,8 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 					m(BackgroundColumnLayout, {
 						backgroundColor: theme.surface_container,
 						classes:
-							(this.isTabletView() ? "pr-16 pl-8 " : "") + (Singletons.envProvider.isAndroidApp() ? "bottom-safe-inset overflow-y-hidden" : ""),
+							(this.isTabletView() ? "pr-16 pl-8 " : "") +
+							(EnvProviderSingleton.envProvider.isAndroidApp() ? "bottom-safe-inset overflow-y-hidden" : ""),
 						columnLayout: m(
 							".mlr-safe-inset.fill-absolute.content-bg.border-radius-top-left-8.border-radius-top-right-8",
 							{
