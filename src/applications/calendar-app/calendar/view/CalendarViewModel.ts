@@ -409,10 +409,7 @@ export class CalendarViewModel implements EventDragHandlerCallbacks {
 		const selectedMonth = YearMonth.fromLocalJSDate(this.selectedDate())
 
 		try {
-			const hasNewPaidPlan = await this.eventsRepository.canLoadBirthdaysCalendar()
-			if (hasNewPaidPlan) {
-				await this.eventsRepository.loadBirthdaysFromContacts()
-			}
+			await this.eventsRepository.loadContactsBirthdaysIfInPlan()
 			await this.eventsRepository.loadMonthsIfNeeded(
 				// Months provided in order of priority: the selected month should be loaded first
 				[selectedMonth, selectedMonth.getNextMonth(), selectedMonth.getPreviousMonth()],

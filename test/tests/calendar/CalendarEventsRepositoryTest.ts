@@ -70,6 +70,8 @@ o.spec("CalendarEventRepositoryTest", function () {
 		initialCalendarMembership = object()
 		initialCalendarMembership.group = initialCalendarGroupId
 		when(userControllerMock.getCalendarMemberships()).thenReturn([initialCalendarMembership])
+		when(userControllerMock.isInternalUser()).thenReturn(true)
+		when(userControllerMock.isNewPaidPlan()).thenResolve(true)
 		when(loginControllerMock.getUserController()).thenReturn(userControllerMock)
 
 		when(calendarModelMock.getCalendarInfosStream()).thenReturn(calendarInfosStreamMock)

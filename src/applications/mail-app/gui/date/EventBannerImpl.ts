@@ -274,10 +274,7 @@ export async function loadEventsAroundInvite(
 			monthsToLoad.push(endMonth)
 		}
 	}
-	const hasNewPaidPlan = await eventsRepository.canLoadBirthdaysCalendar()
-	if (hasNewPaidPlan) {
-		await eventsRepository.loadBirthdaysFromContacts()
-	}
+	await eventsRepository.loadContactsBirthdaysIfInPlan()
 	await eventsRepository.loadMonthsIfNeeded(monthsToLoad, null, null, forceReload)
 	const events = eventsRepository.getDaysToEvents()() // Short and long events
 

@@ -130,11 +130,7 @@ export class CalendarSearchModel {
 
 		const resultItems: CalendarEvent[] = []
 
-		const canLoadBirthdaysCalendar = await calendarEventsRepository.canLoadBirthdaysCalendar()
-		if (canLoadBirthdaysCalendar) {
-			await calendarEventsRepository.loadBirthdaysFromContacts()
-		}
-
+		await calendarEventsRepository.loadContactsBirthdaysIfInPlan()
 		await calendarEventsRepository.loadMonthsIfNeeded(months, abortSignal, monitor)
 		monitor.completed()
 

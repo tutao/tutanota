@@ -56,7 +56,7 @@ export class CalendarEventsRepository {
 	private daysToEvents: Stream<DaysToEvents> = stream(new Map())
 	private calendarMemberships: string[]
 	private loadedMonths = new Set<number>()
-	private birthdaysLoadedFromContacts = false
+	private areContactsBirthdaysLoaded = false
 	private monthToBirthdayEventProgenitors: [
 		// This array is just a placeholder because there is no month with number 0
 		CalendarEvent[],
@@ -111,7 +111,7 @@ export class CalendarEventsRepository {
 		return this.daysToEvents
 	}
 
-	async canLoadBirthdaysCalendar(): Promise<boolean> {
+	private async canLoadBirthdaysCalendar(): Promise<boolean> {
 		return this.logins.getUserController().isInternalUser() && (await this.logins.getUserController().isNewPaidPlan())
 	}
 
@@ -361,15 +361,18 @@ export class CalendarEventsRepository {
 		this.daysToEvents(eventsMap)
 	}
 
-	async loadBirthdaysFromContacts() {
-		if (this.birthdaysLoadedFromContacts) {
+	async loadContactsBirthdaysIfInPlan() {
+		if (!(await this.canLoadBirthdaysCalendar())) {
+			return
+		}
+
+		if (this.areContactsBirthdaysLoaded) {
 			// After a first load we don't need to load it again because we handle contact entity events in the CalendarViewModel
 			console.info(`${TAG} Birthdays already loaded, skipping new load attempt.`)
 			return
 		}
 
 		const listId = await this.contactModel.getContactListId()
-
 		if (listId == null) {
 			console.warn(`${TAG} Missing listId during birthdays load`)
 			return
@@ -388,28 +391,30 @@ export class CalendarEventsRepository {
 		if (didUpdateEventMap) {
 			this.daysToEvents(daysToEvents)
 		}
-		this.birthdaysLoadedFromContacts = true
+		this.areContactsBirthdaysLoaded = true
 	}
 
 	async handleContactEvent(operation: OperationType, id: IdTuple) {
-		let didUpdateEventMap = false
-		const daysToEvents = this.daysToEvents()
+		if (await this.canLoadBirthdaysCalendar()) {
+			let didUpdateEventMap = false
+			const daysToEvents = this.daysToEvents()
 
-		if (operation === OperationType.CREATE) {
-			const contact = await this.contactModel.loadContactFromId(id)
-			didUpdateEventMap = this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)
-		} else if (operation === OperationType.UPDATE) {
-			const contact = await this.contactModel.loadContactFromId(id)
-			didUpdateEventMap = this.removeBirthdaysForContact(id, daysToEvents)
-			if (this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)) {
-				didUpdateEventMap = true
+			if (operation === OperationType.CREATE) {
+				const contact = await this.contactModel.loadContactFromId(id)
+				didUpdateEventMap = this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)
+			} else if (operation === OperationType.UPDATE) {
+				const contact = await this.contactModel.loadContactFromId(id)
+				didUpdateEventMap = this.removeBirthdaysForContact(id, daysToEvents)
+				if (this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)) {
+					didUpdateEventMap = true
+				}
+			} else if (operation === OperationType.DELETE) {
+				didUpdateEventMap = this.removeBirthdaysForContact(id, daysToEvents)
 			}
-		} else if (operation === OperationType.DELETE) {
-			didUpdateEventMap = this.removeBirthdaysForContact(id, daysToEvents)
-		}
 
-		if (didUpdateEventMap) {
-			this.daysToEvents(daysToEvents)
+			if (didUpdateEventMap) {
+				this.daysToEvents(daysToEvents)
+			}
 		}
 
 		console.info(`${TAG} Processed contact entity event, operation type`, operation, "for contact id", id)
@@ -525,11 +530,7 @@ export class CalendarEventsRepository {
 		return didUpdateEventMap
 	}
 
-	private addBirthdayOccurrenceToEventMap(
-		yearMonth: YearMonth,
-		birthdayEventProgenitor: CalendarEvent,
-		daysToEvents: Map<number, EventWrapper[]>,
-	): boolean {
+	private addBirthdayOccurrenceToEventMap(yearMonth: YearMonth, birthdayEventProgenitor: CalendarEvent, daysToEvents: Map<number, EventWrapper[]>): boolean {
 		const birthYear = birthdayEventProgenitor.startTime.getUTCFullYear()
 		let birthYearIsUnknown = birthYear === UNKNOWN_BIRTH_YEAR_PLACEHOLDER
 		let age = 0
