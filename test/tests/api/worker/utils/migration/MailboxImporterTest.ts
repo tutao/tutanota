@@ -10,7 +10,7 @@ import {
 	MigrationMailAttachment,
 	MigrationMailEnvelope,
 } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMail"
-import { MailboxMigrationProvider } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { migrationMailToImportMailParams } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationImportUtils"
 import { newMailboxImportSession } from "../../../../../../src/applications/mail-app/workerUtils/migration/MailboxImportSession"
 import { MigrationError, MigrationErrorCause } from "../../../../../../src/applications/common/api/common/error/MigrationError"
@@ -68,7 +68,7 @@ o.spec("MailboxImporter", () => {
 		ignoreCertificateErrors: false,
 		isLegacy: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Other,
+		provider: MigrationProvider.Other,
 		useSSL: true,
 	}
 	const migrationMailbox: MigrationMailbox = { sourceId: "INBOX", name: "INBOX" }
@@ -108,7 +108,7 @@ o.spec("MailboxImporter", () => {
 			rootImportMailSet: null,
 			mailboxMigrationFolderSyncStates: "folderSyncStateListId",
 			status: MailboxMigrationSyncStatus.RUNNING.toString(),
-			legacyProvider: MailboxMigrationProvider.Other.toString(),
+			legacyProvider: MigrationProvider.Other.toString(),
 		})
 		folderSyncStateMock = createTestEntity(MailboxMigrationFolderSyncStateTypeRef, {
 			_id: folderSyncStateIdMock,
@@ -250,7 +250,7 @@ o.spec("MailboxImporter", () => {
 	o.test("init - treats non-null legacyProvider as legacy", async () => {
 		const legacySyncState = {
 			...mailboxMigrationSyncStateMock,
-			provider: MailboxMigrationProvider.Gmail.toString(),
+			provider: MigrationProvider.Gmail.toString(),
 			imapConfiguration: mailboxMigrationImapConfiguration,
 		}
 		const mailbox = createTestEntity(MailBoxTypeRef, {
@@ -270,7 +270,7 @@ o.spec("MailboxImporter", () => {
 	o.test("init - treats null legacyProvider as non-legacy and does not init for non-legacy non-IMAP syncStates because we cannot authenticate", async () => {
 		const legacySyncState = {
 			...mailboxMigrationSyncStateMock,
-			provider: MailboxMigrationProvider.Gmail.toString(),
+			provider: MigrationProvider.Gmail.toString(),
 			imapConfiguration: mailboxMigrationImapConfiguration,
 		}
 		const nonLegacyStateOnSharedMailbox: MailboxMigrationSyncState = {
@@ -336,7 +336,7 @@ o.spec("MailboxImporter", () => {
 			},
 			imapConfiguration: mailboxMigrationImapConfiguration,
 			migrationSyncLabelData: null,
-			provider: MailboxMigrationProvider.Other,
+			provider: MigrationProvider.Other,
 		} as InitializeMigrationParams
 		when(mailboxMigrationFacadeMock.initializeMailboxImport(initParams)).thenResolve({
 			mailboxMigrationSyncState: mailboxMigrationSyncStateMock,
@@ -473,7 +473,7 @@ o.spec("MailboxImporter", () => {
 			mailboxMigrationFacadeMock.initializeMigrationMailSet(
 				migrationMailbox,
 				session.mailboxMigrationSyncState,
-				MailboxMigrationProvider.Other,
+				MigrationProvider.Other,
 				null,
 				true,
 				false,
@@ -784,7 +784,7 @@ o.spec("MailboxImporter", () => {
 						total: 0,
 					},
 					importedMailCount: 0,
-					provider: MailboxMigrationProvider.Other,
+					provider: MigrationProvider.Other,
 				} as MailboxMigrationUiSession,
 			],
 			canceledSessions: [],

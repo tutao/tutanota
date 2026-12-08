@@ -4,7 +4,7 @@ export const enum MigrationAuthMethod {
 	"Password",
 	"Oauth2",
 }
-export const enum MailboxMigrationProvider {
+export const enum MigrationProvider {
 	"Other",
 	"Outlook",
 	"Gmail",
@@ -266,11 +266,11 @@ const migrationKnownConfigs = {
 	],
 }
 
-export function getTranslationForMigrationProvider(provider: MailboxMigrationProvider, businessUse: boolean, isExchange?: boolean): TranslationKey {
+export function getTranslationForMigrationProvider(provider: MigrationProvider, businessUse: boolean, isExchange?: boolean): TranslationKey {
 	switch (provider) {
-		case MailboxMigrationProvider.Gmail:
+		case MigrationProvider.Gmail:
 			return "migrationProviderGmail_label"
-		case MailboxMigrationProvider.Outlook:
+		case MigrationProvider.Outlook:
 			return businessUse ? "migrationProviderMicrosoft365_label" : "migrationProviderOutlook_label"
 		default:
 			return (isExchange ?? false) ? "migrationProviderExchange_label" : "migrationImapProvider_label"
@@ -280,12 +280,12 @@ export function getTranslationForMigrationProvider(provider: MailboxMigrationPro
 const GMAIL_TEST_APP_CLIENT_ID = "519651146463-m678auj2tuup41i6ihibcdrq5qblhq42.apps.googleusercontent.com"
 const OUTLOOK_TEST_APP_CLIENT_ID = "5e304219-20c3-4627-a9e9-ae884703bf62"
 
-export function getServerMigrationConfigForProvider(provider: MailboxMigrationProvider): ServerMigrationConfig | null {
+export function getServerMigrationConfigForProvider(provider: MigrationProvider): ServerMigrationConfig | null {
 	switch (provider) {
-		case MailboxMigrationProvider.Gmail:
+		case MigrationProvider.Gmail:
 			if (!env.dist) migrationKnownConfigs.gmail.oauthConfig.clientId = GMAIL_TEST_APP_CLIENT_ID
 			return migrationKnownConfigs.gmail
-		case MailboxMigrationProvider.Outlook:
+		case MigrationProvider.Outlook:
 			if (!env.dist) migrationKnownConfigs.outlook.oauthConfig.clientId = OUTLOOK_TEST_APP_CLIENT_ID
 			return migrationKnownConfigs.outlook
 		default:
