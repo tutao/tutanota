@@ -43,6 +43,7 @@ export interface MailListViewAttrs {
 	onClearFolder: () => unknown
 	mailViewModel: MailViewModel
 	onSingleSelection: (mail: Mail) => unknown
+	onItemDoubleClicked?: (mail: Mail) => unknown
 	onSingleInclusiveSelection: ListElementListModel<Mail>["onSingleInclusiveSelection"]
 	onRangeSelectionTowards: ListElementListModel<Mail>["selectRangeTowards"]
 	onSingleExclusiveSelection: ListElementListModel<Mail>["onSingleExclusiveSelection"]
@@ -371,6 +372,9 @@ export class MailListView implements Component<MailListViewAttrs> {
 							},
 							onSingleSelection: (item) => {
 								vnode.attrs.onSingleSelection(item)
+							},
+							onItemDoubleClicked: (item) => {
+								vnode.attrs.onItemDoubleClicked?.(item)
 							},
 							onSingleTogglingMultiselection: (item: Mail) => {
 								vnode.attrs.onSingleInclusiveSelection(item, Styles.get().isSingleColumnLayout())

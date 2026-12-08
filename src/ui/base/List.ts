@@ -100,6 +100,9 @@ export interface ListAttrs<T, R extends ViewHolder<T>> {
 	/** called when stop button was pressed in progress item */
 	onStopLoading(): unknown
 
+	/** called when an item is double clicked, after the clicks have changed the selection as usual */
+	onItemDoubleClicked?(item: T): unknown
+
 	contextDropdownAttrs?: (entity: T) => DropdownButtonAttrs[]
 }
 
@@ -286,6 +289,10 @@ export class List<T, VH extends ViewHolder<T>> implements ClassComponent<ListAtt
 			if (!touchStartTime || Date.now() - touchStartTime < LONG_PRESS_DURATION_MS) {
 				if (row.entity) this.handleEvent(row.entity, e)
 			}
+		}
+
+		domElement.ondblclick = () => {
+			if (row.entity) this.lastAttrs.onItemDoubleClicked?.(row.entity)
 		}
 
 		domElement.onkeyup = (e) => {

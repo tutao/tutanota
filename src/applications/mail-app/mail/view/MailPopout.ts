@@ -1,11 +1,13 @@
 import { type Mail, MailTypeRef } from "@tutao/entities/tutanota"
 import { noOp } from "../../../../platform-kit/utils"
 import { NotFoundError } from "../../../../platform-kit/rest-client/error"
+import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
 import type { UndoModel } from "../../UndoModel.js"
 import { mailLocator } from "../../mailLocator.js"
 import { promptAndDeleteMails, trashMails } from "./MailGuiUtils.js"
 import { type MailViewerMoreActions, type MailViewerToolbarActions, startExport } from "./MailViewerUtils.js"
 import type { MailViewerViewModel } from "./MailViewerViewModel.js"
+import type { ConversationViewModel } from "./ConversationViewModel.js"
 
 /**
  * Pops the mail out of the app window into a standalone window, see {@link PopoutMailView}.
@@ -15,8 +17,12 @@ export async function openMailInNewWindow(mail: Mail): Promise<void> {
 	await mailLocator.desktopSystemFacade.openMailInNewWindow(mail._id.join(","))
 }
 
-/** @return null if the mail does not exist (anymore) */
-export async function loadPopoutMailViewModel(mailId: string): Promise<MailViewerViewModel | null> {
+/**
+ * Whether the popped out mail is displayed together with its conversation or alone depends on the setting "Conversation thread", see
+ * {@link ConversationViewModel}.
+ * @return null if the mail does not exist (anymore)
+ */
+export async function loadPopoutConversationViewModel(mailId: string): Promise<ConversationViewModel | null> {
 	const [listId, elementId] = mailId.split(",")
 	let mail: Mail
 	try {
@@ -25,10 +31,9 @@ export async function loadPopoutMailViewModel(mailId: string): Promise<MailViewe
 		if (e instanceof NotFoundError) return null
 		throw e
 	}
-	const viewModel = (await mailLocator.mailViewerViewModelFactory())({ mail, showFolder: false, loadLatestMail: false })
-	// like the conversation view does for the mail that is shown, it loads the mail and marks it as read
-	viewModel.expandMail(Promise.resolve())
-	return viewModel
+	// the conversation view model loads the mail and marks it as read when it is initialized by the viewer
+	const showFullConversation = mailLocator.mailModel.canUseConversationView() && !deviceConfig.getConversationViewShowOnlySelectedMail()
+	return mailLocator.conversationViewModel({ mail, showFolder: false, loadLatestMail: showFullConversation })
 }
 
 /** What the toolbar of the mail viewer offers for the mail, and the actions that the viewer itself needs. */

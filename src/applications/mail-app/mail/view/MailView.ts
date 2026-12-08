@@ -178,6 +178,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 												})
 											}
 										},
+										onItemDoubleClicked: EnvProvider.get().isDesktop() ? (mail) => this.openMailInNewWindow(mail) : undefined,
 										onSingleInclusiveSelection: (...args) => {
 											this.mailViewModel?.onSingleInclusiveSelection(...args)
 										},

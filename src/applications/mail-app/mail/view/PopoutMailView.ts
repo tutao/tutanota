@@ -4,22 +4,22 @@ import { progressIcon } from "../../../../ui/base/Icon.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { theme } from "../../../../ui/theme.js"
 import { DesktopWindowToolbar } from "../../../../ui/DesktopToolbars.js"
-import { px, size } from "../../../../ui/size.js"
-import { responsiveCardHMargin } from "../../../../ui/cards.js"
 import { useSpaciousCardSpacing } from "../../../../ui/cards.js"
-import { mailLocator } from "../../mailLocator.js"
-import { MailViewer } from "./MailViewer.js"
-import { MailPopoutToolbar } from "./MailPopoutToolbar.js"
-import { getPopoutMailActions, loadPopoutMailViewModel } from "./MailPopout.js"
 import type { MailViewerViewModel } from "./MailViewerViewModel.js"
+import { mailLocator } from "../../mailLocator.js"
+import { ConversationViewer } from "./ConversationViewer.js"
+import { MailPopoutToolbar } from "./MailPopoutToolbar.js"
+import { getPopoutMailActions, loadPopoutConversationViewModel } from "./MailPopout.js"
+import type { ConversationViewModel } from "./ConversationViewModel.js"
 import type { UndoModel } from "../../UndoModel.js"
 
-type LoadState = { state: "loading" } | { state: "failed" } | { state: "loaded"; viewModel: MailViewerViewModel; undoModel: UndoModel }
+type LoadState = { state: "loading" } | { state: "failed" } | { state: "loaded"; viewModel: ConversationViewModel; undoModel: UndoModel }
 
 /**
  * Content of the standalone window of a mail that was popped out of an app window, see ApplicationWindow.popout.
  * The window is logged in as the user of that window, so it shows the mail with the viewer of any mail of the mailbox, with its banners and its details,
- * and has the actions of the toolbar of the mail viewer. For a mail from an .eml file see {@link EmlWindowView}.
+ * and has the actions of the toolbar of the mail viewer. Depending on the setting "Conversation thread" it shows the whole conversation or just the mail.
+ * For a mail from an .eml file see {@link EmlWindowView}.
  */
 export class PopoutMailView implements TopLevelView {
 	private loadState: LoadState = { state: "loading" }
@@ -33,11 +33,11 @@ export class PopoutMailView implements TopLevelView {
 	private async load() {
 		try {
 			const mailId = await mailLocator.desktopSystemFacade.getPopoutMailId()
-			const viewModel = mailId == null ? null : await loadPopoutMailViewModel(mailId)
+			const viewModel = mailId == null ? null : await loadPopoutConversationViewModel(mailId)
 			if (viewModel == null) {
 				this.loadState = { state: "failed" }
 			} else {
-				document.title = viewModel.getSubject()
+				document.title = viewModel.primaryViewModel().getSubject()
 				this.loadState = { state: "loaded", viewModel, undoModel: await mailLocator.undoModel() }
 			}
 		} catch (e) {
@@ -55,10 +55,16 @@ export class PopoutMailView implements TopLevelView {
 		])
 	}
 
+	/** Like in the main window, the toolbar acts on the latest mail of the conversation, or on the mail itself if only that is shown. */
+	private actionableViewModel(viewModel: ConversationViewModel): MailViewerViewModel {
+		return viewModel.getLatestMail()?.viewModel ?? viewModel.primaryViewModel()
+	}
+
 	private renderToolbar({ viewModel, undoModel }: LoadState & { state: "loaded" }): Children {
+		const actionable = this.actionableViewModel(viewModel)
 		return m(DesktopWindowToolbar, [
 			m(".flex-grow"),
-			m(MailPopoutToolbar, { viewModel, actions: getPopoutMailActions(viewModel, undoModel, () => window.close()) }),
+			m(MailPopoutToolbar, { viewModel: actionable, actions: getPopoutMailActions(actionable, undoModel, () => window.close()) }),
 		])
 	}
 
@@ -70,35 +76,16 @@ export class PopoutMailView implements TopLevelView {
 				return m(".flex.justify-center.items-center.fill-absolute.pb-16.pt-16", lang.get("emlCouldNotBeRead_msg"))
 			case "loaded": {
 				const { viewModel, undoModel } = loadState
-				// there is no other mail to go back to, clicking the header collapses the mail and with it the banners
-				if (viewModel.isCollapsed()) viewModel.expandMail(Promise.resolve())
-				const { toolbar, more } = getPopoutMailActions(viewModel, undoModel, () => window.close())
-				// same structure as ConversationViewer so that the card looks like the one of any other mail
-				return m(
-					".fill-absolute.nav-bg.flex.col",
-					m(
-						".flex-grow.overflow-y-scroll",
-						m(
-							".mlr-safe-inset",
-							m(
-								".border-radius-12.rel",
-								{
-									class: responsiveCardHMargin(),
-									// same horizontal margins as the toolbar
-									style: { backgroundColor: theme.surface, marginBottom: px(size.spacing_16) },
-								},
-								m(MailViewer, {
-									mailViewerViewModel: viewModel,
-									isPrimary: true,
-									defaultQuoteBehavior: "expand",
-									moreActions: more,
-									deleteAction: toolbar.deleteAction ?? null,
-									trash: toolbar.trash ?? null,
-								}),
-							),
-						),
-					),
-				)
+				const actionsFor = (mailViewModel: MailViewerViewModel) => getPopoutMailActions(mailViewModel, undoModel, () => window.close())
+				return m(ConversationViewer, {
+					viewModel,
+					actionableMailViewerViewModel: () => this.actionableViewModel(viewModel),
+					// there is no slider animation to wait for
+					delayBodyRendering: Promise.resolve(),
+					deleteAction: (mailViewModel) => actionsFor(mailViewModel).toolbar.deleteAction ?? null,
+					trash: (mailViewModel) => actionsFor(mailViewModel).toolbar.trash ?? null,
+					moreActions: (mailViewModel) => actionsFor(mailViewModel).more,
+				})
 			}
 		}
 	}
