@@ -26,7 +26,7 @@ import { MailSetKind } from "../../../../entities/tutanota/Utils"
 import { elementIdPart, elementIdToId, GENERATED_MIN_ID, getElementId } from "@tutao/meta"
 import { showEditFolderDialog } from "../../mail/view/EditFolderDialog"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { getTranslationForMigrationProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { Checkbox } from "../../../../ui/base/Checkbox"
 import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
@@ -52,7 +52,7 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 	async oninit(vnode: Vnode<WizardPageAttrs<MigrationData>>) {
 		const migrationData = vnode.attrs.data
 		const businessUse = locator.logins.getUserController().getCustomer()?.businessUse ?? false
-		this.isGmail = migrationData.provider === MailboxMigrationProvider.Gmail
+		this.isGmail = migrationData.provider === MigrationProvider.Gmail
 		this.titleSectionParams.subTitle = lang.getTranslation("migrationConfigLoading_msg", {
 			"{provider}": lang.getTranslationText(getTranslationForMigrationProvider(vnode.attrs.data.provider, businessUse, migrationData.isExchange)),
 		}).text

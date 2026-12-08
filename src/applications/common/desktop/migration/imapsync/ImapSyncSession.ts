@@ -10,7 +10,7 @@ import { ImapFlow, ImapFlowOptions, ListTreeResponse } from "imapflow"
 import { MigrationSyncEventType } from "../../../../../entities/tutanota/Utils"
 import { assertNotNull, first, isEmpty, isNotEmpty, noOp, utf8Uint8ArrayToString } from "@tutao/utils"
 import { CertificateProvider } from "../../CertificateProvider"
-import { MailboxMigrationProvider } from "../../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 const defaultImapSyncConfig: ImapSyncConfig = {
 	emitMigrationSyncEventTypes: new Set<MigrationSyncEventType>([MigrationSyncEventType.CREATE]),
@@ -170,7 +170,7 @@ export class ImapSyncSession extends MigrationSyncSession {
 
 			const migrationMailboxes = await this.getMailboxesFromServer(imapClient)
 
-			const isGmail = migrationCredentials.provider === MailboxMigrationProvider.Gmail
+			const isGmail = migrationCredentials.provider === MigrationProvider.Gmail
 			if (isGmail && !migrationMailboxes.some((mailbox) => mailbox.specialUse === MigrationMailboxSpecialUse.ALL)) {
 				throw new MigrationError("All mails Gmail mailbox is not enabled for IMAP", MigrationErrorCause.GMAIL_ALL_MAILS_IMAP_DISABLED)
 			}
