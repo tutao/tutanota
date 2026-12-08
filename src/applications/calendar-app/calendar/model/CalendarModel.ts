@@ -603,6 +603,38 @@ export class CalendarModel {
 				currentCalendarGroupRoot,
 				calendarTimeZone,
 			)
+
+			// TODO: Exclusion dates need to be added to events in eventsForCreationTuples and to events that were
+			// 		 rejected. This is necessary because duplicate events are used to determine whether an event should
+			// 		 be updated (see creation of eventsToUpdate below).
+			//       To handle altered instances the initial import code uses
+			//       EventSeriesResolver.resolveAllExcludedDatesForNewProgenitors, with the call-chain
+			//		 CalendarImporter.import >
+			//		 CalendarImporter.getDeferredImportEventHandler >
+			//		 CalendarImporter.prepareProgenitorsAndAlteredInstances >
+			//       EventSeriesResolver.resolveAllExcludedDatesForNewProgenitors.
+			//       Ideally, this code should be unified with the code for the initial import. Unfortunately, this is
+			//       non-trivial because code for the initial import and the code here is not cleanly separated from
+			//       view-logic and progress tracking.
+			//		 One way to achieve this separation is to do imports incrementally, allowing the caller to
+			//		 incrementally update view and progress. Something like:
+			//
+			//		 	class CalendarImporter {
+			//				enqueueSomeStuffToBeImportedByPriority(...) { ... }
+			//				importNextEvent(): Success(event) | Duplicate(event) | Invalid(event) | ParseError | ... | null
+			//		 	}
+			//
+			//          -- caller
+			//          importer.enqueueSomeStuffToBeImportedByPriority(...)
+			//          while (true) {
+			//              const result = importer.importNextEvent()
+			//              if (!result) break
+			//              if (result == Success(event)) {
+			//                  await updateProgress()
+			//                  await updateView()
+			//              } else ...
+			//          }
+
 			const duplicates = rejectedEvents.get(EventImportRejectionReason.Duplicate) ?? []
 			const eventsToUpdate = duplicates.filter((event) => {
 				const existingEvent = existingEventList.find((existing) => shallowIsSameEvent(event, existing))
