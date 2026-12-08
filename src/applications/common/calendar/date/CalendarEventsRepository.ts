@@ -6,6 +6,7 @@ import {
 	addDaysForRecurringEvent,
 	generateBirthdayEventId,
 	generateUid,
+	getEncodedContactIdFromBirthdayEvent,
 	getEventEnd,
 	getEventStart,
 	isBirthdayEvent,
@@ -485,46 +486,18 @@ export class CalendarEventsRepository {
 		const encodedContactId = stringToBase64(contactId.join("/"))
 
 		for (let month = 1; month <= 12; ++month) {
-			const birthdayEventsInMonth = this.monthToBirthdayEventProgenitors[month]
-			let didRemoveFromBirthdayEventsInMonth = false
-			let destinationIndex = 0
-			for (let sourceIndex = 0; sourceIndex < birthdayEventsInMonth.length; ++sourceIndex) {
-				const event = birthdayEventsInMonth[sourceIndex]
-				if (getElementId(event).includes(encodedContactId)) {
-					if (didRemoveFromBirthdayEventsInMonth) {
-						// If you see this warning, it's a bug: fix it
-						console.warn(`${TAG} Duplicate birthday event for contact with id=${JSON.stringify(contactId)}`)
-					}
-					didRemoveFromBirthdayEventsInMonth = true
+			const oldBirthdayEventProgenitors = this.monthToBirthdayEventProgenitors[month]
+			const newBirthdayEventProgenitors: CalendarEvent[] = []
 
-					const birthYear = event.startTime.getUTCFullYear()
-					const birthdayMonth = event.startTime.getUTCMonth() + 1
-					const birthdayDay = event.startTime.getDate()
-					for (const yyyymm of this.loadedMonths) {
-						const yearMonth = YearMonth.decodeFromNumber(yyyymm)
-						if ((yearMonth.year === UNKNOWN_BIRTH_YEAR_PLACEHOLDER || yearMonth.year >= birthYear) && yearMonth.month === birthdayMonth) {
-							const daysToEventsKey = getDaysToEventsKey(yearMonth.year, birthdayMonth, birthdayDay)
-							const eventsOnDay = daysToEvents.get(daysToEventsKey)
-							if (eventsOnDay) {
-								if (this.removeBirthdayOccurrenceFromEventsOnDay(eventsOnDay, contactId[1], encodedContactId)) {
-									didUpdateEventMap = true
-								}
-								if (eventsOnDay.length === 0) {
-									daysToEvents.delete(daysToEventsKey)
-								}
-							}
-						}
-					}
+			for (const birthdayEventProgenitor of oldBirthdayEventProgenitors) {
+				if (getElementId(birthdayEventProgenitor).includes(encodedContactId)) {
+					this.removeDaysForEvent(birthdayEventProgenitor._id)
 				} else {
-					birthdayEventsInMonth[destinationIndex] = event
-					++destinationIndex
+					newBirthdayEventProgenitors.push(birthdayEventProgenitor)
 				}
 			}
-			if (!didRemoveFromBirthdayEventsInMonth) {
-				// If you see this warning, it's a bug: fix it
-				console.warn(`${TAG} Expected to find birthday event in month=${month}, when contact with id=${JSON.stringify(contactId)}`)
-			}
-			birthdayEventsInMonth.length = destinationIndex
+
+			this.monthToBirthdayEventProgenitors[month] = newBirthdayEventProgenitors
 		}
 
 		return didUpdateEventMap
@@ -544,7 +517,7 @@ export class CalendarEventsRepository {
 		const birthdayMonth = birthdayEventProgenitor.startTime.getUTCMonth() + 1
 		if (birthdayMonth !== yearMonth.month) {
 			// If you see this warning, it's a bug: fix it
-			console.warn(`${TAG} Birthday month=${birthdayMonth} of "${birthdayEventProgenitor.summary}" does not match month=${yearMonth.month}!`)
+			console.warn(`${TAG} Birthday month does not match yearMonth.month!`)
 			return false
 		}
 		const birthdayDay = birthdayEventProgenitor.startTime.getUTCDate()
@@ -554,6 +527,13 @@ export class CalendarEventsRepository {
 		if (!eventsOnDay) {
 			eventsOnDay = []
 			daysToEvents.set(daysToEventsKey, eventsOnDay)
+		}
+		// Remove any pre-existing birthday events on the day to avoid duplicates
+		const encodedContactId = getEncodedContactIdFromBirthdayEvent(birthdayEventProgenitor)
+		if (encodedContactId === null) {
+			console.warn(`Could not get encoded contact ID from birthday event id=${JSON.stringify(birthdayEventProgenitor._id)}`)
+		} else {
+			findAllAndRemove(eventsOnDay, (eventWrapper) => getElementId(eventWrapper.event).includes(encodedContactId))
 		}
 
 		let event: CalendarEvent
@@ -570,12 +550,6 @@ export class CalendarEventsRepository {
 				endTime: getAllDateUTCFromYearMonthDay(yearMonth.year, birthdayMonth, birthdayDay + 1),
 			}
 		}
-
-		// Remove any pre-existing birthday events on the day to avoid duplicates
-		const contactId = getElementId(birthdayEventProgenitor)
-		const encodedContactId = contactId.split("#")[1]
-		this.removeBirthdayOccurrenceFromEventsOnDay(eventsOnDay, contactId, encodedContactId)
-
 		eventsOnDay.push({
 			event,
 			color: this.logins.getUserController().userSettingsGroupRoot.birthdayCalendarColor ?? TutanotaConstants.DEFAULT_BIRTHDAY_CALENDAR_COLOR,
@@ -586,26 +560,6 @@ export class CalendarEventsRepository {
 			},
 		})
 		return true
-	}
-
-	private removeBirthdayOccurrenceFromEventsOnDay(eventsOnDay: EventWrapper[], contactId: string, encodedContactId: string): boolean {
-		let didRemoveEvent = false
-		let destinationIndex = 0
-		for (let sourceIndex = 0; sourceIndex < eventsOnDay.length; ++sourceIndex) {
-			const eventWrapper = eventsOnDay[sourceIndex]
-			if (getElementId(eventWrapper.event).includes(encodedContactId)) {
-				if (didRemoveEvent) {
-					// If you see this warning, it's a bug: fix it
-					console.warn(`${TAG} Duplicate birthday event for contact id "${contactId}" in eventMap!`)
-				}
-				didRemoveEvent = true
-			} else {
-				eventsOnDay[destinationIndex] = eventWrapper
-				++destinationIndex
-			}
-		}
-		eventsOnDay.length = destinationIndex
-		return didRemoveEvent
 	}
 }
 

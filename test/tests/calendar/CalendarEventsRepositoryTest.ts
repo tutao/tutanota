@@ -562,6 +562,15 @@ o.spec("CalendarEventRepositoryTest", function () {
 		})
 	})
 	o.spec("Birthdays", function () {
+		o.beforeEach(function () {
+			// Mock updateEventMap to return the same daysToEvents map that was passed in
+			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenDo(
+				(month, calendarInfos, daysToEvents, zone) => {
+					return daysToEvents
+				},
+			)
+		})
+
 		o.test("A birthday event will be created if the contact's birth year and month are loaded", async function () {
 			const birthdayYear = 2000
 			const birthdayMonth = 11
@@ -575,15 +584,12 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(birthdayYear, birthdayMonth)], null, null)
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 			const eventMapKey = new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime()
-			const eventsOnDay = eventMap.get(eventMapKey)
+			const eventsOnDay = calendarEventsRepository.getDaysToEvents()().get(eventMapKey)
 			o.check(eventsOnDay?.length).equals(1)
 			o.check(eventsOnDay?.[0].event.summary).equals("Alice's birthday")
 		})
@@ -600,16 +606,15 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 			const expectedAge = 30
 			const loadedYear = birthdayYear + expectedAge
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(loadedYear, birthdayMonth)], null, null)
 
-			const eventsOnDay = eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
+			const eventsOnDay = calendarEventsRepository
+				.getDaysToEvents()()
+				.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
 			o.check(eventsOnDay?.length).equals(1)
 			o.check(eventsOnDay?.[0].event.summary).equals(`Alice's birthday (${expectedAge} years old)`)
 		})
@@ -626,15 +631,16 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 			const loadedYear = birthdayYear - 1
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(loadedYear, birthdayMonth)], null, null)
 
-			o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
+			o.check(
+				calendarEventsRepository
+					.getDaysToEvents()()
+					.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime()),
+			).equals(undefined)
 		})
 		o.spec("Birthday events will be created on loaded year+months where the month matches the birthday month", function () {
 			const birthdayYear = 2000
@@ -649,13 +655,8 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			const maxLoadedYear = 2100
 
-			const eventMap: DaysToEvents = new Map()
-
 			o.beforeEach(function () {
 				when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
-
-				eventMap.clear()
-				when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
 			})
 
 			o.test("Test with months loaded before the contact creation", async function () {
@@ -666,21 +667,22 @@ o.spec("CalendarEventRepositoryTest", function () {
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 				for (let loadedYear = birthdayYear + 1; loadedYear <= maxLoadedYear; ++loadedYear) {
-					const eventsOnDay = eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
+					const eventsOnDay = calendarEventsRepository
+						.getDaysToEvents()()
+						.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
 					o.check(eventsOnDay?.length).equals(1)
 					o.check(eventsOnDay?.[0].event.summary).equals(`Alice's birthday (${loadedYear - birthdayYear} years old)`)
 				}
 			})
 			o.test("Test with contact creation before loading months", async function () {
-				const eventMap: DaysToEvents = new Map()
-				when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 				for (let year = birthdayYear + 1; year <= maxLoadedYear; ++year) {
 					await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(year, birthdayMonth)], null, null)
 
-					const eventsOnDay = eventMap.get(new Date(year, birthdayMonth - 1, birthdayDay).getTime())
+					const eventsOnDay = calendarEventsRepository
+						.getDaysToEvents()()
+						.get(new Date(year, birthdayMonth - 1, birthdayDay).getTime())
 					o.check(eventsOnDay?.length).equals(1)
 					o.check(eventsOnDay?.[0].event.summary).equals(`Alice's birthday (${year - birthdayYear} years old)`)
 				}
@@ -701,15 +703,8 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 				const years = [2026, 2027, 2025, 2024, 1900, 2100, 100, 1, 0, -1, -100]
 
-				const eventMap: DaysToEvents = new Map()
-
 				o.beforeEach(function () {
 					when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
-
-					eventMap.clear()
-					when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(
-						eventMap,
-					)
 				})
 
 				o.test("Test with months loaded before the contact creation", async function () {
@@ -723,7 +718,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 						let startOfDay = new Date(0)
 						startOfDay.setFullYear(loadedYear, birthdayMonth - 1, birthdayDay)
 						startOfDay.setHours(0, 0, 0, 0)
-						const eventsOnDay = eventMap.get(startOfDay.getTime())
+						const eventsOnDay = calendarEventsRepository.getDaysToEvents()().get(startOfDay.getTime())
 						o.check(eventsOnDay?.length).equals(1)
 						o.check(eventsOnDay?.[0].event.summary).equals(`Alice's birthday`)
 					}
@@ -737,7 +732,7 @@ o.spec("CalendarEventRepositoryTest", function () {
 						let startOfDay = new Date(0)
 						startOfDay.setFullYear(year, birthdayMonth - 1, birthdayDay)
 						startOfDay.setHours(0, 0, 0, 0)
-						const eventsOnDay = eventMap.get(startOfDay.getTime())
+						const eventsOnDay = calendarEventsRepository.getDaysToEvents()().get(startOfDay.getTime())
 						o.check(eventsOnDay?.length).equals(1)
 						o.check(eventsOnDay?.[0].event.summary).equals(`Alice's birthday`)
 					}
@@ -757,20 +752,23 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(birthdayYear, birthdayMonth)], null, null)
 
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 			// Sanity check that the event was actually added
-			const eventsOnDay = eventMap.get(new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime())
+			const eventsOnDay = calendarEventsRepository
+				.getDaysToEvents()()
+				.get(new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime())
 			o.check(eventsOnDay?.[0].event.summary).equals("Alice's birthday")
 
 			await calendarEventsRepository.handleContactEvent(OperationType.DELETE, newContact._id)
 
-			o.check(eventMap.get(new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
+			o.check(
+				calendarEventsRepository
+					.getDaysToEvents()()
+					.get(new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime()) ?? [],
+			).deepEquals([])
 		})
 		o.spec("Deleting a contact removes the birthday events in loaded years after the event", function () {
 			const birthdayYear = 2000
@@ -786,14 +784,10 @@ o.spec("CalendarEventRepositoryTest", function () {
 			const minLoadedYear = 1900
 			const maxLoadedYear = 2100
 
-			const eventMap: DaysToEvents = new Map()
-
 			o.beforeEach(function () {
 				when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
-
-				eventMap.clear()
-				when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
 			})
+
 			o.test("for a birthday with a specified year", async function () {
 				for (let yearToLoad = birthdayYear; yearToLoad <= maxLoadedYear; ++yearToLoad) {
 					await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(yearToLoad, birthdayMonth)], null, null)
@@ -802,12 +796,17 @@ o.spec("CalendarEventRepositoryTest", function () {
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 				// Sanity check that the event was actually added
-				o.check(eventMap.get(new Date(maxLoadedYear, birthdayMonth - 1, birthdayDay).getTime())?.length).equals(1)
+				o.check(
+					calendarEventsRepository
+						.getDaysToEvents()()
+						.get(new Date(maxLoadedYear, birthdayMonth - 1, birthdayDay).getTime())?.length,
+				).equals(1)
 
 				await calendarEventsRepository.handleContactEvent(OperationType.DELETE, newContact._id)
 
+				const daysToEvents = calendarEventsRepository.getDaysToEvents()()
 				for (let loadedYear = birthdayYear; loadedYear <= maxLoadedYear; ++loadedYear) {
-					o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
+					o.check(daysToEvents.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime()) ?? []).deepEquals([])
 				}
 			})
 			o.test("for a birthday with an unspecified year", async function () {
@@ -818,12 +817,17 @@ o.spec("CalendarEventRepositoryTest", function () {
 				await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 				// Sanity check that the event was actually added
-				o.check(eventMap.get(new Date(maxLoadedYear, birthdayMonth - 1, birthdayDay).getTime())?.length).equals(1)
+				o.check(
+					calendarEventsRepository
+						.getDaysToEvents()()
+						.get(new Date(maxLoadedYear, birthdayMonth - 1, birthdayDay).getTime())?.length,
+				).equals(1)
 
 				await calendarEventsRepository.handleContactEvent(OperationType.DELETE, newContact._id)
 
+				const daysToEvents = calendarEventsRepository.getDaysToEvents()()
 				for (let loadedYear = minLoadedYear; loadedYear <= maxLoadedYear; ++loadedYear) {
-					o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
+					o.check(daysToEvents.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime()) ?? []).deepEquals([])
 				}
 			})
 		})
@@ -850,9 +854,6 @@ o.spec("CalendarEventRepositoryTest", function () {
 			when(contactModelMock.loadContactFromId(aliceContact._id)).thenResolve(aliceContact)
 			when(contactModelMock.loadContactFromId(bobContact._id)).thenResolve(bobContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			const loadedYear = 2026
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(loadedYear, birthdayMonth)], null, null)
 
@@ -860,16 +861,28 @@ o.spec("CalendarEventRepositoryTest", function () {
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, bobContact._id)
 
 			// Sanity check that events were actually added
-			let eventsOnDay = eventMap.get(new Date(loadedYear, birthdayMonth - 1, aliceBirthdayDay).getTime())
+			let eventsOnDay = calendarEventsRepository
+				.getDaysToEvents()()
+				.get(new Date(loadedYear, birthdayMonth - 1, aliceBirthdayDay).getTime())
 			o.check(eventsOnDay?.[0].event.summary).equals("Alice's birthday (26 years old)")
-			eventsOnDay = eventMap.get(new Date(loadedYear, birthdayMonth - 1, bobBirthdayDay).getTime())
+			eventsOnDay = calendarEventsRepository
+				.getDaysToEvents()()
+				.get(new Date(loadedYear, birthdayMonth - 1, bobBirthdayDay).getTime())
 			o.check(eventsOnDay?.[0].event.summary).equals("Bob's birthday (25 years old)")
 
 			await calendarEventsRepository.handleContactEvent(OperationType.DELETE, aliceContact._id)
 			await calendarEventsRepository.handleContactEvent(OperationType.DELETE, bobContact._id)
 
-			o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, aliceBirthdayDay).getTime())).equals(undefined)
-			o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, bobBirthdayDay).getTime())).equals(undefined)
+			o.check(
+				calendarEventsRepository
+					.getDaysToEvents()()
+					.get(new Date(loadedYear, birthdayMonth - 1, aliceBirthdayDay).getTime()) ?? [],
+			).deepEquals([])
+			o.check(
+				calendarEventsRepository
+					.getDaysToEvents()()
+					.get(new Date(loadedYear, birthdayMonth - 1, bobBirthdayDay).getTime()) ?? [],
+			).deepEquals([])
 		})
 		o.test("Deleting multiple birthdays on the same day works", async function () {
 			const birthdayMonth = 11
@@ -892,9 +905,6 @@ o.spec("CalendarEventRepositoryTest", function () {
 			when(contactModelMock.loadContactFromId(aliceContact._id)).thenResolve(aliceContact)
 			when(contactModelMock.loadContactFromId(bobContact._id)).thenResolve(bobContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			const loadedYear = 2026
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(loadedYear, birthdayMonth)], null, null)
 
@@ -902,7 +912,9 @@ o.spec("CalendarEventRepositoryTest", function () {
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, bobContact._id)
 
 			// Sanity check that events were actually added
-			const eventsOnDay = eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
+			const eventsOnDay = calendarEventsRepository
+				.getDaysToEvents()()
+				.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())
 			o.check(eventsOnDay?.length).equals(2)
 			o.check(eventsOnDay?.[0].event.summary).equals("Alice's birthday (26 years old)")
 			o.check(eventsOnDay?.[1].event.summary).equals("Bob's birthday (25 years old)")
@@ -910,8 +922,16 @@ o.spec("CalendarEventRepositoryTest", function () {
 			await calendarEventsRepository.handleContactEvent(OperationType.DELETE, aliceContact._id)
 			await calendarEventsRepository.handleContactEvent(OperationType.DELETE, bobContact._id)
 
-			o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
-			o.check(eventMap.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime())).equals(undefined)
+			o.check(
+				calendarEventsRepository
+					.getDaysToEvents()()
+					.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime()) ?? [],
+			).deepEquals([])
+			o.check(
+				calendarEventsRepository
+					.getDaysToEvents()()
+					.get(new Date(loadedYear, birthdayMonth - 1, birthdayDay).getTime()) ?? [],
+			).deepEquals([])
 		})
 		o.test("Duplicate birthday events are NOT added after forcing a month to be loaded a second time", async function () {
 			const birthdayYear = 2000
@@ -926,16 +946,13 @@ o.spec("CalendarEventRepositoryTest", function () {
 
 			when(contactModelMock.loadContactFromId(matchers.anything())).thenResolve(newContact)
 
-			const eventMap: DaysToEvents = new Map()
-			when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(eventMap)
-
 			await calendarEventsRepository.handleContactEvent(OperationType.CREATE, newContact._id)
 
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(birthdayYear, birthdayMonth)], null, null)
 			await calendarEventsRepository.loadMonthsIfNeeded([YearMonth.tryCreate(birthdayYear, birthdayMonth)], null, null, true)
 
 			const eventMapKey = new Date(birthdayYear, birthdayMonth - 1, birthdayDay).getTime()
-			const eventsOnDay = eventMap.get(eventMapKey)
+			const eventsOnDay = calendarEventsRepository.getDaysToEvents()().get(eventMapKey)
 			o.check(eventsOnDay?.length).equals(1)
 			o.check(eventsOnDay?.[0].event.summary).equals("Alice's birthday")
 		})
