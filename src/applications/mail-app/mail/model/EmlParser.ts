@@ -26,7 +26,7 @@ export type EmlMail = {
 /**
  * Turns the contents of an .eml file into a mail that can be displayed without being stored in a mailbox.
  *
- * The desktop implementation delegates to the native (Rust) mail parser. Other implementations (e.g. a TypeScript MIME parser) can be
+ * The desktop implementation delegates to the RFC822 parser of the desktop client. Other implementations can be
  * swapped in by changing where the instance is created in the locator, nothing else depends on how the parsing is done.
  * Implementations must return a sanitized body.
  */
@@ -48,7 +48,7 @@ export class UnsupportedEmlParser implements EmlParser {
 	}
 }
 
-/** Parses with the native mail parser that is also used for importing mails, desktop only. */
+/** Parses with the RFC822 parser of the desktop client (the one the migration uses), desktop only. */
 export class NativeEmlParser implements EmlParser {
 	constructor(
 		private readonly nativeMailImportFacade: Pick<NativeMailImportFacade, "parseEml">,

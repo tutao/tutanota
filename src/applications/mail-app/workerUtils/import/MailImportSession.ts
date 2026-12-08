@@ -1,11 +1,8 @@
+import { ImportProgressAction } from "../../../common/api/common/utils/ImportProgressAction.js"
+import { defer, DeferredObject } from "@tutao/utils"
 import { ImportFileMailParams } from "../../../common/api/worker/facades/lazy/ImportMailFacade"
 
-// keep in sync with the napi binding, see FileMailImportController
-export const enum ImportProgressAction {
-	Continue = 0,
-	Pause = 1,
-	Stop = 2,
-}
+export { ImportProgressAction }
 
 /** The state of an import from files that is running (or paused) in this client. */
 export type MailImportSession = {
@@ -23,6 +20,8 @@ export type MailImportSession = {
 	pendingBatch: { mails: ImportFileMailParams[]; exhausted: boolean } | null
 	/** set while the import loop is running */
 	loop: Promise<void> | null
+	/** resolved when the import is over (finished, canceled or could not be started) and the session is gone */
+	finished: DeferredObject<void>
 }
 
 /** What the UI needs to know about an import. */
@@ -47,5 +46,6 @@ export function newMailImportSession(mailboxId: Id, mailGroupId: Id): MailImport
 		failedMails: 0,
 		pendingBatch: null,
 		loop: null,
+		finished: defer<void>(),
 	}
 }

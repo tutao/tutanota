@@ -1,9 +1,7 @@
 use super::importer::{
 	ImportFileMailStateId, ImportLoopResult, ImportProgressAction, ImportStatus, Importer,
 };
-use crate::importer::eml_preview::{parse_eml_for_preview, EmlPreview, EmlPreviewAttachment};
 use crate::importer::file_reader::FileImport;
-use crate::importer::importable_mail::MailContact;
 use crate::importer::messages::{MailImportMessage, PreparationError, ProgressActionError};
 use napi::threadsafe_function::{ThreadsafeFunction, ThreadsafeFunctionCallMode};
 use napi::Env;
@@ -218,14 +216,6 @@ impl ImporterApi {
 		Ok(())
 	}
 
-	/// parse the content of an .eml file for display. nothing is imported or stored.
-	#[napi]
-	pub fn parse_eml(eml_content: napi::bindgen_prelude::Buffer) -> napi::Result<ParsedEml> {
-		parse_eml_for_preview(eml_content.as_ref())
-			.map(ParsedEml::from)
-			.map_err(|_| napi::Error::from(PreparationError::NotAValidEmailFile))
-	}
-
 	/// arrange for rust log messages to appear in the log files sent via support/error mail
 	#[napi]
 	pub fn init_log(env: Env) {
@@ -334,79 +324,5 @@ mod tests {
 
 		let after_conversion = id_tuple.to_string().try_into();
 		assert_eq!(Ok(id_tuple), after_conversion)
-	}
-}
-
-#[napi_derive::napi(object)]
-pub struct ParsedEmlContact {
-	pub mail_address: String,
-	pub name: String,
-}
-
-impl From<MailContact> for ParsedEmlContact {
-	fn from(contact: MailContact) -> Self {
-		Self {
-			mail_address: contact.mail_address,
-			name: contact.name,
-		}
-	}
-}
-
-#[napi_derive::napi(object)]
-pub struct ParsedEmlAttachment {
-	pub file_name: String,
-	pub mime_type: String,
-	pub content_id: Option<String>,
-	pub content: napi::bindgen_prelude::Buffer,
-}
-
-impl From<EmlPreviewAttachment> for ParsedEmlAttachment {
-	fn from(attachment: EmlPreviewAttachment) -> Self {
-		Self {
-			file_name: attachment.file_name,
-			mime_type: attachment.mime_type,
-			content_id: attachment.content_id,
-			content: attachment.content.into(),
-		}
-	}
-}
-
-/// A mail parsed from an .eml file, only meant to be displayed.
-#[napi_derive::napi(object)]
-pub struct ParsedEml {
-	pub subject: String,
-	pub body: String,
-	pub headers: String,
-	/// milliseconds since the unix epoch
-	pub date: Option<f64>,
-	pub from: Vec<ParsedEmlContact>,
-	pub to: Vec<ParsedEmlContact>,
-	pub cc: Vec<ParsedEmlContact>,
-	pub bcc: Vec<ParsedEmlContact>,
-	pub reply_to: Vec<ParsedEmlContact>,
-	pub attachments: Vec<ParsedEmlAttachment>,
-}
-
-impl From<EmlPreview> for ParsedEml {
-	fn from(preview: EmlPreview) -> Self {
-		fn contacts(contacts: Vec<MailContact>) -> Vec<ParsedEmlContact> {
-			contacts.into_iter().map(ParsedEmlContact::from).collect()
-		}
-		Self {
-			subject: preview.subject,
-			body: preview.body,
-			headers: preview.headers,
-			date: preview.date.map(|millis| millis as f64),
-			from: contacts(preview.from),
-			to: contacts(preview.to),
-			cc: contacts(preview.cc),
-			bcc: contacts(preview.bcc),
-			reply_to: contacts(preview.reply_to),
-			attachments: preview
-				.attachments
-				.into_iter()
-				.map(ParsedEmlAttachment::from)
-				.collect(),
-		}
 	}
 }

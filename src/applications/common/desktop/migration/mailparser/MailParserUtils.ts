@@ -12,7 +12,9 @@ import { ProgrammingError } from "@tutao/app-env"
 import { FetchMessageObject } from "imapflow"
 import { GraphApiMessageResource, GraphApiRecipient } from "../m365sync/GraphApiClient"
 import { GmailApiMessageResource } from "../gmailsync/GmailApiClient"
-import { importFileMailParamsFromParsedMail } from "../../../api/common/utils/migrationImportUtils/MigrationImportUtils"
+import { guessFilenameBasedOnMimeType, importFileMailParamsFromParsedMail } from "../../../api/common/utils/migrationImportUtils/MigrationImportUtils"
+import { plainTextToHtml } from "../../../api/common/utils/migrationImportUtils/PlainTextToHtmlConverter"
+import type { ParsedEml, ParsedEmlContact } from "@tutao/native-bridge/generatedIpc/types"
 import type { ImportFileMailParams } from "../../../api/worker/facades/lazy/ImportMailFacade"
 
 const SEEN_FLAG = "\\Seen"
@@ -104,6 +106,34 @@ export async function importFileMailParamsFromEmlSource(source: Buffer, sourceId
 		headers: parsedMailRFC822.parsedHeaders,
 		rfc822Source: source,
 	})
+}
+
+/**
+ * Parses the source of an .eml file so that it can be displayed. Nothing is imported or stored, the body is not sanitized.
+ * @throws if the source can not be parsed
+ */
+export async function parsedEmlFromSource(source: Buffer): Promise<ParsedEml> {
+	const { parsedEnvelope: envelope, parsedBody: body, parsedHeaders: headers, parsedAttachments: attachments } = await new RFC822Parser().parseSource(source)
+	const contacts = (addresses: MigrationMailAddress[] | undefined): ParsedEmlContact[] =>
+		(addresses ?? []).flatMap(({ address, name }) => (address ? [{ mailAddress: address, name: name ?? "" }] : []))
+	const date = envelope?.date?.getTime()
+	return {
+		subject: envelope?.subject ?? "",
+		body: body?.html.trim() || (body?.plaintext.trim() ? plainTextToHtml(body.plaintext) : ""),
+		headers: headers ?? "",
+		date: date != null && !Number.isNaN(date) ? date : null,
+		from: contacts(envelope?.from),
+		to: contacts(envelope?.to),
+		cc: contacts(envelope?.cc),
+		bcc: contacts(envelope?.bcc),
+		replyTo: contacts(envelope?.replyTo),
+		attachments: (attachments ?? []).map((attachment) => ({
+			fileName: attachment.filename ?? guessFilenameBasedOnMimeType(attachment.mimeType),
+			mimeType: attachment.mimeType,
+			contentId: attachment.cid ?? null,
+			content: new Uint8Array(attachment.content),
+		})),
+	}
 }
 
 export function migrationMailFromGraphMessage(message: GraphApiMessageResource, belongsToMailbox: MigrationMailbox): MigrationMail {

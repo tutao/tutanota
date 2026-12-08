@@ -106,6 +106,16 @@ export class ServiceExecutor implements IServiceExecutor {
 			}
 
 			const requestTypeModel = await this.typeModelResolver.resolveClientTypeReference(requestTypeRef)
+			// A root instance that has encrypted values and carries its own session key (e.g. ownerEncSessionKey of ImportMailGetIn) is encrypted with that
+			// session key. The sub-key info of the data transfer is only completed for aggregated types, see CryptoMapper.makeSubKeyProviderForTransferAggregatedType.
+			if (requestTypeModel.encrypted && params?.sessionKeyDecryptor == null && params?.sessionKey != null) {
+				return await this.instancePipeline.mapAndEncryptWithSubKeyInfo(
+					requestEntity._type,
+					requestEntity,
+					new SubKeyInfoWithSessionKeyCbcThenHmac(params.sessionKey),
+					ownerKey,
+				)
+			}
 			if (requestTypeModel.encrypted && params?.sessionKeyDecryptor == null) {
 				throw new ProgrammingError(`Must provide a session key decryptor for an encrypted data transfer type: ${service.fullServiceName}`)
 			}

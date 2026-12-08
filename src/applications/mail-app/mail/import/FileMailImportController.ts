@@ -1,3 +1,4 @@
+import { ImportProgressAction } from "../../../common/api/common/utils/ImportProgressAction.js"
 import { assertNotNull, first, isEmpty } from "../../../../platform-kit/utils"
 import { NativeMailImportFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { CredentialsProvider } from "../../../common/misc/credentials/CredentialsProvider"
@@ -20,12 +21,7 @@ import { mailLocator } from "../../mailLocator"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { elementIdPart, elementIdToId, GENERATED_MIN_ID, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
 
-// keep in sync with napi binding.d.cts
-export const enum ImportProgressAction {
-	Continue = 0,
-	Pause = 1,
-	Stop = 2,
-}
+export { ImportProgressAction }
 
 const DEFAULT_TOTAL_WORK: number = 10000
 type ActiveImport = {

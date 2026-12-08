@@ -276,7 +276,7 @@ function importAttachmentsFromMigrationMailAttachments(migrationMailAttachments:
 	})
 }
 
-function guessFilenameBasedOnMimeType(mimeType: string): string {
+export function guessFilenameBasedOnMimeType(mimeType: string): string {
 	if (mimeType.startsWith("image/")) {
 		return "image.png"
 	} else if (mimeType.startsWith("audio/")) {

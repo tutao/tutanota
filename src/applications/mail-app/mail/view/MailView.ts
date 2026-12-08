@@ -895,7 +895,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 				} else if (dropData.dropType === DropType.Mail) {
 					this.handleFolderMailDrop(dropData, folder)
 				} else if (dropData.dropType === DropType.ExternalFile) {
-					this.handeFolderFileDrop(dropData, mailboxDetail, folder)
+					this.handeFolderFileDrop(dropData, mailboxDetail, folder).catch((e) => console.error("[MailView] could not handle the dropped files", e))
 				}
 			},
 			inEditMode,

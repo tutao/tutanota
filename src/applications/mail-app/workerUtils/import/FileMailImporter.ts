@@ -53,6 +53,7 @@ export class FileMailImporter {
 			}
 			session.remoteStateId = await this.importMailFacade.createFileMailImportState(mailGroupId, targetFolder, source.totalMails)
 		} catch (e) {
+			console.warn("[FileMailImporter] could not start the import", e)
 			await this.discardSession(session)
 			throw this.toMailImportError(e)
 		}
@@ -82,6 +83,11 @@ export class FileMailImporter {
 	/** @return the id of the import that is not finished for the mailbox, so that it can be paused or resumed, or null */
 	async getResumableImport(mailboxId: Id): Promise<IdTuple | null> {
 		return this.sessions.get(mailboxId)?.remoteStateId ?? null
+	}
+
+	/** Resolves when the import of the mailbox is over, i.e. finished, canceled or failed to start. Resolves right away if there is no import. */
+	async waitUntilFinished(mailboxId: Id): Promise<void> {
+		await this.sessions.get(mailboxId)?.finished.promise
 	}
 
 	/** Resolves when there is an error in the import of the mailbox that must be handled by the user, the import is paused then. */
@@ -177,6 +183,7 @@ export class FileMailImporter {
 
 	private async discardSession(session: MailImportSession) {
 		this.sessions.delete(session.mailboxId)
+		session.finished.resolve()
 		if (session.sourceId != null) {
 			await this.nativeFileMailSourceFacade
 				.closeMailSource(session.sourceId)

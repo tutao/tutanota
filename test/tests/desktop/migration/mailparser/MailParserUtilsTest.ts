@@ -2,6 +2,7 @@ import o from "@tutao/otest"
 import { MailState } from "../../../../../src/entities/tutanota/Utils"
 import {
 	importFileMailParamsFromEmlSource,
+	parsedEmlFromSource,
 	migrationMailFromGmailMessage,
 	migrationMailFromGraphMessage,
 	migrationMailFromImapFlowFetchMessageObject,
@@ -51,6 +52,50 @@ o.spec("MailParserUtils", function () {
 			o(result.receivedDate.getTime()).equals(1700000000000)
 			o(result.messageId).equals("<1@b.com>")
 			o(result.toRecipients.map((r) => r.address)).deepEquals(["c@d.com"])
+		})
+	})
+
+	o.spec("parsedEmlFromSource", () => {
+		o("parses the headers, the recipients and the date", async function () {
+			const eml = Buffer.from(
+				"From: Alice <a@b.com>\r\nTo: Bob <c@d.com>, e@f.com\r\nCc: g@h.com\r\nReply-To: i@j.com\r\nSubject: Hello\r\nDate: Tue, 14 Nov 2023 22:13:20 +0000\r\n\r\nbody",
+			)
+
+			const result = await parsedEmlFromSource(eml)
+
+			o(result.subject).equals("Hello")
+			o(result.date).equals(1700000000000)
+			o(result.from).deepEquals([{ mailAddress: "a@b.com", name: "Alice" }])
+			o(result.to).deepEquals([
+				{ mailAddress: "c@d.com", name: "Bob" },
+				{ mailAddress: "e@f.com", name: "" },
+			])
+			o(result.cc).deepEquals([{ mailAddress: "g@h.com", name: "" }])
+			o(result.bcc).deepEquals([])
+			o(result.replyTo).deepEquals([{ mailAddress: "i@j.com", name: "" }])
+			o(result.headers.includes("Subject: Hello")).equals(true)
+			o(result.attachments).deepEquals([])
+		})
+
+		o("has no date when the mail has none, and converts a text body to html", async function () {
+			const result = await parsedEmlFromSource(Buffer.from("From: a@b.com\r\nSubject: s\r\n\r\nHi Bob"))
+
+			o(result.date).equals(null)
+			o(result.body.includes("Hi Bob")).equals(true)
+			o(result.body.includes("<")).equals(true)
+		})
+
+		o("returns the attachments with their content", async function () {
+			const eml = Buffer.from(
+				'From: a@b.com\r\nTo: c@d.com\r\nSubject: s\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nbody\r\n--b\r\nContent-Type: text/csv; name="a.csv"\r\nContent-Disposition: attachment; filename="a.csv"\r\n\r\n1,2\r\n--b--\r\n',
+			)
+
+			const result = await parsedEmlFromSource(eml)
+
+			o(result.attachments.length).equals(1)
+			o(result.attachments[0].fileName).equals("a.csv")
+			o(result.attachments[0].mimeType).equals("text/csv")
+			o(Buffer.from(result.attachments[0].content).toString().trim()).equals("1,2")
 		})
 	})
 

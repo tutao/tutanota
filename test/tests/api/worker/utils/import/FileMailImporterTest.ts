@@ -152,4 +152,16 @@ o.spec("FileMailImporter", function () {
 		verify(nativeFacade.closeMailSource("source"))
 		o(importer.getUiSessions()).deepEquals([])
 	})
+
+	o("waitUntilFinished resolves when the import is over, and right away if there is none", async function () {
+		await importer.waitUntilFinished(mailboxId)
+
+		when(nativeFacade.openMailSource(anything())).thenResolve({ sourceId: "source", totalMails: 1 })
+		when(nativeFacade.readMails("source", anything())).thenResolve({ mails: [mail("1")], failedCount: 0, exhausted: true })
+		await importer.startImport(mailboxId, mailGroupId, targetFolder, ["file:///a.eml"])
+		await importer.waitUntilFinished(mailboxId)
+
+		o(remoteState.status).equals(FileImportStatus.Finished.toString())
+		o(importer.getUiSessions()).deepEquals([])
+	})
 })

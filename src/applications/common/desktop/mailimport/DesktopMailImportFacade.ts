@@ -9,6 +9,7 @@ import path from "node:path"
 import { ProgrammingError } from "@tutao/app-env"
 import { CredentialType } from "../../../../platform-kit/network/types"
 import { fileURLToPath } from "node:url"
+import { parsedEmlFromSource } from "../migration/mailparser/MailParserUtils.js"
 
 const TAG = "[DesktopMailImportFacade]"
 type Listener = DeferredObject<MailImportErrorMessage>["reject"]
@@ -199,28 +200,11 @@ export class DesktopMailImportFacade implements NativeMailImportFacade {
 	}
 
 	async parseEml(emlContent: Uint8Array): Promise<ParsedEml> {
-		let parsed
 		try {
-			parsed = ImporterApi.parseEml(Buffer.from(emlContent))
+			return await parsedEmlFromSource(Buffer.from(emlContent))
 		} catch (e) {
-			throw new MailImportError(mimimiErrorToImportErrorData(e))
-		}
-		return {
-			subject: parsed.subject,
-			body: parsed.body,
-			headers: parsed.headers,
-			date: parsed.date ?? null,
-			from: parsed.from,
-			to: parsed.to,
-			cc: parsed.cc,
-			bcc: parsed.bcc,
-			replyTo: parsed.replyTo,
-			attachments: parsed.attachments.map((attachment) => ({
-				fileName: attachment.fileName,
-				mimeType: attachment.mimeType,
-				contentId: attachment.contentId ?? null,
-				content: new Uint8Array(attachment.content),
-			})),
+			console.warn(TAG, "could not parse eml", e)
+			throw new MailImportError({ category: ImportErrorCategories.InvalidImportFilesErrors, source: "NotAValidEmailFile" })
 		}
 	}
 
