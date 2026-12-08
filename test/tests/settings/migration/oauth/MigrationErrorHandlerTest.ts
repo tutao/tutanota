@@ -5,7 +5,7 @@ import { MigrationErrorHandler } from "../../../../../src/applications/mail-app/
 import { EntityClient } from "../../../../../src/platform-kit/network/EntityClient"
 import { createTestEntity } from "../../../TestUtils"
 import { MailboxMigrationImapConfigurationTypeRef, MailboxMigrationSyncStateTypeRef, OAuthTokenEndpointResponseLegacyTypeRef } from "@tutao/entities/tutanota"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MailboxMigrationSyncStatus } from "../../../../../src/entities/tutanota/Utils"
 import * as oauth from "oauth4webapi"
 import { TokenEndpointResponseHelpers } from "openid-client"
@@ -46,7 +46,7 @@ o.spec("MigrationErrorHandler", () => {
 	o.test("handleAuthError - returns false and updates to error if provider is other", async () => {
 		const state = createTestEntity(MailboxMigrationSyncStateTypeRef, {
 			_id: ["listId", "elementId"],
-			legacyProvider: MailboxMigrationProvider.Other.toString(),
+			legacyProvider: MigrationProvider.Other.toString(),
 			status: MailboxMigrationSyncStatus.RUNNING,
 			imapConfiguration: createTestEntity(MailboxMigrationImapConfigurationTypeRef, {
 				sharedUsername: "required",
@@ -75,7 +75,7 @@ o.spec("MigrationErrorHandler", () => {
 
 		const state = createTestEntity(MailboxMigrationSyncStateTypeRef, {
 			_id: ["listId", "elementId"],
-			legacyProvider: MailboxMigrationProvider.Gmail.toString(),
+			legacyProvider: MigrationProvider.Gmail.toString(),
 			status: MailboxMigrationSyncStatus.PAUSED,
 			imapConfiguration: createTestEntity(MailboxMigrationImapConfigurationTypeRef, {
 				sharedUsername: "required",
@@ -109,7 +109,7 @@ o.spec("MigrationErrorHandler", () => {
 			imapConfiguration: createTestEntity(MailboxMigrationImapConfigurationTypeRef, {}),
 		})
 		const userMigrationInfo = createTestEntity(UserMigrationInfoTypeRef, {
-			provider: MailboxMigrationProvider.Gmail.toString(),
+			provider: MigrationProvider.Gmail.toString(),
 			credential: createTestEntity(UserMigrationCredentialTypeRef, {
 				username: "username",
 				oAuthToken: createTestEntity(OAuthTokenTypeRef, {
@@ -134,7 +134,7 @@ o.spec("MigrationErrorHandler", () => {
 
 		const state = createTestEntity(MailboxMigrationSyncStateTypeRef, {
 			_id: ["listId", "elementId"],
-			legacyProvider: MailboxMigrationProvider.Gmail.toString(),
+			legacyProvider: MigrationProvider.Gmail.toString(),
 			status: MailboxMigrationSyncStatus.RUNNING,
 			imapConfiguration: createTestEntity(MailboxMigrationImapConfigurationTypeRef, {
 				sharedUsername: "required",

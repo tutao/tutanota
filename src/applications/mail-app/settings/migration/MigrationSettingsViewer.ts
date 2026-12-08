@@ -23,7 +23,7 @@ import { BannerType, InfoBanner } from "../../../../ui/base/InfoBanner"
 import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons"
 import { MailboxDetail } from "../../../common/mailFunctionality/MailboxModel"
 import { ExpanderButton, ExpanderPanel } from "../../../../ui/base/Expander"
-import { getTranslationForMigrationProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationErrorCause } from "../../../common/api/common/error/MigrationError"
 import { MailboxMigrationSyncStatus } from "../../../../entities/tutanota/Utils"
 import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
@@ -177,7 +177,7 @@ class MigrationSettingsViewer implements UpdatableSettingsViewer {
 			)
 
 			let syncMessage = lang.getTranslation(
-				session.provider === MailboxMigrationProvider.Gmail ? "migrationInProgressInfoGmail_msg" : "migrationInProgressInfo_msg",
+				session.provider === MigrationProvider.Gmail ? "migrationInProgressInfoGmail_msg" : "migrationInProgressInfo_msg",
 				{
 					"{completed}": session.syncProgress?.completed.toString() ?? "-",
 					"{total}": session.syncProgress?.total.toString() ?? "-",

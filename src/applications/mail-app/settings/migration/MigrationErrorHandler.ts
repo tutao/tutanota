@@ -1,4 +1,4 @@
-import { getServerMigrationConfigForProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getServerMigrationConfigForProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { MailboxMigrationSyncState, MailboxMigrationSyncStateTypeRef } from "@tutao/entities/tutanota"
 import { UserMigrationInfo, UserMigrationInfoTypeRef } from "@tutao/entities/sys"
@@ -162,7 +162,7 @@ export class MigrationErrorHandler {
 		const mailboxMigrationSyncState = await this.entityClient.load(MailboxMigrationSyncStateTypeRef, mailboxMigrationSyncStateId)
 		const userMigrationInfo = await this.loadUserMigrationInfoForSyncState(mailboxMigrationSyncStateId)
 		const mailboxMigrationCredential = getMailboxMigrationCredential(mailboxMigrationSyncState, userMigrationInfo)
-		const isOAuth = mailboxMigrationCredential.provider !== MailboxMigrationProvider.Other
+		const isOAuth = mailboxMigrationCredential.provider !== MigrationProvider.Other
 
 		if (isOAuth) {
 			const oAuthConfig = getServerMigrationConfigForProvider(mailboxMigrationCredential.provider)?.oauthConfig

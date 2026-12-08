@@ -35,7 +35,7 @@ import { MailboxMigrationFacade } from "../../../../../src/applications/common/a
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade"
 import { KeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/KeyLoaderFacade"
 import { idToElementId } from "../../../../../src/platform-kit/meta"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 const { anything } = matchers
 
@@ -130,7 +130,7 @@ o.spec("MailboxMigrationFacade", () => {
 				customCertificateData: null,
 			}),
 			migrationSyncLabelData: null,
-			provider: MailboxMigrationProvider.Outlook,
+			provider: MigrationProvider.Outlook,
 		}
 
 		when(mailFacadeMock.createMailFolder("Migration Import", null, mailGroupId)).thenResolve(rootImportMailFolderIdMock)
@@ -166,7 +166,7 @@ o.spec("MailboxMigrationFacade", () => {
 			},
 			imapConfiguration: { ignoreCertificateErrors: false, customCertificateData: null } as any,
 			migrationSyncLabelData: null,
-			provider: MailboxMigrationProvider.Outlook,
+			provider: MigrationProvider.Outlook,
 		}
 		const error = await assertThrows(ProgrammingError, () => mailboxMigrationFacade.initializeMailboxImport(initializeParams))
 		o.check(error.message).equals("Either rootImportMailFolderName or matchMigrationMailboxesToTutaMailSets must be set")
@@ -204,14 +204,7 @@ o.spec("MailboxMigrationFacade", () => {
 			mailboxMigrationFolderSyncStateMock,
 		)
 
-		await mailboxMigrationFacade.initializeMigrationMailSet(
-			migrationMailbox,
-			mailboxMigrationSyncStateMock,
-			MailboxMigrationProvider.Other,
-			null,
-			true,
-			false,
-		)
+		await mailboxMigrationFacade.initializeMigrationMailSet(migrationMailbox, mailboxMigrationSyncStateMock, MigrationProvider.Other, null, true, false)
 
 		verify(serviceExecutorMock.execute(MailboxMigrationFolderService_POST, anything(), anything()), { times: 1 })
 	})
@@ -227,14 +220,7 @@ o.spec("MailboxMigrationFacade", () => {
 			mailboxMigrationFolderSyncStateMock,
 		)
 
-		await mailboxMigrationFacade.initializeMigrationMailSet(
-			migrationMailbox,
-			mailboxMigrationSyncStateMock,
-			MailboxMigrationProvider.Other,
-			null,
-			true,
-			false,
-		)
+		await mailboxMigrationFacade.initializeMigrationMailSet(migrationMailbox, mailboxMigrationSyncStateMock, MigrationProvider.Other, null, true, false)
 
 		verify(mailFacadeMock.createMailFolder("Sent", null, mailGroupId), { times: 1 })
 	})
@@ -244,7 +230,7 @@ o.spec("MailboxMigrationFacade", () => {
 		const result = await mailboxMigrationFacade.initializeMigrationMailSet(
 			migrationMailbox,
 			mailboxMigrationSyncStateMock,
-			MailboxMigrationProvider.Other,
+			MigrationProvider.Other,
 			null,
 			true,
 			false,
