@@ -725,7 +725,7 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 		// On mobile Drive apps, there is currently no way to get back from of the onboarding view,
 		// as the sidebar is not populated at this point in time.
 		// To make users feel less pressured to upgrade, we are offering a way to go back to the account selector.
-		const showLogoutButton = Singletons.clientDetector.isDriveApp()
+		const showLogoutButton = ClientDetectorSingleton.clientDetector.isDriveApp()
 
 		return m(
 			".height-100p.flex.justify-center.items-center.surface-container-background",

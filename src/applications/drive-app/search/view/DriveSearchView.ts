@@ -220,7 +220,9 @@ export class DriveSearchView extends BaseTopLevelView implements TopLevelView<Dr
 	}
 	protected async onNewUrl(args: Record<string, any>, requestedPath: string) {
 		await this.searchViewModel.init()
-		this.searchViewModel.onNewUrl(args, requestedPath)
+		if (this.searchViewModel.areDriveActionsAvailable()) {
+			this.searchViewModel.onNewUrl(args, requestedPath)
+		}
 		m.redraw()
 	}
 

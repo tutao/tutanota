@@ -2718,6 +2718,5 @@ export default {
 		"switchToApplePayment_msg": "If you select App Store as your payment method, your subscription prices will change. You also won’t be able to switch to another payment method afterward.\n\nWould you like to continue?",
 		"subscriptionSettingsDrivePaidFeature_msg": "Please download and delete your files before your subscription ends, otherwise they will be deleted.",
 		"driveInvalidSubscriptionError_msg": "Unable to use Drive without a valid subscription.\n\nReason: {reason}",
-		"driveLoadFailed_msg": "Failed to load Drive"
 	}
 }

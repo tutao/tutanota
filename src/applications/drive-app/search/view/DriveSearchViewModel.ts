@@ -115,8 +115,10 @@ export class DriveSearchViewModel {
 		if (this.roots) {
 			return
 		}
-		this.roots = await this.driveFacade.loadRootFolders("withNetwork")
 		await this.driveModel.init()
+		if (this.driveModel.areDriveActionsAvailable()) {
+			this.roots = await this.driveFacade.loadRootFolders("withNetwork")
+		}
 	}
 
 	get clipboard(): DriveClipboard | null {
@@ -479,6 +481,10 @@ export class DriveSearchViewModel {
 	private searchAgain() {
 		this.updateSearchUrl()
 		this.updateUi()
+	}
+
+	areDriveActionsAvailable(): boolean {
+		return this.driveModel.areDriveActionsAvailable()
 	}
 
 	private onListStateChange(_state: ListState<FolderItem>) {
