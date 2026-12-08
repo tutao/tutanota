@@ -1,23 +1,18 @@
-//
-//  ContactsStorage.swift
-//  tutanota
-//
-//  Created by Tutao GmbH on 07.12.26.
-//
+private let SAVED_CONTACTS: String = "SavedContacts"
 
-public final class ContactsStorage: AnyObject, Sendable{
+public final class ContactsStorage: AnyObject, Sendable {
 	private let userPreferencesProvider: any UserPreferencesProvider
 
-	init(userPreferencesProvider: any UserPreferencesProvider) {
-		self.userPreferencesProvider = userPreferencesProvider
+	public init(_ userPreferencesProvider: any UserPreferencesProvider) { self.userPreferencesProvider = userPreferencesProvider }
+
+	public func storeContacts(_ username: String, _ contacts: [StructuredContact]) {
+		var dict = getContactsDictionary()
+		dict[username] = contacts
+		self.userPreferencesProvider.setValue(dict, forKey: SAVED_CONTACTS)
 	}
 
-	public func storecontacts(){
-
-	}
-
-	public func getContacts(){
-
+	public func getContactsDictionary() -> [String: [StructuredContact]] {
+		self.userPreferencesProvider.getDictionary(forKey: SAVED_CONTACTS) as? [String: [StructuredContact]] ?? [:]
 	}
 
 }

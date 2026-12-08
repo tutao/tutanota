@@ -10,17 +10,21 @@ import OSLog
 import TutanotaSharedFramework
 
 class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumerator {
-	private let userDefaults: UserPreferencesProvider = UserPreferencesProviderImpl()
+
+	private let contactsStorage: ContactsStorage
 
 	private let logger = Logger(subsystem: "TutaContactProviderExtension", category: "ContactProvider")
+
+	init(_ contactsStorage: ContactsStorage) {
+		self.contactsStorage = contactsStorage
+	}
 
 	func configure(for domain: ContactProviderDomain) {
 		// TODO: If needed, configure your enumerator for the domain.
 	}
 
 	func enumerateContent(in page: ContactItemPage, for observer: ContactItemContentObserver) async {
-
-		let contacts = self.userDefaults.getDictionary(forKey: "ContactsMappings") as! [String: [String: Any]]? ?? [:]
+		let contacts = contactsStorage.getContactsDictionary()
 
 		// TODO: Get the database generation for the content enumeration. Will be used for the first call to enumerateChanges.
 		let generationMarker = (page == .initialPage) ? currentGenerationMarker() : page.generationMarker
