@@ -80,6 +80,8 @@ export function findUserMigrationInfoForSyncState(
 export function migrationSyncStateToMigrationCredentials(
 	migrationSyncState: MailboxMigrationSyncState,
 	userMigrationInfo: UserMigrationInfo | null,
+	m365ConnectionCount: number = 1,
+	googleConnectionCount: number = 1,
 ): MigrationCredentials {
 	const mailboxMigrationImapConfiguration = migrationSyncState.imapConfiguration
 	const migrationCredential = getMailboxMigrationCredential(migrationSyncState, userMigrationInfo)
@@ -94,6 +96,8 @@ export function migrationSyncStateToMigrationCredentials(
 		customCertificateData: mailboxMigrationImapConfiguration?.customCertificateData,
 		useSSL: mailboxMigrationImapConfiguration?.useSSL,
 		isLegacy: userMigrationInfo === null,
+		m365ConnectionCount,
+		googleConnectionCount,
 	}
 }
 
