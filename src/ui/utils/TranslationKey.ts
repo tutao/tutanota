@@ -2707,3 +2707,5 @@ export type TranslationKeyType =
 	| "driveOpenBeta_label"
 	| "shareFeedback_action"
 	| "pleaseNote_label"
+	| "pricing.comparisonDrive_msg"
+	| "billedYearly_label"

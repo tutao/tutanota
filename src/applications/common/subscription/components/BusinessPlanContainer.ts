@@ -120,6 +120,10 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 					label: "pricing.custom_title",
 					icon: Icons.ColorwandFilled,
 				},
+				{
+					label: "pricing.comparisonDrive_msg",
+					icon: Icons.DriveOutline,
+				},
 			],
 		},
 	]
@@ -185,6 +189,10 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 					discountDetail: discountDetails?.[planConfig.type],
 					selectedPaymentInterval: selectedSubscriptionOptions.paymentInterval,
 					forceMobileLayout: attrs.forceMobileLayout,
+					priceHintLabel:
+						selectedSubscriptionOptions.paymentInterval() === PaymentInterval.Yearly
+							? "pricing.perUserMonthPaidYearly_label"
+							: "pricing.perUserMonth_label",
 				})
 			}),
 		)

@@ -71,6 +71,10 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 					label: "pricing.comparisonSupportPro_msg",
 					icon: Icons.SmileyfaceOutline,
 				},
+				{
+					label: "pricing.comparisonDrive_msg",
+					icon: Icons.DriveOutline,
+				},
 			],
 		},
 	]
