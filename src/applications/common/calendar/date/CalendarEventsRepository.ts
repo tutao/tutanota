@@ -53,10 +53,9 @@ export type DaysToEvents = Map<number, EventWrapper[]>
  * If you need to load calendar events there's a good chance you should just use this
  */
 export class CalendarEventsRepository {
-	/** timestamps of the beginning of months that we already loaded */
 	private daysToEvents: Stream<DaysToEvents> = stream(new Map())
 	private calendarMemberships: string[]
-	private monthToLoadedCalendarIds = new Map<number, Id[]>()
+	private loadedMonths = new Set<number>()
 	private birthdaysLoadedFromContacts = false
 	private contactIdToBirthdayMonth = new Map<Id, number>()
 	private monthToBirthdayEventProgenitors: [
@@ -103,7 +102,7 @@ export class CalendarEventsRepository {
 		// This might fire right away but it should be harmless then.
 		this.calendarModel.getCalendarInfosStream().map((infos) => {
 			if (infos.size === 0) {
-				this.monthToLoadedCalendarIds.clear()
+				this.loadedMonths.clear()
 				this.daysToEvents(new Map())
 			}
 		})
@@ -128,7 +127,7 @@ export class CalendarEventsRepository {
 		for (const month of months) {
 			if (abortSignal && abortSignal.aborted) return
 
-			let monthNeedsLoad = forceLoad || !this.monthToLoadedCalendarIds.has(month.encodeAsNumber())
+			let monthNeedsLoad = forceLoad || !this.loadedMonths.has(month.encodeAsNumber())
 			if (monthNeedsLoad) {
 				await this.loadMonth(month, calendarInfos)
 			}
@@ -148,8 +147,8 @@ export class CalendarEventsRepository {
 		if (shouldGoIntoLongEventsList) {
 			this.removeExistingEvent(eventWrapper.event)
 
-			for (const mapKey of this.monthToLoadedCalendarIds.keys()) {
-				const monthRange = YearMonth.decodeFromNumber(mapKey).toTimestampRange()
+			for (const yyyymm of this.loadedMonths) {
+				const monthRange = YearMonth.decodeFromNumber(yyyymm).toTimestampRange()
 
 				if (eventWrapper.event.repeatRule != null) {
 					this.addDaysForRecurringEvent(eventWrapper, monthRange)
@@ -168,11 +167,11 @@ export class CalendarEventsRepository {
 		let startMonth = YearMonth.fromLocalJSDate(eventStart)
 		let endMonth = YearMonth.fromLocalJSDate(eventEnd)
 
-		if (this.isCalendarLoadedForMonth(startMonth, eventWrapper.event._ownerGroup)) {
+		if (this.loadedMonths.has(startMonth.encodeAsNumber())) {
 			this.addDaysForEvent(eventWrapper, startMonth.toTimestampRange())
 		}
 		// no short event covers more than two months, so this should cover everything.
-		if (!startMonth.isEqual(endMonth) && this.isCalendarLoadedForMonth(endMonth, eventWrapper.event._ownerGroup)) {
+		if (!startMonth.isEqual(endMonth) && this.loadedMonths.has(endMonth.encodeAsNumber())) {
 			this.addDaysForEvent(eventWrapper, endMonth.toTimestampRange())
 		}
 	}
@@ -182,10 +181,10 @@ export class CalendarEventsRepository {
 	}
 
 	private removeEventForCalendar(calendarId: string) {
-		const isValidEvent = (ev: CalendarEvent) => !(ev._ownerGroup === calendarId)
+		const shouldKeepEvent = (ev: CalendarEvent) => !(ev._ownerGroup === calendarId)
 		const mapExistingEvents = ([day, events]: [number, EventWrapper[]]): [number, EventWrapper[]] => [
 			day,
-			events.slice().filter((ev) => isValidEvent(ev.event)),
+			events.slice().filter((ev) => shouldKeepEvent(ev.event)),
 		]
 
 		let filtered_events = new Map(Array.from(this.daysToEvents().entries()).map(mapExistingEvents))
@@ -323,8 +322,8 @@ export class CalendarEventsRepository {
 					console.warn(`${TAG} Calendar with group id="${newCalendar.group}" not in calendar infos: skipping!`)
 				}
 			}
-			for (const mapKey of this.monthToLoadedCalendarIds.keys()) {
-				await this.loadMonth(YearMonth.decodeFromNumber(mapKey), newCalendarInfos)
+			for (const encodedYearMonth of this.loadedMonths) {
+				await this.loadMonth(YearMonth.decodeFromNumber(encodedYearMonth), newCalendarInfos)
 			}
 
 			for (const calendar of removedCalendars) {
@@ -336,7 +335,7 @@ export class CalendarEventsRepository {
 	}
 
 	private async loadMonth(yearMonth: YearMonth, calendarInfos: ReadonlyMap<string, CalendarInfo>) {
-		const yearMonthMapKey = yearMonth.encodeAsNumber()
+		const yyyymm = yearMonth.encodeAsNumber()
 
 		let eventsMap: DaysToEvents
 		try {
@@ -344,7 +343,7 @@ export class CalendarEventsRepository {
 		} catch (e) {
 			// If we fail update the event map with new events, then mark the month as not loaded, so we can retry again
 			// in the future.
-			this.monthToLoadedCalendarIds.delete(yearMonthMapKey)
+			this.loadedMonths.delete(yyyymm)
 			throw e
 		}
 
@@ -358,45 +357,9 @@ export class CalendarEventsRepository {
 		}
 
 		// Mark the month as loaded
-		let loadedCalendarIds = this.monthToLoadedCalendarIds.get(yearMonthMapKey)
-		let deduplicate
-		if (loadedCalendarIds) {
-			loadedCalendarIds.push(...calendarInfos.keys())
-			deduplicate = true
-		} else {
-			loadedCalendarIds = [...calendarInfos.keys()]
-			this.monthToLoadedCalendarIds.set(yearMonthMapKey, loadedCalendarIds)
-		}
-		// Sort and deduplicate loadedCalendarIds
-		loadedCalendarIds.sort()
-		if (deduplicate && loadedCalendarIds.length > 1) {
-			let previousCalendarId = loadedCalendarIds[0]
-			let destinationIndex = 0
-			for (let sourceIndex = 1; sourceIndex < loadedCalendarIds.length; ++sourceIndex) {
-				const calendarId = loadedCalendarIds[sourceIndex]
-				if (calendarId !== previousCalendarId) {
-					loadedCalendarIds[destinationIndex] = calendarId
-					++destinationIndex
-					previousCalendarId = calendarId
-				}
-			}
-			loadedCalendarIds.length = destinationIndex
-		}
+		this.loadedMonths.add(yyyymm)
 
 		this.daysToEvents(eventsMap)
-	}
-
-	private isCalendarLoadedForMonth(month: YearMonth, calendarId: string | null | undefined): boolean {
-		if (calendarId == null) {
-			return false
-		}
-
-		const loadedCalendarIds = this.monthToLoadedCalendarIds.get(month.encodeAsNumber())
-		if (loadedCalendarIds) {
-			return loadedCalendarIds.includes(calendarId)
-		} else {
-			return false
-		}
 	}
 
 	async loadBirthdaysFromContacts() {
@@ -501,8 +464,8 @@ export class CalendarEventsRepository {
 		this.monthToBirthdayEventProgenitors[birthdayMonth].push(birthdayEventProgenitor)
 
 		let didUpdateEventMap = false
-		for (const mapKey of this.monthToLoadedCalendarIds.keys()) {
-			const yearMonth = YearMonth.decodeFromNumber(mapKey)
+		for (const yyyymm of this.loadedMonths) {
+			const yearMonth = YearMonth.decodeFromNumber(yyyymm)
 			if ((yearMonth.year === UNKNOWN_BIRTH_YEAR_PLACEHOLDER || yearMonth.year >= birthYear) && yearMonth.month === birthdayMonth) {
 				if (this.addBirthdayOccurrenceToEventMap(yearMonth, birthdayEventProgenitor, daysToEvents)) {
 					didUpdateEventMap = true
@@ -538,8 +501,8 @@ export class CalendarEventsRepository {
 				const birthYear = event.startTime.getUTCFullYear()
 				birthdayMonth = event.startTime.getUTCMonth() + 1
 				const birthdayDay = event.startTime.getDate()
-				for (const mapKey of this.monthToLoadedCalendarIds.keys()) {
-					const yearMonth = YearMonth.decodeFromNumber(mapKey)
+				for (const yyyymm of this.loadedMonths) {
+					const yearMonth = YearMonth.decodeFromNumber(yyyymm)
 					if ((yearMonth.year === UNKNOWN_BIRTH_YEAR_PLACEHOLDER || yearMonth.year >= birthYear) && yearMonth.month === birthdayMonth) {
 						const daysToEventsKey = getDaysToEventsKey(yearMonth.year, birthdayMonth, birthdayDay)
 						const eventsOnDay = daysToEvents.get(daysToEventsKey)
