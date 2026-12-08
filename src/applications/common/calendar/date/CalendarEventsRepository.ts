@@ -57,7 +57,6 @@ export class CalendarEventsRepository {
 	private calendarMemberships: string[]
 	private loadedMonths = new Set<number>()
 	private birthdaysLoadedFromContacts = false
-	private contactIdToBirthdayMonth = new Map<Id, number>()
 	private monthToBirthdayEventProgenitors: [
 		// This array is just a placeholder because there is no month with number 0
 		CalendarEvent[],
@@ -460,7 +459,6 @@ export class CalendarEventsRepository {
 		birthdayEventProgenitor._id = listElementId
 		birthdayEventProgenitor._ownerGroup = calendarId
 
-		this.contactIdToBirthdayMonth.set(getElementId(contact), birthdayMonth)
 		this.monthToBirthdayEventProgenitors[birthdayMonth].push(birthdayEventProgenitor)
 
 		let didUpdateEventMap = false
@@ -477,55 +475,52 @@ export class CalendarEventsRepository {
 	}
 
 	private removeBirthdaysForContact(contactId: IdTuple, daysToEvents: Map<number, EventWrapper[]>): boolean {
-		let birthdayMonth = this.contactIdToBirthdayMonth.get(contactId[1])
-		if (!birthdayMonth) {
-			return false
-		}
-
 		let didUpdateEventMap = false
 
 		const encodedContactId = stringToBase64(contactId.join("/"))
 
-		const birthdayEventsInMonth = this.monthToBirthdayEventProgenitors[birthdayMonth]
-		let didRemoveFromBirthdayEventsInMonth = false
-		let destinationIndex = 0
-		for (let sourceIndex = 0; sourceIndex < birthdayEventsInMonth.length; ++sourceIndex) {
-			const event = birthdayEventsInMonth[sourceIndex]
-			if (getElementId(event).includes(encodedContactId)) {
-				if (didRemoveFromBirthdayEventsInMonth) {
-					// If you see this warning, it's a bug: fix it
-					console.warn(`${TAG} Duplicate birthday event "${event.summary}" in month=${birthdayMonth} in monthToFirstBirthdays`)
-				}
-				didRemoveFromBirthdayEventsInMonth = true
+		for (let month = 1; month <= 12; ++month) {
+			const birthdayEventsInMonth = this.monthToBirthdayEventProgenitors[month]
+			let didRemoveFromBirthdayEventsInMonth = false
+			let destinationIndex = 0
+			for (let sourceIndex = 0; sourceIndex < birthdayEventsInMonth.length; ++sourceIndex) {
+				const event = birthdayEventsInMonth[sourceIndex]
+				if (getElementId(event).includes(encodedContactId)) {
+					if (didRemoveFromBirthdayEventsInMonth) {
+						// If you see this warning, it's a bug: fix it
+						console.warn(`${TAG} Duplicate birthday event for contact with id=${JSON.stringify(contactId)}`)
+					}
+					didRemoveFromBirthdayEventsInMonth = true
 
-				const birthYear = event.startTime.getUTCFullYear()
-				birthdayMonth = event.startTime.getUTCMonth() + 1
-				const birthdayDay = event.startTime.getDate()
-				for (const yyyymm of this.loadedMonths) {
-					const yearMonth = YearMonth.decodeFromNumber(yyyymm)
-					if ((yearMonth.year === UNKNOWN_BIRTH_YEAR_PLACEHOLDER || yearMonth.year >= birthYear) && yearMonth.month === birthdayMonth) {
-						const daysToEventsKey = getDaysToEventsKey(yearMonth.year, birthdayMonth, birthdayDay)
-						const eventsOnDay = daysToEvents.get(daysToEventsKey)
-						if (eventsOnDay) {
-							if (this.removeBirthdayOccurrenceFromEventsOnDay(eventsOnDay, contactId[1], encodedContactId)) {
-								didUpdateEventMap = true
-							}
-							if (eventsOnDay.length === 0) {
-								daysToEvents.delete(daysToEventsKey)
+					const birthYear = event.startTime.getUTCFullYear()
+					const birthdayMonth = event.startTime.getUTCMonth() + 1
+					const birthdayDay = event.startTime.getDate()
+					for (const yyyymm of this.loadedMonths) {
+						const yearMonth = YearMonth.decodeFromNumber(yyyymm)
+						if ((yearMonth.year === UNKNOWN_BIRTH_YEAR_PLACEHOLDER || yearMonth.year >= birthYear) && yearMonth.month === birthdayMonth) {
+							const daysToEventsKey = getDaysToEventsKey(yearMonth.year, birthdayMonth, birthdayDay)
+							const eventsOnDay = daysToEvents.get(daysToEventsKey)
+							if (eventsOnDay) {
+								if (this.removeBirthdayOccurrenceFromEventsOnDay(eventsOnDay, contactId[1], encodedContactId)) {
+									didUpdateEventMap = true
+								}
+								if (eventsOnDay.length === 0) {
+									daysToEvents.delete(daysToEventsKey)
+								}
 							}
 						}
 					}
+				} else {
+					birthdayEventsInMonth[destinationIndex] = event
+					++destinationIndex
 				}
-			} else {
-				birthdayEventsInMonth[destinationIndex] = event
-				++destinationIndex
 			}
+			if (!didRemoveFromBirthdayEventsInMonth) {
+				// If you see this warning, it's a bug: fix it
+				console.warn(`${TAG} Expected to find birthday event in month=${month}, when contact with id=${JSON.stringify(contactId)}`)
+			}
+			birthdayEventsInMonth.length = destinationIndex
 		}
-		if (!didRemoveFromBirthdayEventsInMonth) {
-			// If you see this warning, it's a bug: fix it
-			console.warn(`${TAG} Expected to find birthday event in month=${birthdayMonth} in monthToFirstBirthdays`)
-		}
-		birthdayEventsInMonth.length = destinationIndex
 
 		return didUpdateEventMap
 	}
