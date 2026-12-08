@@ -305,3 +305,7 @@ export function getServerMigrationConfigForDomain(domain: string): ServerMigrati
 
 	return migrationKnownConfigs.other.find((config) => config.domains.includes(domain)) ?? null
 }
+
+export function getMigrationFetchMethod(migrationProvider: MigrationProvider, isLegacy: boolean): MigrationFetchMethod {
+	return isLegacy ? MigrationFetchMethod.Imap : (getServerMigrationConfigForProvider(migrationProvider)?.fetchMethod ?? MigrationFetchMethod.Imap)
+}
