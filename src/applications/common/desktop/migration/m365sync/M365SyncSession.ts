@@ -151,20 +151,24 @@ export class M365SyncSession extends ApiMigrationSyncSession<GraphMailApi> {
 			return e
 		}
 		const status = e?.status
+		const message = e?.message as string
 		switch (status) {
 			case 401:
-				return new MigrationError(e?.message ?? "Microsoft Graph authentication failed", MigrationErrorCause.AUTH_FAILED, "401")
+				return new MigrationError(message ?? "Microsoft Graph authentication failed", MigrationErrorCause.AUTH_FAILED, "401")
 			case 403:
-				return new MigrationError(e?.message ?? "Microsoft Graph denied access to the requested resource", MigrationErrorCause.AUTH_FAILED, "403")
+				return new MigrationError(message ?? "Microsoft Graph denied access to the requested resource", MigrationErrorCause.AUTH_FAILED, "403")
 			case 400:
 			case 404:
-				return new MigrationError(e?.message ?? "Microsoft Graph rejected the request", MigrationErrorCause.PERMANENT_ERROR, String(status))
+				return new MigrationError(message ?? "Microsoft Graph rejected the request", MigrationErrorCause.PERMANENT_ERROR, String(status))
 			case 429:
 			case 503:
 			case 504:
-				return new MigrationError(e?.message ?? "Microsoft Graph throttled the request", MigrationErrorCause.POSTPONE, String(status))
+				return new MigrationError(message ?? "Microsoft Graph throttled the request", MigrationErrorCause.POSTPONE, String(status))
 			default:
-				return new MigrationError(e?.message ?? "Unknown Microsoft Graph error", MigrationErrorCause.UNKNOWN, String(status ?? ""))
+				if (message && message.includes("Invalid token lifetime")) {
+					return new MigrationError(message, MigrationErrorCause.AUTH_FAILED)
+				}
+				return new MigrationError(message ?? "Unknown Microsoft Graph error", MigrationErrorCause.UNKNOWN, String(status ?? ""))
 		}
 	}
 }
