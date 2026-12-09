@@ -24,8 +24,6 @@ import { createHtml } from "./createHtml.js"
  * Builds the web app for production.
  * @param o {object}
  * @param o.version {string} Version of the app. Will be used for html generation and service worker versioning.
- * @param o.stage {string} Deployment for which to build: 'prod' will build for the production system, 'test' for the test system, 'local' will use localhost.
- * @param o.host{string} If stage is left undefined, the value provided here will be used to construct the app URL for HTML creation.
  * @param o.measure {boolean} Function that returns the current elapsed build time.
  * @param o.minify {boolean}. Set to true to perform minification.
  * @param o.projectDir {string} Path to the tutanota root directory.
@@ -33,11 +31,10 @@ import { createHtml } from "./createHtml.js"
  * @returns Nothing meaningful.
  */
 
-export async function buildWebapp({ version, stage, host, measure, minify, projectDir, app, mode }) {
+export async function buildWebapp({ version, measure, minify, projectDir, app }) {
 	const buildDir = buildDirForApp(app)
 	const resolvedBuildDir = path.resolve(buildDir)
 	const { entry: entryFile, worker: workerFile } = entryPointsForApp(app)
-	const { restUrl, networkDebugging } = getRestUrl(stage, host)
 
 	console.log("Building app", app)
 
@@ -134,8 +131,6 @@ export async function buildWebapp({ version, stage, host, measure, minify, proje
 		},
 	})
 	const chunks = output.output.map((c) => c.fileName)
-
-	await createEnvAndBootstrap(stage, restUrl, mode, networkDebugging, app)
 
 	await bundleServiceWorker(chunks, version, minify, buildDir)
 	await buildPlugins(buildDir, false)
@@ -234,11 +229,11 @@ function analyzer(projectDir, buildDir) {
 /**
  * writes platform specific worker-bootstrap and index files
  */
-export async function createEnvAndBootstrap(stage, restUrl, mode, networkDebugging, app = "mail") {
+export async function createEnvAndBootstrap(stage, staticUrl, mode, networkDebugging, app = "mail") {
 	const version = await getTutanotaAppVersion()
 	const buildDir = buildDirForApp(app)
 	const env = createEnv({
-		staticUrl: stage === "release" || stage === "local" ? null : restUrl,
+		staticUrl,
 		version,
 		mode,
 		dist: true,
@@ -264,11 +259,11 @@ export function getRestUrl(stage, host) {
 			case "prod":
 				return { restUrl: "https://app.tuta.com", networkDebugging: false }
 			case "local":
-				return { restUrl: "http://" + os.hostname() + ":9000", networkDebugging: false }
-			case "release":
-				return { restUrl: undefined, networkDebugging: false }
-			default:
+				return { restUrl: "http://" + os.hostname() + ":9000", networkDebugging: true }
+			case "host":
 				return { restUrl: host, networkDebugging: true }
+			default:
+				throw new Error(`Unknown stage: ${stage}`)
 		}
 	})()
 	return { restUrl, networkDebugging }

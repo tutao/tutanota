@@ -16,7 +16,7 @@ import path, { dirname } from "node:path"
 import { getTutanotaAppVersion, measure } from "./buildSrc/buildUtils.js"
 import { fileURLToPath } from "node:url"
 // dynamic import so it's executed after ts6-preload
-const { buildWebapp } = await import("./buildSrc/buildWebapp.js")
+const { buildWebapp, createEnvAndBootstrap } = await import("./buildSrc/buildWebapp.js")
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -62,14 +62,13 @@ async function doBuild(options) {
 
 		await buildWebapp({
 			version,
-			stage: options.stage,
-			host: options.host,
 			measure,
 			minify,
 			projectDir: __dirname,
 			app: options.app,
-			mode: "Browser",
 		})
+		const networkDebugging = stage !== "test" && stage !== "prod"
+		await createEnvAndBootstrap(options.stage, null, "Browser", networkDebugging, "mail")
 
 		const now = new Date(Date.now()).toTimeString().substring(0, 5)
 		console.log(`\nBuild time: ${measure()}s (${now})`)

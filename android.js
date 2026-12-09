@@ -18,7 +18,7 @@ import { $ } from "zx"
 import fs from "node:fs/promises"
 
 // dynamic import so it's executed after ts6-preload
-const { buildWebapp } = await import("./buildSrc/buildWebapp.js")
+const { buildWebapp, createEnvAndBootstrap, getRestUrl } = await import("./buildSrc/buildWebapp.js")
 
 // chalk is in scope because of zx
 const log = (...messages) => console.log(chalk.green("\nBUILD:"), ...messages, "\n")
@@ -96,15 +96,14 @@ async function buildAndroid({ stage, host, buildType, existing, webClient, app }
 			const version = await getTutanotaAppVersion()
 			await buildWebapp({
 				version,
-				stage,
-				host,
-				mode: "Android",
 				minify: true,
 				projectDir: path.resolve("."),
 				measure,
 				app,
 				mobileBuild: true,
 			})
+			const { restUrl, networkDebugging } = getRestUrl(stage, host)
+			await createEnvAndBootstrap(stage, restUrl, "Android", networkDebugging, "mail")
 		}
 	} else {
 		console.log("skipped webapp build")
