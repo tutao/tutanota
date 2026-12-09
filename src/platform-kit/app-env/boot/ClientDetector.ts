@@ -1,7 +1,7 @@
 import { EnvProvider, Mode } from "../Env"
 import { BrowserData, BrowserType, DeviceType } from "./ClientConstants"
 import { AppType } from "../AppType"
-import { assert, assertNotNull, console, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, TutanotaError, TypeChecks } from "@tutao/lang-api"
+import { assert, assertNotNull, console, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, Tuple, TutanotaError, TypeChecks } from "@tutao/lang-api"
 import { BotKind, FingerprintJs } from "@tutao/fingerprintJs"
 
 EnvProvider.assertMainOrNodeBoot()
@@ -55,7 +55,7 @@ export class ClientDetector {
 		return this.device === DeviceType.DESKTOP
 	}
 
-	private static _getBrowserAndVersion(userAgent: string): [BrowserType, Nullable<number>] {
+	private static _getBrowserAndVersion(userAgent: string): Tuple<BrowserType, Nullable<number>> {
 		let browser: BrowserType = BrowserType.OTHER
 		let browserVersion: Nullable<number> = null
 
