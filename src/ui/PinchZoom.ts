@@ -254,17 +254,25 @@ export class PinchZoom {
 	private reset() {
 		this.recomputeZoomBounds()
 		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, { x: 0, y: 0 }, this.zoomBounds.min).newTransformOrigin
+		console.trace("BANANA PinchZoom.reset ", newTransformOrigin)
 		this.update(newTransformOrigin)
 	}
 
+	// FIXME rename maybe computeMinZoomBound
 	private getDefaultZoomRatio(): number {
 		const maxWidth = this.viewport.getBoundingClientRect().width
 
 		// This song and dance ensures we get an accurate scroll width.
 		const oldOverflow = this.viewport.style.overflow
+		const oldTransform = this.zoomable.style.transform
+		const oldTransformOrigin = this.zoomable.style.transformOrigin
 		this.viewport.style.overflow = "auto"
+		this.zoomable.style.transform = ""
+		this.zoomable.style.transformOrigin = ""
 		const scrollWidth = assertNotNull(this.viewport.contentDocument).body.scrollWidth
 		this.viewport.style.overflow = oldOverflow
+		this.zoomable.style.transform = oldTransform
+		this.zoomable.style.transformOrigin = oldTransformOrigin
 
 		// Some emails, especially heavily HTML formatted emails with lots of div blocks as well as emails with really
 		// large images (as opposed to handwritten emails that are mostly text), will go beyond the default width of the
@@ -511,7 +519,7 @@ export class PinchZoom {
 		}
 
 		// keep the zooming factor within the defined boundaries
-		newScale = Math.max(this.zoomBounds.min, Math.min(this.zoomBounds.max, newScale))
+		newScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
 
 		const targetedOutcome = this.simulateTransformation(
 			viewportRect.x2 - viewportRect.x,
@@ -549,7 +557,8 @@ export class PinchZoom {
 			)
 		}
 
-		if (newScale === 1) {
+		// FIXME
+		if (newScale === this.zoomBounds.min) {
 			// not initially scaled email is back in the original state
 			this.pinchSessionTranslation = { x: 0, y: 0 }
 		} else {
