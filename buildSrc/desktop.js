@@ -13,7 +13,7 @@ import { domainConfigs } from "./DomainConfigs.js"
 import { BlockList } from "node:net"
 
 // dynamic import so it's executed after ts6-preload
-const { buildWebapp } = await import("./buildWebapp.js")
+const { buildWebapp, createEnvAndBootstrap, getRestUrl } = await import("./buildWebapp.js")
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.join(__dirname, "..")
@@ -95,6 +95,10 @@ async function doBuild(opts) {
 
 		if (opts.existing) {
 			console.log("Found existing option (-e). Skipping Webapp build.")
+			console.log("Writing platform specific worker-bootstrap")
+			const { restUrl, networkDebugging } = getRestUrl()
+			const { stage, platform, app } = opts
+			await createEnvAndBootstrap(stage, restUrl, platform, networkDebugging, app)
 		} else {
 			if (opts.disableMinify) {
 				console.warn("Minification is disabled")
