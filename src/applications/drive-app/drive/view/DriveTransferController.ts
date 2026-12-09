@@ -370,10 +370,15 @@ export class DriveTransferController {
 }
 
 function transferSize(transfer: QueuedTransfer): number {
+	const chunkSizeBytes = 1024 * 1024 * 10
 	if (transfer.file._type === "WebFile") {
-		return transfer.file.file.size
+		const numberOfChunks = Math.ceil(transfer.file.file.size / chunkSizeBytes)
+		// includes overhead after encryption
+		return transfer.file.file.size + 65 * numberOfChunks
 	} else if (transfer.file._type === "FileReference" || transfer.file._type === "DataFile") {
-		return transfer.file.size
+		const numberOfChunks = Math.ceil(transfer.file.size / chunkSizeBytes)
+		//includes overhead after encryption
+		return transfer.file.size + 65 * numberOfChunks
 	} else {
 		let file: DriveFile = transfer.file // assert that this is a DriveFile
 		return filterInt(file.size)

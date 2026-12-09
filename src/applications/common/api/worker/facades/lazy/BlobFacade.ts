@@ -355,12 +355,12 @@ export class BlobFacade {
 			const refTokenWrapper = await this.uploadEncryptedChunk(chunk, blobServerAccessInfo, abortController.signal, (bytes) => {
 				// this is a chunk uploading progress callback
 				// for this transfer we uploaded all the bytesUploadedSoFar (complete chunk data) plus the progress we just made for this chunk
-				this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar + bytes, totalBytes: file.size })
+				this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar + bytes, totalBytes: fileSize })
 			})
 			// at this point the chunk is fully uploaded, we  can add its size to total transfer progress
 			bytesUploadedSoFar += chunk.byteLength
 			// notify upload listeners that the chunk is fully uploaded in case upload progress event comes too late
-			this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar, totalBytes: file.size })
+			this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar, totalBytes: fileSize })
 			return refTokenWrapper
 		}
 		const doEvictToken = () => this.blobAccessTokenFacade.evictWriteToken(archiveDataType, ownerGroupId)
@@ -468,7 +468,9 @@ export class BlobFacade {
 					(unencryptedChunk) => this.fileApp.deleteFile(unencryptedChunk.chunkUri),
 					async (encryptedChunk) => {
 						// notify upload listeners that the chunk is fully uploaded in case upload progress event comes too late
-						this.nativeUploadProgress(encryptedChunk.chunkId, encryptedChunk.unencryptedChunkSize)
+						// We add 65 bytes as an approximate encryption overhead to the unencryptedChunkSize
+						const encryptedChunkSize = encryptedChunk.unencryptedChunkSize + 65
+						this.nativeUploadProgress(encryptedChunk.chunkId, encryptedChunkSize)
 						this.nativeUploadProgressState.delete(encryptedChunk.chunkId)
 						await this.fileApp.deleteFile(encryptedChunk.chunkUri)
 					},
