@@ -229,7 +229,7 @@ function analyzer(projectDir, buildDir) {
 /**
  * writes platform specific worker-bootstrap and index files
  */
-export async function createEnvAndBootstrap(stage, staticUrl, mode, networkDebugging, app = "mail") {
+export async function createEnvAndBootstrap(staticUrl, mode, networkDebugging, app = "mail") {
 	const version = await getTutanotaAppVersion()
 	const buildDir = buildDirForApp(app)
 	const env = createEnv({

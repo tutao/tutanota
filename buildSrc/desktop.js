@@ -109,7 +109,7 @@ async function doBuild(opts) {
 		}
 
 		const { restUrl, networkDebugging } = getRestUrl(opts.stage, opts.host)
-		await createEnvAndBootstrap(opts.stage, restUrl, opts.platform, networkDebugging, "mail")
+		await createEnvAndBootstrap(restUrl, opts.platform, networkDebugging, "mail")
 
 		await buildDesktopClient(version, opts)
 

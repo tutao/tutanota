@@ -16,7 +16,7 @@ import path, { dirname } from "node:path"
 import { getTutanotaAppVersion, measure } from "./buildSrc/buildUtils.js"
 import { fileURLToPath } from "node:url"
 // dynamic import so it's executed after ts6-preload
-const { buildWebapp, createEnvAndBootstrap } = await import("./buildSrc/buildWebapp.js")
+const { buildWebapp, createEnvAndBootstrap, getRestUrl } = await import("./buildSrc/buildWebapp.js")
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -27,7 +27,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 await program
 	.usage('[options] [test|prod|local|release|host <url>], "release" is default')
 	.description("Utility to build the web part of tuta")
-	.addArgument(new Argument("stage").choices(["test", "prod", "local", "host", "release"]).default("prod").argOptional())
+	.addArgument(new Argument("stage").choices(["test", "prod", "local", "host", "release"]))
 	.addArgument(new Argument("host").argOptional())
 	.addOption(new Option("--app <app>", "app to build").choices(["mail", "calendar", "drive"]).default("mail"))
 	.option("--disable-minify", "disable minification")
@@ -43,38 +43,37 @@ await program
 			process.exit(1)
 		}
 
-		options.stage = stage ?? "release"
-		options.host = host
-
-		await doBuild(options)
-	})
-	.parseAsync(process.argv)
-
-async function doBuild(options) {
-	try {
-		measure()
-		const version = await getTutanotaAppVersion()
 		const minify = options.disableMinify !== true
 
-		if (!minify) {
-			console.warn("Minification is disabled")
+		try {
+			measure()
+			const version = await getTutanotaAppVersion()
+
+			if (!minify) {
+				console.warn("Minification is disabled")
+			}
+
+			await buildWebapp({
+				version,
+				measure,
+				minify,
+				projectDir: __dirname,
+				app: options.app,
+			})
+
+			if (stage === "release") {
+				await createEnvAndBootstrap(null, "Browser", false, "mail")
+			} else {
+				const { restUrl, networkDebugging } = getRestUrl(stage, host)
+				await createEnvAndBootstrap(restUrl, "Browser", networkDebugging, "mail")
+			}
+
+			const now = new Date(Date.now()).toTimeString().substring(0, 5)
+			console.log(`\nBuild time: ${measure()}s (${now})`)
+			process.exit(0)
+		} catch (e) {
+			console.error("\nBuild error:", e)
+			process.exit(1)
 		}
-
-		await buildWebapp({
-			version,
-			measure,
-			minify,
-			projectDir: __dirname,
-			app: options.app,
-		})
-		const networkDebugging = stage !== "test" && stage !== "prod"
-		await createEnvAndBootstrap(options.stage, null, "Browser", networkDebugging, "mail")
-
-		const now = new Date(Date.now()).toTimeString().substring(0, 5)
-		console.log(`\nBuild time: ${measure()}s (${now})`)
-		process.exit(0)
-	} catch (e) {
-		console.error("\nBuild error:", e)
-		process.exit(1)
-	}
-}
+	})
+	.parseAsync(process.argv)
