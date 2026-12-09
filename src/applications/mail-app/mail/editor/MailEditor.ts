@@ -906,7 +906,9 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					this.templateModel ? m(IconButton, templatePopupButtonAttrs) : null,
 					toolbarButton(),
 					m(IconButton, attachFilesButtonAttrs),
-					this.sendMailModel.isDriveActionAvailable() && !EnvProviderSingleton.envProvider.isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
+					this.sendMailModel.isDriveActionAvailable() && !EnvProviderSingleton.envProvider.isApp()
+						? m(IconButton, attachDriveFilesButtonAttrs)
+						: null,
 				]),
 				m("hr.hr"),
 				m(

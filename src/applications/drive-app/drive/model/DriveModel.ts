@@ -162,7 +162,10 @@ export class DriveModel {
 	/** Whether actions requiring initialized drive can be used. */
 	areDriveActionsAvailable(): boolean {
 		return (
-			(EnvProviderSingleton.envProvider.isBrowser() || EnvProviderSingleton.envProvider.isDesktop() || ClientDetectorSingleton.clientDetector.isDriveApp()) && this.driveGroupRoot != null
+			(EnvProviderSingleton.envProvider.isBrowser() ||
+				EnvProviderSingleton.envProvider.isDesktop() ||
+				ClientDetectorSingleton.clientDetector.isDriveApp()) &&
+			this.driveGroupRoot != null
 		)
 	}
 
