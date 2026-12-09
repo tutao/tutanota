@@ -20,9 +20,9 @@ import { elementIdPart, elementIdToId } from "../../../../platform-kit/meta"
 import { Group, GroupInfo, User } from "@tutao/entities/sys"
 import { GroupType, hasCapabilityOnGroup, NewPaidPlans } from "../../../../entities/sys/Utils"
 import {
+	EnvProviderSingleton,
 	ProgrammingError,
 	ShareCapability,
-	EnvProviderSingleton,
 	TimeFormat,
 	TutanotaConstants,
 	UpgradePromptType,
@@ -110,7 +110,7 @@ import {
 	GroupSettings,
 } from "@tutao/entities/tutanota"
 import { PartialRecipient } from "../../../../entities/tutanota/Utils"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../gui/HeaderButtons"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 
@@ -492,7 +492,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 			columns.push(this.eventDetails)
 		}
 
-		this.viewSlider = new ViewSlider(columns, windowFacade)
+		this.viewSlider = new ViewSlider(columns, WindowFacadeSingleton.windowFacade)
 
 		const shortcuts = this.setupShortcuts()
 

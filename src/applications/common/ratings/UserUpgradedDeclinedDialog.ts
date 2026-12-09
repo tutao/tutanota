@@ -4,7 +4,7 @@ import { MultiPageDialog } from "../../../ui/dialogs/MultiPageDialog.js"
 import m from "mithril"
 import { DateTime } from "luxon"
 import { ButtonType } from "../../../ui/base/Button.js"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { noOp } from "@tutao/utils"
 import { DeclinedPage } from "./pages/DeclinedPage"
 import { UpgradedPage } from "./pages/UpgradedPage"
@@ -72,7 +72,7 @@ export async function showPostUpgradeFeedbackDialog(triggerType: TriggerType): P
 					},
 				},
 			}),
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
 			"auto",
 		).getDialog()
 		lastUpgradeDeclined = Date.now()

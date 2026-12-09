@@ -9,14 +9,14 @@ import Stream from "mithril/stream"
 import stream from "mithril/stream"
 import { theme } from "../../../ui/theme.js"
 import { boxShadowHigh } from "../../../ui/main-styles.js"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { PaymentIntervalSwitch } from "./components/PaymentIntervalSwitch.js"
 import { PersonalPlanContainer } from "./components/PersonalPlanContainer.js"
 import { BusinessPlanContainer } from "./components/BusinessPlanContainer.js"
 import { getSafeAreaInsetBottom } from "../../../ui/HtmlUtils.js"
 import { DiscountDetails, hasRelevantGlobalFirstYearCampaign, isPersonalPlanAvailable, shouldFixButtonPosition } from "./utils/PlanSelectorUtils.js"
 import { Styles } from "../../../ui/styles"
-import { EnvProvider, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton, PaymentSetup } from "@tutao/app-env"
 import { AvailablePlanType, NewBusinessPlans, NewPersonalPlans, PlanType, SubscriptionType } from "../../../entities/sys/Utils"
 
 export type PlanSelectorAttr = {
@@ -47,11 +47,11 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 
 	oncreate({ attrs: { availablePlans, currentPlan } }: Vnode<PlanSelectorAttr>) {
 		this.handleResize()
-		windowFacade.addResizeListener(this.handleResize)
+		WindowFacadeSingleton.windowFacade.addResizeListener(this.handleResize)
 	}
 
 	onbeforeremove(): void {
-		windowFacade.removeResizeListener(this.handleResize)
+		WindowFacadeSingleton.windowFacade.removeResizeListener(this.handleResize)
 	}
 
 	view({
@@ -225,7 +225,7 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 			return m(SecondaryButton, {
 				label: "contactSales_action",
 				width: "flex",
-				onclick: () => windowFacade.openLink(InfoLink.Sales),
+				onclick: () => WindowFacadeSingleton.windowFacade.openLink(InfoLink.Sales),
 				style: {
 					order: Styles.get().isMobileLayout() ? 1 : -1,
 				},

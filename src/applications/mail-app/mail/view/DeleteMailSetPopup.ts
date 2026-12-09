@@ -9,7 +9,7 @@ import { SectionButton } from "../../../../ui/base/buttons/SectionButton"
 import { px, size } from "../../../../ui/size"
 import { MultiPageDialog } from "../../../../ui/dialogs/MultiPageDialog"
 import { ButtonType } from "../../../../ui/base/Button"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { Card } from "../../../../ui/base/Card"
 
 export function showDeleteFolderPopup(mailSetName: string, affectedInboxRuleNames: string[], messageType: "spam" | "trash" | "delete"): Promise<boolean> {
@@ -50,7 +50,7 @@ export function showDeleteFolderPopup(mailSetName: string, affectedInboxRuleName
 					leftAction: { type: ButtonType.Secondary, click: () => goBack(), label: "back_action", title: "back_action" },
 				},
 			}),
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
 			// affectedInboxRules page height is assigned to value that was calculated for home page
 			px(titleBarHeight + inboxRuleSectionButtonHeight + cancelOrDeleteButtonsHeight),
 		)

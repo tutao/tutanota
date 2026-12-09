@@ -9,8 +9,10 @@ import { MailAddressTableModel } from "../../../../src/applications/common/setti
 import { object } from "testdouble"
 import { noOp } from "../../../../src/platform-kit/utils"
 import { createTestEntity } from "../../TestUtils.js"
-import { windowFacade } from "../../../../src/applications/common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../../src/applications/common/misc/WindowFacade"
 import { CustomerInfoTypeRef, DnsRecordTypeRef } from "@tutao/entities/sys"
+import { ClientDetectorSingleton } from "../../../../src/platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton } from "../../../../src/platform-kit/app-env"
 
 const data: AddDomainData = {
 	domain: stream("domain"),
@@ -37,6 +39,10 @@ const closeAction = () => {
 	counter += 1
 	return Promise.resolve()
 }
+o.before(function () {
+	ClientDetectorSingleton.initClientDetectorForTest(EnvProviderSingleton.envProvider)
+	WindowFacadeSingleton.createSingleton(ClientDetectorSingleton.clientDetector)
+})
 
 o.spec("WizardDialogN", function () {
 	o("createWizardDialog without pages", function () {
@@ -44,7 +50,7 @@ o.spec("WizardDialogN", function () {
 			data,
 			pages: [],
 			dialogType: DialogType.EditLarge,
-			windowFacade,
+			windowFacade: WindowFacadeSingleton.windowFacade,
 		})
 		o(dialogBuilder.dialog instanceof Dialog).equals(true)
 		o(dialogBuilder.attrs.currentPage).equals(null)
@@ -57,7 +63,7 @@ o.spec("WizardDialogN", function () {
 			pages: wizardPages,
 			closeAction,
 			dialogType: DialogType.EditLarge,
-			windowFacade,
+			windowFacade: WindowFacadeSingleton.windowFacade,
 		})
 		o(dialogBuilder.attrs.currentPage).equals(wizardPages[0])
 		o(dialogBuilder.attrs.pages.length).equals(1)
@@ -71,7 +77,7 @@ o.spec("WizardDialogN", function () {
 			data,
 			pages: wizardPages,
 			dialogType: DialogType.EditLarge,
-			windowFacade,
+			windowFacade: WindowFacadeSingleton.windowFacade,
 		})
 		o(dialogBuilder.attrs.currentPage).equals(wizardPages[0])
 		o(dialogBuilder.attrs.pages.length).equals(1)

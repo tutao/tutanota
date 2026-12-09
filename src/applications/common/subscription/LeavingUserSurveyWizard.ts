@@ -3,7 +3,7 @@ import { LeavingUserSurveyCategoryPage, LeavingUserSurveyPageAttrs } from "./Lea
 import { defer } from "@tutao/utils"
 import { LeavingUserSurveyFeedbackPage } from "./LeavingUserSurveyFeedbackPage.js"
 import { DialogType } from "../../../ui/base/Dialog.js"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 
 export type LeavingUserSurveyData = {
 	category: NumberString | null
@@ -48,7 +48,7 @@ export async function showLeavingUserSurveyWizard(showPriceCategory: boolean, sh
 		},
 		dialogType: DialogType.EditLarge,
 		cancelButtonText: "surveySkip_action",
-		windowFacade,
+		windowFacade: WindowFacadeSingleton.windowFacade,
 	})
 
 	wizardBuilder.dialog.show()

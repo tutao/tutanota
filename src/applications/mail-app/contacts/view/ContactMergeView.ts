@@ -1,6 +1,6 @@
 import m, { ChildArray, Children } from "mithril"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { ContactMergeAction } from "../../../../platform-kit/app-env"
 import type { TranslationKey } from "../../../../ui/utils/LanguageViewModel"
@@ -127,7 +127,7 @@ export class ContactMergeView {
 		return m(
 			"#contact-editor",
 			{
-				oncreate: () => (this.windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {})),
+				oncreate: () => (this.windowCloseUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(() => {})),
 				onremove: () => this.windowCloseUnsubscribe?.(),
 			},
 			[

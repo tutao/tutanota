@@ -1,4 +1,4 @@
-import { AppType, EnvProvider, FeatureType, Mode, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
+import { AppType, EnvProvider, EnvProviderSingleton, FeatureType, Mode, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { EventController } from "../common/api/main/EventController.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
 import { ContactModel } from "../common/contactsFunctionality/ContactModel.js"
@@ -42,7 +42,7 @@ import { DomainConfigProvider } from "../common/api/common/DomainConfigProvider.
 import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandler.js"
 import { LoginViewModel } from "../common/login/LoginViewModel.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacade, WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { BrowserWebauthn } from "../common/misc/2fa/webauthn/BrowserWebauthn.js"
 import { FileControllerBrowser } from "../common/file/FileControllerBrowser.js"
 import { FileControllerNative } from "../common/file/FileControllerNative.js"
@@ -250,7 +250,7 @@ class DriveLocator implements CommonLocator {
 			this.entityClient,
 			this.eventController,
 			this.transferProgressDispatcher,
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
 			() => showWindowCloseConfirmation("closeWindowWithActiveTransfers_msg"),
 		)
 	})
@@ -691,7 +691,7 @@ class DriveLocator implements CommonLocator {
 					() => this.desktopSettingsFacade,
 				),
 				this.mailboxImporter,
-				new WebInterWindowEventFacade(this.logins, windowFacade, deviceConfig),
+				new WebInterWindowEventFacade(this.logins, WindowFacadeSingleton.windowFacade, deviceConfig),
 				new WebCommonNativeFacade(
 					this.logins,
 					this.mailboxModel,

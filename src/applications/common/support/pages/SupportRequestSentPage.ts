@@ -3,7 +3,7 @@ import Mithril, { Children, Component } from "mithril"
 import { Card } from "../../../../ui/base/Card.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { SectionButton } from "../../../../ui/base/buttons/SectionButton.js"
-import { windowFacade } from "../../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { SupportDialogState } from "../SupportDialog.js"
@@ -57,7 +57,7 @@ export class SupportRequestSentPage implements Component<SupportRequestSentPageA
 						m(SectionButton, {
 							text: "getTutaMail_action",
 							onclick: () => {
-								windowFacade.openLink(
+								WindowFacadeSingleton.windowFacade.openLink(
 									EnvProviderSingleton.envProvider.isIOSApp()
 										? TutanotaConstants.TUTA_MAIL_APP_STORE_URL
 										: TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
@@ -68,7 +68,7 @@ export class SupportRequestSentPage implements Component<SupportRequestSentPageA
 						m(SectionButton, {
 							text: "viewInWeb_action",
 							onclick: () => {
-								windowFacade.openLink("https://app.tuta.com/")
+								WindowFacadeSingleton.windowFacade.openLink("https://app.tuta.com/")
 							},
 							rightIcon: { icon: Icons.OpenFilled, title: "open_action" },
 						}),

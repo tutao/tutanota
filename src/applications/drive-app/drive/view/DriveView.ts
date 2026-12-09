@@ -53,7 +53,7 @@ import { FabMenu, FabMenuAttrs } from "../../../../ui/FabMenu"
 import { DriveFilePicker } from "./DriveFilePicker"
 import { NewPaidPlans } from "../../../../entities/sys/Utils"
 import { DriveFile, DriveFolder } from "@tutao/entities/drive"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { DriveMobileSortButton } from "./DriveMobileSortButton"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { DriveQuickSearchBar } from "./DriveQuickSearchBar"
@@ -84,7 +84,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 	protected onNewUrl(args: Record<string, any>, requestedPath: string): void {
 		if (!this.driveViewModel.isDriveEnabledForCustomer()) {
 			Dialog.message("driveNotEnabled_msg").then(() => {
-				windowFacade.reload({})
+				WindowFacadeSingleton.windowFacade.reload({})
 			})
 			return
 		}
@@ -145,7 +145,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 			vnode.attrs.sendFileViaMail,
 			vnode.attrs.fileShareDialog,
 		) // this where we see the files of the selected folder being listed
-		this.viewSlider = new ViewSlider([this.driveNavColumn, this.currentFolderColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.driveNavColumn, this.currentFolderColumn], WindowFacadeSingleton.windowFacade)
 
 		this.shortcuts = [
 			...listSelectionKeyboardShortcuts(MultiselectMode.Enabled, () => this.driveViewModel.selectionEvents),

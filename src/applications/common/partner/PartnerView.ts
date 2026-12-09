@@ -24,7 +24,7 @@ import { DrawerMenuAttrs } from "../gui/nav/DrawerMenu"
 import { ManagedCustomerListView } from "./ManagedCustomersListView"
 import { Icons } from "../../../ui/base/icons/Icons"
 import { EntityUpdateData, EntityUpdatesListener, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { renderHeaderButtons } from "../../calendar-app/gui/HeaderButtons"
 
 EnvProvider.assertMainOrNode()
@@ -160,7 +160,7 @@ export class PartnerView extends BaseTopLevelView implements TopLevelView<Partne
 				headerCenter: "settings_label",
 			},
 		)
-		this.viewSlider = new ViewSlider([this._settingsFoldersColumn, this._settingsColumn, this._settingsDetailsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this._settingsFoldersColumn, this._settingsColumn, this._settingsDetailsColumn], WindowFacadeSingleton.windowFacade)
 	}
 
 	private replaceDetailsViewer(viewer: UpdatableSettingsDetailsViewer | null): UpdatableSettingsDetailsViewer | null {

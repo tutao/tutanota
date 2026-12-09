@@ -12,7 +12,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { TemplateExpander } from "./TemplateExpander.js"
 import type { LanguageCode } from "../../../../ui/utils/LanguageViewModel"
 import { lang, languageByCode } from "../../../../ui/utils/LanguageViewModel"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import type { ButtonAttrs } from "../../../../ui/base/Button.js"
 import { Button, ButtonColor, ButtonType } from "../../../../ui/base/Button.js"
 import { SELECT_NEXT_TEMPLATE, SELECT_PREV_TEMPLATE, TEMPLATE_SHORTCUT_PREFIX, TemplatePopupModel } from "../model/TemplatePopupModel.js"
@@ -185,10 +185,10 @@ export class TemplatePopup implements ModalComponent {
 					e.stopPropagation()
 				},
 				oncreate: () => {
-					windowFacade.addResizeListener(this._resizeListener)
+					WindowFacadeSingleton.windowFacade.addResizeListener(this._resizeListener)
 				},
 				onremove: () => {
-					windowFacade.removeResizeListener(this._resizeListener)
+					WindowFacadeSingleton.windowFacade.removeResizeListener(this._resizeListener)
 				},
 			},
 			[

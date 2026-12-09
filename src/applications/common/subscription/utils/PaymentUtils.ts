@@ -26,7 +26,7 @@ import { EnvProviderSingleton, PaymentDataResultType, PaymentSetup } from "@tuta
 import { Country, CountryType } from "../../gui/CountryList"
 import { idToElementId } from "@tutao/meta"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import type Stream from "mithril/stream"
 import { Styles } from "../../../../ui/styles"
 import { Icon, IconSize } from "../../../../ui/base/Icon"
@@ -152,7 +152,7 @@ function verifyCreditCard(accountingInfo: AccountingInfo, braintree3ds: Braintre
 			const paymentUrlString = locator.domainConfigProvider().getCurrentDomainConfig().paymentUrl
 			const paymentUrl = new URL(paymentUrlString)
 			paymentUrl.hash += params
-			windowFacade.openLink(paymentUrl.href)
+			WindowFacadeSingleton.windowFacade.openLink(paymentUrl.href)
 			progressDialog.show()
 		})
 		return progressDialogPromise.finally(() => locator.eventController.removeEntityUpdatesListener(entityUpdatesListener))

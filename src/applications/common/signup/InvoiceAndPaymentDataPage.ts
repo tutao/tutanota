@@ -27,7 +27,7 @@ import { PaymentDataInput, PaymentMethodType } from "../../../entities/sys/Utils
 import { renderCountryDropdownNew } from "../gui/CountryDropdown"
 import { Countries, Country, CountryType } from "../gui/CountryList"
 import { NULL_ENTITY } from "@tutao/meta"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 
 class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAttrs<PaymentDetailsModel>> {
 	private _hasClickedNext: boolean = false
@@ -244,7 +244,7 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 						onclick: async () => {
 							const choice = await Dialog.confirm("afterProxyStoreAction_msg")
 							if (choice) {
-								windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta")
+								WindowFacadeSingleton.windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta")
 							}
 						},
 					}),
@@ -295,9 +295,9 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 
 	private onPaypalButtonClick = async () => {
 		if (this.paypalRequestUrl.isLoaded()) {
-			windowFacade.openLink(this.paypalRequestUrl.getLoaded())
+			WindowFacadeSingleton.windowFacade.openLink(this.paypalRequestUrl.getLoaded())
 		} else {
-			showProgressDialog("payPalRedirect_msg", this.paypalRequestUrl.getAsync()).then((url) => windowFacade.openLink(url))
+			showProgressDialog("payPalRedirect_msg", this.paypalRequestUrl.getAsync()).then((url) => WindowFacadeSingleton.windowFacade.openLink(url))
 		}
 	}
 	private renderPaypalForm(ctx: WizardStepContext<PaymentDetailsModel>): Children {

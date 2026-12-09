@@ -7,7 +7,7 @@ import { AllIcons, progressIcon } from "../../../../ui/base/Icon.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { theme } from "../../../../ui/theme.js"
 import { TitleSection } from "../../../../ui/TitleSection"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 
 type Props = {
 	data: SupportDialogState
@@ -38,7 +38,7 @@ export class SupportLandingPage implements Component<Props> {
 			rightIcon: { icon: Icons.OpenOutline, title: "open_action" },
 			onclick: () => {
 				countFaqLinkTrigger()
-				windowFacade.openLink("https://tuta.com/support")
+				WindowFacadeSingleton.windowFacade.openLink("https://tuta.com/support")
 			},
 		})
 

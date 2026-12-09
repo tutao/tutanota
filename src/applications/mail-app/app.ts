@@ -2,19 +2,19 @@ import {
 	AppType,
 	DomainConfig,
 	EnvProvider,
+	EnvProviderSingleton,
 	FeatureType,
 	NEXTCLOUD_PREFIX,
 	PaymentSetup,
 	ProgrammingError,
 	SessionType,
-	EnvProviderSingleton,
-} from "../../platform-kit/app-env"
+} from "@tutao/app-env"
 import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { lang, languageCodeToTag, languages } from "../../ui/utils/LanguageViewModel.js"
 import { root } from "../../ui/base/RootView.js"
 import { assertNotNull, isSessionStorageAvailable } from "../../platform-kit/utils"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { Styles } from "../../ui/styles.js"
 import { deviceConfig } from "../common/misc/DeviceConfig.js"
 import { Logger, replaceNativeLogger } from "../common/api/common/Logger.js"
@@ -108,10 +108,9 @@ if (isSessionStorageAvailable()) {
 
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
-await (async function (userAgent: string, platform: string, appType: AppType): Promise<void> {
-	await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, userAgent, platform, appType)
-})(navigator.userAgent, navigator.platform, AppType.Mail)
+await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, navigator.userAgent, navigator.platform, AppType.Mail)
 CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
+WindowFacadeSingleton.createSingleton(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
@@ -138,7 +137,6 @@ import("../../ui/translations/en.js")
 	.then((en) => lang.init(en.default))
 	.then(async () => {
 		// do this after lang initialized
-
 		const { initCommonLocator } = await import("../common/api/main/CommonLocator.js")
 		const { mailLocator } = await import("./mailLocator.js")
 		const apps: Array<NamedClientModel> = [
@@ -162,15 +160,14 @@ import("../../ui/translations/en.js")
 
 		await mailLocator.init(initClientModels(apps))
 		initCommonLocator(mailLocator)
-		await initUiSingletons(windowFacade, mailLocator.themeController)
+		WindowFacadeSingleton.windowFacade.init(mailLocator.logins, mailLocator.connectivityModel)
+		await initUiSingletons(WindowFacadeSingleton.windowFacade, mailLocator.themeController)
 
 		const { setupNavShortcuts } = await import("../common/misc/NavShortcuts.js")
 		setupNavShortcuts({ quickActionsModel: () => mailLocator.quickActionsModel(), logins: mailLocator.logins })
 
 		const { BottomNav } = await import("./gui/BottomNav.js")
 
-		// this needs to stay after client.init
-		windowFacade.init(mailLocator.logins, mailLocator.connectivityModel)
 		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(mailLocator.desktopSettingsFacade))
 		}
@@ -1104,7 +1101,7 @@ function makeViewResolver<FullAttrs extends TopLevelAttrs = never, ComponentType
 			} else if (!requireLogin && logins.isUserLoggedIn() && !args.keepSession) {
 				await disableErrorHandlingDuringLogout()
 				await logins.logout(false)
-				windowFacade.reload(args)
+				WindowFacadeSingleton.windowFacade.reload(args)
 				return null
 			} else {
 				const prepared = await prepareRoute(cache)
@@ -1156,7 +1153,7 @@ function makeOldViewResolver(
 			} else if (!requireLogin && logins.isUserLoggedIn()) {
 				await disableErrorHandlingDuringLogout()
 				await logins.logout(false)
-				windowFacade.reload(args)
+				WindowFacadeSingleton.windowFacade.reload(args)
 			} else {
 				let promise: Promise<TopLevelView>
 

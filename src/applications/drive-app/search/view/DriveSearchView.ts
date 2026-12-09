@@ -16,7 +16,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { formatDate } from "../../../../ui/utils/Formatter"
 import { isEmpty, isNotEmpty, isNotNull, isSameDayOfDate, lazyAsync, lazyMemoized } from "@tutao/utils"
 import { ViewSlider } from "../../../../ui/nav/ViewSlider"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { CancelledError, ProgrammingError } from "@tutao/app-env"
 import { showDateRangeSelectionDialog } from "../../../calendar-app/calendar/gui/pickers/DatePickerDialog"
@@ -159,7 +159,7 @@ export class DriveSearchView extends BaseTopLevelView implements TopLevelView<Dr
 			},
 		)
 
-		this.viewSlider = new ViewSlider([this.filtersColumn, this.searchResultsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.filtersColumn, this.searchResultsColumn], WindowFacadeSingleton.windowFacade)
 	}
 	async onPickFilesForUpload(boundingRect: DOMRect): Promise<void> {
 		const files = await this.filePicker.pickFiles(boundingRect)

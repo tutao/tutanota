@@ -1,6 +1,6 @@
 import stream from "mithril/stream"
 import Stream from "mithril/stream"
-import { DnsRecordType, EnvProvider } from "../../../../platform-kit/app-env"
+import { DnsRecordType, EnvProvider } from "@tutao/app-env"
 import type { MailAddressTableAttrs } from "../../../common/settings/mailaddress/MailAddressTable.js"
 import { AddEmailAddressesPage, AddEmailAddressesPageAttrs } from "./AddEmailAddressesPage"
 import { DomainDnsStatus } from "../DomainDnsStatus"
@@ -10,9 +10,9 @@ import { EnterDomainPage, EnterDomainPageAttrs } from "./EnterDomainPage"
 import { createWizardDialog, wizardPageWrapper } from "../../../../ui/base/WizardDialog.js"
 import { MailAddressTableModel } from "../../../common/settings/mailaddress/MailAddressTableModel.js"
 import { DialogType } from "../../../../ui/base/Dialog.js"
-import { newPromise } from "../../../../platform-kit/utils"
+import { newPromise } from "@tutao/lang-api"
 import { createDnsRecord, CustomerInfo, DnsRecord } from "@tutao/entities/sys"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 
 EnvProvider.assertMainOrNode()
 export type AddDomainData = {
@@ -61,7 +61,7 @@ export function showAddDomainWizard(domain: string, customerInfo: CustomerInfo, 
 				return Promise.resolve()
 			},
 			dialogType: DialogType.EditLarge,
-			windowFacade,
+			windowFacade: WindowFacadeSingleton.windowFacade,
 		})
 		const wizard = wizardBuilder.dialog
 		const wizardAttrs = wizardBuilder.attrs

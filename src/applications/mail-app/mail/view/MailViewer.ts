@@ -1,7 +1,7 @@
 import { component_size, font_size, px } from "../../../../ui/size"
 import m, { Children, Component, Vnode } from "mithril"
 import stream from "mithril/stream"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { CancelledError, EnvProvider, FeatureType } from "../../../../platform-kit/app-env"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { assertNonNull, assertNotNull, createResizeObserver, defer, DeferredObject, noOp, ofClass } from "../../../../platform-kit/utils"
@@ -112,12 +112,12 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		if (attrs.isPrimary) {
 			KeyManager.get().registerShortcuts(this.shortcuts)
 		}
-		windowFacade.addResizeListener(this.resizeListener)
+		WindowFacadeSingleton.windowFacade.addResizeListener(this.resizeListener)
 	}
 
 	onremove({ attrs }: Vnode<MailViewerAttrs>) {
 		this.loadAllListener.end(true)
-		windowFacade.removeResizeListener(this.resizeListener)
+		WindowFacadeSingleton.windowFacade.removeResizeListener(this.resizeListener)
 		if (this.resizeObserverZoomable) {
 			this.resizeObserverZoomable.disconnect()
 		}

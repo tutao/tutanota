@@ -1,6 +1,6 @@
 import m, { Children, Vnode } from "mithril"
 import { EnvProvider } from "../../../platform-kit/app-env"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { AriaLandmarks, landmarkAttrs } from "../../../ui/AriaUtils.js"
 import { lang } from "../../../ui/utils/LanguageViewModel.js"
 import { RevocationViewModel } from "./RevocationViewModel.js"
@@ -43,8 +43,8 @@ export class RevocationView extends BaseTopLevelView implements TopLevelView<Rev
 		return m(
 			"#termination-view.main-view.flex.col.nav-bg",
 			{
-				oncreate: () => windowFacade.addKeyboardSizeListener(this.keyboardListener),
-				onremove: () => windowFacade.removeKeyboardSizeListener(this.keyboardListener),
+				oncreate: () => WindowFacadeSingleton.windowFacade.addKeyboardSizeListener(this.keyboardListener),
+				onremove: () => WindowFacadeSingleton.windowFacade.removeKeyboardSizeListener(this.keyboardListener),
 				style: {
 					marginBottom: this.bottomMargin + "px",
 				},

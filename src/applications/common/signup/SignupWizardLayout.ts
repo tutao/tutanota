@@ -17,7 +17,7 @@ import { theme } from "../../../ui/theme"
 import { getSafeAreaInsetTop } from "../../../ui/HtmlUtils"
 import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { CAMPAIGN_NAME, shouldFixButtonPosition } from "../subscription/utils/PlanSelectorUtils"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { SignupFlowStage, SignupFlowUsageTestController } from "../subscription/usagetest/UpgradeSubscriptionWizardUsageTestUtils"
 import { AvailablePlanType, PlanType } from "../../../entities/sys/Utils"
 import { PlanTypeToName } from "../subscription/utils/SubscriptionUtils"
@@ -136,11 +136,11 @@ export class SignupWizardLayout implements Component<WizardLayoutAttrs<SignupVie
 			]
 		}
 		this.handleResize()
-		windowFacade.addResizeListener(this.handleResize)
+		WindowFacadeSingleton.windowFacade.addResizeListener(this.handleResize)
 	}
 
 	onremove() {
-		windowFacade.removeResizeListener(this.handleResize)
+		WindowFacadeSingleton.windowFacade.removeResizeListener(this.handleResize)
 		this.clearIllustrationTimer()
 		this.transitionIllustrationName = null
 	}

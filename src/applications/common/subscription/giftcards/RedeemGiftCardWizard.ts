@@ -37,7 +37,7 @@ import { PaymentMethodType, PlanType } from "../../../../entities/sys/Utils"
 import { renderCountryDropdown } from "../../gui/CountryDropdown"
 import { elementIdPart, idToElementId, isSameId } from "@tutao/meta"
 import { Country, getByAbbreviation } from "../../gui/CountryList"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 
 const enum GetCredentialsMethod {
 	Login,
@@ -577,7 +577,7 @@ export async function loadRedeemGiftCardWizard(hashFromUrl: string): Promise<Dia
 			m.route.set("/login", urlParams)
 		},
 		dialogType: DialogType.EditLarge,
-		windowFacade,
+		windowFacade: WindowFacadeSingleton.windowFacade,
 	}).dialog
 }
 

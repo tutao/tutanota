@@ -5,7 +5,7 @@ import { makeInvitationCalendarFile } from "../export/CalendarExporter.js"
 import { getAttendeeStatus, getTimeZone } from "../../../common/calendar/date/CalendarUtils.js"
 import { difference, noOp } from "@tutao/utils"
 import type { SendMailModel } from "../../../common/mailFunctionality/SendMailModel.js"
-import { windowFacade } from "../../../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade.js"
 import { RecipientsNotFoundError } from "../../../../platform-kit/network/error/RecipientsNotFoundError.js"
 import { findRecipientWithAddress } from "../../../common/api/common/utils/CommonCalendarUtils.js"
 
@@ -239,7 +239,7 @@ export class CalendarNotificationSender {
 		this.countDownLatch++
 
 		if (this.countDownLatch === 1) {
-			this._windowUnsubscribe = windowFacade.addWindowCloseListener(noOp)
+			this._windowUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(noOp)
 		}
 	}
 

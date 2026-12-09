@@ -1,9 +1,9 @@
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import m, { Component } from "mithril"
 import { handleUncaughtError } from "../misc/ErrorHandler"
 import { isNotSupportedError, isSecurityError, objToError } from "../api/common/utils/ErrorUtils.js"
-import { DomainConfig, EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
+import { DomainConfig, EnvProviderSingleton } from "@tutao/app-env"
 import type { ServiceWorkerMessage } from "./ServiceWorkerTypes"
 
 function showUpdateOverlay({ showChangelogLink, onUpdate }: { showChangelogLink: boolean; onUpdate: () => void }) {
@@ -91,9 +91,9 @@ export function init(domainConfig: DomainConfig) {
 							return
 						}
 
-						windowFacade.windowCloseConfirmation = false
+						WindowFacadeSingleton.windowFacade.windowCloseConfirmation = false
 						refreshing = true
-						windowFacade.reload({})
+						WindowFacadeSingleton.windowFacade.reload({})
 					})
 					serviceWorker.addEventListener("message", (event: MessageEvent) => {
 						if (event.data == null || typeof event.data !== "object") {

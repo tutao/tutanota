@@ -4,11 +4,11 @@ import { BaseButton } from "../../../../ui/base/buttons/BaseButton.js"
 import { showUpgradeDialog } from "../../gui/nav/NavFunctions.js"
 import { Card } from "../../../../ui/base/Card.js"
 import { SectionButton } from "../../../../ui/base/buttons/SectionButton.js"
-import { windowFacade } from "../../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade.js"
 import { locator } from "../../api/main/CommonLocator.js"
 import { SupportDialogState } from "../SupportDialog.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
-import { EnvProvider, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
+import { EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { Thunk } from "@tutao/utils"
 import { DynamicColorSvg } from "../../../../ui/base/DynamicColorSvg.js"
 
@@ -46,7 +46,7 @@ export class EmailSupportUnavailablePage implements Component<EmailSupportUnavai
 				leftIcon: { icon: Icons.TutaFavicon, title: "supportMenu_label" },
 				rightIcon: { icon: Icons.OpenOutline, title: "open_action" },
 				onclick: () => {
-					windowFacade.openLink("https://tuta.com/support")
+					WindowFacadeSingleton.windowFacade.openLink("https://tuta.com/support")
 				},
 			}),
 			this.renderUpgradeButton(data, goToContactSupportPage),

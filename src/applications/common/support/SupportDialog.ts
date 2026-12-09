@@ -20,7 +20,7 @@ import { Thunk } from "@tutao/utils"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { px, size } from "../../../ui/size"
 import { SupportCategory, SupportData, SupportDataTypeRef, SupportTopic } from "@tutao/entities/tutanota"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../platform-kit/instance-pipeline/RestClientOptions"
 import { idToElementId } from "@tutao/meta"
@@ -255,7 +255,7 @@ export async function showSupportDialog(logins: LoginController) {
 				},
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 		px(dialogHeight),
 	).getDialog()
 

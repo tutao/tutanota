@@ -13,12 +13,12 @@ import {
 } from "@tutao/rest-client/error"
 import { Dialog } from "../../../ui/base/Dialog"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { CancelledError, EnvProvider, InvalidModelError, EnvProviderSingleton } from "@tutao/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, InvalidModelError } from "@tutao/app-env"
 import { assertNotNull, newPromise, noOp } from "@tutao/utils"
 import { OutOfSyncError } from "../../../platform-kit/app-env/OutOfSyncError"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { IndexingNotSupportedError } from "../api/common/error/IndexingNotSupportedError"
-import { windowFacade } from "./WindowFacade"
+import { WindowFacadeSingleton } from "./WindowFacade"
 import { QuotaExceededError } from "../api/common/error/QuotaExceededError"
 import { UserError } from "../api/main/UserError"
 import { showMoreStorageNeededOrderDialog } from "./SubscriptionDialogs"
@@ -109,7 +109,7 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		}
 		await worker.getWorkerInterface().cacheStorage.purgeStorage()
 		await logins.logout(false)
-		await windowFacade.reload({ noAutoLogin: true })
+		await WindowFacadeSingleton.windowFacade.reload({ noAutoLogin: true })
 	} else if (e instanceof InsufficientStorageError) {
 		if (logins.getUserController().isGlobalAdmin()) {
 			showMoreStorageNeededOrderDialog("insufficientStorageAdmin_msg")
@@ -192,7 +192,7 @@ function showOfflineMessage() {
 
 function logoutIfNoPasswordPrompt() {
 	if (!loginDialogActive) {
-		windowFacade.reload({})
+		WindowFacadeSingleton.windowFacade.reload({})
 	}
 }
 
@@ -252,7 +252,7 @@ export async function reloginForExpiredSession() {
 		cancel: {
 			textId: "logout_label",
 			action() {
-				windowFacade.reload({})
+				WindowFacadeSingleton.windowFacade.reload({})
 			},
 		},
 	})
@@ -291,7 +291,7 @@ function handleImportError() {
 		showingImportError = false
 
 		if (reload) {
-			windowFacade.reload({})
+			WindowFacadeSingleton.windowFacade.reload({})
 		}
 	})
 }

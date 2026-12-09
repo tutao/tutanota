@@ -11,7 +11,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { Dialog, DialogType } from "../../../../ui/base/Dialog"
 import { CancelledError, EnvProvider } from "@tutao/app-env"
 import { locator } from "../../api/main/CommonLocator"
-import { windowFacade } from "../../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade.js"
 import { createDropdown, DropdownButtonAttrs } from "../../../../ui/base/Dropdown.js"
 import { IconButton, IconButtonAttrs } from "../../../../ui/base/IconButton.js"
 import { ButtonSize } from "../../../../ui/base/ButtonSize.js"
@@ -121,7 +121,7 @@ export function showRecoveryDialog(mailAddress?: string | null, resetAction?: Re
 						.then(async () => {
 							recoverDialog.close()
 							await deleteCredentialsByMailAddress(cleanMailAddress)
-							windowFacade.reload({})
+							WindowFacadeSingleton.windowFacade.reload({})
 						})
 						.catch((e) => handleError(e))
 						.finally(() => locator.secondFactorHandler.closeWaitingForSecondFactorDialog())
@@ -132,7 +132,7 @@ export function showRecoveryDialog(mailAddress?: string | null, resetAction?: Re
 					.then(async () => {
 						recoverDialog.close()
 						await deleteCredentialsByMailAddress(cleanMailAddress)
-						windowFacade.reload({})
+						WindowFacadeSingleton.windowFacade.reload({})
 					})
 					.catch((e) => handleError(e))
 			}

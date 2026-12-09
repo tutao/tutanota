@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider, FeatureType, EnvProviderSingleton, TutanotaConstants, UpgradePromptType } from "../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, FeatureType, TutanotaConstants } from "../../../platform-kit/app-env"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { OperationType } from "../../../platform-kit/meta"
 import { LazyLoaded, ofClass } from "../../../platform-kit/utils"
@@ -34,7 +34,7 @@ import {
 import { ReportMovedMailsType } from "../../../entities/tutanota/Utils"
 import { CustomerInfo } from "@tutao/entities/sys"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { windowFacade } from "../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../common/misc/WindowFacade"
 import { MailSearchModel } from "../search/model/MailSearchModel"
 import { MailIndexingAbortReason } from "../workerUtils/index/MailIndexer"
 
@@ -401,7 +401,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 
 					// we need to reload the page, as purging storage will put the client in a broken state
 					await mailLocator.logins.logout(false)
-					await windowFacade.reload({})
+					await WindowFacadeSingleton.windowFacade.reload({})
 				}),
 			)
 		}

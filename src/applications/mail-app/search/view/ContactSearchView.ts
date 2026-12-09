@@ -33,7 +33,7 @@ import { ProgressBar } from "../../../../ui/base/ProgressBar"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
 import { FeatureType } from "@tutao/app-env"
 import { ViewSlider } from "../../../../ui/nav/ViewSlider"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { ContactViewerActions } from "../../contacts/view/ContactViewerActions"
 import { Contact } from "@tutao/entities/tutanota"
 import { confirmMerge, deleteContacts, writeMail } from "../../contacts/view/ContactView"
@@ -132,7 +132,7 @@ export class ContactSearchView extends BaseTopLevelView implements TopLevelView<
 			},
 		)
 
-		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], WindowFacadeSingleton.windowFacade)
 	}
 
 	view({ attrs }: Vnode<ContactSearchViewAttrs>): Children {
