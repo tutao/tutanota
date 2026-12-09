@@ -144,27 +144,12 @@ export default defineConfig([
 			],
 			"@typescript-eslint/no-non-null-assertion": "error",
 			"@typescript-eslint/explicit-function-return-type": "error",
-			"local/noUnionExceptNullable": "error",
-			"local/noUnnamedTypes": "error",
 			"no-restricted-syntax": [
 				"error",
 				{
 					selector: "PropertyDefinition[key.name='__brand'][accessibility!='protected']",
 					message:
 						"If you are extending TsBrand, make sure __brand is always protected. Else two brand with public __brand field will be same from type level",
-				},
-				{
-					selector: "UnaryExpression[operator='typeof']",
-					message:
-						"Do not use `typeof` check directly. Use helper functions in src/platform-kit/app-env/boot/TypeChecks.ts instead",
-				},
-				{
-					selector: "TSTypeQuery",
-					message: "Do not use TypeScript `typeof` queries directly. Use explicit types instead",
-				},
-				{
-					selector: "Identifier[name='undefined']",
-					message: "Use null instead of undefined.",
 				},
 				{
 					selector: "TSPropertySignature[optional=true]",

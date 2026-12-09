@@ -8,7 +8,7 @@
 		"rootDir": ".",
 		"noEmit": false
 	},
-	"include": ["./src/platform-kit/utils/test.ts", "./src/platform-kit/utils/test2.ts"],
+	"include": ["./src/platform-kit/rest-client/test.ts", "./src/platform-kit/rest-client/test2.ts"],
 	"files": [],
 	"exclude": ["build"],
 	"references": [
