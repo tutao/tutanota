@@ -68,6 +68,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 	const dialog = new Dialog(
 		DialogType.EditMedium,
 		class DriveFileShareDialog implements Component {
+			private isReadOnly: boolean = false
 			private doPassword: boolean = isNotNull(shareInfo.password)
 			private doExpiry: boolean = isNotNull(shareInfo.share.expirationDate)
 			private passwordValue: string = shareInfo.password ?? ""
@@ -79,6 +80,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 			}
 			async updateShareAndReload(password: string | null, expirationDate: Date | null): Promise<void> {
 				await driveFileSharingFacade.updateShare(shareInfo.share, password, expirationDate)
+				this.isReadOnly = false
 				await this.reloadShare()
 			}
 			async deleteAction() {
@@ -132,6 +134,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 										onfocus: (_, input) => {
 											input.select()
 										},
+										isReadOnly: this.isReadOnly,
 									}),
 									m(IconButton, {
 										// compensate for label spacing on text field
@@ -142,6 +145,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 											await copyToClipboard(shareInfo.publicLink)
 											showInfoSnackbar("copied_msg")
 										},
+										disabled: this.isReadOnly,
 									}),
 								]),
 								m(
@@ -153,6 +157,9 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 											ariaLabel: lang.getTranslationText("secureWithPassword_label"),
 											onclick: (toggled) => {
 												this.doPassword = toggled
+												// We disable the link text field and the copy button until the user updates the link,
+												// This is done to avoid an invalid link from being copied while the user is in the process of updating the password
+												this.isReadOnly = !this.isReadOnly
 											},
 											togglePillPosition: "left",
 										},
