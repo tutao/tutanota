@@ -256,6 +256,8 @@ function importAttachmentsFromMigrationMailAttachments(migrationMailAttachments:
 }
 
 function guessFilenameBasedOnMimeType(mimeType: string): string {
+	console.log("mimeType" + mimeType)
+
 	if (mimeType.startsWith("image/")) {
 		return "image.png"
 	} else if (mimeType.startsWith("audio/")) {
@@ -268,6 +270,8 @@ function guessFilenameBasedOnMimeType(mimeType: string): string {
 		return "archive.zip"
 	} else if (mimeType.startsWith(TEXT_CALENDAR_MIME_TYPE)) {
 		return "calendar.ics"
+	} else if (mimeType.startsWith("message/rfc822")) {
+		return "message.eml"
 	}
 	return "unknown.txt"
 }

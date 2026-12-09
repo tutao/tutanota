@@ -416,7 +416,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 			groupMapLocal.set(fileHash, deferredPromise)
 			const importDataFile: MigrationImportDataFile = {
 				_type: "DataFile",
-				name: migrationMailAttachment.filename ?? "unknown.txt",
+				name: migrationMailAttachment.filename,
 				data: migrationMailAttachment.content,
 				size: migrationMailAttachment.size,
 				mimeType: migrationMailAttachment.mimeType,
