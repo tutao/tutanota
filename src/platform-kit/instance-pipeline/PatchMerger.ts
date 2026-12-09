@@ -12,14 +12,6 @@ import {
 import { ParsedValue } from "./ParsedValue"
 import { assertNotNull, deepEqual, isEmpty, isNotNull, lazy, lazyMemoized, Nullable } from "@tutao/utils"
 import {
-	DecryptedParsedInstance,
-	DecryptedParsedValue,
-	EncryptedParsedValue,
-	EntityAdapter,
-	InstancePipeline,
-	PatchOperationError,
-} from "@tutao/instance-pipeline"
-import {
 	AesKey,
 	InstanceDecryptor,
 	InstanceKeyProvider,
@@ -38,6 +30,10 @@ import { IncomingServerJson } from "./TypeMapper"
 import { isNull } from "@tutao/lang-api"
 import { AssociationPath, ValuePath } from "./EncryptionContextPath"
 import { InstanceTypeId, makeKeyDerivationContext } from "./InstanceTypeContext"
+import { EntityAdapter } from "./EntityAdapter"
+import { DecryptedParsedInstance, DecryptedParsedValue, EncryptedParsedValue } from "./CryptoMapper"
+import { InstancePipeline } from "./InstancePipeline"
+import { PatchOperationError } from "./PatchOperationError"
 
 export interface OwnerEncSessionKeyProvider {
 	(instanceElementId: Id, entity: Entity): Promise<VersionedEncryptedKey>
