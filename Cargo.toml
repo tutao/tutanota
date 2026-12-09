@@ -1,5 +1,5 @@
 [workspace.package]
-version = "376.261208.1"
+version = "376.261209.0"
 rust-version = "1.84.0"
 edition = "2021"
 homepage = "https://tutao.de"
