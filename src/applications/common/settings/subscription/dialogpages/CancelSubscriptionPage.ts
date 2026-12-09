@@ -28,7 +28,7 @@ export class CancelSubscriptionPage implements Component<CancelSubscriptionPageA
 					subTitle: "",
 				}),
 				m(
-					".flex.col.gap-8",
+					".flex.col.gap-8.pb-16",
 					m(
 						Card,
 						m.trust(
