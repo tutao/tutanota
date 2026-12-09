@@ -83,6 +83,7 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 
 	async getCurrentSymGroupKey(groupId: Id): Promise<VersionedKey> {
 		// The current user group key should not be included in the map of current keys, because we only keep a copy in userFacade
+		console.log(`running getCurrentSymGroupKey for groupId = ${groupId}`)
 		if (isSameSingleId(groupId, this.userFacade.getUserGroupId())) {
 			return this.getCurrentSymUserGroupKey()
 		}

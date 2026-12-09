@@ -186,6 +186,12 @@ export class EntityRestClient implements EntityRestInterface {
 			}
 			return sessionKey
 		})
+
+		/*
+		IN THIS CASE, it always provides both an owner key provider and instanceKeyprovider if both are available.
+		This is different from the decryptParsedInstance usage in _decryptAndMap, which is given an null instance key
+		if an owner key is found
+		 */
 		const decrypted = await this.instancePipeline.cryptoMapper.decryptParsedInstance(
 			migratedEntity.getWrappedEncryptedInstance(),
 			sessionKeyProvider,
@@ -399,11 +405,32 @@ export class EntityRestClient implements EntityRestInterface {
 					this.instancePipeline.modelMapper,
 					this.instancePipeline.cryptoMapper,
 				)
+				/*
+				HERE!!! In this case, we do not provide an instance key provider if there is already an owner key provider.
+				It assumes that the owner key provider must be valid, but we have seen that this is not always the case
+				i.e. when the provider was made for an owner group that we do not have permissions for. (i.e. a shared calendar)
+
+				So we have an owner key provider, but we don't have permissions to use that owner key, so we see the error
+				No membership with groupId P8PrLlm--g-0 found!
+
+				Crucially, this code path is only followed during loadMultipleParsedInstances, not during loadParsedInstance
+				TODO: test this and verify^
+
+				Possible solution: check group memberships when creating the ownerKeyProvider (in cryptoMapper.makeOwnerKeyProvider)
+				That way never make one that we don't have valid memberships for? Instead we would only ever get the
+				No membership error if the user previously had a membership but it got revoked.
+
+				Why are we only getting the instance key? Notes for makeInstanceKeyProviderImplementation say:
+				"We only want to create an instance key provider if it is really necessary".  Why is that? (question for bernd or crypto)
+
+				Also, in what valid cases would we have only an instance key but not a group key? (question for bernd or crypto)
+				*/
 				return this._decryptAndMap(
 					serverTypeModel,
 					entityAdapter,
 					ownerKeyProvider ?? this.instancePipeline.cryptoMapper.makeOwnerKeyProvider(entityAdapter._ownerGroup),
 					// if we already have a custom working ownerKeyProvider from EntityRestClientOptions we do not need an instanceKeyProvider
+					// PROBLEM: we check here that an ownerKeyProvider exists, but we dont check if we have permissions to use it until later.
 					isNull(ownerKeyProvider) ? await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter) : null,
 					ownerEncSessionKeyProvider,
 				)

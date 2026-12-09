@@ -53,6 +53,11 @@ export class InstanceDecryptor {
 			}
 			return new AesCbcDecryptor(parsedCiphertext, this.symmetricKeyDeriver, this.instanceAesSubKeyCache, this.aesCbcFacade, this.sessionKeyProvider)
 		} else if (parsedCiphertext instanceof ParsedCiphertextAeadWithInstanceKey) {
+			/*
+			THIS ONLY USES THE OWNER KEY IF THE INSTANCE KEY IS NULL.  OTHERWISE IT USES THE OWNER KEY FIRST.
+			In the failure case, the owner key is from a hte customer(?) group that shared the
+			calendar with the user.
+			 */
 			if (isNotNull(this.instanceKeyProvider)) {
 				const instanceKey = await this.getInstanceKey(parsedCiphertext.groupKeyVersion, this.instanceKeyProvider)
 				return new AeadWithInstanceKeyFromInstanceKeyDecryptor(
