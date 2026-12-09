@@ -652,6 +652,7 @@ export default {
 		"draftSaved_msg": "Zapisano szkic.",
 		"dragAndDrop_action": "Przeciągnij wybrane e-maile do systemu plików lub innej aplikacji.",
 		"dragAndDropNotAllowedForAdvancedRecurrences_msg": "Funkcja przeciągnij i upuść nie jest dostępna dla zdarzeń zawierających zaawansowane reguły powtarzania",
+		"drive_label": "Tuta Drive",
 		"driveAllFileTypes_label": "Wszystkie",
 		"driveAudioFilter_label": "Dźwięk",
 		"driveBetaWarning_msg": "Ponieważ usługa Drive jest w fazie beta, może dojść do utraty danych bez wcześniejszego ostrzeżenia.",
