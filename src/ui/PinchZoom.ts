@@ -228,13 +228,15 @@ export class PinchZoom {
 	}
 
 	private getViewportPosition() {
-		let { top, left, right, bottom } = this.viewport.getBoundingClientRect()
+		let { top, left, right, bottom, width, height } = this.viewport.getBoundingClientRect()
 
 		return {
 			x: left + this.scrollable.scrollLeft,
 			x2: right + this.scrollable.scrollLeft,
 			y: top + this.scrollable.scrollTop,
 			y2: bottom + this.scrollable.scrollTop,
+			width,
+			height,
 		}
 	}
 
@@ -258,21 +260,27 @@ export class PinchZoom {
 		this.update(newTransformOrigin)
 	}
 
-	// FIXME rename maybe computeMinZoomBound
-	private getDefaultZoomRatio(): number {
-		const maxWidth = this.viewport.getBoundingClientRect().width
-
-		// This song and dance ensures we get an accurate scroll width.
+	private getZoomableDimensionsUnscaled(): { width: number; height: number } {
+		// This song and dance ensures we get an accurate scroll width/height.
 		const oldOverflow = this.viewport.style.overflow
 		const oldTransform = this.zoomable.style.transform
 		const oldTransformOrigin = this.zoomable.style.transformOrigin
 		this.viewport.style.overflow = "auto"
 		this.zoomable.style.transform = ""
 		this.zoomable.style.transformOrigin = ""
-		const scrollWidth = assertNotNull(this.viewport.contentDocument).body.scrollWidth
+		const { scrollWidth: width, scrollHeight: height } = assertNotNull(this.viewport.contentDocument).body
 		this.viewport.style.overflow = oldOverflow
 		this.zoomable.style.transform = oldTransform
 		this.zoomable.style.transformOrigin = oldTransformOrigin
+		return { width, height }
+	}
+
+	// FIXME rename maybe computeMinZoomBound
+	private getDefaultZoomRatio(): number {
+		const maxWidth = this.viewport.getBoundingClientRect().width
+
+		// This song and dance ensures we get an accurate scroll width.
+		const { width } = this.getZoomableDimensionsUnscaled()
 
 		// Some emails, especially heavily HTML formatted emails with lots of div blocks as well as emails with really
 		// large images (as opposed to handwritten emails that are mostly text), will go beyond the default width of the
@@ -280,9 +288,7 @@ export class PinchZoom {
 		//
 		// We want the default view to be fully zoomed out (which would be less than 1x zoom in those cases) so that the
 		// entire email is visible.
-		const ratio = maxWidth / scrollWidth
-
-		console.log("banana", scrollWidth, maxWidth)
+		const ratio = maxWidth / width
 
 		return isFinite(ratio) ? clamp(ratio, MIN_ZOOM_FACTOR, 1) : 1
 	}
@@ -512,7 +518,6 @@ export class PinchZoom {
 		horizontalTransformationAllowed: boolean
 		newTransformOrigin: CoordinatePair
 	} {
-		const viewportBox = this.viewport.getBoundingClientRect()
 		newScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
 		this.currentScale = newScale
 
@@ -529,17 +534,44 @@ export class PinchZoom {
 			}
 		}
 
+		// transform-origin is meaningless at 1x zoom, and we end up dividing by zero
+		if (newScale === 1) {
+			newScale = 1.01
+		}
+
+		const viewportPosition = this.getViewportPosition()
+		const contentsDimensions = this.getZoomableDimensionsUnscaled()
+		const transformation = this.simulateTransformation(
+			viewportPosition.width,
+			viewportPosition.height,
+			newTransformOrigin,
+			newPinchSessionTranslation,
+			viewportPosition,
+			newScale,
+		)
+
 		this.pinchSessionTranslation = newPinchSessionTranslation
 
+		// let min: { x: number; y: number }
+		// let max: { x: number; y: number }
+
 		const min = {
-			x: (viewportBox.width - this.pinchSessionTranslation.x) / newScale,
-			y: -1 / 0,
+			x: this.pinchSessionTranslation.x / (newScale - 1),
+			y: this.pinchSessionTranslation.y / (newScale - 1),
 		}
 
 		const max = {
 			x: 1 / 0,
 			y: 1 / 0,
 		}
+
+		// const b = {
+		// 	x: contentsDimensions.width * newScale - viewportPosition.width - a.x,
+		// 	y: contentsDimensions.height * newScale - viewportPosition.height - a.y,
+		// }
+		//
+		// const min = a.x > b.x ? b : a
+		// const max = a.x > b.x ? a : b
 
 		const finalTransformOrigin = { ...newTransformOrigin }
 		let verticalTransformationAllowed = true
@@ -552,9 +584,6 @@ export class PinchZoom {
 			horizontalTransformationAllowed = false
 			finalTransformOrigin.x = max.x
 		}
-
-		/* 352 / 0.617544 - 352
-217.99987045457488 */
 
 		if (finalTransformOrigin.y < min.y) {
 			verticalTransformationAllowed = false
@@ -571,6 +600,8 @@ export class PinchZoom {
 		}
 
 		{
+			const viewportBox = this.getViewportPosition()
+
 			// keep the zooming factor within the defined boundaries
 			const scaleDelta = newScale - this.currentScale
 
