@@ -48,6 +48,32 @@ Content-Transfer-Encoding: base64\r\n\
 			}
 		})
 
+		o("draft is marked with a header, other mails are not", function () {
+			const now = Date.now()
+			const bundle: MailBundle = {
+				mailId: ["", ""],
+				subject: "",
+				body: "",
+				sender: { address: "complaints@johnbotr.is" },
+				to: [],
+				cc: [],
+				bcc: [],
+				replyTo: [],
+				isDraft: true,
+				isRead: true,
+				sentOn: now,
+				receivedOn: now,
+				headers: null,
+				attachments: [],
+			}
+			const headerLines = (mail: MailBundle) => mailToEml(mail).split("\r\n\r\n")[0].split("\r\n")
+
+			o(headerLines(bundle).includes("X-Tuta-Draft: 1")).equals(true)
+			o(headerLines({ ...bundle, headers: "From: a@b.com\nSubject: x" }).includes("X-Tuta-Draft: 1")).equals(true)
+			o(headerLines({ ...bundle, isDraft: false }).includes("X-Tuta-Draft: 1")).equals(false)
+			o(headerLines({ ...bundle, isDraft: false, headers: "From: a@b.com" }).includes("X-Tuta-Draft: 1")).equals(false)
+		})
+
 		o("minimal eml plaintext", function () {
 			const now = Date.now()
 			const mostMinimalBundle: MailBundle = {

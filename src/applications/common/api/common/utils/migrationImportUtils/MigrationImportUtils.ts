@@ -214,12 +214,13 @@ export function migrationMailToImportMailParams(
 }
 
 /**
- * Params for a mail that is imported from a file (.eml/.mbox). The mail is imported as received and read, into a folder chosen by the user.
+ * Params for a mail that is imported from a file (.eml/.mbox). The mail is imported as read, into a folder chosen by the user.
+ * It is imported as a draft if the headers say so (see `isDraftFromHeaders`), otherwise as received.
  */
 export function importFileMailParamsFromParsedMail(parsedMail: ParsedMigrationMail): ImportFileMailParams {
 	return {
 		...importMailContentParams(parsedMail, null),
-		state: MailState.RECEIVED,
+		state: parsedMail.isDraft ? MailState.DRAFT : MailState.RECEIVED,
 		unread: false,
 	}
 }

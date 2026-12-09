@@ -4,6 +4,7 @@ import { sanitizeFilename } from "../../../../ui/utils/FileUtils.js"
 import { createDataFile, getCleanedMimeType } from "../../../common/api/worker/utils/DataFile"
 
 import { DataFile } from "../../../../entities/tutanota/Utils"
+import { TUTA_DRAFT_HEADER } from "../../../common/api/common/utils/EmlDraftHeaders.js"
 
 export function mailToEmlFile(mail: MailBundle, fileName: string): DataFile {
 	const data = stringToUtf8Uint8Array(mailToEml(mail))
@@ -43,6 +44,7 @@ export function mailToEml(mail: MailBundle): string {
 			.split(/\r\n|\n/)
 			.filter((line) => line.trim() !== "" && !line.match(/^\s*(Content-Type:|boundary=)/))
 		lines.push(...filteredHeaders)
+		if (mail.isDraft) lines.push(`${TUTA_DRAFT_HEADER}: 1`)
 	} else {
 		lines.push("From: " + mail.sender.address, "MIME-Version: 1.0")
 
@@ -70,6 +72,7 @@ export function mailToEml(mail: MailBundle): string {
 			//"Message-ID: " + // <006e01cf442b$52864f10$f792ed30$@tutao.de>
 			//References: <53074EB8.4010505@tutao.de> <DD374AF0-AC6D-4C58-8F38-7F6D8A0307F3@tutao.de> <530E3529.70503@tutao.de>
 		)
+		if (mail.isDraft) lines.push(`${TUTA_DRAFT_HEADER}: 1`)
 	}
 
 	lines.push('Content-Type: multipart/related; boundary="------------79Bu5A16qPEYcVIZL@tutanota"', "", "--------------79Bu5A16qPEYcVIZL@tutanota")

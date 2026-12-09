@@ -53,6 +53,32 @@ o.spec("MailParserUtils", function () {
 			o(result.messageId).equals("<1@b.com>")
 			o(result.toRecipients.map((r) => r.address)).deepEquals(["c@d.com"])
 		})
+
+		const emlWithHeader = (header: string) => Buffer.from(header + "\r\n" + eml.toString())
+
+		o("imports mails with a draft marker as drafts", async function () {
+			const draftHeaders = [
+				"X-Tuta-Draft: 1",
+				"x-unsent: 1",
+				"X-Mozilla-Draft-Info: internal/draft; vcard=0; receipt=0; DSN=0; uuencode=0",
+				"X-Uniform-Type-Identifier: com.apple.mail-draft",
+				"X-Gmail-Labels: Inbox,Drafts,Important",
+			]
+			for (const header of draftHeaders) {
+				const result = await importFileMailParamsFromEmlSource(emlWithHeader(header), "file:///a.eml")
+				o(result.state).equals(MailState.DRAFT)(header)
+				o(result.unread).equals(false)(header)
+				o(result.subject).equals("Hello")(header)
+			}
+		})
+
+		o("imports mails without a draft marker as received", async function () {
+			const otherHeaders = ["X-Unsent: 0", "X-Gmail-Labels: Inbox,Drafts-old", "X-Tuta-Draft: 0", "X-Uniform-Type-Identifier: com.apple.mail-note"]
+			for (const header of otherHeaders) {
+				const result = await importFileMailParamsFromEmlSource(emlWithHeader(header), "file:///a.eml")
+				o(result.state).equals(MailState.RECEIVED)(header)
+			}
+		})
 	})
 
 	o.spec("parsedEmlFromSource", () => {

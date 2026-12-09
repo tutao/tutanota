@@ -5,6 +5,7 @@ import {
 	MigrationMailEnvelope,
 } from "../../../api/common/utils/migrationImportUtils/MigrationMail.js"
 
+import { isDraftFromHeaders } from "../../../api/common/utils/EmlDraftHeaders.js"
 import { PostalMime } from "./postalmime-custom"
 import { promiseMap } from "@tutao/utils"
 import type { Email } from "postal-mime"
@@ -14,6 +15,7 @@ export type ParsedRFC822 = {
 	parsedBody?: MigrationMailBody
 	parsedAttachments?: MigrationMailAttachment[]
 	parsedHeaders?: string
+	parsedIsDraft?: boolean
 }
 
 export class RFC822Parser {
@@ -30,6 +32,7 @@ export class RFC822Parser {
 
 		parsedRFC822.parsedBody = { html: email.html ?? "", plaintext: email.text ?? "" }
 		parsedRFC822.parsedHeaders = email.headers.map((header) => `${header.originalKey}: ${header.value}`).join("\n")
+		parsedRFC822.parsedIsDraft = isDraftFromHeaders(email.headers)
 
 		parsedRFC822.parsedAttachments = await promiseMap(email.attachments, async (attachment) => {
 			// when parsing, the encoding is set to arrayBuffer, so this will always be an arrayBuffer

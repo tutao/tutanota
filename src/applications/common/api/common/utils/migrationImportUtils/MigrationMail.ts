@@ -52,6 +52,7 @@ export interface ParsedMigrationMail {
 	body?: MigrationMailBody
 	attachments?: MigrationMailAttachment[]
 	headers?: string
+	isDraft?: boolean
 	rfc822Source?: Buffer
 }
 

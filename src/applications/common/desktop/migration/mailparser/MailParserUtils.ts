@@ -104,6 +104,7 @@ export async function importFileMailParamsFromEmlSource(source: Buffer, sourceId
 		body: parsedMailRFC822.parsedBody,
 		attachments: parsedMailRFC822.parsedAttachments,
 		headers: parsedMailRFC822.parsedHeaders,
+		isDraft: parsedMailRFC822.parsedIsDraft,
 		rfc822Source: source,
 	})
 }

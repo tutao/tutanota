@@ -125,6 +125,7 @@ export class TempFs {
 	 * @returns URL to the written file
 	 */
 	async writeToDisk(
+		// TODO: Unsure if we need this extension thing now Or for another time. Claude wrote EML doesn't currently use it.
 		contents: string | Uint8Array,
 		subfolder: TmpSub,
 		option?: { encoding: BufferEncoding; mode: number },
