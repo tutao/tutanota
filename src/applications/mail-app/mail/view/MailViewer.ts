@@ -339,6 +339,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				}
 				this.currentQuoteBehavior = attrs.defaultQuoteBehavior
 
+				this.updateIframeDimensions()
 				if (ClientDetectorSingleton.clientDetector.isMobileDevice() && !this.pinchZoomable) {
 					// we need to find the scrollable that contains this
 					const scrollable: HTMLElement = iframe.closest(".overflow-y-scroll") ?? document.body
@@ -350,7 +351,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 						}
 					})
 				}
-				this.updateIframeDimensions()
 			},
 			onbeforeremove: () => {
 				// Clear dom body in case there will be a new one, we want promise to be up-to-date
@@ -465,10 +465,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		// Restore!
 		iframeBody.style.transform = oldTransformation
 		iframeBody.style.transformOrigin = oldTransformationOrigin
-
-		// FIXME: It's not properly zooming out on overly large emails unless we re-update it here...
-		// @ts-ignore
-		this.pinchZoomable?.reset()
 	})
 
 	private createCollapsedBlockQuote(quote: HTMLElement, expanded: boolean) {
