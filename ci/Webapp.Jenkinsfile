@@ -49,8 +49,7 @@ pipeline {
                 sh 'node -v'
 
             	sh 'npm ci'
-				sh 'node webapp.js test'
-				sh 'node webapp.js prod'
+				sh 'node webapp.js release'
 
 			    script {
                     if (params.UPLOAD) {
