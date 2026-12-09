@@ -116,7 +116,7 @@ export class CryptoMapper {
 	) {}
 
 	makeOwnerKeyProvider(groupId: Nullable<Id>): Nullable<OwnerKeyProvider> {
-		if (isNotNull(groupId) && this.userProvider !== null && this.userProvider.hasGroup(groupId)) {
+		if (isNotNull(groupId)) {
 			return (groupKeyVersion: KeyVersion): Promise<AesKey> => this.symGroupKeyLoader().loadSymGroupKey(groupId, groupKeyVersion, null)
 		}
 		return null

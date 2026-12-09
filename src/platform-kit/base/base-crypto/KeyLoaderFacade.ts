@@ -222,9 +222,14 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 	 * @private
 	 */
 	private async loadAndDecryptCurrentSymGroupKey(groupId: Id): Promise<VersionedKey> {
+		if (groupId === "P8PrLlm--g-0") {
+			console.log("WHOOPS ADDING EXTERNAL USER GROUPID TO REGULAR GROUP KEY CACHE: P8PrLlm--g-0")
+		}
+		// this error does not throw because the ID is an external userGroupId and not the logged-in user's groupId
 		if (isSameSingleId(groupId, this.userFacade.getUserGroupId())) {
 			throw new ProgrammingError("Must not add the user group to the regular group key cache")
 		}
+		console.log(`about to run userFacade.getMembership for groupId${groupId}`)
 		const groupMembership = this.userFacade.getMembership(groupId)
 		const requiredUserGroupKey = await this.loadSymUserGroupKey(cryptoUtils.parseKeyVersion(groupMembership.symKeyVersion))
 		return {
