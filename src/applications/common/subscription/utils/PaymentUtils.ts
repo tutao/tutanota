@@ -22,7 +22,7 @@ import {
 	isUpdateForTypeRef,
 	ListenerPriority,
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { PaymentDataResultType, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton, PaymentDataResultType, PaymentSetup } from "@tutao/app-env"
 import { Country, CountryType } from "../../gui/CountryList"
 import { idToElementId } from "@tutao/meta"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
@@ -360,7 +360,7 @@ export function getVisiblePaymentMethods({
 	if (
 		upgradeType !== "Signup" &&
 		((!currentPaymentMethod && !EnvProviderSingleton.envProvider.isExternalPaymentSetup()) ||
-			!isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType))
+			(currentPaymentMethod && !isExternalPaymentMethod(currentPaymentMethod as PaymentMethodType)))
 	) {
 		// ** Other Payment Methods **
 		availablePaymentMethods.push({
