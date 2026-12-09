@@ -1,0 +1,17 @@
+{
+	"baseProjectRoot": "./",
+	"targetProject": ["./src/platform-kit/tsconfig.app-env.json", "./src/platform-kit/tsconfig.utils.json"],
+	"stopAtFirstError": false,
+	"targets": {
+		"swift": {
+			"fileExtension": ".swift",
+			"outDirBase": "./test/testModule/transpiled-out/swift-test/Sources",
+			"formatterCmd": "swift format --recursive --parallel --in-place ./test/testModule/transpiled-out/swift-test/Sources"
+		},
+		"kotlin": {
+			"fileExtension": ".kt",
+			"outDirBase": "./test/testModule/transpiled-out/kotlin-test/src/main/kotlin/de/tutao",
+			"formatterCmd": "./scripts/kotlin-fmt.sh ./test/testModule/transpiled-out/kotlin-test/src/main/kotlin/de/tutao"
+		}
+	}
+}
