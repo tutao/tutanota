@@ -685,7 +685,7 @@ export default {
 		"driveRequiresAcknowledgement2_msg": "Entdecke deinen verschlüsselten Cloud-Speicher und hilf uns bei der Weiterentwicklung.",
 		"driveRequiresAcknowledgement_label": "Ich akzeptiere die Nutzungsbedingungen für Tuta Drive Beta.",
 		"driveRequiresUpgrade1_msg": "Wir wissen, dass du gewartet hast.",
-		"driveRequiresUpgrade2_msg": "Bitte beachten Sie, dass Tuta Drive während Open Beta nur in Legend- und Unlimited-Tarifen verfügbar ist.",
+		"driveRequiresUpgrade2_msg": "Bitte beachte, dass Tuta Drive während Open Beta nur in Legend- und Unlimited-Tarifen verfügbar ist.",
 		"driveTrash_label": "Papierkorb",
 		"driveUpgradeForOpenBeta_action": "Plan wechseln um Tuta Drive zu nutzen",
 		"driveVideoFilter_label": "Video",
