@@ -26,6 +26,7 @@ import { BookingFacade } from "../common/api/worker/facades/lazy/BookingFacade.j
 import { MailAddressFacade } from "../common/api/worker/facades/lazy/MailAddressFacade.js"
 import { BlobFacade } from "../common/api/worker/facades/lazy/BlobFacade.js"
 import { UserManagementFacade } from "../common/api/worker/facades/lazy/UserManagementFacade.js"
+import { SmtpTokenFacade } from "../common/api/worker/facades/lazy/SmtpTokenFacade.js"
 import { RecoverCodeFacade } from "../../platform-kit/base/facades/lazy/RecoverCodeFacade.js"
 import { ContactFacade } from "../common/api/worker/facades/lazy/ContactFacade.js"
 import { UsageTestController } from "@tutao/usagetests"
@@ -221,6 +222,7 @@ class MailLocator implements CommonLocator {
 	publicIdentityKeyProvider!: PublicIdentityKeyProvider
 	blobFacade!: BlobFacade
 	userManagementFacade!: UserManagementFacade
+	smtpTokenFacade!: SmtpTokenFacade
 	recoverCodeFacade!: RecoverCodeFacade
 	contactFacade!: ContactFacade
 	usageTestController!: UsageTestController
@@ -881,6 +883,7 @@ class MailLocator implements CommonLocator {
 			publicIdentityKeyProvider,
 			blobFacade,
 			userManagementFacade,
+			smtpTokenFacade,
 			recoverCodeFacade,
 			restInterface,
 			serviceExecutor,
@@ -921,6 +924,7 @@ class MailLocator implements CommonLocator {
 		this.publicIdentityKeyProvider = publicIdentityKeyProvider
 		this.blobFacade = blobFacade
 		this.userManagementFacade = userManagementFacade
+		this.smtpTokenFacade = smtpTokenFacade
 		this.recoverCodeFacade = recoverCodeFacade
 		this.contactFacade = contactFacade
 		this.driveFacade = driveFacade

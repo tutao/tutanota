@@ -83,6 +83,7 @@ import MigrationSettingsViewer from "./migration/MigrationSettingsViewer.js"
 import { InboxRuleSettingsViewer } from "./InboxRuleSettingsViewer"
 import { SpamFilteringSettingsViewer } from "./SpamFilteringSettingsViewer"
 import { SignatureSettingsViewer } from "./SignatureSettingsViewer"
+import { SmtpTokenSettingsViewer } from "./smtp/SmtpTokenSettingsViewer"
 
 EnvProvider.assertMainOrNode()
 
@@ -504,6 +505,16 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 					() => Icons.GridFilled,
 					"plugins",
 					() => new PluginsSettingsViewer(),
+					undefined,
+				),
+			)
+
+			adminFolders.push(
+				new SettingsFolder(
+					() => "smtpSending_label",
+					() => Icons.SendOutline,
+					"smtp",
+					() => new SmtpTokenSettingsViewer(),
 					undefined,
 				),
 			)

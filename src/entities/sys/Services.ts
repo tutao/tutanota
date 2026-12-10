@@ -90,6 +90,9 @@ import { SecondFactorAuthDeleteData, SecondFactorAuthDeleteDataTypeRef } from ".
 import { CreateSessionData, CreateSessionDataTypeRef } from "./TypeRefs.js"
 import { CreateSessionReturn, CreateSessionReturnTypeRef } from "./TypeRefs.js"
 import { SignOrderProcessingAgreementData, SignOrderProcessingAgreementDataTypeRef } from "./TypeRefs.js"
+import { SmtpTokenPostIn, SmtpTokenPostInTypeRef } from "./TypeRefs.js"
+import { SmtpTokenPostOut, SmtpTokenPostOutTypeRef } from "./TypeRefs.js"
+import { SmtpTokenDeleteIn, SmtpTokenDeleteInTypeRef } from "./TypeRefs.js"
 import { SubscriptionRevocationServicePostIn, SubscriptionRevocationServicePostInTypeRef } from "./TypeRefs.js"
 import { SurveyDataPostIn, SurveyDataPostInTypeRef } from "./TypeRefs.js"
 import { SwitchAccountTypePostIn, SwitchAccountTypePostInTypeRef } from "./TypeRefs.js"
@@ -511,6 +514,14 @@ export const SignOrderProcessingAgreementService_POST = new PostService<SignOrde
 	SignOrderProcessingAgreementDataTypeRef,
 	NullEntityTypeRef,
 )
+
+export const SmtpTokenService_POST = new PostService<SmtpTokenPostIn, SmtpTokenPostOut>(
+	"sys",
+	"SmtpTokenService",
+	SmtpTokenPostInTypeRef,
+	SmtpTokenPostOutTypeRef,
+)
+export const SmtpTokenService_DELETE = new DeleteService<SmtpTokenDeleteIn, NullEntity>("sys", "SmtpTokenService", SmtpTokenDeleteInTypeRef, NullEntityTypeRef)
 
 export const SubscriptionRevocationService_POST = new PostService<SubscriptionRevocationServicePostIn, NullEntity>(
 	"sys",

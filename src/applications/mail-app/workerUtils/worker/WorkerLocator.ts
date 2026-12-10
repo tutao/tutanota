@@ -1,5 +1,6 @@
 import type { WorkerImpl } from "./WorkerImpl.js"
 import type { UserManagementFacade } from "../../../common/api/worker/facades/lazy/UserManagementFacade.js"
+import type { SmtpTokenFacade } from "../../../common/api/worker/facades/lazy/SmtpTokenFacade.js"
 import { DefaultEntityRestCache } from "../../../common/api/worker/rest/DefaultEntityRestCache.js"
 import type { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade.js"
 import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/MailAddressFacade.js"
@@ -145,6 +146,9 @@ export type WorkerLocatorType = {
 
 	// Migration mail import
 	mailboxImporter: lazyAsync<MailboxImporter>
+
+	// SMTP token management
+	smtpToken: lazyAsync<SmtpTokenFacade>
 }
 
 export const locator: WorkerLocatorType = {} as any
@@ -469,6 +473,20 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 			locator.base.cryptoWrapper,
 			locator.base.bcrypt,
 			locator.base.cachingEntityClient,
+		)
+	})
+
+	locator.smtpToken = lazyMemoized(async () => {
+		const { SmtpTokenFacade } = await import("../../../common/api/worker/facades/lazy/SmtpTokenFacade.js")
+		return new SmtpTokenFacade(
+			locator.base.user,
+			locator.base.cachingEntityClient,
+			locator.base.serviceExecutor,
+			locator.base.keyLoader,
+			locator.base.cryptoWrapper,
+			locator.base.symmetricCipherUtils,
+			locator.base.login,
+			locator.base.random,
 		)
 	})
 

@@ -97,6 +97,9 @@ use crate::entities::generated::sys::SecondFactorAuthDeleteData;
 use crate::entities::generated::sys::CreateSessionData;
 use crate::entities::generated::sys::CreateSessionReturn;
 use crate::entities::generated::sys::SignOrderProcessingAgreementData;
+use crate::entities::generated::sys::SmtpTokenPostIn;
+use crate::entities::generated::sys::SmtpTokenPostOut;
+use crate::entities::generated::sys::SmtpTokenDeleteIn;
 use crate::entities::generated::sys::SubscriptionRevocationServicePostIn;
 use crate::entities::generated::sys::SurveyDataPostIn;
 use crate::entities::generated::sys::SwitchAccountTypePostIn;
@@ -120,7 +123,7 @@ use crate::entities::generated::sys::VersionData;
 use crate::entities::generated::sys::VersionReturn;
 pub struct AdminGroupKeyRotationService;
 
-crate::service_impl!(declare, AdminGroupKeyRotationService, "sys/admingroupkeyrotationservice", 160);
+crate::service_impl!(declare, AdminGroupKeyRotationService, "sys/admingroupkeyrotationservice", 161);
 crate::service_impl!(POST, AdminGroupKeyRotationService, AdminGroupKeyRotationPostIn, ());
 crate::service_impl!(GET, AdminGroupKeyRotationService, (), AdminGroupKeyRotationGetOut);
 crate::service_impl!(PUT, AdminGroupKeyRotationService, AdminGroupKeyRotationPutIn, ());
@@ -128,25 +131,25 @@ crate::service_impl!(PUT, AdminGroupKeyRotationService, AdminGroupKeyRotationPut
 
 pub struct AffiliatePartnerKpiService;
 
-crate::service_impl!(declare, AffiliatePartnerKpiService, "sys/affiliatepartnerkpiservice", 160);
+crate::service_impl!(declare, AffiliatePartnerKpiService, "sys/affiliatepartnerkpiservice", 161);
 crate::service_impl!(GET, AffiliatePartnerKpiService, (), AffiliatePartnerKpiServiceGetOut);
 
 
 pub struct AlarmService;
 
-crate::service_impl!(declare, AlarmService, "sys/alarmservice", 160);
+crate::service_impl!(declare, AlarmService, "sys/alarmservice", 161);
 crate::service_impl!(POST, AlarmService, AlarmServicePost, ());
 
 
 pub struct AppStoreSubscriptionService;
 
-crate::service_impl!(declare, AppStoreSubscriptionService, "sys/appstoresubscriptionservice", 160);
+crate::service_impl!(declare, AppStoreSubscriptionService, "sys/appstoresubscriptionservice", 161);
 crate::service_impl!(GET, AppStoreSubscriptionService, AppStoreSubscriptionGetIn, AppStoreSubscriptionGetOut);
 
 
 pub struct AutoLoginService;
 
-crate::service_impl!(declare, AutoLoginService, "sys/autologinservice", 160);
+crate::service_impl!(declare, AutoLoginService, "sys/autologinservice", 161);
 crate::service_impl!(POST, AutoLoginService, AutoLoginDataReturn, AutoLoginPostReturn);
 crate::service_impl!(GET, AutoLoginService, AutoLoginDataGet, AutoLoginDataReturn);
 crate::service_impl!(DELETE, AutoLoginService, AutoLoginDataDelete, ());
@@ -154,7 +157,7 @@ crate::service_impl!(DELETE, AutoLoginService, AutoLoginDataDelete, ());
 
 pub struct BrandingDomainService;
 
-crate::service_impl!(declare, BrandingDomainService, "sys/brandingdomainservice", 160);
+crate::service_impl!(declare, BrandingDomainService, "sys/brandingdomainservice", 161);
 crate::service_impl!(POST, BrandingDomainService, BrandingDomainData, ());
 crate::service_impl!(GET, BrandingDomainService, (), BrandingDomainGetReturn);
 crate::service_impl!(PUT, BrandingDomainService, BrandingDomainData, ());
@@ -163,44 +166,44 @@ crate::service_impl!(DELETE, BrandingDomainService, BrandingDomainDeleteData, ()
 
 pub struct ChangeKdfService;
 
-crate::service_impl!(declare, ChangeKdfService, "sys/changekdfservice", 160);
+crate::service_impl!(declare, ChangeKdfService, "sys/changekdfservice", 161);
 crate::service_impl!(POST, ChangeKdfService, ChangeKdfPostIn, ());
 
 
 pub struct ChangePasswordService;
 
-crate::service_impl!(declare, ChangePasswordService, "sys/changepasswordservice", 160);
+crate::service_impl!(declare, ChangePasswordService, "sys/changepasswordservice", 161);
 crate::service_impl!(POST, ChangePasswordService, ChangePasswordPostIn, ());
 
 
 pub struct CloseSessionService;
 
-crate::service_impl!(declare, CloseSessionService, "sys/closesessionservice", 160);
+crate::service_impl!(declare, CloseSessionService, "sys/closesessionservice", 161);
 crate::service_impl!(POST, CloseSessionService, CloseSessionServicePost, ());
 
 
 pub struct CompanyEmailSignatureManagementService;
 
-crate::service_impl!(declare, CompanyEmailSignatureManagementService, "sys/companyemailsignaturemanagementservice", 160);
+crate::service_impl!(declare, CompanyEmailSignatureManagementService, "sys/companyemailsignaturemanagementservice", 161);
 crate::service_impl!(POST, CompanyEmailSignatureManagementService, CompanyEmailSignatureManagementPostIn, CompanyEmailSignatureManagementPostOut);
 crate::service_impl!(DELETE, CompanyEmailSignatureManagementService, CompanyEmailSignatureManagementDeleteIn, ());
 
 
 pub struct CreateCustomerServerProperties;
 
-crate::service_impl!(declare, CreateCustomerServerProperties, "sys/createcustomerserverproperties", 160);
+crate::service_impl!(declare, CreateCustomerServerProperties, "sys/createcustomerserverproperties", 161);
 crate::service_impl!(POST, CreateCustomerServerProperties, CreateCustomerServerPropertiesData, CreateCustomerServerPropertiesReturn);
 
 
 pub struct CustomDomainCheckService;
 
-crate::service_impl!(declare, CustomDomainCheckService, "sys/customdomaincheckservice", 160);
+crate::service_impl!(declare, CustomDomainCheckService, "sys/customdomaincheckservice", 161);
 crate::service_impl!(GET, CustomDomainCheckService, CustomDomainCheckGetIn, CustomDomainCheckGetOut);
 
 
 pub struct CustomDomainService;
 
-crate::service_impl!(declare, CustomDomainService, "sys/customdomainservice", 160);
+crate::service_impl!(declare, CustomDomainService, "sys/customdomainservice", 161);
 crate::service_impl!(POST, CustomDomainService, CustomDomainData, CustomDomainReturn);
 crate::service_impl!(PUT, CustomDomainService, CustomDomainData, ());
 crate::service_impl!(DELETE, CustomDomainService, CustomDomainData, ());
@@ -208,50 +211,50 @@ crate::service_impl!(DELETE, CustomDomainService, CustomDomainData, ());
 
 pub struct CustomerAccountTerminationService;
 
-crate::service_impl!(declare, CustomerAccountTerminationService, "sys/customeraccountterminationservice", 160);
+crate::service_impl!(declare, CustomerAccountTerminationService, "sys/customeraccountterminationservice", 161);
 crate::service_impl!(POST, CustomerAccountTerminationService, CustomerAccountTerminationPostIn, CustomerAccountTerminationPostOut);
 
 
 pub struct CustomerPublicKeyService;
 
-crate::service_impl!(declare, CustomerPublicKeyService, "sys/customerpublickeyservice", 160);
+crate::service_impl!(declare, CustomerPublicKeyService, "sys/customerpublickeyservice", 161);
 crate::service_impl!(GET, CustomerPublicKeyService, (), PublicKeyGetOut);
 
 
 pub struct CustomerService;
 
-crate::service_impl!(declare, CustomerService, "sys/customerservice", 160);
+crate::service_impl!(declare, CustomerService, "sys/customerservice", 161);
 crate::service_impl!(DELETE, CustomerService, DeleteCustomerData, ());
 
 
 pub struct DebitService;
 
-crate::service_impl!(declare, DebitService, "sys/debitservice", 160);
+crate::service_impl!(declare, DebitService, "sys/debitservice", 161);
 crate::service_impl!(PUT, DebitService, DebitServicePutData, ());
 
 
 pub struct DomainMailAddressAvailabilityService;
 
-crate::service_impl!(declare, DomainMailAddressAvailabilityService, "sys/domainmailaddressavailabilityservice", 160);
+crate::service_impl!(declare, DomainMailAddressAvailabilityService, "sys/domainmailaddressavailabilityservice", 161);
 crate::service_impl!(GET, DomainMailAddressAvailabilityService, DomainMailAddressAvailabilityData, DomainMailAddressAvailabilityReturn);
 
 
 pub struct ExternalPropertiesService;
 
-crate::service_impl!(declare, ExternalPropertiesService, "sys/externalpropertiesservice", 160);
+crate::service_impl!(declare, ExternalPropertiesService, "sys/externalpropertiesservice", 161);
 crate::service_impl!(GET, ExternalPropertiesService, (), ExternalPropertiesReturn);
 
 
 pub struct GiftCardRedeemService;
 
-crate::service_impl!(declare, GiftCardRedeemService, "sys/giftcardredeemservice", 160);
+crate::service_impl!(declare, GiftCardRedeemService, "sys/giftcardredeemservice", 161);
 crate::service_impl!(POST, GiftCardRedeemService, GiftCardRedeemData, ());
 crate::service_impl!(GET, GiftCardRedeemService, GiftCardRedeemData, GiftCardRedeemGetReturn);
 
 
 pub struct GiftCardService;
 
-crate::service_impl!(declare, GiftCardService, "sys/giftcardservice", 160);
+crate::service_impl!(declare, GiftCardService, "sys/giftcardservice", 161);
 crate::service_impl!(POST, GiftCardService, GiftCardCreateData, GiftCardCreateReturn);
 crate::service_impl!(GET, GiftCardService, (), GiftCardGetReturn);
 crate::service_impl!(DELETE, GiftCardService, GiftCardDeleteData, ());
@@ -259,45 +262,45 @@ crate::service_impl!(DELETE, GiftCardService, GiftCardDeleteData, ());
 
 pub struct GroupKeyRotationInfoService;
 
-crate::service_impl!(declare, GroupKeyRotationInfoService, "sys/groupkeyrotationinfoservice", 160);
+crate::service_impl!(declare, GroupKeyRotationInfoService, "sys/groupkeyrotationinfoservice", 161);
 crate::service_impl!(GET, GroupKeyRotationInfoService, (), GroupKeyRotationInfoGetOut);
 
 
 pub struct GroupKeyRotationService;
 
-crate::service_impl!(declare, GroupKeyRotationService, "sys/groupkeyrotationservice", 160);
+crate::service_impl!(declare, GroupKeyRotationService, "sys/groupkeyrotationservice", 161);
 crate::service_impl!(POST, GroupKeyRotationService, GroupKeyRotationPostIn, ());
 
 
 pub struct IdentityKeyService;
 
-crate::service_impl!(declare, IdentityKeyService, "sys/identitykeyservice", 160);
+crate::service_impl!(declare, IdentityKeyService, "sys/identitykeyservice", 161);
 crate::service_impl!(POST, IdentityKeyService, IdentityKeyPostIn, ());
 crate::service_impl!(GET, IdentityKeyService, IdentityKeyGetIn, IdentityKeyGetOut);
 
 
 pub struct InstanceKeyPermissionService;
 
-crate::service_impl!(declare, InstanceKeyPermissionService, "sys/instancekeypermissionservice", 160);
+crate::service_impl!(declare, InstanceKeyPermissionService, "sys/instancekeypermissionservice", 161);
 crate::service_impl!(POST, InstanceKeyPermissionService, InstanceKeyPermissionServicePostIn, ());
 crate::service_impl!(GET, InstanceKeyPermissionService, InstanceKeyPermissionServiceGetIn, InstanceKeyPermissionServiceGetOut);
 
 
 pub struct InvoiceDataService;
 
-crate::service_impl!(declare, InvoiceDataService, "sys/invoicedataservice", 160);
+crate::service_impl!(declare, InvoiceDataService, "sys/invoicedataservice", 161);
 crate::service_impl!(GET, InvoiceDataService, InvoiceDataGetIn, InvoiceDataGetOut);
 
 
 pub struct LocationService;
 
-crate::service_impl!(declare, LocationService, "sys/locationservice", 160);
+crate::service_impl!(declare, LocationService, "sys/locationservice", 161);
 crate::service_impl!(GET, LocationService, (), LocationServiceGetReturn);
 
 
 pub struct MailAddressAliasService;
 
-crate::service_impl!(declare, MailAddressAliasService, "sys/mailaddressaliasservice", 160);
+crate::service_impl!(declare, MailAddressAliasService, "sys/mailaddressaliasservice", 161);
 crate::service_impl!(POST, MailAddressAliasService, MailAddressAliasServiceData, ());
 crate::service_impl!(GET, MailAddressAliasService, MailAddressAliasGetIn, MailAddressAliasServiceReturn);
 crate::service_impl!(DELETE, MailAddressAliasService, MailAddressAliasServiceDataDelete, ());
@@ -305,7 +308,7 @@ crate::service_impl!(DELETE, MailAddressAliasService, MailAddressAliasServiceDat
 
 pub struct MembershipService;
 
-crate::service_impl!(declare, MembershipService, "sys/membershipservice", 160);
+crate::service_impl!(declare, MembershipService, "sys/membershipservice", 161);
 crate::service_impl!(POST, MembershipService, MembershipAddData, ());
 crate::service_impl!(PUT, MembershipService, MembershipPutIn, ());
 crate::service_impl!(DELETE, MembershipService, MembershipRemoveData, ());
@@ -313,13 +316,13 @@ crate::service_impl!(DELETE, MembershipService, MembershipRemoveData, ());
 
 pub struct MultipleMailAddressAvailabilityService;
 
-crate::service_impl!(declare, MultipleMailAddressAvailabilityService, "sys/multiplemailaddressavailabilityservice", 160);
+crate::service_impl!(declare, MultipleMailAddressAvailabilityService, "sys/multiplemailaddressavailabilityservice", 161);
 crate::service_impl!(GET, MultipleMailAddressAvailabilityService, MultipleMailAddressAvailabilityData, MultipleMailAddressAvailabilityReturn);
 
 
 pub struct PaymentDataService;
 
-crate::service_impl!(declare, PaymentDataService, "sys/paymentdataservice", 160);
+crate::service_impl!(declare, PaymentDataService, "sys/paymentdataservice", 161);
 crate::service_impl!(POST, PaymentDataService, PaymentDataServicePostData, ());
 crate::service_impl!(GET, PaymentDataService, PaymentDataServiceGetData, PaymentDataServiceGetReturn);
 crate::service_impl!(PUT, PaymentDataService, PaymentDataServicePutData, PaymentDataServicePutReturn);
@@ -327,83 +330,83 @@ crate::service_impl!(PUT, PaymentDataService, PaymentDataServicePutData, Payment
 
 pub struct PlanService;
 
-crate::service_impl!(declare, PlanService, "sys/planservice", 160);
+crate::service_impl!(declare, PlanService, "sys/planservice", 161);
 crate::service_impl!(GET, PlanService, (), PlanServiceGetOut);
 
 
 pub struct PriceService;
 
-crate::service_impl!(declare, PriceService, "sys/priceservice", 160);
+crate::service_impl!(declare, PriceService, "sys/priceservice", 161);
 crate::service_impl!(GET, PriceService, PriceServiceData, PriceServiceReturn);
 
 
 pub struct PublicKeyService;
 
-crate::service_impl!(declare, PublicKeyService, "sys/publickeyservice", 160);
+crate::service_impl!(declare, PublicKeyService, "sys/publickeyservice", 161);
 crate::service_impl!(GET, PublicKeyService, PublicKeyGetIn, PublicKeyGetOut);
 crate::service_impl!(PUT, PublicKeyService, PublicKeyPutIn, ());
 
 
 pub struct ReferralCodeService;
 
-crate::service_impl!(declare, ReferralCodeService, "sys/referralcodeservice", 160);
+crate::service_impl!(declare, ReferralCodeService, "sys/referralcodeservice", 161);
 crate::service_impl!(POST, ReferralCodeService, ReferralCodePostIn, ReferralCodePostOut);
 crate::service_impl!(GET, ReferralCodeService, ReferralCodeGetIn, ());
 
 
 pub struct RegistrationCaptchaService;
 
-crate::service_impl!(declare, RegistrationCaptchaService, "sys/registrationcaptchaservice", 160);
+crate::service_impl!(declare, RegistrationCaptchaService, "sys/registrationcaptchaservice", 161);
 crate::service_impl!(POST, RegistrationCaptchaService, RegistrationCaptchaServiceData, ());
 crate::service_impl!(GET, RegistrationCaptchaService, RegistrationCaptchaServiceGetData, RegistrationCaptchaServiceReturn);
 
 
 pub struct RegistrationService;
 
-crate::service_impl!(declare, RegistrationService, "sys/registrationservice", 160);
+crate::service_impl!(declare, RegistrationService, "sys/registrationservice", 161);
 crate::service_impl!(POST, RegistrationService, RegistrationServiceData, RegistrationReturn);
 crate::service_impl!(GET, RegistrationService, (), RegistrationServiceData);
 
 
 pub struct RenewalPreferenceService;
 
-crate::service_impl!(declare, RenewalPreferenceService, "sys/renewalpreferenceservice", 160);
+crate::service_impl!(declare, RenewalPreferenceService, "sys/renewalpreferenceservice", 161);
 crate::service_impl!(POST, RenewalPreferenceService, RenewalPreferenceServicePostIn, ());
 
 
 pub struct ResetFactorsService;
 
-crate::service_impl!(declare, ResetFactorsService, "sys/resetfactorsservice", 160);
+crate::service_impl!(declare, ResetFactorsService, "sys/resetfactorsservice", 161);
 crate::service_impl!(DELETE, ResetFactorsService, ResetFactorsDeleteData, ());
 
 
 pub struct ResetPasswordService;
 
-crate::service_impl!(declare, ResetPasswordService, "sys/resetpasswordservice", 160);
+crate::service_impl!(declare, ResetPasswordService, "sys/resetpasswordservice", 161);
 crate::service_impl!(POST, ResetPasswordService, ResetPasswordPostIn, ());
 
 
 pub struct RolloutService;
 
-crate::service_impl!(declare, RolloutService, "sys/rolloutservice", 160);
+crate::service_impl!(declare, RolloutService, "sys/rolloutservice", 161);
 crate::service_impl!(GET, RolloutService, (), RolloutGetOut);
 
 
 pub struct SaltService;
 
-crate::service_impl!(declare, SaltService, "sys/saltservice", 160);
+crate::service_impl!(declare, SaltService, "sys/saltservice", 161);
 crate::service_impl!(GET, SaltService, SaltData, SaltReturn);
 
 
 pub struct SecondFactorAuthAllowedService;
 
-crate::service_impl!(declare, SecondFactorAuthAllowedService, "sys/secondfactorauthallowedservice", 160);
+crate::service_impl!(declare, SecondFactorAuthAllowedService, "sys/secondfactorauthallowedservice", 161);
 crate::service_impl!(GET, SecondFactorAuthAllowedService, (), SecondFactorAuthAllowedReturn);
 
 
 pub struct SecondFactorAuthService;
 
-crate::service_impl!(declare, SecondFactorAuthService, "sys/secondfactorauthservice", 160);
+crate::service_impl!(declare, SecondFactorAuthService, "sys/secondfactorauthservice", 161);
 crate::service_impl!(POST, SecondFactorAuthService, SecondFactorAuthData, ());
 crate::service_impl!(GET, SecondFactorAuthService, SecondFactorAuthGetData, SecondFactorAuthGetReturn);
 crate::service_impl!(DELETE, SecondFactorAuthService, SecondFactorAuthDeleteData, ());
@@ -411,101 +414,108 @@ crate::service_impl!(DELETE, SecondFactorAuthService, SecondFactorAuthDeleteData
 
 pub struct SessionService;
 
-crate::service_impl!(declare, SessionService, "sys/sessionservice", 160);
+crate::service_impl!(declare, SessionService, "sys/sessionservice", 161);
 crate::service_impl!(POST, SessionService, CreateSessionData, CreateSessionReturn);
 
 
 pub struct SignOrderProcessingAgreementService;
 
-crate::service_impl!(declare, SignOrderProcessingAgreementService, "sys/signorderprocessingagreementservice", 160);
+crate::service_impl!(declare, SignOrderProcessingAgreementService, "sys/signorderprocessingagreementservice", 161);
 crate::service_impl!(POST, SignOrderProcessingAgreementService, SignOrderProcessingAgreementData, ());
+
+
+pub struct SmtpTokenService;
+
+crate::service_impl!(declare, SmtpTokenService, "sys/smtptokenservice", 161);
+crate::service_impl!(POST, SmtpTokenService, SmtpTokenPostIn, SmtpTokenPostOut);
+crate::service_impl!(DELETE, SmtpTokenService, SmtpTokenDeleteIn, ());
 
 
 pub struct SubscriptionRevocationService;
 
-crate::service_impl!(declare, SubscriptionRevocationService, "sys/subscriptionrevocationservice", 160);
+crate::service_impl!(declare, SubscriptionRevocationService, "sys/subscriptionrevocationservice", 161);
 crate::service_impl!(POST, SubscriptionRevocationService, SubscriptionRevocationServicePostIn, ());
 
 
 pub struct SurveyService;
 
-crate::service_impl!(declare, SurveyService, "sys/surveyservice", 160);
+crate::service_impl!(declare, SurveyService, "sys/surveyservice", 161);
 crate::service_impl!(POST, SurveyService, SurveyDataPostIn, ());
 
 
 pub struct SwitchAccountTypeService;
 
-crate::service_impl!(declare, SwitchAccountTypeService, "sys/switchaccounttypeservice", 160);
+crate::service_impl!(declare, SwitchAccountTypeService, "sys/switchaccounttypeservice", 161);
 crate::service_impl!(POST, SwitchAccountTypeService, SwitchAccountTypePostIn, ());
 
 
 pub struct SystemKeysService;
 
-crate::service_impl!(declare, SystemKeysService, "sys/systemkeysservice", 160);
+crate::service_impl!(declare, SystemKeysService, "sys/systemkeysservice", 161);
 crate::service_impl!(GET, SystemKeysService, (), SystemKeysReturn);
 
 
 pub struct TakeOverDeletedAddressService;
 
-crate::service_impl!(declare, TakeOverDeletedAddressService, "sys/takeoverdeletedaddressservice", 160);
+crate::service_impl!(declare, TakeOverDeletedAddressService, "sys/takeoverdeletedaddressservice", 161);
 crate::service_impl!(POST, TakeOverDeletedAddressService, TakeOverDeletedAddressData, ());
 
 
 pub struct TimelockCaptchaService;
 
-crate::service_impl!(declare, TimelockCaptchaService, "sys/timelockcaptchaservice", 160);
+crate::service_impl!(declare, TimelockCaptchaService, "sys/timelockcaptchaservice", 161);
 crate::service_impl!(GET, TimelockCaptchaService, TimelockCaptchaGetIn, TimelockCaptchaGetOut);
 
 
 pub struct UpdateKdfNonceService;
 
-crate::service_impl!(declare, UpdateKdfNonceService, "sys/updatekdfnonceservice", 160);
+crate::service_impl!(declare, UpdateKdfNonceService, "sys/updatekdfnonceservice", 161);
 crate::service_impl!(POST, UpdateKdfNonceService, UpdateKdfNoncePostIn, UpdateKdfNoncePostOut);
 
 
 pub struct UpdatePermissionKeyService;
 
-crate::service_impl!(declare, UpdatePermissionKeyService, "sys/updatepermissionkeyservice", 160);
+crate::service_impl!(declare, UpdatePermissionKeyService, "sys/updatepermissionkeyservice", 161);
 crate::service_impl!(POST, UpdatePermissionKeyService, UpdatePermissionKeyData, ());
 
 
 pub struct UpdateSessionKeysService;
 
-crate::service_impl!(declare, UpdateSessionKeysService, "sys/updatesessionkeysservice", 160);
+crate::service_impl!(declare, UpdateSessionKeysService, "sys/updatesessionkeysservice", 161);
 crate::service_impl!(POST, UpdateSessionKeysService, UpdateSessionKeysPostIn, ());
 
 
 pub struct UpgradePriceService;
 
-crate::service_impl!(declare, UpgradePriceService, "sys/upgradepriceservice", 160);
+crate::service_impl!(declare, UpgradePriceService, "sys/upgradepriceservice", 161);
 crate::service_impl!(GET, UpgradePriceService, UpgradePriceServiceData, UpgradePriceServiceReturn);
 
 
 pub struct UserGroupKeyRotationService;
 
-crate::service_impl!(declare, UserGroupKeyRotationService, "sys/usergroupkeyrotationservice", 160);
+crate::service_impl!(declare, UserGroupKeyRotationService, "sys/usergroupkeyrotationservice", 161);
 crate::service_impl!(POST, UserGroupKeyRotationService, UserGroupKeyRotationPostIn, ());
 
 
 pub struct UserMigrationService;
 
-crate::service_impl!(declare, UserMigrationService, "sys/usermigrationservice", 160);
+crate::service_impl!(declare, UserMigrationService, "sys/usermigrationservice", 161);
 crate::service_impl!(POST, UserMigrationService, UserMigrationServicePostIn, UserMigrationServicePostOut);
 
 
 pub struct UserService;
 
-crate::service_impl!(declare, UserService, "sys/userservice", 160);
+crate::service_impl!(declare, UserService, "sys/userservice", 161);
 crate::service_impl!(DELETE, UserService, UserDataDelete, ());
 
 
 pub struct VerifierTokenService;
 
-crate::service_impl!(declare, VerifierTokenService, "sys/verifiertokenservice", 160);
+crate::service_impl!(declare, VerifierTokenService, "sys/verifiertokenservice", 161);
 crate::service_impl!(POST, VerifierTokenService, VerifierTokenServiceIn, VerifierTokenServiceOut);
 
 
 pub struct VersionService;
 
-crate::service_impl!(declare, VersionService, "sys/versionservice", 160);
+crate::service_impl!(declare, VersionService, "sys/versionservice", 161);
 crate::service_impl!(GET, VersionService, VersionData, VersionReturn);

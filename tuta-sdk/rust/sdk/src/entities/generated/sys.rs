@@ -7556,6 +7556,8 @@ pub struct CustomerGroupRoot {
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "3024")]
 	pub companyEmailSignatureTemplate: Option<GeneratedId>,
+	#[serde(rename = "3071")]
+	pub smtpTokens: Option<GeneratedId>,
 }
 
 impl Entity for CustomerGroupRoot {
@@ -7563,6 +7565,155 @@ impl Entity for CustomerGroupRoot {
 		TypeRef {
 			app: AppName::Sys,
 			type_id: TypeId::from(3018),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpToken {
+	#[serde(rename = "3027")]
+	pub _id: Option<IdTupleCustom>,
+	#[serde(rename = "3028")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "3029")]
+	pub _format: i64,
+	#[serde(rename = "3030")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "3031")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "3032")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "3033")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "3034")]
+	pub name: String,
+	#[serde(rename = "3035")]
+	pub senderAddress: String,
+	#[serde(rename = "3036")]
+	pub status: i64,
+	#[serde(rename = "3037")]
+	pub creationTime: DateTime,
+	#[serde(rename = "3038")]
+	pub lastUsedTime: Option<DateTime>,
+	#[serde(rename = "3039")]
+	pub secret: String,
+	#[serde(rename = "3040")]
+	#[serde(with = "serde_bytes")]
+	pub secretHash: Vec<u8>,
+	#[serde(rename = "3041")]
+	pub groupInfo: IdTupleGenerated,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for SmtpToken {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3025),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenTransferAggregatedType {
+	#[serde(rename = "3043")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "3044")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "3045")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "3046")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "3047")]
+	pub name: String,
+	#[serde(rename = "3048")]
+	pub secret: String,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for SmtpTokenTransferAggregatedType {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3042),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenPostIn {
+	#[serde(rename = "3057")]
+	pub _format: i64,
+	#[serde(rename = "3058")]
+	#[serde(with = "serde_bytes")]
+	pub secretHash: Vec<u8>,
+	#[serde(rename = "3059")]
+	pub senderAddress: String,
+	#[serde(rename = "3060")]
+	pub authVerifier: String,
+	#[serde(rename = "3061")]
+	pub groupInfo: IdTupleGenerated,
+	#[serde(rename = "3062")]
+	pub smtpToken: SmtpTokenTransferAggregatedType,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for SmtpTokenPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3056),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenPostOut {
+	#[serde(rename = "3064")]
+	pub _format: i64,
+	#[serde(rename = "3065")]
+	pub smtpToken: IdTupleCustom,
+}
+
+impl Entity for SmtpTokenPostOut {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3063),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenDeleteIn {
+	#[serde(rename = "3067")]
+	pub _format: i64,
+	#[serde(rename = "3068")]
+	pub authVerifier: String,
+	#[serde(rename = "3069")]
+	pub smtpToken: IdTupleCustom,
+}
+
+impl Entity for SmtpTokenDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Sys,
+			type_id: TypeId::from(3066),
 		}
 	}
 }
