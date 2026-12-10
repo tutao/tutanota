@@ -1,4 +1,5 @@
 import { assertNotNull, clamp } from "@tutao/utils"
+import { px } from "./size"
 
 type CoordinatePair = {
 	x: number
@@ -8,7 +9,7 @@ type CoordinatePair = {
 type Transformation = { scale: number; transformOrigin: CoordinatePair; verticalTransformAllowed: boolean; horizontalTransformAllowed: boolean }
 
 // we don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
-const MIN_ZOOM_FACTOR: number = 0.01 // FIXME what happens when we go beyond?
+const MIN_ZOOM_FACTOR: number = 0.001
 const MAX_ZOOM_FACTOR: number = 3
 
 /**
@@ -77,24 +78,31 @@ export class PinchZoom {
 	} = { x: 0, y: 0 }
 	private firstTapTime = 0
 
-	// The element we are zooming
+	// The element we are zooming (body of the iframe)
 	private readonly zoomable: HTMLElement
 
-	private zoomBounds = { min: 1, max: 3 }
+	// Minimum and maximum zoom bounds; min can be between [MIN_ZOOM_FACTOR, 1],
+	// and it will be less than 1 if the mail body would be cut off at 1x scale
+	private zoomBounds = { min: 1, max: MAX_ZOOM_FACTOR }
+
+	// Keeps track of the max width of the document in case we need to update
+	// the zoom bounds
+	private maxWidth: number
 
 	/**
 	 * Creates a PinchZoom object and immediately starts recognizing and reacting to zoom, drag and tab gestures.
 	 * @precondition zoomable.x <= viewport.x && zoomable.y <= viewport.y && zoomable.x2 >= viewport.x2 && zoomable.y2 >= viewport.y2
 	 * @precondition zoomable must have been rendered already at least once.
 	 * @param viewport The HTMLIFrameElement in which the zoomable is zoomed and dragged.
-	 * @param scrollable The scrollable HTMLElement in which the viewport is located.
 	 * @param singleClickAction This function is called whenever a single click on the zoomable is detected, e.g. on a link. Since the PinchZoom class prevents all default actions these clicks need to be handled outside of this class.
+	 * @param onBoundsReset Callback that is fired on zoom bounds recomputing
 	 */
 	constructor(
 		private readonly viewport: HTMLIFrameElement,
-		private readonly scrollable: HTMLElement,
 		singleClickAction: (e: Event, target: EventTarget | null) => void,
+		private readonly onBoundsReset: () => void,
 	) {
+		this.maxWidth = this.viewport.scrollWidth
 		this.zoomable = assertNotNull(this.viewport.contentDocument).body
 
 		if (this.isOverScalingThreshold()) {
@@ -160,7 +168,11 @@ export class PinchZoom {
 
 		// reset if the width of the iframe should ever change
 		this.viewportResizeObserver = new ResizeObserver(() => {
-			this.reset()
+			const newMaxWidth = this.viewport.scrollWidth
+			if (newMaxWidth !== this.maxWidth) {
+				this.maxWidth = newMaxWidth
+				this.reset()
+			}
 		})
 		this.viewportResizeObserver.observe(this.viewport)
 
@@ -248,15 +260,18 @@ export class PinchZoom {
 
 	private getZoomableDimensionsUnscaled(): { width: number; height: number } {
 		// This song and dance ensures we get an accurate scroll width/height.
+		const oldHeight = this.viewport.style.height
 		const oldOverflow = this.viewport.style.overflow
 		const oldTransform = this.zoomable.style.transform
 		const oldTransformOrigin = this.zoomable.style.transformOrigin
 
+		this.viewport.style.height = px(0)
 		this.viewport.style.overflow = "auto"
 		this.zoomable.style.transform = ""
 		this.zoomable.style.transformOrigin = ""
 		const { scrollWidth: width, scrollHeight: height } = this.zoomable
 
+		this.viewport.style.height = oldHeight
 		this.viewport.style.overflow = oldOverflow
 		this.zoomable.style.transform = oldTransform
 		this.zoomable.style.transformOrigin = oldTransformOrigin
@@ -284,6 +299,9 @@ export class PinchZoom {
 			min: this.computeMinZoomBound(),
 			max: MAX_ZOOM_FACTOR,
 		}
+
+		this.onBoundsReset()
+		// this.viewport.style.height = px(this.getZoomableDimensionsUnscaled().height * this.zoomBounds.min)
 	}
 
 	// FIXME update comment
@@ -479,9 +497,8 @@ export class PinchZoom {
 		this.firstTapTime = now
 	}
 
-	// FIXME comment
 	/**
-	 * Applies the current session translation and scale to the zoomable, so it becomes visible.
+	 * Apply the new transformation
 	 */
 	private update(newTransformation: Transformation) {
 		const { scale, transformOrigin } = newTransformation

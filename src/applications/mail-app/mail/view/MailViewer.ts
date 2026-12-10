@@ -341,15 +341,16 @@ export class MailViewer implements Component<MailViewerAttrs> {
 
 				this.updateIframeDimensions()
 				if (ClientDetectorSingleton.clientDetector.isMobileDevice() && !this.pinchZoomable) {
-					// we need to find the scrollable that contains this
-					const scrollable: HTMLElement = iframe.closest(".overflow-y-scroll") ?? document.body
-
-					this.pinchZoomable = new PinchZoom(iframe, scrollable, (e, target) => {
-						if (!this.handleAnchorClick(e, target, true)) {
-							// dispatch a synthetic click event if not already handled as anchor click, so stuff like expanding <details> work on mobile
-							target?.dispatchEvent(new MouseEvent("click"))
-						}
-					})
+					this.pinchZoomable = new PinchZoom(
+						iframe,
+						(e, target) => {
+							if (!this.handleAnchorClick(e, target, true)) {
+								// dispatch a synthetic click event if not already handled as anchor click, so stuff like expanding <details> work on mobile
+								target?.dispatchEvent(new MouseEvent("click"))
+							}
+						},
+						() => this.updateIframeDimensions(),
+					)
 				}
 			},
 			onbeforeremove: () => {
@@ -447,24 +448,13 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		}
 
 		const iframeContentWindow = assertNotNull(this.iframeRoot.contentWindow)
-		const iframeBody = assertNotNull(this.iframeRoot.contentDocument).body
-
-		// Height at 1x (if zoomed in, we could end up throwing the calculation off)
-		const oldTransformation = iframeBody.style.transform
-		const oldTransformationOrigin = iframeBody.style.transformOrigin
-		iframeBody.style.transform = ""
-		iframeBody.style.transformOrigin = ""
 
 		// The iframe's dimensions do not take into account the iframe's contents. We need to compute scroll height
 		// (which will require re-enabling scroll).
-		this.iframeRoot.style.height = px(0) // force it to be smaller
+		this.iframeRoot.style.height = px(0) // force it to be smaller because unscrollable things don't have an accurate scroll height
 		this.iframeRoot.style.overflow = "auto"
 		this.iframeRoot.style.height = px(iframeContentWindow.document.body.scrollHeight)
 		this.iframeRoot.style.overflow = "hidden"
-
-		// Restore!
-		iframeBody.style.transform = oldTransformation
-		iframeBody.style.transformOrigin = oldTransformationOrigin
 	})
 
 	private createCollapsedBlockQuote(quote: HTMLElement, expanded: boolean) {
