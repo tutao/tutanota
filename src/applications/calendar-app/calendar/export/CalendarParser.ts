@@ -34,7 +34,14 @@ import {
 } from "../../../common/misc/parsing/ParserCombinator"
 import { EndType, ProgrammingError, RepeatPeriod, TimeConstants } from "@tutao/app-env"
 import { reverse } from "../../../common/misc/EnumUtils"
-import { AlarmInterval, AlarmIntervalUnit, BYRULE_MAP, getTimeZone } from "../../../common/calendar/date/CalendarUtils.js"
+import {
+	AlarmInterval,
+	AlarmIntervalUnit,
+	BYRULE_MAP,
+	getTimeZone,
+	parseRepeatCountElseNull,
+	parseRepeatRuleIntervalElseUseFallback,
+} from "../../../common/calendar/date/CalendarUtils.js"
 import { AlarmInfoTemplate } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
 import { serializeAlarmInterval } from "../../../common/api/common/utils/CommonCalendarUtils.js"
 import { availableIANATimeZones, windowsToIANATimeZones } from "../../../common/calendar/TimeZoneData"
@@ -412,9 +419,9 @@ export function parseRrule(rawRruleValue: string, startTzId: string | null): Rep
 
 	const frequency = icalFrequencyToRepeatPeriod(rruleValue["FREQ"])
 	const until = rruleValue["UNTIL"] ? parseUntilRruleTime(rruleValue["UNTIL"], startTzId) : null
-	const count = rruleValue["COUNT"] ? parseInt(rruleValue["COUNT"]) : null
+	const count = rruleValue["COUNT"] ? parseRepeatCountElseNull(rruleValue["COUNT"]) : null
 	const endType: EndType = until != null ? EndType.UntilDate : count != null ? EndType.Count : EndType.Never
-	const interval = rruleValue["INTERVAL"] ? parseInt(rruleValue["INTERVAL"]) : 1
+	const interval = parseRepeatRuleIntervalElseUseFallback(rruleValue["INTERVAL"])
 	const repeatRule = createRepeatRule({
 		endValue: until ? String(until.getTime()) : count ? String(count) : null,
 		endType: endType,
