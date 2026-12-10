@@ -302,5 +302,14 @@ if (typeof window !== "undefined") {
 }
 
 export function showUserError(error: UserError): Promise<void> {
-	return Dialog.message(lang.makeTranslation(error.data, error.message))
+	// TODO(gg): Please consider a better method of data passing than forcing devs to smuggle data into a
+	// translation object. Check Find-in-Files. See also createCalendarEventFromEditResult in CalendarEventModel.ts
+
+	// UserError *only* accepts a `TranslationKey | { testId: TranslationKey, text: string }` as a single parameter and
+	// splits the testId into `error.data` and `error.text` as the error's message. We can compare the testId's real
+	// text with `error.message` and if it's different, we might be smuggling data. Yes I'm also a bit upset :)
+	const { data: testId, message: text } = error
+	const extraData = lang.get(testId) !== text ? text : undefined
+
+	return Dialog.message(testId, extraData)
 }

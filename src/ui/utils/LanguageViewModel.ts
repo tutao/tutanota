@@ -583,8 +583,8 @@ export class LanguageViewModel {
 		return text
 	}
 
-	getTestId(value: MaybeTranslation): string {
-		return typeof value === "object" ? (value as Translation).testId : (value as TranslationKey)
+	getTestId(value: MaybeTranslation): TranslationKey {
+		return typeof value === "object" ? ((value as Translation).testId as TranslationKey) : (value as TranslationKey)
 	}
 
 	makeTranslation(testId: string, unresolved: string | lazy<string>): Translation {

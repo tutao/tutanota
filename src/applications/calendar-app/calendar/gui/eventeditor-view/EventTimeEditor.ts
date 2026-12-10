@@ -1,5 +1,5 @@
 import m, { Component, Vnode } from "mithril"
-import { EnvProvider, EnvProviderSingleton, TimeFormat } from "@tutao/app-env"
+import { TimeFormat } from "@tutao/app-env"
 import { lang, Translation } from "../../../../../ui/utils/LanguageViewModel.js"
 import { CalendarEventWhenModel } from "../eventeditor-model/CalendarEventWhenModel.js"
 import { Switch } from "../../../../../ui/base/Switch.js"
@@ -40,9 +40,7 @@ export class EventTimeEditor implements Component<EventTimeEditorAttrs> {
 			}
 			displayEndTimeZone = editModel.getEffectiveEndTimeZone()
 		}
-
-		const appClasses = EnvProviderSingleton.envProvider.isApp() ? ["smaller"] : []
-
+		const isValid = editModel.isValid()
 		return m(".flex.col.flex-grow.gap-12", [
 			m(".flex.gap-8.items-center.justify-between", [
 				m(Icon, {
@@ -70,17 +68,21 @@ export class EventTimeEditor implements Component<EventTimeEditorAttrs> {
 				m("", lang.get("dateFrom_label")),
 				m(DatePicker, {
 					date: attrs.editModel.startDate,
-					onDateSelected: (date) => date && attrs.dateSelectionChanged(date),
+					// prettier-ignore
+					onDateSelected: (date) => date && isValid
+						? attrs.dateSelectionChanged(date)
+						: (editModel.startDate = date),
 					startOfTheWeekOffset: attrs.startOfTheWeekOffset,
 					label: lang.getTranslation("dateFrom_label"),
 					disabled: attrs.disabled,
+					valid: isValid || editModel.endDate >= editModel.startDate,
 				}),
 				m(TimePicker, {
 					time: editModel.startTime,
 					onTimeSelected: (time) => (editModel.startTime = time),
 					timeFormat: attrs.timeFormat,
 					disabled: attrs.disabled || attrs.editModel.isAllDay,
-					valid: editModel.isValid(),
+					valid: (isValid || editModel.startTime.isBefore(editModel.endTime)) && editModel.getStartDateTime().isValid,
 					ariaLabel: lang.getTranslation("startTime_label"),
 					forMailSendTime: false,
 				}),
@@ -94,13 +96,14 @@ export class EventTimeEditor implements Component<EventTimeEditorAttrs> {
 					startOfTheWeekOffset: attrs.startOfTheWeekOffset,
 					label: lang.getTranslation("dateTo_label"),
 					disabled: attrs.disabled,
+					valid: isValid || editModel.endDate >= editModel.startDate,
 				}),
 				m(TimePicker, {
 					time: editModel.endTime,
 					onTimeSelected: (time) => (editModel.endTime = time),
 					timeFormat: attrs.timeFormat,
 					disabled: attrs.disabled || editModel.isAllDay,
-					valid: editModel.isValid(),
+					valid: (isValid || editModel.startTime.isBefore(editModel.endTime)) && editModel.getEndDateTime().isValid,
 					ariaLabel: lang.getTranslation("endTime_label"),
 					forMailSendTime: false,
 				}),
