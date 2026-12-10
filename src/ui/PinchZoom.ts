@@ -5,6 +5,8 @@ type CoordinatePair = {
 	y: number
 }
 
+type Transformation = { scale: number; transformOrigin: CoordinatePair; verticalTransformAllowed: boolean; horizontalTransformAllowed: boolean }
+
 // we don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
 const MIN_ZOOM_FACTOR: number = 0.01 // FIXME what happens when we go beyond?
 const MAX_ZOOM_FACTOR: number = 3
@@ -121,7 +123,7 @@ export class PinchZoom {
 						}
 
 						const scale = (this.zoomBounds.min + this.zoomBounds.max) / 2
-						const newOrigin = this.computeNewTransformOrigin(
+						const newTransform = this.computeNewTransform(
 							{
 								x: e.changedTouches[0].clientX,
 								y: e.changedTouches[0].clientY,
@@ -129,8 +131,7 @@ export class PinchZoom {
 							scale,
 						)
 
-						const newTransformOrigin = this.setCurrentSafePosition(newOrigin, scale).newTransformOrigin
-						this.update(newTransformOrigin)
+						this.update(newTransform)
 					},
 				)
 			}
@@ -241,8 +242,8 @@ export class PinchZoom {
 	 */
 	private reset() {
 		this.recomputeZoomBounds()
-		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, this.zoomBounds.min).newTransformOrigin
-		this.update(newTransformOrigin)
+		const transformation = this.getSafeTransform({ x: 0, y: 0 }, this.zoomBounds.min)
+		this.update(transformation)
 	}
 
 	private getZoomableDimensionsUnscaled(): { width: number; height: number } {
@@ -250,10 +251,12 @@ export class PinchZoom {
 		const oldOverflow = this.viewport.style.overflow
 		const oldTransform = this.zoomable.style.transform
 		const oldTransformOrigin = this.zoomable.style.transformOrigin
+
 		this.viewport.style.overflow = "auto"
 		this.zoomable.style.transform = ""
 		this.zoomable.style.transformOrigin = ""
-		const { scrollWidth: width, scrollHeight: height } = assertNotNull(this.viewport.contentDocument).body
+		const { scrollWidth: width, scrollHeight: height } = this.zoomable
+
 		this.viewport.style.overflow = oldOverflow
 		this.zoomable.style.transform = oldTransform
 		this.zoomable.style.transformOrigin = oldTransformOrigin
@@ -283,37 +286,65 @@ export class PinchZoom {
 		}
 	}
 
+	// FIXME update comment
 	/**
 	 * Calculate the nw sessionTranslation and transformOrigin dependent on the new finger position for flawless zooming behavior.
 	 * Dependent on the new position of the fingers the sessionTranslation is calculated so that the transformOrigin is in the center of the touch points
 	 * The session translation is the offset by which the original/initial zoomable is moved inside the viewport in a non-scaled state, so that when scaling to the current scale factor (this.currentScale) at the
 	 * calculated transform origin we get the current position and size of the zoomable inside the viewport.
 	 * The transform origin is the position relative to the original/initial zoomable position (non-scaled) at which we need to zoom in so that we get the current  position and size of the zoomable inside the viewport (with applied session translation).
-	 * @param absoluteZoomPosition The position in which the user wants to zoom, i.e. the center between the two fingers. This position is relative to the screen coordinates.
+	 * @param zoomPosition The position in which the user wants to zoom, i.e. the center between the two fingers. This position is relative to the screen coordinates.
 	 */
-	private computeNewTransformOrigin(absoluteZoomPosition: CoordinatePair, newScale: number): CoordinatePair {
+	private computeNewTransform(zoomPosition: CoordinatePair, newScale: number): Transformation {
 		const currentZoomable = this.zoomable.getBoundingClientRect()
 		const scaleDelta = newScale / this.currentScale
 
-		// zoom location relative to zoomable after scaling
+		// zoom position relative to zoomable after scaling
 		const relativeZoomPosition = {
-			x: (absoluteZoomPosition.x - currentZoomable.x) * scaleDelta,
-			y: (absoluteZoomPosition.y - currentZoomable.y) * scaleDelta,
+			x: (zoomPosition.x - currentZoomable.x) * scaleDelta,
+			y: (zoomPosition.y - currentZoomable.y) * scaleDelta,
 		}
 
-		return {
-			x: absoluteZoomPosition.x - relativeZoomPosition.x,
-			y: absoluteZoomPosition.y - relativeZoomPosition.y,
+		const newTransformOrigin = {
+			x: zoomPosition.x - relativeZoomPosition.x,
+			y: zoomPosition.y - relativeZoomPosition.y,
 		}
+
+		return this.getSafeTransform(newTransformOrigin, newScale)
 	}
 
-	/**
-	 * Calculate the transform origin that is needed to the desired targetCoordinates of the zoomable, given the session translation, the targetCoordinates and the scale
-	 */
-	private calculateTransformOriginFromTarget(targetCoordinates: CoordinatePair, sessionTranslation: CoordinatePair, scale: number): CoordinatePair {
+	private getSafeTransform(newTransformOrigin: CoordinatePair, newScale: number): Transformation {
+		const safeScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
+
+		// Not zoomed in; do not do any translations
+		if (safeScale <= this.zoomBounds.min) {
+			return {
+				scale: safeScale,
+				horizontalTransformAllowed: false,
+				verticalTransformAllowed: false,
+				transformOrigin: {
+					x: 0,
+					y: 0,
+				},
+			}
+		}
+
+		const { width, height } = this.getZoomableDimensionsUnscaled()
+		const zoomableScaledWidth = width * newScale
+		const zoomableScaledHeight = height * newScale
+
+		// FIXME maybe rename and document
+		const leftBound = this.viewport.scrollWidth - zoomableScaledWidth + 1
+		const topBound = this.viewport.scrollHeight - zoomableScaledHeight + 1
+
 		return {
-			x: (sessionTranslation.x - targetCoordinates.x) / (scale - 1),
-			y: (sessionTranslation.y - targetCoordinates.y) / (scale - 1),
+			scale: safeScale,
+			horizontalTransformAllowed: true,
+			verticalTransformAllowed: true,
+			transformOrigin: {
+				x: clamp(newTransformOrigin.x, Math.min(0, leftBound), 0),
+				y: clamp(newTransformOrigin.y, Math.min(0, topBound), 0),
+			},
 		}
 	}
 
@@ -354,13 +385,12 @@ export class PinchZoom {
 			},
 			{ x: ev.touches[1].clientX, y: ev.touches[1].clientY },
 		)
-		const transformOrigin = this.computeNewTransformOrigin(pinchCenter, newAbsoluteScale)
+		const transformation = this.computeNewTransform(pinchCenter, newAbsoluteScale)
 
 		//update current touches
 		this.pinchTouchIDs = new Set<number>([ev.touches[0].identifier, ev.touches[1].identifier])
 
-		const newTransformOrigin = this.setCurrentSafePosition(transformOrigin, newAbsoluteScale).newTransformOrigin
-		this.update(newTransformOrigin)
+		this.update(transformation)
 	}
 
 	private dragHandling(ev: TouchEvent) {
@@ -382,32 +412,22 @@ export class PinchZoom {
 			// FIXME update comment
 			// intuitive formula:
 			// newPosition = transformOriginAbsolutePosition - relativeTransformOrigin * scaling	| substitute unknown values
-			// currentRect.x + delta.x = (currentOriginalRect + this.pinchSessionTranslation + newTransformOrigin) - (newTransformOrigin * this.currentScale)	| solve for newTransformOrigin
+			// currentRect.x + delta.x = (currentOriginalRect + this.pinchSessionTranslation + transformOrigin) - (transformOrigin * this.currentScale)	| solve for transformOrigin
 			//
-			// newTransformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
+			// transformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
 			let newTransformOrigin = {
 				x: currentRect.x + delta.x, // zoom is never 1
 				y: currentRect.y + delta.y,
 			}
 
-			// for too large emails and scale 1 we manually need to set the sessionTranslation to allow dragging
-			// dragging via adjusting the transform origin does not work for scale=1
-			// if (this.currentScale === 1) {
-			// 	newTransformOrigin = { x: 0, y: 0 } // otherwise NaN but the value does not have any impact
-			// 	newPinchSessionTranslation = {
-			// 		x: newPinchSessionTranslation.x + delta.x,
-			// 		y: newPinchSessionTranslation.y + delta.y,
-			// 	}
-			// }
-
-			const result = this.setCurrentSafePosition(newTransformOrigin, this.currentScale)
+			const transformation = this.getSafeTransform(newTransformOrigin, this.currentScale)
 			// default behavior is allowed if vertical dragging is not detected/ possible
 			// horizontal behavior is ignored
-			if (ev.cancelable && result.verticalTransformationAllowed) {
+			if (ev.cancelable && transformation.verticalTransformAllowed) {
 				ev.preventDefault() // should prevent the default behavior of the parent elements (e.g. scrolling)
 			}
 
-			this.update(result.newTransformOrigin)
+			this.update(transformation)
 		}
 	}
 
@@ -459,88 +479,19 @@ export class PinchZoom {
 		this.firstTapTime = now
 	}
 
+	// FIXME comment
 	/**
 	 * Applies the current session translation and scale to the zoomable, so it becomes visible.
 	 */
-	private update(newTransformOrigin: CoordinatePair) {
-		if (newTransformOrigin.x === 0 && newTransformOrigin.y === 0 && this.currentScale === 1) {
+	private update(newTransformation: Transformation) {
+		const { scale, transformOrigin } = newTransformation
+		this.currentScale = scale
+		if (transformOrigin.x === 0 && transformOrigin.y === 0 && this.currentScale === 1) {
 			this.zoomable.style.transform = ""
 			this.zoomable.style.transformOrigin = ""
 		} else {
 			this.zoomable.style.transformOrigin = "0px 0px"
-			this.zoomable.style.transform = `translate3d(${newTransformOrigin.x}px, ${newTransformOrigin.y}px, 0) scale(${this.currentScale})`
-		}
-	}
-
-	/**
-	 * Checks whether the zoomable is still in the allowed are (viewport) after applying the transformations
-	 * if not allowed -> adjust the transformOrigin to keep the transformed zoomable in an allowed state
-	 * apply changes to sessionTranslation, zoom and transformOrigin
-	 */
-	private setCurrentSafePosition(
-		newTransformOrigin: CoordinatePair,
-		newScale: number,
-	): {
-		verticalTransformationAllowed: boolean
-		horizontalTransformationAllowed: boolean
-		newTransformOrigin: CoordinatePair
-	} {
-		this.currentScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
-
-		// Not zoomed in; do not do any translations
-		if (this.currentScale <= this.zoomBounds.min) {
-			return {
-				verticalTransformationAllowed: false,
-				horizontalTransformationAllowed: false,
-				newTransformOrigin: {
-					x: 0,
-					y: 0,
-				},
-			}
-		}
-
-		// calculate position after transform
-		// const { width, height } = this.zoomable.getBoundingClientRect()
-		const { width, height } = this.getZoomableDimensionsUnscaled()
-		const scaledWidth = width * newScale
-		const scaledHeight = height * newScale
-		const left = Math.floor(newTransformOrigin.x)
-		const right = Math.ceil(left + scaledWidth)
-		const top = Math.floor(newTransformOrigin.y)
-		const bottom = Math.ceil(top + scaledHeight)
-
-		const leftBound = this.viewport.scrollWidth - scaledWidth + 1
-		const topBound = this.viewport.scrollHeight - scaledHeight + 1
-
-		console.log("BANANA ", left, right, top, bottom)
-
-		newTransformOrigin.x = clamp(newTransformOrigin.x, Math.min(0, leftBound), 0)
-		newTransformOrigin.y = clamp(newTransformOrigin.y, Math.min(0, topBound), 0)
-
-		return {
-			newTransformOrigin,
-			horizontalTransformationAllowed: true,
-			verticalTransformationAllowed: true,
-		}
-	}
-
-	/**
-	 * calculate the outcome of the css transformation
-	 * this is used to check the boundaries before actually applying the transformation
-	 */
-	private simulateTransformation(
-		originalWidth: number,
-		originalHeight: number,
-		transformOrigin: CoordinatePair,
-		translation: CoordinatePair,
-		viewportOrigin: CoordinatePair,
-		scale: number,
-	): { x: number; y: number; x2: number; y2: number } {
-		return {
-			x: transformOrigin.x - transformOrigin.x * scale + translation.x + viewportOrigin.x,
-			y: transformOrigin.y - transformOrigin.y * scale + translation.y + viewportOrigin.y,
-			x2: transformOrigin.x + (originalWidth - transformOrigin.x) * scale + translation.x + viewportOrigin.x,
-			y2: transformOrigin.y + (originalHeight - transformOrigin.y) * scale + translation.y + viewportOrigin.y,
+			this.zoomable.style.transform = `translate3d(${transformOrigin.x}px, ${transformOrigin.y}px, 0) scale(${this.currentScale})`
 		}
 	}
 
