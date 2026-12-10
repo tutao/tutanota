@@ -33,7 +33,11 @@ export class DriveBetaBanner implements Component<DriveBetaBannerAttrs> {
 					onclick: button.onclick,
 					style: {
 						border: `${px(2)} solid ${theme.on_warning_container}`,
+						height: "auto",
+						whiteSpace: "wrap",
+						paddingInline: "0",
 					},
+					width: "full",
 				}),
 		)
 	}
