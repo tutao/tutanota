@@ -168,7 +168,7 @@ void buildWebapp(String stage) {
 		sh "pwd"
 		sh "echo $PATH"
 		sh "npm ci"
-		sh "node --max-old-space-size=8192 webapp ${stage} --app calendar"
+		sh "node --max-old-space-size=8192 ios ${stage} --app calendar"
 		sh "node buildSrc/prepareMobileBuild.js --app calendar"
 	}
 }

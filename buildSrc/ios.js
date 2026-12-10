@@ -7,7 +7,7 @@ import path from "node:path"
 program
 	.addArgument(new Argument("stage").choices(["local", "prod", "test", "host"]))
 	.addArgument(new Argument("host").argOptional())
-	.addOption(new Option("-a --app", "App to build").choices(["mail", "calendar", "drive"]))
+	.addOption(new Option("-a, --app <app>", "App to build").choices(["mail", "calendar", "drive"]))
 	.action(async (stage, host, opts) => {
 		if (stage === "host" && host == null) {
 			throw new Error("host url is not passed")
