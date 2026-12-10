@@ -28,6 +28,7 @@ import { renderCountryDropdownNew } from "../gui/CountryDropdown"
 import { Countries, Country, CountryType } from "../gui/CountryList"
 import { NULL_ENTITY } from "@tutao/meta"
 import { WindowFacadeSingleton } from "../misc/WindowFacade"
+import { getPaymentMethodName } from "../subscription/utils/PriceUtils"
 
 class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAttrs<PaymentDetailsModel>> {
 	private _hasClickedNext: boolean = false
@@ -259,7 +260,7 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 			m(
 				`.flex-shrink${Styles.get().isMobileLayout() ? ".align-self-center" : ".align-self-end"}`,
 				m(".flex.col.gap-8", [
-					m(".h4.pb-8", "Google"),
+					m(".h4.pb-8", getPaymentMethodName(paymentMethod)),
 					m(
 						".small.pb-8",
 						paymentMethod === PaymentMethodType.GooglePlay

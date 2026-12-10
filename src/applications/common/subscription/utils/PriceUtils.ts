@@ -61,7 +61,7 @@ export function getPaymentMethodName(paymentMethod: PaymentMethodType | null): s
 	} else if (paymentMethod === PaymentMethodType.AppStore) {
 		return "App Store"
 	} else if (paymentMethod === PaymentMethodType.GooglePlay) {
-		return "Google Play"
+		return "Google Play Store"
 	} else {
 		return "<" + lang.get("comboBoxSelectionNone_msg") + ">"
 	}
