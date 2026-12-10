@@ -131,8 +131,10 @@ export class CheckBrowser {
 	}
 
 	public static isSupportedBrowserVersion(client: ClientDetector): boolean {
-		const browserVersion = assertNotNull(client.browserVersion)
-		return CheckBrowser.notOldFirefox(client.browser, browserVersion) && CheckBrowser.notOldChrome(client.browser, browserVersion)
+		if (client.browserVersion == null) {
+			return true
+		}
+		return CheckBrowser.notOldFirefox(client.browser, client.browserVersion) && CheckBrowser.notOldChrome(client.browser, client.browserVersion)
 	}
 
 	private static notOldFirefox(browser: BrowserType, browserVersion: number): boolean {
