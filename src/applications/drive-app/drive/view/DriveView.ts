@@ -60,7 +60,6 @@ import { showDriveDuplicateFileDialog } from "./DriveDuplicateFileDialog"
 import { DriveBetaBanner } from "../../../../ui/base/DriveBetaMessageBanner"
 import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { TitledCard } from "../../../../ui/TitledCard"
-import { Checkbox, CheckboxAttrs } from "../../../../ui/base/Checkbox"
 import { PrimaryButton, PrimaryButtonAttrs, SecondaryButton } from "../../../../ui/base/buttons/VariantButtons"
 import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
 import { HighestTierPlans } from "../../../../entities/sys/Utils"
@@ -713,8 +712,6 @@ interface OnboardingViewAttrs {
 }
 
 class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
-	private isDisclaimerAccepted: boolean = false
-
 	// To ensure that the button cannot be clicked multiple times in the same session
 	private isSubmitted: boolean = false
 
@@ -730,13 +727,12 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 				TitledCard,
 				{
 					icon: Icons.DriveOutline,
-					title: lang.getTranslationText("driveBetaWarning_msg"),
+					title: attrs.type === "upgrade" ? lang.getTranslationText("driveOpenBeta_label") : lang.getTranslationText("driveOpenBetaEnroll_label"),
 					subTitle: null,
 					classes: ["dialog-width-m"],
 					style: {
 						margin: px(size.spacing_16),
 						padding: px(size.spacing_24),
-						maxWidth: "100vw",
 
 						// This place is not a place of honor. No highly esteemed deed is commemorated here.
 						// Nothing valued is here.
@@ -755,17 +751,18 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 				},
 				attrs.type === "enroll"
 					? [
-							m("p", lang.getTranslationText("driveRequiresAcknowledgement1_msg")),
-							m("p", lang.getTranslationText("driveRequiresAcknowledgement2_msg")),
-							m(Checkbox, {
-								label: () => lang.getTranslationText("driveRequiresAcknowledgement_label"),
-								checked: this.isDisclaimerAccepted,
-								onChecked: (newValue) => {
-									this.isDisclaimerAccepted = newValue
-								},
-							} satisfies CheckboxAttrs),
 							m(
-								".mt-24.flex.row.justify-end.wrap.gap-8",
+								".h6.flex.justify-center.items-center.center.mb-16",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresAcknowledgement1_msg"),
+							),
+							m(
+								".p.flex.justify-center.items-center.center",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresAcknowledgement2_msg"),
+							),
+							m(
+								".mt-24.flex.row.justify-center.wrap.gap-8",
 								showLogoutButton
 									? m(SecondaryButton, {
 											label: "switchAccount_action",
@@ -780,15 +777,23 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 										attrs.onCreateDrive()
 									},
 									width: "flex",
-									disabled: this.isSubmitted || !this.isDisclaimerAccepted,
+									disabled: this.isSubmitted,
 								} satisfies PrimaryButtonAttrs),
 							),
 						]
 					: [
-							m("p", lang.getTranslationText("driveRequiresUpgrade1_msg")),
-							m("p", lang.getTranslationText("driveRequiresUpgrade2_msg")),
 							m(
-								".mt-24.flex.row.justify-end.wrap.gap-8",
+								".h6.flex.justify-center.items-center.center.mb-16",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresUpgrade1_msg"),
+							),
+							m(
+								".p.flex.justify-center.items-center.center",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresUpgrade2_msg"),
+							),
+							m(
+								".mt-24.flex.row.justify-center.wrap.gap-8",
 								showLogoutButton
 									? m(SecondaryButton, {
 											label: "switchAccount_action",
@@ -797,7 +802,7 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 										})
 									: null,
 								m(PrimaryButton, {
-									label: "upgrade_action",
+									label: "driveUpgradeForOpenBeta_action",
 									onclick: () => {
 										attrs.onUpgrade()
 									},
