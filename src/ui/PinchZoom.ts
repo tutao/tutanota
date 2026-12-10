@@ -121,10 +121,13 @@ export class PinchZoom {
 						}
 
 						const scale = (this.zoomBounds.min + this.zoomBounds.max) / 2
-						const translationAndOrigin = this.calculateSessionsTranslationAndTransformOrigin({
-							x: e.changedTouches[0].clientX,
-							y: e.changedTouches[0].clientY,
-						})
+						const translationAndOrigin = this.calculateSessionsTranslationAndTransformOrigin(
+							{
+								x: e.changedTouches[0].clientX,
+								y: e.changedTouches[0].clientY,
+							},
+							scale,
+						)
 
 						const newTransformOrigin = this.setCurrentSafePosition(
 							translationAndOrigin.newTransformOrigin,
@@ -308,11 +311,29 @@ export class PinchZoom {
 	 * The transform origin is the position relative to the original/initial zoomable position (non-scaled) at which we need to zoom in so that we get the current  position and size of the zoomable inside the viewport (with applied session translation).
 	 * @param absoluteZoomPosition The position in which the user wants to zoom, i.e. the center between the two fingers. This position is relative to the screen coordinates.
 	 */
-	private calculateSessionsTranslationAndTransformOrigin(absoluteZoomPosition: CoordinatePair): {
+	private calculateSessionsTranslationAndTransformOrigin(
+		absoluteZoomPosition: CoordinatePair,
+		newScale: number,
+	): {
 		sessionTranslation: CoordinatePair
 		newTransformOrigin: CoordinatePair
 	} {
 		const currentZoomable = this.zoomable.getBoundingClientRect()
+		const scaleDelta = newScale / this.currentScale
+
+		const pinchLocationAfter = {
+			x: (absoluteZoomPosition.x - currentZoomable.x) * scaleDelta,
+			y: (absoluteZoomPosition.y - currentZoomable.y) * scaleDelta,
+		}
+
+		const newTransformOrigin = {
+			x: absoluteZoomPosition.x - pinchLocationAfter.x,
+			y: absoluteZoomPosition.y - pinchLocationAfter.y,
+		}
+		return {
+			sessionTranslation: newTransformOrigin,
+			newTransformOrigin,
+		}
 
 		// We want to use the new absoluteZoomPosition as the new transformOrigin. This is needed for expected zooming behavior.
 		// Since we know the current position and the new desired transformOrigin we can calculate the new zoomable position from which the
@@ -384,7 +405,7 @@ export class PinchZoom {
 			},
 			{ x: ev.touches[1].clientX, y: ev.touches[1].clientY },
 		)
-		const startedPinchSession = this.calculateSessionsTranslationAndTransformOrigin(pinchCenter)
+		const startedPinchSession = this.calculateSessionsTranslationAndTransformOrigin(pinchCenter, newAbsoluteScale)
 		const transformOrigin = startedPinchSession.newTransformOrigin
 		const pinchSessionTranslation = startedPinchSession.sessionTranslation
 
@@ -417,22 +438,22 @@ export class PinchZoom {
 			//
 			// newTransformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
 			let newTransformOrigin = {
-				x: (currentRect.x + delta.x - this.pinchSessionTranslation.x) / (1 - this.currentScale), // zoom is never 1
-				y: (currentRect.y + delta.y - this.pinchSessionTranslation.y) / (1 - this.currentScale),
+				x: currentRect.x + delta.x, // zoom is never 1
+				y: currentRect.y + delta.y,
 			}
 			let newPinchSessionTranslation = this.pinchSessionTranslation
 
 			// for too large emails and scale 1 we manually need to set the sessionTranslation to allow dragging
 			// dragging via adjusting the transform origin does not work for scale=1
-			if (this.currentScale === 1) {
-				newTransformOrigin = { x: 0, y: 0 } // otherwise NaN but the value does not have any impact
-				newPinchSessionTranslation = {
-					x: newPinchSessionTranslation.x + delta.x,
-					y: newPinchSessionTranslation.y + delta.y,
-				}
-			}
+			// if (this.currentScale === 1) {
+			// 	newTransformOrigin = { x: 0, y: 0 } // otherwise NaN but the value does not have any impact
+			// 	newPinchSessionTranslation = {
+			// 		x: newPinchSessionTranslation.x + delta.x,
+			// 		y: newPinchSessionTranslation.y + delta.y,
+			// 	}
+			// }
 
-			const result = this.setCurrentSafePosition(newTransformOrigin, newPinchSessionTranslation, this.currentScale)
+			const result = this.setCurrentSafePosition(newTransformOrigin, newTransformOrigin, this.currentScale)
 			// default behavior is allowed if vertical dragging is not detected/ possible
 			// horizontal behavior is ignored
 			if (ev.cancelable && result.verticalTransformationAllowed) {
@@ -495,12 +516,12 @@ export class PinchZoom {
 	 * Applies the current session translation and scale to the zoomable, so it becomes visible.
 	 */
 	private update(newTransformOrigin: CoordinatePair) {
-		if (this.pinchSessionTranslation.x === 0 && this.pinchSessionTranslation.y === 0 && this.currentScale === 1) {
+		if (newTransformOrigin.x === 0 && newTransformOrigin.y === 0 && this.currentScale === 1) {
 			this.zoomable.style.transform = ""
 			this.zoomable.style.transformOrigin = ""
 		} else {
-			this.zoomable.style.transformOrigin = `${newTransformOrigin.x}px ${newTransformOrigin.y}px`
-			this.zoomable.style.transform = `translate3d(${this.pinchSessionTranslation.x}px, ${this.pinchSessionTranslation.y}px, 0) scale(${this.currentScale})`
+			this.zoomable.style.transformOrigin = "0px 0px"
+			this.zoomable.style.transform = `translate3d(${newTransformOrigin.x}px, ${newTransformOrigin.y}px, 0) scale(${this.currentScale})`
 		}
 	}
 
@@ -510,8 +531,8 @@ export class PinchZoom {
 	 * apply changes to sessionTranslation, zoom and transformOrigin
 	 */
 	private setCurrentSafePosition(
+		unused: CoordinatePair,
 		newTransformOrigin: CoordinatePair,
-		newPinchSessionTranslation: CoordinatePair,
 		newScale: number,
 	): {
 		verticalTransformationAllowed: boolean
@@ -524,7 +545,6 @@ export class PinchZoom {
 
 		// Not zoomed in; do not do any translations
 		if (newScale <= this.zoomBounds.min) {
-			this.pinchSessionTranslation = { x: 0, y: 0 }
 			return {
 				verticalTransformationAllowed: false,
 				horizontalTransformationAllowed: false,
@@ -536,204 +556,27 @@ export class PinchZoom {
 		}
 
 		// calculate position after transform
-		const scaledWidth = this.zoomable.scrollWidth * scaleDelta
-		const scaledHeight = this.zoomable.scrollHeight * scaleDelta
-		const left = Math.ceil(newTransformOrigin.x * (1 - newScale) + newPinchSessionTranslation.x) - 1
-		const right = Math.floor(left + scaledWidth) + 1
-		const top = Math.ceil(newTransformOrigin.y * (1 - newScale) + newPinchSessionTranslation.y) - 1
-		const bottom = Math.floor(top + scaledHeight) + 1
+		// const { width, height } = this.zoomable.getBoundingClientRect()
+		const { width, height } = this.getZoomableDimensionsUnscaled()
+		const scaledWidth = width * newScale
+		const scaledHeight = height * newScale
+		const left = Math.floor(newTransformOrigin.x)
+		const right = Math.ceil(left + scaledWidth)
+		const top = Math.floor(newTransformOrigin.y)
+		const bottom = Math.ceil(top + scaledHeight)
+
+		const leftBound = this.viewport.scrollWidth - scaledWidth + 1
+		const topBound = this.viewport.scrollHeight - scaledHeight + 1
 
 		console.log("BANANA ", left, right, top, bottom)
 
-		if (left >= 0) {
-			console.log("BANANA left")
-		}
-		if (scaledWidth <= this.viewport.scrollWidth) {
-			console.log("BANANA right")
-		}
-		if (top >= 0) {
-			console.log("BANANA top")
-		}
-		if (scaledHeight <= this.viewport.scrollHeight) {
-			console.log("BANANA bottom")
-		}
+		newTransformOrigin.x = clamp(newTransformOrigin.x, Math.min(0, leftBound), 0)
+		newTransformOrigin.y = clamp(newTransformOrigin.y, Math.min(0, topBound), 0)
 
 		return {
 			newTransformOrigin,
 			horizontalTransformationAllowed: true,
 			verticalTransformationAllowed: true,
-		}
-
-		// transform-origin is meaningless at 1x zoom, and we end up dividing by zero
-		if (newScale === 1) {
-			newScale = 1.01
-		}
-
-		const viewportPosition = this.getViewportPosition()
-		const contentsDimensions = this.getZoomableDimensionsUnscaled()
-		const transformation = this.simulateTransformation(
-			viewportPosition.width,
-			viewportPosition.height,
-			newTransformOrigin,
-			newPinchSessionTranslation,
-			viewportPosition,
-			newScale,
-		)
-
-		this.pinchSessionTranslation = newPinchSessionTranslation
-
-		// let min: { x: number; y: number }
-		// let max: { x: number; y: number }
-
-		const min = {
-			x: this.pinchSessionTranslation.x / (newScale - 1),
-			y: this.pinchSessionTranslation.y / (newScale - 1),
-		}
-
-		const max = {
-			x: 1 / 0,
-			y: 1 / 0,
-		}
-
-		// const b = {
-		// 	x: contentsDimensions.width * newScale - viewportPosition.width - a.x,
-		// 	y: contentsDimensions.height * newScale - viewportPosition.height - a.y,
-		// }
-		//
-		// const min = a.x > b.x ? b : a
-		// const max = a.x > b.x ? a : b
-
-		const finalTransformOrigin = { ...newTransformOrigin }
-		let verticalTransformationAllowed = true
-		let horizontalTransformationAllowed = true
-
-		if (finalTransformOrigin.x < min.x) {
-			horizontalTransformationAllowed = false
-			finalTransformOrigin.x = min.x
-		} else if (finalTransformOrigin.x > max.x) {
-			horizontalTransformationAllowed = false
-			finalTransformOrigin.x = max.x
-		}
-
-		if (finalTransformOrigin.y < min.y) {
-			verticalTransformationAllowed = false
-			finalTransformOrigin.y = min.y
-		} else if (finalTransformOrigin.y > max.y) {
-			verticalTransformationAllowed = false
-			finalTransformOrigin.y = max.y
-		}
-
-		return {
-			verticalTransformationAllowed,
-			horizontalTransformationAllowed,
-			newTransformOrigin: finalTransformOrigin,
-		}
-
-		{
-			const viewportBox = this.getViewportPosition()
-
-			// keep the zooming factor within the defined boundaries
-			const scaleDelta = newScale - this.currentScale
-
-			const zoomableWidth = this.zoomable.scrollWidth
-			const zoomableHeight = this.zoomable.scrollHeight
-			const multiplier = scaleDelta > 0 ? scaleDelta : -1 / scaleDelta
-			const zoomedBoxWidth = zoomableWidth * multiplier
-			const zoomedBoxHeight = zoomableHeight * multiplier
-			const zoomableBoxAfter = {
-				left: newTransformOrigin.x,
-				top: newTransformOrigin.y,
-				right: newTransformOrigin.x + zoomedBoxWidth,
-				bottom: newTransformOrigin.y + zoomedBoxHeight,
-			}
-
-			const correctLeft = zoomableBoxAfter.left > 0
-			const correctTop = zoomableBoxAfter.top > 0
-			const correctRight = zoomableBoxAfter.right < viewportBox.width
-			const correctBottom = zoomableBoxAfter.bottom < viewportBox.height
-
-			if (correctLeft) {
-				newTransformOrigin.x -= zoomableBoxAfter.left
-			}
-			if (correctRight) {
-				newTransformOrigin.x += zoomableBoxAfter.left
-			}
-			if (correctTop) {
-				newTransformOrigin.y -= zoomableBoxAfter.top
-			}
-			if (correctBottom) {
-				newTransformOrigin.y -= zoomableBoxAfter.top
-			}
-
-			return {
-				horizontalTransformationAllowed: !correctLeft && !correctRight,
-				verticalTransformationAllowed: !correctTop && !correctBottom,
-				newTransformOrigin,
-			}
-
-			const viewportRect = this.getViewportPosition()
-
-			// Since we don't round the screen coordinates, without adding a small tolerance (+-1) unwanted behavior shows up (e.g. tiny differences in the coordinates)
-			const borders = {
-				x: viewportRect.x - 1,
-				y: viewportRect.y - 1,
-				x2: viewportRect.x2 + 1,
-				y2: viewportRect.y2 + 1,
-			}
-
-			// keep the zooming factor within the defined boundaries
-			newScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
-
-			const targetedOutcome = this.simulateTransformation(
-				viewportRect.x2 - viewportRect.x, // width
-				viewportRect.y2 - viewportRect.y, // height
-				newTransformOrigin,
-				newPinchSessionTranslation,
-				viewportRect,
-				newScale,
-			)
-
-			const targetedHeight = targetedOutcome.y2 - targetedOutcome.y
-			const targetedWidth = targetedOutcome.x2 - targetedOutcome.x
-
-			const horizontal1Allowed = targetedOutcome.x <= borders.x
-			const horizontal2Allowed = targetedOutcome.x2 >= borders.x2
-
-			const vertical1Allowed = targetedOutcome.y <= borders.y
-			const vertical2Allowed = targetedOutcome.y2 >= borders.y2
-
-			const horizontalTransformationAllowed = horizontal1Allowed && horizontal2Allowed
-			const verticalTransformationAllowed = vertical1Allowed && vertical2Allowed
-
-			// find out which operation would be illegal and calculate the adjusted transformOrigin
-			let targetX = !horizontal1Allowed ? borders.x : !horizontal2Allowed ? borders.x2 - targetedWidth : targetedOutcome.x
-			let targetY = !vertical1Allowed ? borders.y : !vertical2Allowed ? borders.y2 - targetedHeight : targetedOutcome.y
-
-			if (!horizontalTransformationAllowed || !verticalTransformationAllowed) {
-				newTransformOrigin = this.calculateTransformOriginFromTarget(
-					{
-						x: targetX - viewportRect.x,
-						y: targetY - viewportRect.y,
-					},
-					newPinchSessionTranslation,
-					newScale,
-				)
-			}
-
-			// FIXME
-			if (newScale === this.zoomBounds.min) {
-				// not initially scaled email is back in the original state
-				this.pinchSessionTranslation = { x: 0, y: 0 }
-			} else {
-				this.pinchSessionTranslation = newPinchSessionTranslation
-			}
-			this.currentScale = newScale
-
-			return {
-				verticalTransformationAllowed,
-				horizontalTransformationAllowed,
-				newTransformOrigin,
-			}
 		}
 	}
 
