@@ -100,12 +100,14 @@ async function buildAndroid({ stage, host, buildType, existing, webClient, app }
 				app,
 				mobileBuild: true,
 			})
-			const { restUrl, networkDebugging } = getRestUrl(stage, host)
-			await createEnvAndBootstrap(restUrl, "Android", networkDebugging, "mail")
 		}
 	} else {
 		console.log("skipped webapp build")
 	}
+
+	// we write the worker-bootstrap and index files always because  building the web app does not.
+	const { restUrl, networkDebugging } = getRestUrl(stage, host)
+	await createEnvAndBootstrap(restUrl, "Android", networkDebugging, app)
 
 	await prepareMobileBuild({ app })
 	const buildDir = buildDirForApp(app)
