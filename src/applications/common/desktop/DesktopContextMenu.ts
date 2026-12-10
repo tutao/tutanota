@@ -1,7 +1,7 @@
 import type { ContextMenuParams, Menu, WebContents } from "electron"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { WindowManager } from "./DesktopWindowManager.js"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton, Mode } from "@tutao/app-env"
 
 type Electron = typeof Electron.CrossProcessExports
 
@@ -20,9 +20,10 @@ export class DesktopContextMenu {
 			click: (_, bw) => this.getWebContents(bw)?.paste(),
 			enabled: editFlags.canPaste,
 		})
+		const isMacOs = EnvProviderSingleton.envProvider.getMode() === Mode.Darwin
 		const pasteWithoutFormattingItem = new this.electron.MenuItem({
 			label: lang.get("pasteWithoutFormatting_action"),
-			accelerator: ClientDetectorSingleton.clientDetector.isMacOS ? "Cmd+Option+Shift+V" : "Ctrl+Shift+V",
+			accelerator: isMacOs ? "Cmd+Option+Shift+V" : "Ctrl+Shift+V",
 			click: (_, bw) => this.getWebContents(bw)?.pasteAndMatchStyle(),
 			enabled: editFlags.canPaste,
 		})
