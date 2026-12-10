@@ -1061,15 +1061,25 @@ export function addDaysForRecurringEvent(
 			const eventsOnExcludedDay = daysToEvents.get(getStartOfDayWithZone(startTime, timeZone).getTime())
 			if (!eventsOnExcludedDay) continue
 		} else {
-			const eventCloneWrapper = clone(baseEvent)
+			let eventClone: CalendarEvent
 			if (allDay) {
-				eventCloneWrapper.event.startTime = getAllDayDateUTCFromZone(startTime, timeZone)
-				eventCloneWrapper.event.endTime = getAllDayDateUTCFromZone(endTime, timeZone)
+				eventClone = {
+					...baseEvent.event,
+					startTime: getAllDayDateUTCFromZone(startTime, timeZone),
+					endTime: getAllDayDateUTCFromZone(endTime, timeZone),
+				}
 			} else {
-				eventCloneWrapper.event.startTime = new Date(startTime)
-				eventCloneWrapper.event.endTime = new Date(endTime)
+				eventClone = {
+					...baseEvent.event,
+					startTime,
+					endTime,
+				}
 			}
-
+			const eventCloneWrapper = {
+				event: eventClone,
+				flags: baseEvent.flags,
+				color: baseEvent.color,
+			}
 			addDaysForEventInstance(daysToEvents, eventCloneWrapper, range, timeZone)
 		}
 	}
