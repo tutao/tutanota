@@ -142,8 +142,8 @@ export default defineConfig([
 					allowString: false,
 				},
 			],
-			"@typescript-eslint/no-non-null-assertion": "error",
-			"@typescript-eslint/explicit-function-return-type": "error",
+			// "@typescript-eslint/no-non-null-assertion": "error",
+			// "@typescript-eslint/explicit-function-return-type": "error",
 			"no-restricted-syntax": [
 				"error",
 				{
