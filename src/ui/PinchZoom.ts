@@ -256,7 +256,7 @@ export class PinchZoom {
 	private reset() {
 		this.recomputeZoomBounds()
 		const newTransformOrigin = this.setCurrentSafePosition({ x: 0, y: 0 }, { x: 0, y: 0 }, this.zoomBounds.min).newTransformOrigin
-		console.trace("BANANA PinchZoom.reset ", newTransformOrigin)
+		// console.trace("BANANA PinchZoom.reset ", newTransformOrigin)
 		this.update(newTransformOrigin)
 	}
 
@@ -519,6 +519,7 @@ export class PinchZoom {
 		newTransformOrigin: CoordinatePair
 	} {
 		newScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
+		const scaleDelta = newScale / this.currentScale
 		this.currentScale = newScale
 
 		// Not zoomed in; do not do any translations
@@ -532,6 +533,35 @@ export class PinchZoom {
 					y: 0,
 				},
 			}
+		}
+
+		// calculate position after transform
+		const scaledWidth = this.zoomable.scrollWidth * scaleDelta
+		const scaledHeight = this.zoomable.scrollHeight * scaleDelta
+		const left = Math.ceil(newTransformOrigin.x * (1 - newScale) + newPinchSessionTranslation.x) - 1
+		const right = Math.floor(left + scaledWidth) + 1
+		const top = Math.ceil(newTransformOrigin.y * (1 - newScale) + newPinchSessionTranslation.y) - 1
+		const bottom = Math.floor(top + scaledHeight) + 1
+
+		console.log("BANANA ", left, right, top, bottom)
+
+		if (left >= 0) {
+			console.log("BANANA left")
+		}
+		if (scaledWidth <= this.viewport.scrollWidth) {
+			console.log("BANANA right")
+		}
+		if (top >= 0) {
+			console.log("BANANA top")
+		}
+		if (scaledHeight <= this.viewport.scrollHeight) {
+			console.log("BANANA bottom")
+		}
+
+		return {
+			newTransformOrigin,
+			horizontalTransformationAllowed: true,
+			verticalTransformationAllowed: true,
 		}
 
 		// transform-origin is meaningless at 1x zoom, and we end up dividing by zero
