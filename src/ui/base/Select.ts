@@ -427,6 +427,8 @@ class OptionListContainer implements ClassComponent {
 									// Set the scroll before showing the dropdown to avoid flickering issues
 									const selectedOption = vnode.dom.querySelector("[aria-selected='true'], [data-target='true']") as HTMLElement | null
 									if (selectedOption && this.domDropdown) {
+										// sussy af
+										console.log("SETTING SCROLL TOP AS SELECTED OPTION")
 										this.domDropdown.scroll({ top: selectedOption.offsetTop, behavior: "instant" })
 									}
 
@@ -460,34 +462,6 @@ class OptionListContainer implements ClassComponent {
 
 	get isOpen(): boolean {
 		return this.isDropdownOpen
-	}
-
-	private handleDropdownLoseFocus = (e: FocusEvent) => {
-		if (this.domDropdown == null) {
-			return
-		}
-
-		if (this.domDropdown?.contains(e.relatedTarget as HTMLElement)) {
-			e.preventDefault()
-			return true
-		}
-
-		this.onClose()
-	}
-
-	private handleDropdownFocusIn = () => {
-		const selectedOption = this.domDropdownContents?.querySelector("[aria-selected='true'], [data-target='true']") as HTMLElement | null
-		if (selectedOption && !this.isInitialFocusTriggered) {
-			selectedOption.focus()
-			this.isInitialFocusTriggered = true
-		}
-	}
-
-	private handleShortcutRestore() {
-		if (!this.oldShortcut) return
-
-		if (this.oldShortcut.type === ShortcutType.MODAL) KeyManager.get().registerModalShortcuts([this.oldShortcut.shortcut])
-		else KeyManager.get().registerShortcuts([this.oldShortcut.shortcut])
 	}
 
 	displayDropdown(domDropdown: HTMLElement, origin: DomRectReadOnlyPolyfilled, contentHeight: number, position?: "top" | "bottom") {
@@ -527,6 +501,49 @@ class OptionListContainer implements ClassComponent {
 	onremove() {
 		window.tutao.root.getDom().removeEventListener("keydown", this.handleKeyPress)
 		window.tutao.root.getDom().removeEventListener("mousedown", this.handleMouseClick)
+	}
+
+	setOrigin(origin: DomRectReadOnlyPolyfilled): this {
+		this.origin = origin
+		return this
+	}
+
+	/**
+	 * Has to be overwritten when an instance of OptionListContainer is created
+	 * @example
+	 * ...
+	 * const instance = new myInstanceOfOptionListContainer(args)
+	 * myInstanceOfOptionListContainer.onClose = () => console.log("Closing")
+	 * ...
+	 */
+	onClose(): void {}
+
+	private handleDropdownLoseFocus = (e: FocusEvent) => {
+		if (this.domDropdown == null) {
+			return
+		}
+
+		if (this.domDropdown?.contains(e.relatedTarget as HTMLElement)) {
+			e.preventDefault()
+			return true
+		}
+
+		this.onClose()
+	}
+
+	private handleDropdownFocusIn = () => {
+		const selectedOption = this.domDropdownContents?.querySelector("[aria-selected='true'], [data-target='true']") as HTMLElement | null
+		if (selectedOption && !this.isInitialFocusTriggered) {
+			selectedOption.focus()
+			this.isInitialFocusTriggered = true
+		}
+	}
+
+	private handleShortcutRestore() {
+		if (!this.oldShortcut) return
+
+		if (this.oldShortcut.type === ShortcutType.MODAL) KeyManager.get().registerModalShortcuts([this.oldShortcut.shortcut])
+		else KeyManager.get().registerShortcuts([this.oldShortcut.shortcut])
 	}
 
 	private handleMouseClick = (e: MouseEvent) => {
@@ -582,19 +599,4 @@ class OptionListContainer implements ClassComponent {
 	private renderNoItem(): Children {
 		return m("span.placeholder.text-center", { color: theme.on_surface_variant }, lang.get("noEntries_msg"))
 	}
-
-	setOrigin(origin: DomRectReadOnlyPolyfilled): this {
-		this.origin = origin
-		return this
-	}
-
-	/**
-	 * Has to be overwritten when an instance of OptionListContainer is created
-	 * @example
-	 * ...
-	 * const instance = new myInstanceOfOptionListContainer(args)
-	 * myInstanceOfOptionListContainer.onClose = () => console.log("Closing")
-	 * ...
-	 */
-	onClose(): void {}
 }
