@@ -409,10 +409,6 @@ export class Dialog implements ModalComponent {
 			let lines = lang.getTranslationText(messageIdOrMessageFunction).split("\n")
 			let testId = `dialog:${lang.getTestId(messageIdOrMessageFunction)}`
 
-			if (typeof infoToAppend === "string") {
-				lines.push(infoToAppend)
-			}
-
 			const buttonAttrs: ButtonAttrs = {
 				label: "ok_action",
 				click: closeAction,
@@ -425,7 +421,11 @@ export class Dialog implements ModalComponent {
 						{
 							"data-testid": testId,
 						},
-						[m(".text-break.selectable", lines.join("\n")), typeof infoToAppend === "function" ? infoToAppend() : null],
+						[
+							m(".text-break.selectable", lines),
+							typeof infoToAppend === "function" ? infoToAppend() : null,
+							typeof infoToAppend === "string" ? m("small.text-break.selectable", infoToAppend) : null,
+						],
 					),
 					m(".flex-center.dialog-buttons", m(Button, buttonAttrs)),
 				],

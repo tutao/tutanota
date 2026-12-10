@@ -247,10 +247,7 @@ export class CalendarEventWhenModel {
 		return new Time(this.start.hour, this.start.minute)
 	}
 
-	/**
-	 * set the time portion of the events start time. the date portion will not be modified.
-	 * will also adjust the end time accordingly to keep the event length the same.
-	 *  */
+	/* consider using rescheduleEventToDate if you want to maintain the correct duration */
 	set startTime(v: Time | null) {
 		if (v == null || this._isAllDay) {
 			return
@@ -341,6 +338,25 @@ export class CalendarEventWhenModel {
 	}
 
 	/**
+	 * set the date portion of the events end time (value's time component is ignored)
+	 *
+	 * */
+	set startDate(newEndDate: Date) {
+		this.validateAndCorrectInputDate(newEndDate)
+		const { year: oldY, month: oldM, day: oldD } = this.start
+		const [newY, newM, newD] = [newEndDate.getFullYear(), newEndDate.getMonth() + 1, newEndDate.getDate()]
+		this.start.year = newY
+		this.start.month = newM
+		this.start.day = newD
+		if (oldY !== newY || oldM !== newM || oldD !== newD) {
+			if (this.isValid()) {
+				this.logInfo("Setting CalendarEventWhenModel to invalid state: end date before start date")
+			}
+			this.uiUpdateCallback()
+		}
+	}
+
+	/**
 	 * moves the event to the provided date (time component is ignored)
 	 * will also update the end date and move it the same amount of days as the start date was moved.
 	 *
@@ -394,25 +410,16 @@ export class CalendarEventWhenModel {
 	 * */
 	set endDate(newEndDate: Date) {
 		this.validateAndCorrectInputDate(newEndDate)
-
-		const oldEndYear = this.end.year
-		const oldEndMonth = this.end.month
-		const oldEndDay = this.end.day
-
-		this.end.year = newEndDate.getFullYear()
-		this.end.month = newEndDate.getMonth() + 1
-		this.end.day = newEndDate.getDate()
-
-		if (this.end.year !== oldEndYear || this.end.month !== oldEndMonth || this.end.day !== oldEndDay) {
+		const { year: oldY, month: oldM, day: oldD } = this.end
+		const [newY, newM, newD] = [newEndDate.getFullYear(), newEndDate.getMonth() + 1, newEndDate.getDate()]
+		this.end.year = newY
+		this.end.month = newM
+		this.end.day = newD
+		if (oldY !== newY || oldM !== newM || oldD !== newD) {
 			if (this.isValid()) {
-				this.uiUpdateCallback()
-			} else {
-				this.logInfo("tried to set the end date to before the start date")
-				// rollback to old values
-				this.end.year = oldEndYear
-				this.end.month = oldEndMonth
-				this.end.day = oldEndDay
+				this.logInfo("Setting CalendarEventWhenModel to invalid state: end date before start date")
 			}
+			this.uiUpdateCallback()
 		}
 	}
 

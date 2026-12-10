@@ -14,7 +14,9 @@ import { isKeyPressed, keyboardEventToKeyPress, keyHandler, KeyPress, useKeyHand
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
 import { TabIndex } from "@tutao/app-env"
 import { memoized } from "../../../../../ui/utils/memoized"
-import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton } from "../../../../../platform-kit/app-env/Env.js"
+import { SingleLineTextField } from "../../../../../ui/base/SingleLineTextField"
+import { LegacyTextFieldType } from "../../../../../ui/base/LegacyTextField"
 
 // TODO(gg): Remove this option. Auto-detect available space and flip above/below position automatically. Write it as a
 // general Popover/Modal component. IntersectionObserver/ResizeObserver are overkill, viewport and getClientBoundingRect
@@ -38,12 +40,14 @@ export interface DatePickerTextFieldAttrs {
 }
 
 export interface DatePickerAttrs {
-	date: Date | null // Force explicit null passing; using `?:` aka undefined might be an accident
+	// Force explicit null passing; using `?:` aka undefined might be an accident
+	date: Date | null
 	onDateSelected: (date: Date) => unknown
 	startOfTheWeekOffset: number
 	label: Translation
 	nullSelectionText?: MaybeTranslation
 	disabled?: boolean
+	valid?: boolean
 	position?: PickerPosition
 	classes?: Array<string>
 	/** render your own shiny text field instead of a default one */
@@ -174,6 +178,8 @@ export class DatePicker implements Component<DatePickerAttrs> {
 			},
 		}
 		return m(".rel", { class: attrs.classes?.join(" ") }, [
+			// Zero-width <input type="date">// Note: This cannot be `display:none` else browsers (esp iOS) won't render
+			// the native picker at all
 			m("input[type=date]", {
 				// We don't want users to enter via tab; if they do, they have to hit tab like 3-4 times to get out
 				tabindex: TabIndex.Programmatic,
@@ -214,25 +220,24 @@ export class DatePicker implements Component<DatePickerAttrs> {
 				// clear or reset button in their native picker UI, which sets null. We ignore that for now, since our
 				// parent component won't expect null in their onDateSelected() function.
 			}),
-			// Zero-width <input type="date">
-			// Note: This cannot be `display:none` else browsers (esp iOS) won't render the native picker at all
 			attrs.renderCustomTextField != null
 				? attrs.renderCustomTextField(textFieldAttrs)
-				: m("input[type=text].tutaui-button-outline.full-width", {
-						"data-testid": lang.getTestId(attrs.label),
-						ariaLabel: lang.getTranslationText(attrs.label),
+				: m(SingleLineTextField, {
+						type: LegacyTextFieldType.Text,
+						valid: attrs.valid,
+						classes: ["tutaui-text-field", "tutaui-button-outline", "full-width", "border-content-message-bg"],
+						ariaLabel: attrs.label,
 						style: {
-							"border-color": theme.outline,
 							fontSize: rem(font_size.smaller_em),
-							opacity: attrs.disabled ? 0.7 : 1.0,
+							borderWidth: EnvProviderSingleton.envProvider.isApp() ? "2px" : "",
 						},
 						oncreate: (vnode) => {
 							textFieldAttrs.oncreateTextField(vnode)
 						},
 						value: textFieldAttrs.value,
 						disabled: textFieldAttrs.disabled,
-						oninput: textFieldAttrs.oninput,
-						onfocus: textFieldAttrs.onfocus,
+						oninput: () => textFieldAttrs.oninput({} as InputEvent),
+						onfocus: () => textFieldAttrs.onfocus({} as FocusEvent),
 						onblur: textFieldAttrs.onblur,
 						onkeydown: textFieldAttrs.onkeydown,
 					}),
