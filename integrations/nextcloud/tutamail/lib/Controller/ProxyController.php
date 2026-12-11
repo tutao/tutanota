@@ -120,8 +120,12 @@ class ProxyController extends Controller
 		$this->ensureAllowedProxyUrl($targetUrl, $origin);
 
 		// 1. Change the URL to your new destination
+		// $targetUrl has already been url-decoded by the router. Encode every segment again so that
+		// what we forward is exactly the path we validated: characters like '?', '#' or a decoded
+		// '%2e' can then not be interpreted as query, fragment or dot segment downstream.
 		$baseUrl = $this->urlGenerator->getAbsoluteURL('');
-		$newUrl = $baseUrl . ltrim($targetUrl, '/');
+		$encodedPath = implode('/', array_map('rawurlencode', explode('/', ltrim($targetUrl, '/'))));
+		$newUrl = $baseUrl . $encodedPath;
 
 
 		// 2. Get the original method (GET, POST, PUT, etc.)
@@ -226,6 +230,14 @@ class ProxyController extends Controller
 	{
 		$method = $this->request->getMethod();
 		$normalizedUrl = trim($targetUrl, '/');
+
+		// Dot segments would let a path that matches an allowed pattern resolve to a different endpoint
+		// (e.g. remote.php/dav/files/alice/../../../ocs/...), either in the http client or in the web server.
+		foreach (explode('/', $normalizedUrl) as $segment) {
+			if ($segment === '.' || $segment === '..') {
+				throw new ForbiddenProxyPathException($method, $normalizedUrl);
+			}
+		}
 
         // We always proxy the login request so we could rewrite the user agent to "Tuta App".
         // Since the login flow can be initiated from the tutamail app inside nextcloud, we allow

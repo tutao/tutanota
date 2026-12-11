@@ -169,7 +169,40 @@ class ProxyControllerTest extends TestCase
             'no trailing slash'   => ['remote.php/dav/files/alice'],
             'other endpoint'      => ['remote.php/dav/trashbin/alice/f'],
             'empty file part'     => ['remote.php/dav/files/alice/'],
+            'tail traversal'      => ['remote.php/dav/files/alice/../../x'],
+            'tail current dir'    => ['remote.php/dav/files/alice/./x'],
+            'trailing dot dot'    => ['remote.php/dav/files/alice/sub/..'],
         ];
+	}
+
+	public function testHandleCorsRejectsTraversal(): void {
+		$this->configureRequest('OPTIONS', 'https://app.tuta.com');
+		$this->expectException(ForbiddenProxyPathException::class);
+		$this->controller->handleCors('remote.php/dav/files/alice/../../../ocs/v2.php/cloud/users');
+	}
+
+	#[DataProvider('encodedPutPathProvider')]
+	public function testProxyPutForwardsEncodedPath(string $path, string $expectedUrl): void {
+		$this->configureRequest('PUT', 'https://app.tuta.com');
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->once())
+			->method('request')
+			->with('PUT', $expectedUrl, $this->anything())
+			->willReturn($this->stubJsonResponse('{}'));
+		$this->clientService->method('newClient')->willReturn($client);
+
+		$this->controller->proxyPUT($path);
+	}
+
+	public static function encodedPutPathProvider(): array {
+		$base = 'https://cloud.example.com/remote.php/dav/files/';
+		return [
+			'plain'          => ['remote.php/dav/files/alice/Documents/file.txt', $base . 'alice/Documents/file.txt'],
+			'at and hash'    => ['remote.php/dav/files/user@example.com/a#b.txt', $base . 'user%40example.com/a%23b.txt'],
+			'space and apos' => ["remote.php/dav/files/o'brien smith/my file.txt", $base . 'o%27brien%20smith/my%20file.txt'],
+			'question mark'  => ['remote.php/dav/files/alice/a?b=c', $base . 'alice/a%3Fb%3Dc'],
+			'encoded dots'   => ['remote.php/dav/files/alice/%2e%2e/x', $base . 'alice/%252e%252e/x'],
+		];
 	}
 
 	// --- Origin allowlist ---
