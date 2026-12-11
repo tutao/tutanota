@@ -28,7 +28,7 @@ import { TranslationKeyType } from "../../../ui/utils/TranslationKey"
 import { IconButton, IconButtonAttrs } from "../../../ui/base/IconButton.js"
 import { ButtonSize } from "../../../ui/base/ButtonSize.js"
 import { formatNameAndAddress } from "../api/common/utils/CommonFormatter.js"
-import { DeviceType } from "../../../platform-kit/app-env/boot/ClientConstants.js"
+import { DeviceType } from "../../../ui/boot/ClientConstants.js"
 import { PrimaryButton, SecondaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import type { UpdatableSettingsViewer } from "../settings/Interfaces.js"
 import { showConfirmDowngradingToFreeDialog } from "./SwitchSubscriptionDialog.js"
@@ -63,7 +63,7 @@ import Stream from "mithril/stream"
 import { GiftCardMessageEditorField } from "./giftcards/GiftCardMessageEditorField"
 import { CURRENT_GIFT_CARD_TERMS_VERSION, renderTermsAndConditionsButton, TermsSection } from "./TermsAndConditions"
 import { SettingsExpander } from "../settings/SettingsExpander"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

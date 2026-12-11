@@ -46,7 +46,7 @@ import { MailSearchModel } from "../model/MailSearchModel"
 import { isDriveSectionAvailable } from "../../../common/misc/DriveUtils"
 import { MailIndexingAbortReason } from "../../workerUtils/index/MailIndexer"
 import { memoizedWithHiddenArgument } from "../../../../ui/utils/memoized"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 const SEARCH_PAGE_SIZE = 100
 export class MailSearchViewModel {

@@ -10,7 +10,7 @@ import { SyncStatus } from "../calendar/import/ImportExportUtils.js"
 import Stream from "mithril/stream"
 import stream from "mithril/stream"
 import { ThemeConfigurator } from "../../../ui/ThemeController"
-import { CheckBrowser } from "../../../ui/CheckBrowser"
+import { CheckBrowser } from "../../../ui/boot/CheckBrowser"
 
 EnvProvider.assertMainOrNodeBoot()
 export const defaultThemePreference: ThemePreference = "auto:light|dark"

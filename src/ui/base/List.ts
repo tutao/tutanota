@@ -14,7 +14,7 @@ import { Keys } from "../utils/KeyboardKeys"
 import { DropdownButtonAttrs } from "./Dropdown"
 import { contextDropdown } from "./GuiUtils"
 import { memoized } from "../utils/memoized"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 export type ListState<T> = Readonly<{
 	items: ReadonlyArray<T>

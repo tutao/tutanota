@@ -33,7 +33,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { formatEventTimesAtDate } from "../gui/DateTimeTextFormatterUtils"
 import { calculateRowHeight } from "../../../../ui/base/List"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export type CalendarAgendaViewAttrs = {
 	selectedDate: Date

@@ -25,7 +25,7 @@ import { GiftCard, GiftCardOption, GiftCardService_GET, GiftCardTypeRef } from "
 import { isExternalPaymentMethod, PaymentMethodType, PlanType } from "../../../../entities/sys/Utils"
 import { NULL_ENTITY } from "@tutao/meta"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 class PurchaseGiftCardModel {
 	message = lang.get("defaultGiftCardMessage_msg")

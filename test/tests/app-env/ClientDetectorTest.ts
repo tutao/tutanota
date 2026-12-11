@@ -1,8 +1,8 @@
 import o from "@tutao/otest"
-import { BrowserType, DeviceType } from "../../../src/platform-kit/app-env/boot/ClientConstants.js"
+import { BrowserType, DeviceType } from "../../../src/ui/boot/ClientConstants.js"
 import { AppType, Mode, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
-import { CheckBrowser } from "../../../src/ui/CheckBrowser"
-import { ClientDetectorSingleton } from "../../../src/platform-kit/app-env/boot/ClientDetector"
+import { CheckBrowser } from "../../../src/ui/boot/CheckBrowser"
+import { ClientDetectorSingleton } from "../../../src/ui/boot/ClientDetector"
 
 o.spec("ClientDetector test", () => {
 	o("ClientDetector detect chrome windows", async () => {

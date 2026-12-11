@@ -6,7 +6,7 @@ import type { KeyboardSizeListener, WindowSizeListener } from "../../../ui/utils
 import type { IWindowFacade } from "../../../ui/IWindowFacade"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { EnvProvider } from "@tutao/app-env"
-import { type ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { type ClientDetector } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 

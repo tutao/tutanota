@@ -10,7 +10,7 @@ import { DialogHeaderBarAttrs } from "../base/DialogHeaderBar.js"
 import { lang } from "../utils/LanguageViewModel.js"
 import { WindowSizeListener } from "../utils/WindowUtils"
 import { IWindowFacade } from "../IWindowFacade"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 type Pages<PageKey extends string> = {
 	[key in PageKey]: {

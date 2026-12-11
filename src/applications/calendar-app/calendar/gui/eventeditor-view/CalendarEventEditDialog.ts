@@ -28,7 +28,7 @@ import { getTimeFormatForUser } from "../../../../common/api/common/utils/UserUt
 import { PosRect } from "../../../../../ui/utils/PosRect"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
 import { convertTextToHtml } from "../../../../../ui/utils/FormatUtils"
-import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../../ui/boot/ClientDetector"
 
 const enum ConfirmationResult {
 	Cancel,

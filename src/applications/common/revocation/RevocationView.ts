@@ -13,7 +13,7 @@ import { LoginScreenHeader } from "../../../ui/LoginScreenHeader.js"
 import { LeavingUserSurveyData } from "../subscription/LeavingUserSurveyWizard.js"
 import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstants.js"
 import { createSurveyData } from "@tutao/entities/sys"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

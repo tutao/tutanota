@@ -1,8 +1,8 @@
-import { EnvProvider, Mode } from "../Env"
+import { AppType, EnvProvider, Mode } from "@tutao/app-env"
 import { BrowserData, BrowserType, DeviceType } from "./ClientConstants"
-import { AppType } from "../AppType"
 import { assert, assertNotNull, console, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, Tuple, TutanotaError, TypeChecks } from "@tutao/lang-api"
-import { BotKind, FingerprintJs } from "@tutao/fingerprintJs"
+import { BotKind, load as botdLoad } from "@fingerprintjs/botd"
+import { ClientPlatform } from "../../platform-kit/app-env/ClientPlatform"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -29,7 +29,8 @@ export class ClientDetector {
 	}
 
 	public static async init(envProvider: Readonly<EnvProvider>, userAgent: string, platform: string, appType: AppType): Promise<ClientDetector> {
-		const isAutomatedBrowser = await FingerprintJs.detect(false)
+		const isAutomatedBrowser = await botdLoad({ monitoring: false })
+			.then((botD) => botD.detect())
 			.then((result) => result.bot && result.botKind !== BotKind.Electron)
 			.catch((error: TutanotaError) => {
 				console.error("Error while getting fingerprint:")
@@ -325,23 +326,6 @@ export class ClientDetector {
 		;(this.device satisfies DeviceType) = device
 		return this
 	}
-}
-
-export enum ClientPlatform {
-	// this should be unused and exists so the clients that don't write the field get assigned
-	// UNKNOWN by default during migrations
-	UNKNOWN,
-	IOS_MAIL_APP,
-	ANDROID_MAIL_APP,
-	IOS_CALENDAR_APP,
-	ANDROID_CALENDAR_APP,
-	IOS_DRIVE_APP,
-	ANDROID_DRIVE_APP,
-	WEB,
-	DESKTOP_UNKNOWN,
-	DESKTOP_MAC,
-	DESKTOP_LINUX,
-	DESKTOP_WINDOWS,
 }
 
 /**

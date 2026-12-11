@@ -11,7 +11,7 @@ import { LayerType } from "../base/RootView.js"
 import { EnvProvider } from "../../platform-kit/app-env"
 import { WindowSizeListener } from "../utils/WindowUtils"
 import { IWindowFacade } from "../IWindowFacade"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export type GestureInfo = {

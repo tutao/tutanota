@@ -13,7 +13,7 @@ import { EntityClient } from "../../../platform-kit/network/EntityClient"
 import { createPushIdentifier, PushIdentifier, PushIdentifierTypeRef, sysModelInfo } from "@tutao/entities/sys"
 import { elementIdToId, getElementId } from "@tutao/meta"
 import { AlarmFacade } from "../api/worker/facades/lazy/AlarmFacade"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 // keep in sync with SYS_MODEL_VERSION in app-android/gradle.properties
 // keep in sync with app-ios/TutanotaSharedFramework/Utils/Utils.swift

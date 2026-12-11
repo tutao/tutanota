@@ -18,11 +18,11 @@ import { getTimeZone } from "../calendar/date/CalendarUtils.js"
 import { ConversationType, DataFile, MailMethod, RecipientType } from "../../../entities/tutanota/Utils"
 import { AccountType } from "../../../entities/sys/Utils"
 import { createErrorReportData, createErrorReportFile, createReportErrorIn, ReportErrorService_POST } from "@tutao/entities/monitor"
-import { ErrorReportClientType } from "../../../platform-kit/app-env/boot/ClientConstants"
+import { ErrorReportClientType } from "../../../ui/boot/ClientConstants"
 import { ErrorInfo, errorToString } from "../../../platform-kit/utils/ErrorInfo"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { convertTextToHtml } from "../../../ui/utils/FormatUtils"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 type FeedbackContent = {
 	message: string

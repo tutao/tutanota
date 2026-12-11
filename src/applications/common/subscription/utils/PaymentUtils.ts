@@ -34,7 +34,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { theme } from "../../../../ui/theme"
 import type { PrimaryButtonAttrs } from "../../../../ui/base/buttons/VariantButtons"
 import { isPersonalPlanAvailable } from "./PlanSelectorUtils"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export function isOnAccountAllowed(country: Country | null, accountingInfo: AccountingInfo, isBusiness: boolean): boolean {
 	if (!country) {

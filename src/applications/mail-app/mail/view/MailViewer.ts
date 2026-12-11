@@ -37,7 +37,7 @@ import { DownloadPostProcessing } from "../../../common/file/FileController"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { getElementId } from "@tutao/meta"
 import { memoized } from "../../../../ui/utils/memoized"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

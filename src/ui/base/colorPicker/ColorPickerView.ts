@@ -10,7 +10,7 @@ import { TextField } from "../TextField"
 import { EnvProvider, EnvProviderSingleton, TabIndex } from "@tutao/app-env"
 import { isKeyPressed } from "../../utils/KeyManager"
 import { Keys } from "../../utils/KeyboardKeys"
-import { CheckBrowser } from "../../CheckBrowser"
+import { CheckBrowser } from "../../boot/CheckBrowser"
 
 const HUE_GRADIENT_BORDER_WIDTH = 1
 const HUE_GRADIENT_HEIGHT = 40

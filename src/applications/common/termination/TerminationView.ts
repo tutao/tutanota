@@ -14,7 +14,7 @@ import { LeavingUserSurveyData } from "../subscription/LeavingUserSurveyWizard.j
 import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstants.js"
 import { createSurveyData, CustomerAccountTerminationRequest } from "@tutao/entities/sys"
 import { px } from "../../../ui/size"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

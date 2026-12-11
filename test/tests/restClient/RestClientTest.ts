@@ -18,12 +18,12 @@ import bodyParser from "body-parser"
 import type { AddressInfo } from "node:net"
 import { matchers, object, reset, verify } from "testdouble"
 import { domainConfigStub } from "../TestUtils"
-import { ClientPlatform } from "../../../src/platform-kit/app-env/boot/ClientDetector"
 import { APPLICATION_TYPES_HASH_HEADER, ServerModelInfo, UpdateAppTypesHashMiddleware } from "../../../src/platform-kit/instance-pipeline"
 import { DEFAULT_REST_CLIENT_OPTIONS } from "../../../src/platform-kit/instance-pipeline/RestClientOptions"
 import { ApplicationTypesService_GET } from "@tutao/entities/base"
 import { HttpUtils, HttpResponse, HttpClient } from "../../../src/platform-kit/http-client"
 import { HttpClientJavascript } from "../../../src/lang-api/dependencies/HttpClientJavascript"
+import { ClientPlatform } from "../../../src/platform-kit/app-env/ClientPlatform"
 
 type SuspensionHandler = restSuspension.SuspensionHandler
 

@@ -4,7 +4,7 @@ import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { defer, DeferredObject } from "@tutao/utils"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
-import { DeviceType } from "../../../platform-kit/app-env/boot/ClientConstants.js"
+import { DeviceType } from "../../../ui/boot/ClientConstants.js"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { AriaLandmarks, landmarkAttrs, liveDataAttrs } from "../../../ui/AriaUtils"
 import { DisplayMode, LoginState, LoginViewModel } from "./LoginViewModel.js"
@@ -23,7 +23,7 @@ import { showSnackBar } from "../../../ui/base/SnackBar.js"
 import { Icons } from "../../../ui/base/icons/Icons"
 import { px } from "../../../ui/size"
 import { Dialog } from "../../../ui/base/Dialog"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

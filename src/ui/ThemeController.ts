@@ -11,7 +11,7 @@ import type { WhitelabelThemeGenerator } from "./WhitelabelThemeGenerator"
 import { ThemeCustomizations, UnknownThemeCustomizations, WHITELABEL_CUSTOMIZATION_VERSION } from "./WhitelabelCustomizations"
 import { HtmlSanitizerInterface } from "./utils/HtmlSanitizerInterface"
 import { type ThemeFacade } from "../app-kit/native-bridge/common/generatedipc/types/ThemeFacade"
-import { ClientDetector } from "../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetector } from "./boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 

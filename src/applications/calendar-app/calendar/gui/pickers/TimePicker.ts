@@ -9,7 +9,7 @@ import stream from "mithril/stream"
 import { isKeyPressed } from "../../../../../ui/utils/KeyManager.js"
 import { lang, Translation } from "../../../../../ui/utils/LanguageViewModel"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
-import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../../ui/boot/ClientDetector"
 
 export type TimePickerAttrs = {
 	time: Time

@@ -26,7 +26,7 @@ import { renderInfoLinks } from "../../../common/gui/RenderLoginInfoLinks.js"
 import { EnvProvider } from "../../../../platform-kit/app-env"
 import { asKdfType, KdfType } from "../../../../platform-kit/base/base-crypto/Constants"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

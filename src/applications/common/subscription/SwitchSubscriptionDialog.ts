@@ -63,7 +63,7 @@ import { InvalidDataError, PreconditionFailedError } from "@tutao/rest-client/er
 import { elementIdToId, GENERATED_MAX_ID } from "@tutao/meta"
 import { getPrivateBusinessSwitchButton, InvoiceData, SubscriptionActionButtons } from "./utils/PaymentUtils"
 import { showManageSubscriptionThroughExternalStoreDialog } from "../misc/SubscriptionDialogs"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 /**
  * Allows cancelling the subscription (only private use) and switching the subscription to a different paid subscription.

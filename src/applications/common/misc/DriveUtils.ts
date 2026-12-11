@@ -1,6 +1,6 @@
 import type { LoginController } from "../api/main/LoginController"
 import { FeatureType, EnvProviderSingleton } from "../../../platform-kit/app-env"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 import { PreconditionFailedError } from "@tutao/http-client/error"
 import { UserError } from "../api/main/UserError"
 import { lang } from "../../../ui/utils/LanguageViewModel"

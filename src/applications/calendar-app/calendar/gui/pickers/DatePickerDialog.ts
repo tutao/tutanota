@@ -5,7 +5,7 @@ import { DatePicker } from "./DatePicker.js"
 import { px, size } from "../../../../../ui/size.js"
 import { EnvProvider } from "../../../../../platform-kit/app-env"
 import { debounceStart, newPromise, noOp } from "../../../../../platform-kit/utils"
-import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

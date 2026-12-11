@@ -67,7 +67,7 @@ import { MailSearchModel } from "../../search/model/MailSearchModel"
 import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
 import { LoginController } from "../../../common/api/main/LoginController"
 import { ExpandedInboxRuleHandler } from "../model/ExpandedInboxRuleHandler"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export interface MailOpenedListener {
 	onEmailOpened(mail: Mail): unknown

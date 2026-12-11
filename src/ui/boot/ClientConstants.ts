@@ -1,4 +1,4 @@
-import { ClientPlatform } from "./ClientDetector"
+import { ClientPlatform } from "../../platform-kit/app-env/ClientPlatform"
 
 export enum ErrorReportClientType {
 	Browser = "0",

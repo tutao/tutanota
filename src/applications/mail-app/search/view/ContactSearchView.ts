@@ -53,7 +53,7 @@ import { SearchViewSearchBar } from "../../../common/search/SearchViewSearchBar"
 import { Dialog } from "../../../../ui/base/Dialog"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { Styles } from "../../../../ui/styles"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export interface ContactSearchViewAttrs extends TopLevelAttrs {
 	drawerAttrs: DrawerMenuAttrs

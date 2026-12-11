@@ -7,7 +7,7 @@ import { assertNotNull } from "../../platform-kit/utils"
 import { IconButton, IconButtonAttrs } from "./IconButton"
 import { theme } from "../theme"
 import { DropdownButtonAttrs } from "./Dropdown"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 export interface SidebarSectionRowAttrs {
 	icon: AllIcons

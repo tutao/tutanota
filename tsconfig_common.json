@@ -28,7 +28,6 @@
 		"incremental": true,
 		"paths": {
 			"@tutao/lang-api": ["./src/lang-api/common/index.ts"],
-			"@tutao/fingerprintJs": ["./src/lang-api/dependencies/fingerprintJs.ts"],
 			"@tuto/jsHttpClient": ["./src/lang-api/dependencies/HttpClientJavascript.ts"],
 			"@tutao/app-env": ["./src/platform-kit/app-env"],
 			"@tutao/utils": ["./src/platform-kit/utils"],

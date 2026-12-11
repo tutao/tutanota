@@ -290,9 +290,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return moduleId.includes(path.normalize(subpath))
 	}
 
-	if (isIn("src/platform-kit/app-env/boot") || isIn("src/lang-api/dependencies/fingerprintJs")) {
-		return "boot"
-	} else if (code.includes("@bundleInto:common-min") || isIn("libs/stream") || isIn("src/platform-kit/app-env")) {
+	if (code.includes("@bundleInto:common-min") || isIn("libs/stream") || isIn("src/platform-kit/app-env")) {
 		// if detecting this does not work even though the comment is there, add a blank line after the annotation.
 		return "common-min"
 	} else if (code.includes("@bundleInto:common")) {
@@ -300,12 +298,13 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "common"
 	} else if (isIn("src/applications/common/contactsFunctionality") || isIn("src/applications/common/mailFunctionality")) {
 		return "main"
+	} else if (isIn("src/ui/boot")) {
+		return "boot"
 	} else if (
 		code.includes("assertMainOrNodeBoot") ||
 		isIn("libs/mithril") ||
 		isIn("src/applications/mail-app/app.ts") ||
 		isIn("src/applications/calendar-app/calendar-app.ts") ||
-		isIn("src/ui/CheckBrowser.ts") ||
 		code.includes("@bundleInto:boot") ||
 		moduleId.includes("libs/botd.mjs")
 	) {

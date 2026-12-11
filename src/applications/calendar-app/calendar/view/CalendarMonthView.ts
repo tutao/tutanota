@@ -45,7 +45,7 @@ import { shallowIsSameEvent } from "../../../common/calendar/import/ImportExport
 import { LegacyContinuingCalendarEventBubble, LegacyContinuingCalendarEventBubbleAttrs } from "./LegacyContinuingEventBubble"
 import { theme } from "../../../../ui/theme"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 type CalendarMonthAttrs = {
 	selectedDate: Date

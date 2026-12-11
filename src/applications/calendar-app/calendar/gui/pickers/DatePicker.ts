@@ -14,7 +14,7 @@ import { isKeyPressed, keyboardEventToKeyPress, keyHandler, KeyPress, useKeyHand
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
 import { TabIndex } from "@tutao/app-env"
 import { memoized } from "../../../../../ui/utils/memoized"
-import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../../ui/boot/ClientDetector"
 
 // TODO(gg): Remove this option. Auto-detect available space and flip above/below position automatically. Write it as a
 // general Popover/Modal component. IntersectionObserver/ResizeObserver are overkill, viewport and getClientBoundingRect

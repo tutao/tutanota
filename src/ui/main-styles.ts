@@ -9,9 +9,9 @@ import { goEuropeanBlue } from "./builtinThemes"
 import { DefaultAnimationTime } from "./animation/Animations"
 import { FontIcons } from "./base/icons/FontIcons"
 import type { IWindowFacade } from "./IWindowFacade.js"
-import { CheckBrowser } from "./CheckBrowser"
+import { CheckBrowser } from "./boot/CheckBrowser"
 import { downcast } from "@tutao/utils"
-import { ClientDetectorSingleton } from "../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "./boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

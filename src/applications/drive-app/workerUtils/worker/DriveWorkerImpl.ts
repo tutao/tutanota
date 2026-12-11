@@ -10,7 +10,7 @@ import { WebWorkerTransport } from "../../../../app-kit/native-bridge/common/thr
 import { Commands } from "../../../../app-kit/native-bridge/shared/MessageTypes"
 import { Request } from "../../../../app-kit/native-bridge/shared/MessageTypes.js"
 import { objToError } from "../../../common/api/common/utils/ErrorUtils"
-import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { NamedClientModel } from "@tutao/instance-pipeline"
 import { NotAuthenticatedError } from "../../../../platform-kit/rest-client/error"
 import { errorToObj } from "../../../../app-kit/native-bridge/shared/ErrorUtils"

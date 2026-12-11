@@ -89,7 +89,7 @@ import {
 import { EncryptedDbWrapper } from "../../../common/api/worker/search/EncryptedDbWrapper"
 import { IndexEncryptionUtils } from "../../../common/api/worker/search/IndexEncryptionUtils"
 import { ContactList } from "@tutao/entities/tutanota"
-import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { $Promisable, PromisableWrapper, promiseMapCompat, PromiseMapFn } from "./IndexerPromiseUtils"
 import { Aes } from "@tutao/crypto"
 

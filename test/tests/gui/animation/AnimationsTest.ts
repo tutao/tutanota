@@ -2,9 +2,9 @@ import o, { spy } from "@tutao/otest"
 import type { DomMutation } from "../../../../src/ui/animation/Animations.js"
 import { alpha, AlphaEnum, Animation, animations, DefaultAnimationTime, transform, TransformEnum } from "../../../../src/ui/animation/Animations.js"
 import { ease } from "../../../../src/ui/animation/Easing.js"
-import { DeviceType } from "../../../../src/platform-kit/app-env/boot/ClientConstants.js"
+import { DeviceType } from "../../../../src/ui/boot/ClientConstants.js"
 import { assertNotNull, downcast } from "../../../../src/platform-kit/utils"
-import { ClientDetectorSingleton } from "../../../../src/platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../src/ui/boot/ClientDetector"
 
 globalThis.HTMLElement =
 	window.HTMLElement ||

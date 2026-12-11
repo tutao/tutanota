@@ -16,7 +16,7 @@ import { locator } from "../../api/main/CommonLocator"
 import { SURVEY_VERSION_NUMBER } from "../../subscription/LeavingUserSurveyConstants"
 import { SurveyDataType } from "../../ratings/pages/SuggestionPage"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export type CancelSubscriptionPages =
 	| "cancelSubscriptionOptionPage"
