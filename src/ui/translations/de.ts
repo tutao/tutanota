@@ -2031,6 +2031,7 @@ export default {
 		"resumeMigration_action": "Migration fortsetzen",
 		"resumeSetup_label": "Konfiguration abschließen",
 		"resyncMigration_action": "Migration erneut synchronisieren",
+		"onDeviceSpamFilter_label": "Spam-Filter auf diesem Gerät",
 		"retrainingSpamFilter_msg": "Spam-Filter wird neu trainiert ...",
 		"retrainSpamFilter_action": "Neu trainieren",
 		"retrainSpamFilter_msg": "Das Neutrainieren deines Spam-Filters betrifft nur dieses Gerät.",
