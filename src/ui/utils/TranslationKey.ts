@@ -2644,6 +2644,7 @@ export type TranslationKeyType =
 	| "strictSpamFiltering_label"
 	| "spamFilteringSettingsInfo_msg"
 	| "spamFilterLastRetrained_msg"
+	| "onDeviceSpamFilter_label"
 	| "retrainSpamFilter_action"
 	| "retrainSpamFilter_msg"
 	| "retrainingSpamFilter_msg"

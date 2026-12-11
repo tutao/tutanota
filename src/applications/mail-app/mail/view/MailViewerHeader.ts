@@ -45,7 +45,6 @@ import { DownloadPostProcessing } from "../../../common/file/FileController"
 import { elementIdToId } from "@tutao/meta"
 import { contextDropdown } from "../../../../ui/base/GuiUtils"
 import { ExtensionPoint, PluginLanguageCode } from "../../../../plugin-kit/sdk/hostApi/PluginHostApi"
-import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
 
 export type MailAddressDropdownCreator = (args: {
 	mailAddress: MailAddressAndName
@@ -761,8 +760,7 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 	private renderHardAuthenticationFailWarning(viewModel: MailViewerViewModel): Children {
 		const warningMsg = lang.getTranslationText("mailAuthFailed_msg")
 
-		const displayedMessage =
-			viewModel.getSpamFilterBehaviorSetting() === SpamFilterBehavior.STRICT ? lang.getTranslationText("mailAuthSuggestSettings_msg") : null
+		const displayedMessage = viewModel.shouldSuggestSpamFilterSettings() ? lang.getTranslationText("mailAuthSuggestSettings_msg") : null
 		return m(InfoBanner, {
 			message: () => {
 				return displayedMessage ? `${warningMsg}\n\n${displayedMessage}` : warningMsg
@@ -793,8 +791,7 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 					"{sender}": viewModel.mail.differentEnvelopeSender,
 				}).text
 			: lang.getTranslationText("mailAuthMissing_label")
-		const displayedSettingsMsg =
-			viewModel.getSpamFilterBehaviorSetting() === SpamFilterBehavior.STRICT ? lang.getTranslationText("mailAuthSuggestSettings_msg") : null
+		const displayedSettingsMsg = viewModel.shouldSuggestSpamFilterSettings() ? lang.getTranslationText("mailAuthSuggestSettings_msg") : null
 		const buttons: ReadonlyArray<BannerButtonAttrs | null> = [
 			{
 				label: "close_alt",

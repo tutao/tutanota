@@ -107,8 +107,10 @@ export class SpamFilteringSettingsViewer implements UpdatableSettingsViewer {
 
 	private renderRetrainSpamFilterButton() {
 		return m(".mt-32", [
+			m("hr.hr"),
+			m(".mt-24", m(MenuTitle, { content: lang.getTranslationText("onDeviceSpamFilter_label") })),
 			m(
-				".flex.justify-end",
+				".flex.justify-end.mt-12",
 				m(PrimaryButton, {
 					label: "retrainSpamFilter_action",
 					width: "flex",
