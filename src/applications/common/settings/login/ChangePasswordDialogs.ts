@@ -1,13 +1,43 @@
-import { Dialog } from "../../../../ui/base/Dialog.js"
+import { Dialog, DialogType } from "../../../../ui/base/Dialog.js"
 import { locator } from "../../api/main/CommonLocator.js"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog.js"
-import m from "mithril"
+import m, { Children } from "mithril"
 import { NotAuthenticatedError } from "@tutao/rest-client/error"
-import { PasswordForm, PasswordModel } from "../PasswordForm.js"
+import { PasswordFormNew, PasswordModel } from "../../signup/components/PasswordFormNew.js"
+import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons.js"
 import { assertNonNull, assertNotNull, newPromise, ofClass } from "@tutao/utils"
 import { User } from "@tutao/entities/sys"
 import { asKdfType, DEFAULT_KDF_TYPE } from "../../../../platform-kit/base/base-crypto/Constants"
 import { elementIdToId } from "@tutao/meta"
+
+/** The form with the submit button at the bottom like in the other new style dialogs. */
+function showPasswordFormDialog(model: PasswordModel, submit: (dialog: Dialog) => unknown, allowCancel: boolean = true): Dialog {
+	const dialog = Dialog.showActionDialog({
+		title: "changePassword_label",
+		type: DialogType.Popup_M,
+		child: (): Children => [
+			m(".mt-16", m(PasswordFormNew, { model })),
+			m(
+				".flex-end.wrap.mt-24.gap-16",
+				m(PrimaryButton, {
+					width: "flex",
+					label: "changePassword_label",
+					onclick: async () => {
+						const error = model.getErrorMessageId()
+						if (error) {
+							await Dialog.message(error)
+						} else {
+							await submit(dialog)
+						}
+					},
+				}),
+			),
+		],
+		okAction: null,
+		allowCancel,
+	})
+	return dialog
+}
 
 /**
  *The admin does not have to enter the old password in addition to the new password (twice). The password strength is not enforced.
@@ -32,12 +62,7 @@ export async function showChangeUserPasswordAsAdminDialog(user: User) {
 		)
 	}
 
-	Dialog.showActionDialog({
-		title: "changePassword_label",
-		child: () => m(PasswordForm, { model }),
-		validator: async () => model.getErrorMessageId(),
-		okAction: changeUserPasswordAsAdminOkAction,
-	})
+	showPasswordFormDialog(model, changeUserPasswordAsAdminOkAction)
 }
 
 async function storeNewPassword(
@@ -105,11 +130,9 @@ export async function showChangeOwnPasswordDialog(allowCancel: boolean = true) {
 	}
 
 	return newPromise<void>((resolve, reject) => {
-		Dialog.showActionDialog({
-			title: "changePassword_label",
-			child: () => m(PasswordForm, { model }),
-			validator: async () => model.getErrorMessageId(),
-			okAction: async (dialog) => {
+		showPasswordFormDialog(
+			model,
+			async (dialog) => {
 				try {
 					await changeOwnPasswordOkAction(dialog)
 					resolve()
@@ -117,7 +140,7 @@ export async function showChangeOwnPasswordDialog(allowCancel: boolean = true) {
 					reject(e)
 				}
 			},
-			allowCancel: allowCancel,
-		})
+			allowCancel,
+		)
 	})
 }

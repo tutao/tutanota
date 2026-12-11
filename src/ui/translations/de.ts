@@ -2744,5 +2744,7 @@ export default {
 		"smtpCreatedAt_msg": "Erstellt {date}",
 		"smtpLastUsedAt_msg": "Zuletzt verwendet {date}",
 		"smtpNotUsedYet_label": "Nie verwendet",
+		"enterYourPassword_title": "Passwort eingeben",
+		"authenticate_action": "Authentifizieren",
 	}
 }

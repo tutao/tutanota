@@ -2742,3 +2742,5 @@ export type TranslationKeyType =
 	| "smtpShowConfiguration_action"
 	| "smtpPersonalMailboxes_label"
 	| "smtpCreatedAt_msg"
+	| "enterYourPassword_title"
+	| "authenticate_action"

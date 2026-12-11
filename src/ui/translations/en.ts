@@ -2743,6 +2743,8 @@ export default {
 		"smtpTokens_label": "SMTP tokens",
 		"smtpCreatedAt_msg": "Created {date}",
 		"smtpLastUsedAt_msg": "Last used {date}",
-		"smtpNotUsedYet_label": "Never used"
+		"smtpNotUsedYet_label": "Never used",
+		"enterYourPassword_title": "Enter your password",
+		"authenticate_action": "Authenticate"
 	}
 }
