@@ -61,7 +61,6 @@ import { PublicEncryptionKeyCache } from "./base-crypto/persistence/PublicEncryp
 import { InstanceSessionKeysCache } from "./base-crypto/persistence/InstanceSessionKeysCache.js"
 import { Argon2idFacade, WASMArgon2idFacade } from "./base-crypto/WasmArgon2idFacade"
 import { NativeArgon2idFacade } from "./base-crypto/NativeArgon2idFacade"
-import { BrowserData } from "../app-env/boot/ClientConstants"
 import { CacheStorageLateInitializer } from "./facades/CacheStorageLateInitializer.js"
 import { GetOrPutInstance } from "@tutao/instance-pipeline"
 import { CacheManager } from "./base-crypto/persistence/CacheManager.js"
@@ -73,6 +72,7 @@ import { InstanceKeyProviderMaker } from "./base-crypto/InstanceKeyProviderMaker
 import { FormerKeyResolver } from "./base-crypto/FormerKeyResolver"
 import { HttpClientJavascript } from "@tuto/jsHttpClient"
 import { ServiceEncryptionParamProvider } from "./base-crypto/ServiceEncryptionParamProvider"
+import { ClientPlatform } from "../app-env/ClientPlatform"
 
 export type BaseLocator = {
 	random: Randomizer
@@ -159,7 +159,7 @@ export type BaseLocatorConfig = {
 	envProvider: EnvProvider
 	worker: BaseLocatorWorker
 	clientModelInfo: ClientModelInfo
-	browserData: BrowserData
+	clientPlatform: ClientPlatform
 	loginListenerProvider: (user: UserFacade) => LoginListener
 	maybeUninitializedStorage: CacheStorageLateInitializer & GetOrPutInstance
 	lastProcessedEventBatchStorageFacade: lazyAsync<LastProcessedEventBatchProvider>
@@ -196,7 +196,7 @@ export type EntityMigratorFactoryParams = {
 export async function createBaseLocator({
 	worker,
 	clientModelInfo,
-	browserData,
+	clientPlatform,
 	loginListenerProvider,
 	maybeUninitializedStorage,
 	lastProcessedEventBatchStorageFacade,
@@ -255,7 +255,7 @@ export async function createBaseLocator({
 		envProvider,
 		suspensionHandler,
 		domainConfig,
-		String(browserData.clientPlatform),
+		String(clientPlatform),
 		new HttpClientJavascript(envProvider),
 	).addMiddleware(new UpdateAppTypesHashMiddleware(serverModelInfo))
 

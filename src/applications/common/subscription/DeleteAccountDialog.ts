@@ -10,7 +10,7 @@ import { getEtId } from "@tutao/meta"
 import { PasswordField } from "../misc/passwords/PasswordField.js"
 import { SurveyData } from "@tutao/entities/sys"
 import { CloseEventBusOption } from "../../../platform-kit/network/Constants"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "@tutao/app-env"
 
 export function showDeleteAccountDialog(surveyData: SurveyData | null = null) {

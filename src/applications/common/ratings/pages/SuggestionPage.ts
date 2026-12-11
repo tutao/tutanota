@@ -12,7 +12,7 @@ import { SURVEY_VERSION_NUMBER } from "../../subscription/LeavingUserSurveyConst
 import { DynamicColorSvg } from "../../../../ui/base/DynamicColorSvg.js"
 import { createSurveyData, createSurveyDataPostIn, SurveyService_POST } from "@tutao/entities/sys"
 import { TriggerType } from "../UserSatisfactionUtils"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "@tutao/app-env"
 
 interface SuggestionPageAttrs {

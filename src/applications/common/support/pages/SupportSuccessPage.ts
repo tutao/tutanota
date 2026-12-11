@@ -8,7 +8,7 @@ import { Dialog } from "../../../../ui/base/Dialog.js"
 import { Card } from "../../../../ui/base/Card"
 import { SecondaryButton } from "../../../../ui/base/buttons/VariantButtons"
 import { DynamicColorSvg } from "../../../../ui/base/DynamicColorSvg.js"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 type SupportSuccessPageAttrs = {
 	dialog: Dialog

@@ -22,7 +22,7 @@ import { locator } from "../api/main/CommonLocator.js"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog.js"
 import { ImageWithOptionsDialog } from "../../../ui/dialogs/ImageWithOptionsDialog.js"
 import { px } from "../../../ui/size.js"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 export type UserSatisfactionDialogPage = "evaluation" | "dissatisfaction" | "rateUs" | "thankYou" | "supportTuta" | "suggestion" | "contactSupport"
 

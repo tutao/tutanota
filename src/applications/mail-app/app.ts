@@ -62,7 +62,7 @@ import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../platfor
 import { RevocationView, RevocationViewAttrs } from "../common/revocation/RevocationView"
 import { RevocationViewModel } from "../common/revocation/RevocationViewModel"
 import { AttachmentDownloader } from "./mail/view/MailGuiUtils"
-import { CheckBrowser } from "../../ui/CheckBrowser"
+import { CheckBrowser } from "../../ui/boot/CheckBrowser"
 import { MailSearchView, MailSearchViewAttrs } from "./search/view/MailSearchView"
 import { MailSearchViewModel } from "./search/view/MailSearchViewModel"
 import { ContactSearchView, ContactSearchViewAttrs } from "./search/view/ContactSearchView"
@@ -77,7 +77,7 @@ import { PickedDestinationAction } from "../drive-app/drive/view/DriveItemPicker
 import { MigrationPreLogoutAction } from "./mail/migration/MigrationPreLogoutAction"
 import { DriveFileShareView, DriveFileShareViewAttrs } from "../drive-app/drive/view/DriveFileShareView"
 import { DataFile } from "../../entities/tutanota/Utils"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 EnvProvider.bootFinished()

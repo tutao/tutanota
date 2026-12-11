@@ -56,7 +56,7 @@ import { isSameSingleId } from "@tutao/meta"
 import { Keys } from "../../../../../ui/utils/KeyboardKeys"
 import { Styles } from "../../../../../ui/styles"
 import { EventDetailsActions } from "../../gui/CalendarGuiUtils"
-import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../../ui/boot/ClientDetector"
 
 export interface CalendarSearchViewAttrs extends TopLevelAttrs {
 	header: AppHeaderAttrs

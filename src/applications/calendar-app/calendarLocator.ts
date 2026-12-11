@@ -128,7 +128,7 @@ import { CalendarSearchViewModel } from "./calendar/search/view/CalendarSearchVi
 import { CalendarSearchModel } from "./search/model/CalendarSearchModel"
 import { PluginManager } from "../../plugin-kit/plugin-manager/PluginManager"
 import { PluginConfigurationProvider } from "../common/plugin/PluginConfigurationProvider"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

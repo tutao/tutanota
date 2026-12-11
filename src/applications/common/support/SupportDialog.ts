@@ -25,7 +25,7 @@ import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../platform-kit/instance-pipeline/RestClientOptions"
 import { idToElementId } from "@tutao/meta"
 import { DataFile } from "../../../entities/tutanota/Utils"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

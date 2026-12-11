@@ -6,7 +6,7 @@ import { completeRatingStage, TriggerType } from "../UserSatisfactionUtils.js"
 import { deviceConfig } from "../../misc/DeviceConfig.js"
 import { ImageWithOptionsDialog } from "../../../../ui/dialogs/ImageWithOptionsDialog"
 import { px } from "../../../../ui/size.js"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 interface RateUsPageAttrs {
 	triggerType: TriggerType

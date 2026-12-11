@@ -21,7 +21,7 @@ import {
 import { groupBy, numberRange, splitInChunks } from "../../../../../src/platform-kit/utils"
 import { appendBinaryBlocks } from "../../../../../src/applications/common/api/worker/search/SearchIndexEncoding.js"
 import { createSearchIndexDbStub, DbStub, DbStubTransaction } from "./DbStub.js"
-import type { BrowserData } from "../../../../../src/platform-kit/app-env/boot/ClientConstants.js"
+import type { BrowserData } from "../../../../../src/ui/boot/ClientConstants.js"
 import { browserDataStub, clientInitializedTypeModelResolver, createTestEntity, makePopulatedClientModelInfo } from "../../../TestUtils.js"
 import { ElementDataOS, SearchIndexMetaDataOS, SearchIndexOS } from "../../../../../src/applications/common/api/worker/search/IndexTables.js"
 import { object, when } from "testdouble"

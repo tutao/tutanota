@@ -43,9 +43,8 @@ import { sysModelInfo, sysTypeModels } from "@tutao/entities/sys"
 import { tutanotaModelInfo, tutanotaTypeModels } from "@tutao/entities/tutanota"
 import { usageModelInfo, usageTypeModels } from "@tutao/entities/usage"
 import { EncryptedDbWrapper } from "../../src/applications/common/api/worker/search/EncryptedDbWrapper"
-import { ClientPlatform } from "../../src/platform-kit/app-env/boot/ClientDetector"
 import { KeyLoaderFacade } from "../../src/platform-kit/base/base-crypto/KeyLoaderFacade"
-import { BrowserData } from "../../src/platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../src/ui/boot/ClientConstants"
 import { SymmetricCipherFacade } from "../../src/platform-kit/crypto/instance-pipeline-crypto/SymmetricCipherFacade"
 import { OfflineMapper } from "../../src/platform-kit/instance-pipeline/OfflineMapper"
 import { DomainConfig, ProgrammingError } from "../../src/platform-kit/app-env"
@@ -56,6 +55,7 @@ import { InstanceKeyProviderMaker } from "../../src/platform-kit/base/base-crypt
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
 import { IndexEncryptionUtils } from "../../src/applications/common/api/worker/search/IndexEncryptionUtils"
+import { ClientPlatform } from "../../src/platform-kit/app-env/ClientPlatform"
 
 export const browserDataStub: BrowserData = {
 	needsMicrotaskHack: false,

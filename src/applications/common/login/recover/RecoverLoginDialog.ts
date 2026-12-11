@@ -18,7 +18,7 @@ import { ButtonSize } from "../../../../ui/base/ButtonSize.js"
 import { PasswordField } from "../../misc/passwords/PasswordField.js"
 import { RecoverCodeInput } from "../../settings/login/RecoverCodeDialog.js"
 import { MoreInfoLink } from "../../misc/news/MoreInfoLink"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export type ResetAction = "password" | "secondFactor"

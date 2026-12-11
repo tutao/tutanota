@@ -15,7 +15,7 @@ import { Icon, IconSize } from "./Icon"
 import { theme } from "../theme"
 import { modal } from "./Modal"
 import { KeyPress } from "../utils/KeyManager"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 export const enum DropType {
 	ExternalFile = "ExternalFile",

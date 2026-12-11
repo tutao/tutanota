@@ -5,7 +5,7 @@ import { theme } from "./theme"
 import { assertNotNull, neverNull } from "../platform-kit/utils"
 import { ThemeController } from "./ThemeController.js"
 import { isNull } from "../platform-kit/utils/Utils"
-import { ClientDetectorSingleton } from "../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "./boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 export type StyleSheetId = "main" | "outline"

@@ -18,7 +18,7 @@ import { showCaptchaDialog } from "./CaptchaDialog.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { PowSolution } from "../../api/common/pow-worker"
 import { AdAttributionType } from "../utils/SubscriptionUtils"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "@tutao/app-env"
 
 function trackPromiseResolved<T>(promise: Promise<T>) {

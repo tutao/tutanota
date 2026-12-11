@@ -10,7 +10,7 @@ import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { LeavingUserSurveyData, showLeavingUserSurveyWizard } from "../subscription/LeavingUserSurveyWizard.js"
 import { PasswordField } from "../misc/passwords/PasswordField.js"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 export interface TerminationFormAttrs {
 	onSubmit: (surveyData: LeavingUserSurveyData | null) => unknown

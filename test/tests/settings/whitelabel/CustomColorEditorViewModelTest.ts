@@ -13,7 +13,7 @@ import { BaseThemeId, MaterialPalette, Theme } from "../../../../src/ui/theme"
 import { ThemeCustomizations, WHITELABEL_CUSTOMIZATION_VERSION } from "../../../../src/ui/WhitelabelCustomizations"
 
 import { DomainInfoTypeRef, WhitelabelConfigTypeRef } from "@tutao/entities/sys"
-import { ClientDetectorSingleton } from "../../../../src/platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../src/ui/boot/ClientDetector"
 
 o.spec("CustomColorEditorViewModel", () => {
 	let model: CustomColorsEditorViewModel

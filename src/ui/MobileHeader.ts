@@ -13,7 +13,7 @@ import { theme } from "./theme.js"
 import { ClickHandler } from "./base/GuiUtils.js"
 import { lang, MaybeTranslation } from "./utils/LanguageViewModel.js"
 import { Icons } from "./base/icons/Icons"
-import { ClientDetectorSingleton } from "../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "./boot/ClientDetector"
 
 export interface MobileHeaderAttrs extends AppHeaderAttrs {
 	columnType: "first" | "other"

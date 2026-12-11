@@ -1,5 +1,5 @@
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
-import { EnvProvider, Mode, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, Mode, ProgrammingError, TutanotaConstants } from "../../../../platform-kit/app-env"
 import type { GiftCardFacade } from "../../../common/api/worker/facades/lazy/GiftCardFacade.js"
 import type { ConfigurationDatabase } from "../../../common/api/worker/facades/lazy/ConfigurationDatabase.js"
 import { SleepDetector } from "../../../common/api/worker/utils/SleepDetector.js"
@@ -43,7 +43,7 @@ import { UserManagementFacade } from "../../../common/api/worker/facades/lazy/Us
 import { AesApp } from "../../../../app-kit/native-bridge/worker/AesApp"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate"
 import { LastProcessedEventBatchProvider } from "../../../../platform-kit/network/LastProcessedEventBatchProvider"
-import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { NamedClientModel } from "../../../../platform-kit/instance-pipeline"
 import { EntityRestCache } from "../../../../platform-kit/network/EntityRestCacheInterface"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient"
@@ -182,7 +182,7 @@ export async function initLocator(worker: DriveWorkerImpl, browserData: BrowserD
 		envProvider: EnvProviderSingleton.envProvider,
 		worker,
 		clientModelInfo,
-		browserData,
+		clientPlatform: browserData.clientPlatform,
 		loginListenerProvider: (user) => new DefaultLoginListener(() => locator.eventBusClient, mainInterface.loginListener, user),
 		maybeUninitializedStorage,
 		lastProcessedEventBatchStorageFacade,

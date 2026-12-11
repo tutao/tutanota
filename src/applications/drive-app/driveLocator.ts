@@ -132,7 +132,7 @@ import { DriveFileShareDialog } from "./drive/view/DriveFileShareDialog"
 import { DriveFileSharingFacade } from "../common/api/worker/facades/lazy/DriveFileSharingFacade"
 import { PluginManager } from "../../plugin-kit/plugin-manager/PluginManager"
 import { PluginConfigurationProvider } from "../common/plugin/PluginConfigurationProvider"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

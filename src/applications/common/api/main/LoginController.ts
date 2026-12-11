@@ -15,7 +15,7 @@ import { PostLoginAction } from "../../../../app-kit/native-bridge/common/PostLo
 import { CacheMode } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { elementIdToId } from "@tutao/meta"
 import { PreLogoutAction } from "../../../../app-kit/native-bridge/common/PreLogoutAction"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 

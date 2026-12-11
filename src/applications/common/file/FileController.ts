@@ -13,10 +13,10 @@ import { ArchiveDataType } from "../../../entities/sys/Utils"
 import { DataFile, FileReference, WebFile } from "../../../entities/tutanota/Utils"
 import { TransferId } from "../../../entities/drive/Utils"
 import { convertToDataFile, createDataFile } from "../api/worker/utils/DataFile.js"
-import { BrowserType } from "../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserType } from "../../../ui/boot/ClientConstants"
 import { createReferencingInstance, DownloadableFileEntity } from "../../../entities/storage/BlobUtils"
 import { DiskFolder } from "../../drive-app/drive/view/DriveUtils"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

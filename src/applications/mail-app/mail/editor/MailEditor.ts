@@ -163,7 +163,7 @@ import { formatDate, formatDateWithWeekdayAndYear } from "../../../../ui/utils/F
 import { AriaPopupType } from "../../../../ui/AriaUtils"
 import { keyboardEventFrom } from "../../../../ui/base/GuiUtils" // Interval where we save drafts locally.
 // Interval where we save drafts locally.
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 // Interval where we save drafts locally.
 //

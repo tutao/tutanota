@@ -15,7 +15,7 @@ import { isKeyPressed } from "../../../ui/utils/KeyManager"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { LegacyPrivatePlans, NewPersonalPlans } from "../../../entities/sys/Utils"
 import { EnvProviderSingleton, TabIndex } from "@tutao/app-env"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 interface AboutDialogAttrs {
 	onShowSetupWizard: () => unknown

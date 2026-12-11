@@ -22,7 +22,7 @@ import { LegacyTextFieldType } from "./LegacyTextField"
 import { PosRect } from "../utils/PosRect"
 import { Icons } from "./icons/Icons"
 import { Keys } from "../utils/KeyboardKeys"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 export type DropdownInfoAttrs = {

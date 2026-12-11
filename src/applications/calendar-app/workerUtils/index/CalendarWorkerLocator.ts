@@ -5,7 +5,7 @@ import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient.js"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate.js"
-import { EnvProvider, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, ProgrammingError, TutanotaConstants } from "../../../../platform-kit/app-env"
 import type { CalendarFacade } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
 import type { NativeInterface } from "../../../../app-kit/native-bridge/common/NativeInterface.js"
 import { NativeFileApp } from "../../../../app-kit/native-bridge/common/FileApp.js"
@@ -48,7 +48,7 @@ import { LastProcessedEventBatchProvider } from "../../../../platform-kit/networ
 import { UserTypeRef } from "@tutao/entities/sys"
 import { PdfWriter } from "../../../common/api/worker/pdf/PdfWriter.js"
 import { AlarmFacade } from "../../../common/api/worker/facades/lazy/AlarmFacade"
-import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { NamedClientModel } from "../../../../platform-kit/instance-pipeline"
 import { createOfflineStorageMigrations, OfflineStorageMigrator } from "../../../../app-kit/local-store/OfflineStorageMigrator.js"
 import { CustomCacheHandlerMap } from "../../../../app-kit/local-store/CustomCacheHandler"
@@ -191,7 +191,7 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 	locator.base = await createBaseLocator({
 		worker,
 		clientModelInfo,
-		browserData,
+		clientPlatform: browserData.clientPlatform,
 		loginListenerProvider: (user) => new DefaultLoginListener(() => locator.eventBusClient, mainInterface.loginListener, user),
 		maybeUninitializedStorage,
 		lastProcessedEventBatchStorageFacade,

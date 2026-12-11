@@ -180,7 +180,7 @@ import { LegacyInboxRuleHandler } from "./mail/model/LegacyInboxRuleHandler"
 import { showMeteredConnectionWarningDialog } from "../common/gui/dialogs/MeteredConnectionWarningDialog"
 import { MailIndexingAbortReason } from "./workerUtils/index/MailIndexer"
 import { DriveFileSharingFacade } from "../common/api/worker/facades/lazy/DriveFileSharingFacade"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

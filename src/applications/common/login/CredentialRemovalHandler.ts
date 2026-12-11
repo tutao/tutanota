@@ -3,7 +3,7 @@ import { ConfigurationDatabase } from "../api/worker/facades/lazy/ConfigurationD
 import { CredentialsInfo } from "@tutao/native-bridge/generatedIpc/types"
 import { DeviceStorageUnavailableError } from "../api/common/error/DeviceStorageUnavailableError"
 import { IndexedDbConfigurationDatabase } from "../api/worker/facades/lazy/IndexedDbConfigurationDatabase"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "@tutao/app-env"
 
 export interface CredentialRemovalHandler {

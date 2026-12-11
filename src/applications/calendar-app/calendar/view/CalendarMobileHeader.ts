@@ -18,7 +18,7 @@ import { locator } from "../../../common/api/main/CommonLocator.js"
 import { NavButton } from "../../../../ui/base/NavButton.js"
 import { CalendarViewType, formatJSDate } from "../../../common/api/common/utils/CommonCalendarUtils.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "@tutao/app-env"
 
 export interface CalendarMobileHeaderAttrs extends AppHeaderAttrs {

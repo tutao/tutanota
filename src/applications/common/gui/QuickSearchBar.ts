@@ -3,7 +3,7 @@ import { layout_size, px, size } from "../../../ui/size"
 import { displayOverlay, overlayBottomMargin, PositionRect } from "../../../ui/base/Overlay"
 import { isKeyPressed, KeyManager, Shortcut } from "../../../ui/utils/KeyManager"
 import { debounce, getFirstOrThrow, isNotEmpty, lastIndex, mod } from "@tutao/utils"
-import { BrowserType } from "../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserType } from "../../../ui/boot/ClientConstants"
 import { SearchBarOverlay } from "./SearchBarOverlay"
 import { LayerType } from "../../../ui/base/RootView"
 import { BaseSearchBar, BaseSearchBarAttrs } from "../../../ui/base/BaseSearchBar.js"
@@ -12,7 +12,7 @@ import { LiveSearchResult, SearchQuery } from "../search/SearchUtils"
 import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
 import { Styles } from "../../../ui/styles"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

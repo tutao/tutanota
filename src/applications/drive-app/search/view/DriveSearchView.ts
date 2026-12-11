@@ -60,7 +60,7 @@ import { DriveFilePicker } from "../../drive/view/DriveFilePicker"
 import { FileType } from "../../drive/model/DriveMimeUtils"
 import { DriveFileShareDialog } from "../../drive/view/DriveFileShareDialog"
 import { showDriveDuplicateFileDialog } from "../../drive/view/DriveDuplicateFileDialog"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export interface DriveSearchViewAttrs extends TopLevelAttrs {
 	header: AppHeaderAttrs

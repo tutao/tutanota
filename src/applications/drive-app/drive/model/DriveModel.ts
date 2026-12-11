@@ -38,7 +38,7 @@ import { isDriveFile } from "../../../common/api/common/drive/DriveUtils"
 import { DuplicateFilesDialogDecision } from "../view/DriveDuplicateFileDialog"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { idToElementId, OperationType } from "@tutao/meta"
-import { ClientDetector, ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetector, ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 import { LoginController } from "../../../common/api/main/LoginController"
 import { drivePreconditionAsUserError } from "../../../common/misc/DriveUtils"
 

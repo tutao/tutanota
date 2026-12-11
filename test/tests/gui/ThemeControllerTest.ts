@@ -8,7 +8,7 @@ import { Theme } from "../../../src/ui/theme.js"
 import { WhitelabelThemeGenerator } from "../../../src/ui/WhitelabelThemeGenerator"
 import { AppType, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
 import { ThemeCustomizations, WHITELABEL_CUSTOMIZATION_VERSION } from "../../../src/ui/WhitelabelCustomizations"
-import { ClientDetectorSingleton } from "../../../src/platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../src/ui/boot/ClientDetector"
 
 o.spec("ThemeController", () => {
 	let themeManager: ThemeController

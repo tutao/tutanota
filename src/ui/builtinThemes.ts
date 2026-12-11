@@ -4,7 +4,7 @@
 import type { Theme, ThemeId } from "./theme"
 import { AppType, EnvProvider } from "@tutao/app-env"
 import { getCalendarLogoSvg, getDriveLogoSvg, getMailLogoSvg, getTutaLogoSvg } from "./base/Logo.js"
-import { ClientDetector } from "../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetector } from "./boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 

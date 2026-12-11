@@ -21,7 +21,7 @@ import {
 	waitUntilCustomerInfoPlanTypeIsCorrect,
 } from "./utils/SubscriptionUtils"
 import { TutanotaConstants } from "@tutao/app-env"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 type SubscriptionCheckoutData = Pick<
 	PaymentDetailsModel,

@@ -11,7 +11,7 @@ import { noOp } from "../../../../src/platform-kit/utils"
 import { createTestEntity } from "../../TestUtils.js"
 import { WindowFacadeSingleton } from "../../../../src/applications/common/misc/WindowFacade"
 import { CustomerInfoTypeRef, DnsRecordTypeRef } from "@tutao/entities/sys"
-import { ClientDetectorSingleton } from "../../../../src/platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../src/ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "../../../../src/platform-kit/app-env"
 
 const data: AddDomainData = {

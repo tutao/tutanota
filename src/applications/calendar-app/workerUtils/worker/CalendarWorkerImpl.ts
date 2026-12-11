@@ -9,7 +9,7 @@ import { WebWorkerTransport } from "../../../../app-kit/native-bridge/common/thr
 import { CommonWorkerInterface, MainInterface } from "../../../common/api/worker/workerInterfaces.js"
 import { CryptoError } from "../../../../platform-kit/crypto/error"
 import { objToError } from "../../../common/api/common/utils/ErrorUtils"
-import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { NamedClientModel } from "@tutao/instance-pipeline"
 import { errorToObj } from "../../../../app-kit/native-bridge/shared/ErrorUtils"
 

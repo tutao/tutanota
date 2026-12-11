@@ -7,14 +7,14 @@ import { font_size, px } from "../size"
 import { createDropdown, DropdownButtonAttrs } from "./Dropdown.js"
 import { lang, MaybeTranslation, TranslationKey } from "../utils/LanguageViewModel"
 import { animations, height, opacity } from "../animation/Animations"
-import { BrowserType } from "../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserType } from "../boot/ClientConstants"
 import { ToggleButton } from "./buttons/ToggleButton.js"
 import { IconButton, IconButtonAttrs } from "./IconButton.js"
 import { ButtonSize } from "./ButtonSize.js"
 import { Dialog } from "./Dialog.js"
 import { ColorPickerView } from "./colorPicker/ColorPickerView.js"
 import { theme } from "../theme"
-import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../boot/ClientDetector"
 
 export interface RichTextToolbarAttrs {
 	editor: Editor

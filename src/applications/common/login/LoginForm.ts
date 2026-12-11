@@ -9,8 +9,8 @@ import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { PasswordField } from "../misc/passwords/PasswordField.js"
 import { useKeyHandler } from "../../../ui/utils/KeyManager.js"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
-import { CheckBrowser } from "../../../ui/CheckBrowser"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { CheckBrowser } from "../../../ui/boot/CheckBrowser"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 import { EnvProviderSingleton } from "@tutao/app-env"
 
 export type LoginFormAttrs = {

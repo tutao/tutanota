@@ -11,7 +11,7 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { MailSet } from "@tutao/entities/tutanota"
 import { contextDropdown } from "../../../../ui/base/GuiUtils"
 import { DropdownButtonAttrs } from "../../../../ui/base/Dropdown"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export type MailSetRowAttrs = {
 	count: number

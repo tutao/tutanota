@@ -122,7 +122,7 @@ import { ImportInteractionHandler } from "../../../common/calendar/gui/ImportInt
 import { EventSeriesResolver } from "../../../common/calendar/import/EventSeriesResolver"
 import { reverse } from "../../../common/misc/EnumUtils"
 import { CalendarQuickSearchBar } from "./CalendarQuickSearchBar"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 export type GroupColors = Map<Id, string>
 

@@ -28,8 +28,8 @@ import { AppLockAuthenticationError } from "../api/common/error/AppLockAuthentic
 import { getWhitelabelRegistrationDomains } from "../../../ui/utils/WhitelabelUtils"
 import { ResumeSessionState } from "../../../platform-kit/base/facades/LoginFacade"
 import { AccessGoneError } from "@tutao/http-client/error"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 import { EMAIL_ADDR_REGEXP } from "../../../ui/utils/FormatUtils"
+import { ClientDetectorSingleton } from "../../../ui/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 

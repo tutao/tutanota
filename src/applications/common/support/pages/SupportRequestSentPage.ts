@@ -9,7 +9,7 @@ import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { SupportDialogState } from "../SupportDialog.js"
 import { getSupportUsageTestStage } from "../SupportUsageTestUtils.js"
 import { DynamicColorSvg } from "../../../../ui/base/DynamicColorSvg.js"
-import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../ui/boot/ClientDetector"
 
 type SupportRequestSentPageAttrs = {
 	data: SupportDialogState

@@ -6,7 +6,7 @@ import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient.js"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate.js"
-import { EnvProvider, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, ProgrammingError, TutanotaConstants } from "../../../../platform-kit/app-env"
 import { ContactTypeRef, ImportFileMailStateTypeRef, MailboxMigrationFolderSyncStateTypeRef, MailTypeRef } from "@tutao/entities/tutanota"
 import { UserTypeRef } from "@tutao/entities/sys"
 import type { CalendarFacade } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
@@ -68,7 +68,7 @@ import { LocalTimeDateProvider } from "../../../common/api/worker/DateProvider.j
 import { CacheManagementFacade } from "../../../common/api/worker/facades/lazy/CacheManagementFacade.js"
 import { LastProcessedEventBatchProvider } from "../../../../platform-kit/network/LastProcessedEventBatchProvider"
 import { NamedClientModel } from "../../../../platform-kit/instance-pipeline"
-import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
+import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { assertNotNull, DateProvider, lazyAsync, lazyMemoized } from "../../../../platform-kit/utils"
 import { MailLoginListener } from "./MailLoginListener"
@@ -393,7 +393,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		envProvider: EnvProviderSingleton.envProvider,
 		worker,
 		clientModelInfo,
-		browserData,
+		clientPlatform: browserData.clientPlatform,
 		loginListenerProvider: (user) =>
 			new MailLoginListener(
 				() => locator.eventBusClient,
