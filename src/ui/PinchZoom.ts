@@ -332,12 +332,12 @@ export class PinchZoom {
 	}
 
 	private getSafeTransform(newTransformOrigin: CoordinatePair, newScale: number): Transformation {
-		const safeScale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
+		const scale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
 
 		// Not zoomed in; do not do any translations
-		if (safeScale <= this.zoomBounds.min) {
+		if (scale <= this.zoomBounds.min) {
 			return {
-				scale: safeScale,
+				scale,
 				horizontalTransformAllowed: false,
 				verticalTransformAllowed: false,
 				transformOrigin: {
@@ -348,21 +348,22 @@ export class PinchZoom {
 		}
 
 		const { width, height } = this.getZoomableDimensionsUnscaled()
-		const zoomableScaledWidth = width * newScale
-		const zoomableScaledHeight = height * newScale
+		const zoomableScaledWidth = width * scale
+		const zoomableScaledHeight = height * scale
 
 		// FIXME maybe rename and document
 		const leftBound = this.viewport.scrollWidth - zoomableScaledWidth + 1
 		const topBound = this.viewport.scrollHeight - zoomableScaledHeight + 1
+		const transformOrigin = {
+			x: clamp(newTransformOrigin.x, Math.min(0, leftBound), 0),
+			y: clamp(newTransformOrigin.y, Math.min(0, topBound), 0),
+		}
 
 		return {
-			scale: safeScale,
-			horizontalTransformAllowed: true,
-			verticalTransformAllowed: true,
-			transformOrigin: {
-				x: clamp(newTransformOrigin.x, Math.min(0, leftBound), 0),
-				y: clamp(newTransformOrigin.y, Math.min(0, topBound), 0),
-			},
+			scale,
+			horizontalTransformAllowed: transformOrigin.x === newTransformOrigin.x,
+			verticalTransformAllowed: transformOrigin.y === newTransformOrigin.y,
+			transformOrigin,
 		}
 	}
 
@@ -441,6 +442,7 @@ export class PinchZoom {
 			const transformation = this.getSafeTransform(newTransformOrigin, this.currentScale)
 			// default behavior is allowed if vertical dragging is not detected/ possible
 			// horizontal behavior is ignored
+			// FIXME this doesn't seem to work when using iframe
 			if (ev.cancelable && transformation.verticalTransformAllowed) {
 				ev.preventDefault() // should prevent the default behavior of the parent elements (e.g. scrolling)
 			}
