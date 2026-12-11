@@ -28,6 +28,7 @@ import { AppLockAuthenticationError } from "../api/common/error/AppLockAuthentic
 import { getWhitelabelRegistrationDomains } from "../../../ui/utils/WhitelabelUtils"
 import { ResumeSessionState } from "../../../platform-kit/base/facades/LoginFacade"
 import { AccessGoneError } from "@tutao/http-client/error"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -311,7 +312,9 @@ export class LoginViewModel implements ILoginViewModel {
 	}
 
 	shouldShowSignup(): boolean {
-		return this.domainConfig.firstPartyDomain || getWhitelabelRegistrationDomains().length > 0
+		// Sign-up via Drive app is not yet possible, as plans aren't implemented
+		const isDriveApp = ClientDetectorSingleton.clientDetector.isDriveApp()
+		return !isDriveApp && (this.domainConfig.firstPartyDomain || getWhitelabelRegistrationDomains().length > 0)
 	}
 
 	shouldShowAppButtons(): boolean {
