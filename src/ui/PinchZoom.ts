@@ -31,10 +31,10 @@ const MAX_ZOOM_FACTOR: number = 3
  */
 export class PinchZoom {
 	/// listener
-	private readonly onTouchEndListener: EventListener | null = null
-	private readonly onTouchStartListener: EventListener | null = null
-	private readonly onTouchCancelListener: EventListener | null = null
-	private readonly onTouchMoveListener: EventListener | null = null
+	private readonly onTouchEndListener: EventListener
+	private readonly onTouchStartListener: EventListener
+	private readonly onTouchCancelListener: EventListener
+	private readonly onTouchMoveListener: EventListener
 	private readonly viewportResizeObserver: ResizeObserver
 
 	/// provide the current state of the pinch zoom object for external access
@@ -188,18 +188,11 @@ export class PinchZoom {
 	 * changes to the viewport needs to be reverted. Otherwise, future operations would be influenced
 	 */
 	remove() {
-		if (this.onTouchEndListener) {
-			this.zoomable.removeEventListener("ontouchend", this.onTouchEndListener)
-		}
-		if (this.onTouchStartListener) {
-			this.zoomable.removeEventListener("ontouchstart", this.onTouchStartListener)
-		}
-		if (this.onTouchCancelListener) {
-			this.zoomable.removeEventListener("ontouchcancel", this.onTouchCancelListener)
-		}
-		if (this.onTouchMoveListener) {
-			this.zoomable.removeEventListener("ontouchmove", this.onTouchMoveListener)
-		}
+		this.zoomable.removeEventListener("ontouchend", this.onTouchEndListener)
+		this.zoomable.removeEventListener("ontouchstart", this.onTouchStartListener)
+		this.zoomable.removeEventListener("ontouchcancel", this.onTouchCancelListener)
+		this.zoomable.removeEventListener("ontouchmove", this.onTouchMoveListener)
+
 		this.currentScale = this.zoomBounds.min
 		this.viewportResizeObserver.disconnect()
 		this.reset()
