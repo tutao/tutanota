@@ -2,7 +2,7 @@ import { DesktopSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { WindowManager } from "./DesktopWindowManager.js"
 import { ApplicationWindow } from "./ApplicationWindow.js"
 import { Socketeer } from "./Socketeer.js"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import path from "node:path"
 import fs from "node:fs"
 import type { DataFile } from "../../../entities/tutanota/Utils.js"
@@ -54,6 +54,12 @@ export class DesktopDesktopSystemFacade implements DesktopSystemFacade {
 
 	async getPopoutMailId(): Promise<string | null> {
 		return this.window.popout?.mailId ?? null
+	}
+
+	async closeEmlWindows(fileUrl: string): Promise<void> {
+		const emlPath = fileURLToPath(fileUrl)
+		const emlWindows = this.wm.getAll().filter((window) => window.emlPath === emlPath)
+		await Promise.all(emlWindows.map((window) => window.close()))
 	}
 
 	async importEmlFromWindow(): Promise<void> {

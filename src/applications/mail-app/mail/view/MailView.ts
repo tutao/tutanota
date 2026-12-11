@@ -33,7 +33,7 @@ import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
 import { DrawerMenuAttrs } from "../../../common/gui/nav/DrawerMenu.js"
 import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView.js"
 import { showEditFolderDialog } from "./EditFolderDialog.js"
-import { canImportIntoFolder, importEmlFilesIntoFolder, MAX_DROPPED_EML_FILES, partitionEmlFiles } from "./EmlImport.js"
+import { canImportIntoFolder, importEmlFilesIntoFolder, MAX_DROPPED_EML_FILES, partitionEmlFiles, showImportedMail } from "./EmlImport.js"
 import { MailFoldersView } from "./MailFoldersView.js"
 import { FolderColumnView } from "../../../common/gui/FolderColumnView.js"
 import { SidebarSection } from "../../../../ui/SidebarSection.js"
@@ -72,9 +72,9 @@ import { MailViewerViewModel } from "./MailViewerViewModel"
 import { MoveMode } from "../model/MailModel"
 import { UndoModel } from "../../UndoModel"
 import { PosRect } from "../../../../ui/utils/PosRect"
-import { ImportedFileMailTypeRef, ImportFileMailState, Mail, MailSet, MailSetEntryTypeRef } from "@tutao/entities/tutanota"
-import { FileImportStatus, MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
-import { elementIdPart, elementIdToId, getElementId, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
+import { Mail, MailSet } from "@tutao/entities/tutanota"
+import { MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
+import { elementIdToId, getElementId, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
 import { getMailFolderType, isFolder, isFolderReadOnly, isPermanentDeleteAllowedForFolder } from "../MailUtils"
 import { windowFacade } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
@@ -1165,16 +1165,6 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 		await openMailInNewWindow(mail)
 	}
 
-	/** Shows the mail that was imported from an .eml file in the folder it was imported into. */
-	private async showImportedMail(finalState: ImportFileMailState) {
-		if (parseInt(finalState.status) !== FileImportStatus.Finished || parseInt(finalState.successfulMails) === 0) return
-
-		const [importedMail] = await locator.entityClient.loadAll(ImportedFileMailTypeRef, finalState.importedMails)
-		if (importedMail == null) return
-		const mailSetEntry = await locator.entityClient.load(MailSetEntryTypeRef, importedMail.mailSetEntry)
-		await this.mailViewModel.showMailWithMailSetId(elementIdPart(finalState.targetFolder), elementIdPart(mailSetEntry.mail))
-	}
-
 	private async handeFolderFileDrop(dropData: FileDropData, mailboxDetail: MailboxDetail, mailFolder: MailSet) {
 		// importing needs the native importer, in the browser everything is attached as before
 		const isDesktop = EnvProvider.get().isDesktop()
@@ -1203,7 +1193,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 			const fileUris = await Promise.all(eml.map((file) => mailLocator.desktopSystemFacade.pathToFileUrl(window.nativeApp.getPathForFile(file))))
 			const finalState = await importEmlFilesIntoFolder(fileUris, mailFolder)
 			if (finalState != null && eml.length === 1) {
-				await this.showImportedMail(finalState)
+				await showImportedMail(finalState)
 			}
 		}
 	}
