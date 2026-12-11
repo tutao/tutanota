@@ -37,7 +37,7 @@ export class UpgradeViewModel implements PlanSelectionModel, PaymentDetailsModel
 		SignupFlowUsageTestController.invalidateUsageTest()
 		const userController = logins.getUserController()
 		const [customer, accountingInfo, currentPlan, planPrices] = await Promise.all([
-			userController.reloadCustomer(),
+			userController.loadCustomer(),
 			userController.loadAccountingInfo(),
 			userController.getPlanType(),
 			PriceAndConfigProvider.getInitializedInstance(null, locator.serviceExecutor, null),

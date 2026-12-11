@@ -126,7 +126,7 @@ export class PluginConfigurationProvider implements ConfigurationAdapter, PostLo
 	}
 
 	async removeCustomerPluginConfig(pluginId: PluginId): Promise<boolean> {
-		const customer = await this.logins.getUserController().reloadCustomer()
+		const customer = await this.logins.getUserController().loadCustomer()
 		assertNonNull(customer.plugins, `PluginId not found for customer: ${stringifyId(customer._id)}`)
 
 		let configIsRemovedFromServer = false

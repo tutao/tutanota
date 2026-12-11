@@ -553,7 +553,7 @@ async function switchSubscription(targetSubscription: PlanType, dialog: Dialog, 
 	}
 
 	const userController = locator.logins.getUserController()
-	const customer = await userController.reloadCustomer()
+	const customer = await userController.loadCustomer()
 	if (!customer.businessUse && NewBusinessPlans.includes(downcast(targetSubscription))) {
 		const accountingInfo = await userController.loadAccountingInfo()
 		const invoiceData: InvoiceData = {

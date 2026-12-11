@@ -24,7 +24,7 @@ o.spec("PostLoginUtils", () => {
 
 			when(userController.loadCustomerInfo()).thenResolve(customerInfo)
 			when(userController.loadCustomerProperties()).thenResolve(customerProperties)
-			when(userController.reloadCustomer()).thenResolve(customer)
+			when(userController.loadCustomer()).thenResolve(customer)
 		})
 
 		o("should show for free accounts for the first time if they are old enough", async () => {

@@ -1587,7 +1587,7 @@ async function createMailEditorDialog(
 
 	const createKnowledgebaseButtonAttrs = async (editor: Editor) => {
 		if (locator.logins.isInternalUserLoggedIn()) {
-			const customer = await locator.logins.getUserController().reloadCustomer()
+			const customer = await locator.logins.getUserController().loadCustomer()
 			// only create knowledgebase button for internal users with valid template group and enabled KnowledgebaseFeature
 			if (
 				Styles.get().isDesktopLayout() &&

@@ -152,7 +152,7 @@ o.spec("SendMailModel", () => {
 		userController = object<UserController>()
 		replace(userController, "user", user)
 		replace(userController, "props", tutanotaProperties)
-		when(userController.reloadCustomer()).thenResolve(createTestEntity(CustomerTypeRef))
+		when(userController.loadCustomer()).thenResolve(createTestEntity(CustomerTypeRef))
 
 		const loginController = object<LoginController>()
 		when(loginController.isInternalUserLoggedIn()).thenReturn(true)

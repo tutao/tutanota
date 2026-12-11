@@ -54,7 +54,7 @@ export async function loadUserExportData(
 	onProgress?: (complete: number, total: number) => unknown,
 	abortSignal?: AbortSignal,
 ): Promise<UserExportData[]> {
-	const customer = await logins.getUserController().reloadCustomer()
+	const customer = await logins.getUserController().loadCustomer()
 	const groupsAdministeredByUser = await entityClient.loadAll(GroupInfoTypeRef, customer.userGroups)
 	const usedCustomerStorageCounterValues = await counterFacade.readAllCustomerCounterValues(CounterType.UserStorageLegacy, elementIdToId(customer._id))
 

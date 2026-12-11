@@ -960,7 +960,7 @@ class DriveLocator implements CommonLocator {
 
 		const [mailboxProperties, customer] = await Promise.all([
 			this.mailboxModel.getMailboxProperties(mailboxDetails.mailboxGroupRoot),
-			userController.reloadCustomer(),
+			userController.loadCustomer(),
 		])
 
 		const ownMailAddresses = getEnabledMailAddressesWithUser(mailboxDetails, userController.userGroupInfo)

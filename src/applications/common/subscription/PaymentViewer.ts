@@ -131,7 +131,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 	}
 
 	private async loadData() {
-		this.customer = await locator.logins.getUserController().reloadCustomer()
+		this.customer = await locator.logins.getUserController().loadCustomer()
 		const customerInfo = await locator.logins.getUserController().loadCustomerInfo()
 
 		const bookings = await locator.entityClient.loadRange(BookingTypeRef, neverNull(customerInfo.bookings).items, GENERATED_MAX_ID, 1, true)
@@ -464,7 +464,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 			const accountingInfo = await locator.entityClient.load(AccountingInfoTypeRef, idToElementId(instanceId))
 			this.updateAccountingInfoData(accountingInfo)
 		} else if (isUpdateForTypeRef(CustomerTypeRef, update)) {
-			this.customer = await locator.logins.getUserController().reloadCustomer()
+			this.customer = await locator.logins.getUserController().loadCustomer()
 			m.redraw()
 		} else if (isUpdateForTypeRef(InvoiceInfoTypeRef, update)) {
 			this.invoiceInfo = await locator.entityClient.load(InvoiceInfoTypeRef, idToElementId(instanceId))

@@ -119,7 +119,7 @@ export class UserController {
 		return isInternalUser(this.user)
 	}
 
-	reloadCustomer(cacheMode: CacheMode = CacheMode.ReadAndWrite): Promise<Customer> {
+	loadCustomer(cacheMode: CacheMode = CacheMode.ReadAndWrite): Promise<Customer> {
 		return this.entityClient.load(CustomerTypeRef, idToElementId(assertNotNull(this.user.customer)), {
 			...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
 			cacheMode,
@@ -139,12 +139,12 @@ export class UserController {
 	}
 
 	async loadCustomerInfo(): Promise<CustomerInfo> {
-		const customer = await this.reloadCustomer()
+		const customer = await this.loadCustomer()
 		return await this.entityClient.load(CustomerInfoTypeRef, customer.customerInfo)
 	}
 
 	async loadCustomerProperties(): Promise<CustomerProperties> {
-		const customer = await this.reloadCustomer()
+		const customer = await this.loadCustomer()
 		return await this.entityClient.load(CustomerPropertiesTypeRef, idToElementId(assertNotNull(customer.properties)))
 	}
 
@@ -185,7 +185,7 @@ export class UserController {
 	 * Checks if the current plan allows adding users and groups.
 	 */
 	async canHaveUsers(): Promise<boolean> {
-		const customer = await this.reloadCustomer()
+		const customer = await this.loadCustomer()
 		const planType = await this.getPlanType()
 		const planConfig = await this.getPlanConfig()
 
@@ -267,7 +267,7 @@ export class UserController {
 				this.planConfig = null
 			} else if (isUpdateForTypeRef(CustomerTypeRef, update)) {
 				// offline cache might still be outdated, so we're playing it safe with WriteOnly
-				this.customer = await this.reloadCustomer(CacheMode.WriteOnly).catch(() => this.customer)
+				this.customer = await this.loadCustomer(CacheMode.WriteOnly).catch(() => this.customer)
 			} else if (isUpdateForTypeRef(CustomerGroupRootTypeRef, update)) {
 				this.customerGroupRoot = await this.entityClient.load(CustomerGroupRootTypeRef, idToElementId(update.instanceId))
 			} else if (isUpdateForTypeRef(AccountingInfoTypeRef, update)) {

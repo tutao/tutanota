@@ -461,7 +461,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 	}
 
 	private loadCustomer(): Promise<Customer> {
-		return locator.logins.getUserController().reloadCustomer()
+		return locator.logins.getUserController().loadCustomer()
 	}
 
 	private loadTeamGroupInfos(): Promise<Array<GroupInfo>> {

@@ -169,7 +169,7 @@ class RedeemGiftCardModel {
 		}
 
 		await this.secondFactorHandler.closeWaitingForSecondFactorDialog()
-		const customer = await this.logins.getUserController().reloadCustomer()
+		const customer = await this.logins.getUserController().loadCustomer()
 		const customerInfo = await this.entityClient.load(CustomerInfoTypeRef, customer.customerInfo)
 		this.accountingInfo = await this.entityClient.load(AccountingInfoTypeRef, idToElementId(customerInfo.accountingInfo))
 

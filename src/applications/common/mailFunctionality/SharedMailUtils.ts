@@ -156,7 +156,7 @@ export function getTemplateLanguages(sortedLanguages: Array<Language>, entityCli
 
 	return loginController
 		.getUserController()
-		.reloadCustomer()
+		.loadCustomer()
 		.then((customer) => entityClient.load(CustomerPropertiesTypeRef, idToElementId(neverNull(customer.properties))))
 		.then((customerProperties) => {
 			return sortedLanguages.filter((sL) => customerProperties.notificationMailTemplates.find((nmt) => nmt.language === sL.code))

@@ -30,7 +30,7 @@ o.spec("UserDataExportTest", function () {
 
 		loginsMock = object()
 		when(loginsMock.getUserController()).thenReturn({
-			reloadCustomer: () =>
+			loadCustomer: () =>
 				Promise.resolve(
 					createTestEntity(CustomerTypeRef, {
 						userGroups: userGroupsId,

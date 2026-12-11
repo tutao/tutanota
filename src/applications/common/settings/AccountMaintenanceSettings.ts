@@ -283,7 +283,7 @@ export class AccountMaintenanceSettings implements Component<AccountMaintenanceS
 	private updateAuditLog(): Promise<void> {
 		return locator.logins
 			.getUserController()
-			.reloadCustomer()
+			.loadCustomer()
 			.then((customer) => {
 				this.customer = customer
 

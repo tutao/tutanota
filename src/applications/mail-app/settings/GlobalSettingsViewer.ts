@@ -432,7 +432,7 @@ export class GlobalSettingsViewer implements UpdatableSettingsViewer {
 		available: Array<GroupData>
 		selected: GroupData | null
 	}> {
-		const customer = await locator.logins.getUserController().reloadCustomer()
+		const customer = await locator.logins.getUserController().loadCustomer()
 		const teamMailGroups = await loadEnabledTeamMailGroups(customer)
 		const userMailGroups = await loadEnabledUserMailGroups(customer)
 		const allMailGroups = teamMailGroups.concat(userMailGroups)

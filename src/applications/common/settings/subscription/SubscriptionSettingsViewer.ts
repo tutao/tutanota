@@ -803,7 +803,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	private async updateBookings(): Promise<void> {
 		const userController = locator.logins.getUserController()
 
-		const customer = await userController.reloadCustomer()
+		const customer = await userController.loadCustomer()
 		let customerInfo: CustomerInfo
 		try {
 			customerInfo = await userController.loadCustomerInfo()

@@ -49,7 +49,7 @@ o.spec("ReferralLinkNews", function () {
 		replace(userController, "user", user)
 		replace(user, "customer", timestampToGeneratedId(0))
 		replace(customer, "referralCode", "referralCodeId")
-		when(userController.reloadCustomer()).thenResolve(customer)
+		when(userController.loadCustomer()).thenResolve(customer)
 
 		referralLinkNews = new ReferralLinkNews(newsModel, dateProvider, userController)
 	})

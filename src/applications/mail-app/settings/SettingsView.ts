@@ -838,7 +838,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 	}
 
 	private async updateShowBusinessSettings() {
-		this.showBusinessSettings((await this.logins.getUserController().reloadCustomer()).businessUse === true)
+		this.showBusinessSettings((await this.logins.getUserController().loadCustomer()).businessUse === true)
 	}
 
 	async onEntityUpdatesReceived<T>(updates: ReadonlyArray<EntityUpdateData>, eventOwnerGroupId: Id): Promise<void> {
@@ -1013,7 +1013,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 
 	async _makeKnowledgeBaseFolders(): Promise<Array<SettingsFolder<void>>> {
 		const userController = this.logins.getUserController()
-		const customer = await userController.reloadCustomer()
+		const customer = await userController.loadCustomer()
 
 		if (isCustomizationEnabledForCustomer(customer, FeatureType.KnowledgeBase)) {
 			const templateMemberships = (this.logins.getUserController() && this.logins.getUserController().getTemplateMemberships()) || []
@@ -1044,7 +1044,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 	}
 
 	private async updateShowAffiliateSettings() {
-		const customer = await this.logins.getUserController().reloadCustomer()
+		const customer = await this.logins.getUserController().loadCustomer()
 		this.showAffiliateSettings =
 			isCustomizationEnabledForCustomer(customer, FeatureType.AffiliatePartner) && !this.logins.isEnabled(FeatureType.SolutionPartner)
 	}

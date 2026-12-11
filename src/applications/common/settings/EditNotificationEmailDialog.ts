@@ -40,7 +40,7 @@ import { memoized } from "../../../ui/utils/memoized"
 
 export function showAddOrEditNotificationEmailDialog(userController: UserController, selectedNotificationLanguage?: string) {
 	let existingTemplate: NotificationMailTemplate | undefined = undefined
-	userController.reloadCustomer().then((customer) => {
+	userController.loadCustomer().then((customer) => {
 		if (customer.properties) {
 			const customerProperties = new LazyLoaded(() => locator.entityClient.load(CustomerPropertiesTypeRef, idToElementId(neverNull(customer.properties))))
 			return customerProperties

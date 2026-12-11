@@ -528,7 +528,7 @@ export async function createAccount(data: UpgradeSubscriptionData | SignupViewMo
 
 	if (!data.customer || !data.accountingInfo) {
 		const userController = locator.logins.getUserController()
-		data.customer = await userController.reloadCustomer()
+		data.customer = await userController.loadCustomer()
 		const customerInfo = await userController.loadCustomerInfo()
 		data.accountingInfo = await locator.entityClient.load(AccountingInfoTypeRef, idToElementId(customerInfo.accountingInfo))
 	}

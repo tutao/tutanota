@@ -56,7 +56,7 @@ export class GroupListView implements UpdatableSettingsViewer {
 		this.listId = new LazyLoaded(() => {
 			return locator.logins
 				.getUserController()
-				.reloadCustomer()
+				.loadCustomer()
 				.then((customer) => {
 					return customer.teamGroups
 				})
