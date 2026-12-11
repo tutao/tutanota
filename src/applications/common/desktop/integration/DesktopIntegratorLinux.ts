@@ -32,7 +32,7 @@ export class DesktopIntegratorLinux implements DesktopIntegrator {
 		this.DATA_HOME = process.env.XDG_DATA_HOME || path.join(app.getPath("home"), ".local/share")
 		this.CONFIG_HOME = process.env.XDG_CONFIG_HOME || path.join(app.getPath("home"), ".config")
 		this.executablePath = process.execPath
-		this.packagePath = process.env.APPIMAGE ? process.env.APPIMAGE : process.execPath
+		this.packagePath = getLinuxPackagePath()
 		this.autoLaunchPath = path.join(this.CONFIG_HOME, `autostart/${app.name}.desktop`)
 		this.desktopFilePath = path.join(this.DATA_HOME, `applications/${app.name}.desktop`)
 		this.iconTargetDir64 = path.join(this.DATA_HOME, `icons/hicolor/64x64/apps/`)
@@ -255,6 +255,13 @@ TryExec=${this.packagePath}`
 			await this.integrate()
 		}
 	}
+}
+
+export const LINUX_PACKAGE_PATH_OVERRIDE_ENV = "TUTA_DESKTOP_EXEC"
+
+// override with the env if set, otherwise the AppImage, otherwise the executable.
+export function getLinuxPackagePath(): string {
+	return process.env[LINUX_PACKAGE_PATH_OVERRIDE_ENV] || process.env.APPIMAGE || process.execPath
 }
 
 function logExecFile(err: ExecFileException | null, stdout: string, stderr: string) {
