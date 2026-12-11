@@ -719,7 +719,8 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 		// On mobile Drive apps, there is currently no way to get back from of the onboarding view,
 		// as the sidebar is not populated at this point in time.
 		// To make users feel less pressured to upgrade, we are offering a way to go back to the account selector.
-		const showLogoutButton = ClientDetectorSingleton.clientDetector.isDriveApp()
+		// Also, we are hiding the upgrade button in these scenarios, as payment from Drive app is still unclear.
+		const isDriveApp = ClientDetectorSingleton.clientDetector.isDriveApp()
 
 		return m(
 			".height-100p.flex.justify-center.items-center.surface-container-background",
@@ -763,7 +764,7 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 							),
 							m(
 								".mt-24.flex.row.justify-center.wrap.gap-8",
-								showLogoutButton
+								isDriveApp
 									? m(SecondaryButton, {
 											label: "switchAccount_action",
 											onclick: () => m.route.set(LogoutUrl),
@@ -794,20 +795,19 @@ class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
 							),
 							m(
 								".mt-24.flex.row.justify-center.wrap.gap-8",
-								showLogoutButton
+								isDriveApp
 									? m(SecondaryButton, {
 											label: "switchAccount_action",
 											onclick: () => m.route.set(LogoutUrl),
 											width: "flex",
 										})
-									: null,
-								m(PrimaryButton, {
-									label: "driveUpgradeForOpenBeta_action",
-									onclick: () => {
-										attrs.onUpgrade()
-									},
-									width: "flex",
-								} satisfies PrimaryButtonAttrs),
+									: m(PrimaryButton, {
+											label: "driveUpgradeForOpenBeta_action",
+											onclick: () => {
+												attrs.onUpgrade()
+											},
+											width: "flex",
+										} satisfies PrimaryButtonAttrs),
 							),
 						],
 			),
