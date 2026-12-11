@@ -1297,11 +1297,14 @@ class MailLocator implements CommonLocator {
 		const areAllFilesMail = files.every((file) => file.mimeType === MAIL_MIME_TYPES.EML || file.mimeType === MAIL_MIME_TYPES.MBOX)
 
 		if (areAllFilesMail) {
-			const { importEmlFilesIntoFolder } = await import("./mail/view/EmlImport.js")
-			await importEmlFilesIntoFolder(
-				files.map((file) => file.location),
-				null,
-			)
+			const { importEmlFilesIntoFolder, showImportedMail } = await import("./mail/view/EmlImport.js")
+			const fileUris = files.map((file) => file.location)
+			const finalState = await importEmlFilesIntoFolder(fileUris, null)
+			if (finalState != null && fileUris.length === 1 && parseInt(finalState.successfulMails) === 1) {
+				// the file may be open in an .eml window, its job is done now
+				if (this.desktopSystemFacade != null) await this.desktopSystemFacade.closeEmlWindows(fileUris[0])
+				await showImportedMail(finalState)
+			}
 		} else if (areAllFilesVCard) {
 			const importer = await this.contactImporter()
 			const { parseContacts } = await import("./contacts/ContactImporter.js")

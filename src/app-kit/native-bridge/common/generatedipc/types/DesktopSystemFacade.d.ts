@@ -40,4 +40,9 @@ export interface DesktopSystemFacade {
 	 * Asks the main app window to import the .eml file of the sending .eml window. The user has to log in there if they are not logged in already.
 	 */
 	importEmlFromWindow(): Promise<void>
+
+	/**
+	 * Closes the standalone .eml windows that were opened for the file. Called by the app window after the file was imported.
+	 */
+	closeEmlWindows(fileUrl: string): Promise<void>
 }

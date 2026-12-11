@@ -36,6 +36,10 @@ export class DesktopSystemFacadeReceiveDispatcher {
 			case "importEmlFromWindow": {
 				return this.facade.importEmlFromWindow()
 			}
+			case "closeEmlWindows": {
+				const fileUrl: string = arg[0]
+				return this.facade.closeEmlWindows(fileUrl)
+			}
 		}
 	}
 }

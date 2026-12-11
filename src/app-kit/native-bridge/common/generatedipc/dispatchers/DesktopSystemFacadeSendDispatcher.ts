@@ -34,4 +34,7 @@ export class DesktopSystemFacadeSendDispatcher implements DesktopSystemFacade {
 	async importEmlFromWindow(...args: Parameters<DesktopSystemFacade["importEmlFromWindow"]>) {
 		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "importEmlFromWindow", ...args])
 	}
+	async closeEmlWindows(...args: Parameters<DesktopSystemFacade["closeEmlWindows"]>) {
+		return this.transport.invokeNative("ipc", ["DesktopSystemFacade", "closeEmlWindows", ...args])
+	}
 }

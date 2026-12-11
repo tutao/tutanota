@@ -5,7 +5,7 @@ import { Styles } from "../../../../ui/styles.js"
 import { applyDarkThemeFix } from "./MailGuiUtils.js"
 import { responsiveCardHMargin, responsiveCardHPadding } from "../../../../ui/cards.js"
 import { AttachmentBubble, getAttachmentType } from "../../../../ui/AttachmentBubble.js"
-import { formatDateWithWeekdayAndTime } from "../../../../ui/utils/Formatter.js"
+import { formatDateWithWeekday, formatDateWithWeekdayAndYear, formatTime } from "../../../../ui/utils/Formatter.js"
 import { getMailAddressDisplayText, MailBundleRecipient } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import type { DataFile } from "../../../../entities/tutanota/Utils.js"
 import { mailCard, mailCardFooter, mailCardScroller } from "./MailCards.js"
@@ -102,8 +102,16 @@ export class EmlMailViewer implements Component<EmlMailViewerAttrs> {
 			m(".small.text-break", sender),
 			m(".flex", [
 				m(".small.text-break.flex-grow", lang.get("to_label") + ": " + recipients.map(this.displayText).join(", ")),
-				mail.date ? m(".small.font-weight-600.no-wrap.ml-8", { style: { color: theme.on_surface } }, formatDateWithWeekdayAndTime(mail.date)) : null,
+				mail.date ? this.renderDate(mail.date) : null,
 			]),
+		])
+	}
+
+	// same as in MailViewerHeader: the short date when viewing, the date with year when printing
+	private renderDate(date: Date): Children {
+		return m(".small.font-weight-600.selectable.no-wrap.ml-8", { style: { color: theme.on_surface } }, [
+			m(".noprint", `${formatDateWithWeekday(date)} • ${formatTime(date)}`),
+			m(".noscreen", `${formatDateWithWeekdayAndYear(date)} • ${formatTime(date)}`),
 		])
 	}
 
@@ -115,7 +123,7 @@ export class EmlMailViewer implements Component<EmlMailViewerAttrs> {
 		const { attachments } = attrs.mail
 		if (attachments.length === 0) return null
 		return m(
-			".flex.flex-wrap.gap-8.mt-8",
+			".flex.flex-wrap.gap-12.mt-8.mb-8",
 			{ class: responsiveCardHMargin() },
 			attachments.map((file) => this.renderAttachment(file, attrs)),
 		)

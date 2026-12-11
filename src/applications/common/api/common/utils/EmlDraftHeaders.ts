@@ -1,13 +1,13 @@
-// This module has no dependencies on purpose: it is used by the export (main thread) and by the EML parser (desktop), see ImportProgressAction.
+// NO dependencies on purpose: used by the main thread(export) and by desktop(EML parser), see ImportProgressAction.
 
-/** Written by the Tuta EML export for mails that are drafts, so that they can be imported as drafts again. */
+/** header to mark e-mails as drafts. */
 export const TUTA_DRAFT_HEADER = "X-Tuta-Draft"
 
 /**
- * Whether the headers of an .eml mail say that the mail is a draft. Known markers:
+ * Check if headers indicate a draft eml:
  * Tuta (X-Tuta-Draft: 1), Outlook/Exchange (X-Unsent: 1), Thunderbird (X-Mozilla-Draft-Info), Apple Mail (X-Uniform-Type-Identifier: com.apple.mail-draft)
  * and Gmail takeout (a "Drafts" label in X-Gmail-Labels).
- * @param headers the keys are compared case-insensitively
+ * @param headers Header array from postal-mime interpreted as readonly array
  */
 export function isDraftFromHeaders(headers: ReadonlyArray<{ key: string; value: string }>): boolean {
 	return headers.some(({ key, value }) => {

@@ -1,8 +1,9 @@
-import { type ImportFileMailState, ImportFileMailStateTypeRef, type MailSet } from "@tutao/entities/tutanota"
+import m from "mithril"
+import { ImportedFileMailTypeRef, type ImportFileMailState, ImportFileMailStateTypeRef, type MailSet, MailSetEntryTypeRef } from "@tutao/entities/tutanota"
 import { FileImportStatus, MailSetKind } from "../../../../entities/tutanota/Utils.js"
 import { UpgradePromptType } from "../../../../platform-kit/app-env"
 import { assertNotNull } from "../../../../platform-kit/utils"
-import { elementIdToId } from "../../../../platform-kit/meta"
+import { elementIdPart, elementIdToId } from "../../../../platform-kit/meta"
 import { showSnackBar } from "../../../../ui/base/SnackBar.js"
 import { ImportErrorCategories, MailImportError } from "../../../common/api/common/error/MailImportError.js"
 import type { MailboxDetail } from "../../../common/mailFunctionality/MailboxModel.js"
@@ -92,6 +93,20 @@ export async function importEmlFilesIntoFolder(fileUris: ReadonlyArray<string>, 
 	const finalState = await mailLocator.entityClient.load(ImportFileMailStateTypeRef, stateId)
 	if (parseInt(finalState.failedMails) > 0) showSnackBar({ message: "someMailFailedImport_msg" })
 	return finalState
+}
+
+/**
+ * Shows the mail that was imported from an .eml file in the folder it was imported into.
+ * Does nothing unless the import finished and imported a mail.
+ */
+export async function showImportedMail(finalState: ImportFileMailState): Promise<void> {
+	if (parseInt(finalState.status) !== FileImportStatus.Finished || parseInt(finalState.successfulMails) === 0) return
+
+	//As this imports just one state, it is safe to attempt to destructure it and have a loadAll call for the set.
+	const [importedMail] = await mailLocator.entityClient.loadAll(ImportedFileMailTypeRef, finalState.importedMails)
+	if (importedMail == null) return
+	const mailSetEntry = await mailLocator.entityClient.load(MailSetEntryTypeRef, importedMail.mailSetEntry)
+	m.route.set("/mail/" + elementIdPart(finalState.targetFolder) + "/" + elementIdPart(mailSetEntry.mail))
 }
 
 async function targetForFolder(folder: MailSet): Promise<EmlImportTarget | null> {
