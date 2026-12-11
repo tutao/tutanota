@@ -202,14 +202,15 @@ export class CalendarEventsRepository {
 		this.daysToEvents(newMap)
 	}
 
-	private removeDaysForEvent(id: IdTuple): void {
-		const newMap = this.cloneEvents()
-
-		for (const dayEvents of newMap.values()) {
-			findAllAndRemove(dayEvents, (e) => isSameId(e.event._id, id))
+	private removeEventWithIdFromDaysToEvents(daysToEvents: DaysToEvents, id: IdTuple): boolean {
+		let didRemoveEvent = false
+		const shouldRemoveEvent = (e: EventWrapper) => isSameId(e.event._id, id)
+		for (const dayEvents of daysToEvents.values()) {
+			if (findAllAndRemove(dayEvents, shouldRemoveEvent)) {
+				didRemoveEvent = true
+			}
 		}
-
-		this.daysToEvents(newMap)
+		return didRemoveEvent
 	}
 
 	/**
@@ -298,7 +299,10 @@ export class CalendarEventsRepository {
 				throw e
 			}
 		} else if (update.operation === OperationType.DELETE) {
-			this.removeDaysForEvent([update.instanceListId!, update.instanceId])
+			const daysToEvents = this.daysToEvents()
+			if (this.removeEventWithIdFromDaysToEvents(daysToEvents, [update.instanceListId!, update.instanceId])) {
+				this.daysToEvents(daysToEvents)
+			}
 		}
 	}
 
@@ -380,14 +384,14 @@ export class CalendarEventsRepository {
 		const contacts = await this.entityClient.loadAll(ContactTypeRef, listId)
 
 		const daysToEvents = this.daysToEvents()
-		let didUpdateEventMap = false
+		let didUpdateDaysToEvents = false
 		const userId = this.logins.getUserController().userId
 		for (const contact of contacts) {
 			if (this.createBirthdayForContact(contact, userId, daysToEvents)) {
-				didUpdateEventMap = true
+				didUpdateDaysToEvents = true
 			}
 		}
-		if (didUpdateEventMap) {
+		if (didUpdateDaysToEvents) {
 			this.daysToEvents(daysToEvents)
 		}
 		this.areContactsBirthdaysLoaded = true
@@ -395,23 +399,23 @@ export class CalendarEventsRepository {
 
 	async handleContactEvent(operation: OperationType, id: IdTuple) {
 		if (await this.canLoadBirthdaysCalendar()) {
-			let didUpdateEventMap = false
+			let didUpdateDaysToEvents = false
 			const daysToEvents = this.daysToEvents()
 
 			if (operation === OperationType.CREATE) {
 				const contact = await this.contactModel.loadContactFromId(id)
-				didUpdateEventMap = this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)
+				didUpdateDaysToEvents = this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)
 			} else if (operation === OperationType.UPDATE) {
 				const contact = await this.contactModel.loadContactFromId(id)
-				didUpdateEventMap = this.removeBirthdaysForContact(id, daysToEvents)
+				didUpdateDaysToEvents = this.removeBirthdaysForContact(id, daysToEvents)
 				if (this.createBirthdayForContact(contact, this.logins.getUserController().userId, daysToEvents)) {
-					didUpdateEventMap = true
+					didUpdateDaysToEvents = true
 				}
 			} else if (operation === OperationType.DELETE) {
-				didUpdateEventMap = this.removeBirthdaysForContact(id, daysToEvents)
+				didUpdateDaysToEvents = this.removeBirthdaysForContact(id, daysToEvents)
 			}
 
-			if (didUpdateEventMap) {
+			if (didUpdateDaysToEvents) {
 				this.daysToEvents(daysToEvents)
 			}
 		}
@@ -463,21 +467,21 @@ export class CalendarEventsRepository {
 
 		this.monthToBirthdayEventProgenitors[birthdayMonth].push(birthdayEventProgenitor)
 
-		let didUpdateEventMap = false
+		let didUpdateDaysToEvents = false
 		for (const yyyymm of this.loadedMonths) {
 			const yearMonth = YearMonth.decodeFromNumber(yyyymm)
 			if ((yearMonth.year === UNKNOWN_BIRTH_YEAR_PLACEHOLDER || yearMonth.year >= birthYear) && yearMonth.month === birthdayMonth) {
 				if (this.addBirthdayOccurrenceToEventMap(yearMonth, birthdayEventProgenitor, daysToEvents)) {
-					didUpdateEventMap = true
+					didUpdateDaysToEvents = true
 				}
 			}
 		}
 
-		return didUpdateEventMap
+		return didUpdateDaysToEvents
 	}
 
 	private removeBirthdaysForContact(contactId: IdTuple, daysToEvents: Map<number, EventWrapper[]>): boolean {
-		let didUpdateEventMap = false
+		let didUpdateDaysToEvents = false
 
 		const encodedContactId = stringToBase64(contactId.join("/"))
 
@@ -487,8 +491,9 @@ export class CalendarEventsRepository {
 
 			for (const birthdayEventProgenitor of oldBirthdayEventProgenitors) {
 				if (getElementId(birthdayEventProgenitor).includes(encodedContactId)) {
-					this.removeDaysForEvent(birthdayEventProgenitor._id)
-					didUpdateEventMap = true
+					if (this.removeEventWithIdFromDaysToEvents(daysToEvents, birthdayEventProgenitor._id)) {
+						didUpdateDaysToEvents = true
+					}
 				} else {
 					newBirthdayEventProgenitors.push(birthdayEventProgenitor)
 				}
@@ -497,7 +502,7 @@ export class CalendarEventsRepository {
 			this.monthToBirthdayEventProgenitors[month] = newBirthdayEventProgenitors
 		}
 
-		return didUpdateEventMap
+		return didUpdateDaysToEvents
 	}
 
 	private addBirthdayOccurrenceToEventMap(yearMonth: YearMonth, birthdayEventProgenitor: CalendarEvent, daysToEvents: Map<number, EventWrapper[]>): boolean {
