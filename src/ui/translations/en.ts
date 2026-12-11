@@ -2723,6 +2723,8 @@ export default {
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
 		"zoomOut_action": "Zoom Out",
-		"resubscribeDialog_msg": "Starting today, you will resubscribe to your old plan: {plan} {period}.\n\nAll subscription details will be displayed by your subscription provider (App Store or Google Play) in the pop-up windows that follow.\n\nPlease review them carefully before confirming."
+		"resubscribeDialog_msg": "Starting today, you will resubscribe to your old plan: {plan} {period}.\n\nAll subscription details will be displayed by your subscription provider (App Store or Google Play) in the pop-up windows that follow.\n\nPlease review them carefully before confirming.",
+		"enterYourPassword_title": "Enter your password",
+		"authenticate_action": "Authenticate",
 	}
 }

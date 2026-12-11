@@ -2723,6 +2723,8 @@ export default {
 		"yourMessage_label": "Deine Nachricht",
 		"zoomIn_action": "Hereinzoomen",
 		"zoomOut_action": "Herauszoomen",
-		"resubscribeDialog_msg": "Dein Abonnement ändert sich ab heute zu deinem alten Plan: {plan} {period}.\n\nAlle Abo-Details werden dir von deinem Abo-Anbieter (App Store oder Google Play) in den im Anschluss folgenden Pop-Up Fenster angezeigt.\n\nBitte lies sie sorgfältig durch, bevor du bestätigst."
+		"resubscribeDialog_msg": "Dein Abonnement ändert sich ab heute zu deinem alten Plan: {plan} {period}.\n\nAlle Abo-Details werden dir von deinem Abo-Anbieter (App Store oder Google Play) in den im Anschluss folgenden Pop-Up Fenster angezeigt.\n\nBitte lies sie sorgfältig durch, bevor du bestätigst.",
+		"enterYourPassword_title": "Passwort eingeben",
+		"authenticate_action": "Authentifizieren",
 	}
 }

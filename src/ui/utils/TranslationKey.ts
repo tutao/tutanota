@@ -2722,3 +2722,5 @@ export type TranslationKeyType =
 	| "editSpamRule_action"
 	| "emptyString_msg"
 	| "resubscribeDialog_msg"
+	| "enterYourPassword_title"
+	| "authenticate_action"
