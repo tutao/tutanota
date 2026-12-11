@@ -105,6 +105,8 @@ import { NotFoundError, PayloadTooLargeError } from "@tutao/rest-client/error"
 import { clone, IDENTITY_FIELDS, TECHNICAL_FIELDS } from "@tutao/meta"
 import { PluginManager } from "../../../../../plugin-kit/plugin-manager/PluginManager"
 import { cleanMailAddress } from "../../../../../ui/utils/FormatUtils"
+import { lang } from "../../../../../ui/utils/LanguageViewModel"
+import { DateTime } from "luxon"
 
 /** the type of the event determines which edit operations are available to us. */
 export const enum EventType {
@@ -519,7 +521,14 @@ export function createCalendarEventFromEditResult(models: CalendarEventEditModel
 			// Valid: do nothing
 			break
 		case CalendarEventWhenModelInvalidReason.InvalidEndBeforeStart:
-			throw new UserError("fromAfterToError_msg")
+			// TODO(gg): There seems to be a convention of smuggling extra data via custom translation data? 👎
+			const format = (dt: DateTime) => `${dt.toLocaleString(DateTime.DATETIME_FULL_WITH_SECONDS)} (${dt.toMillis()})`
+			throw new UserError(
+				lang.makeTranslation(
+					"fromAfterToError_msg",
+					`${lang.get("from_label")}: ${format(models.whenModel.getStartDateTime())}\n${lang.get("to_label")}: ${format(models.whenModel.getEndDateTime())}`,
+				),
+			)
 		case CalendarEventWhenModelInvalidReason.TimesInHourSkippedWhenChangingToDST:
 			throw new UserError("timesInHourSkippedWhenChangingToDSTError_msg")
 		default:
