@@ -60,7 +60,7 @@
 		"postal-mime": "2.7.4",
 		"qrcode-svg": "1.1.0",
 		"squire-rte": "2.2.7",
-		"undici": "8.11.2"
+		"undici": "8.14.1"
 	},
 	"optionalDependencies": {
 		"dmg-license": "1.0.11"

@@ -2176,13 +2176,13 @@
 	},
 	"node_modules/cross-spawn/lib/util/resolveCommand.js": {
 		"who": "ivk",
-		"when": "2025-07-01",
-		"hash": "e525fe739aba01cf5eee6473df449cdda93df6266effa8eae0fcfb9a4e6c5de6"
+		"when": "2026-12-11",
+		"hash": "34480358d5be44e7349b78ce7fcad57f85b3264408b5333acd4455297e12fdfe"
 	},
 	"node_modules/cross-spawn/lib/util/escape.js": {
 		"who": "ivk",
-		"when": "2025-07-01",
-		"hash": "5d61b2829e0e7912874e1e664146554d0cd02fd5524abf4ea59a879f0fc30675"
+		"when": "2026-12-11",
+		"hash": "7009f31c0a9a8a40efd61445b79558de47da9dc8c30b405c02d8b49902d649f7"
 	},
 	"node_modules/shebang-regex/index.js": {
 		"who": "ivk",
@@ -2196,13 +2196,13 @@
 	},
 	"node_modules/cross-spawn/lib/util/readShebang.js": {
 		"who": "ivk",
-		"when": "2025-07-01",
-		"hash": "b05ba732e167fcf9a4fd67ebb4a5c28cca4712a36376c0b0f2e4e1d37e7f18d2"
+		"when": "2026-12-11",
+		"hash": "db43f4cd694638b5bc9d2f5ce8d215d1a1a6780ceeffec6412327098b52bbee9"
 	},
 	"node_modules/cross-spawn/lib/parse.js": {
 		"who": "ivk",
-		"when": "2025-07-01",
-		"hash": "0a67601365a3ae413653c8c9d3c6bff2202861e1eb8b5d28bf46d4812a4465ea"
+		"when": "2026-12-11",
+		"hash": "4cc73d1db3c3141d7df45e8141743079878216bdc9e3efbf4bc1b793acc32b1d"
 	},
 	"node_modules/cross-spawn/lib/enoent.js": {
 		"who": "ivk",
@@ -8585,9 +8585,9 @@
 		"hash": "94772d86a718ebeefa1273918175b3816fa051a4d544ce565bcc53c58d5fc74f"
 	},
 	"node_modules/brace-expansion/dist/commonjs/index.js": {
-		"who": "ivk,usa",
-		"when": "2026-10-06",
-		"hash": "8d1ea713e1dd03f52783bbceea9d85815a3587134d1936ea16257dea83884f15"
+		"who": "ivk",
+		"when": "2026-12-11",
+		"hash": "e0ede97c712339a70bae2c96c675b1ffd30052bdf57f37f5a97b5945c40a9ae6"
 	},
 	"node_modules/@electron/fuses/node_modules/fs-extra/lib/fs/index.js": {
 		"who": "ivk",
@@ -8841,8 +8841,8 @@
 	},
 	"node_modules/tar/dist/commonjs/index.min.js": {
 		"who": "ivk",
-		"when": "2026-10-06",
-		"hash": "b9464172723801f6ad013a1a819b5f31838753559d56c879202d7fb3c1326167"
+		"when": "2026-12-11",
+		"hash": "18755e0f4ea541abade2e1aaedc3c6e5d905c56aab43f4430b80809f4740bdca"
 	},
 	"node_modules/unzipper/lib/PullStream.js": {
 		"who": "ivk",
