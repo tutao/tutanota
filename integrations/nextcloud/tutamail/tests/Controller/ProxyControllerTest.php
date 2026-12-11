@@ -114,6 +114,63 @@ class ProxyControllerTest extends TestCase
 
 		$this->assertSame(200, $result->getStatus());
 	}
+	// --- test username patterns ---
+
+    #[DataProvider('validPutPathProvider')]
+	public function testProxyPutAllowsValidUserIds(string $path): void {
+        $this->configureRequest('PUT', 'https://app.tuta.com');
+        $client = $this->createMock(IClient::class);
+        $client->expects($this->once())->method('request')->willReturn($this->stubJsonResponse('{}'));
+        $this->clientService->method('newClient')->willReturn($client);
+
+        $result = $this->controller->proxyPUT($path);
+
+        $this->assertSame(200, $result->getStatus());
+	}
+
+
+    #[DataProvider('invalidPutPathProvider')]
+	public function testProxyPutRejectsInvalidUserIds(string $path): void {
+    	$this->configureRequest('PUT', 'https://app.tuta.com');
+    	$this->expectException(ForbiddenProxyPathException::class);
+    	$this->controller->proxyPUT($path);
+	}
+
+
+	public static function validPutPathProvider(): array {
+    return [
+            'simple'              => ['remote.php/dav/files/alice/doc.txt'],
+            'single char'         => ['remote.php/dav/files/a/doc.txt'],
+            'inner space'         => ['remote.php/dav/files/Alice Smith/a/b.txt'],
+            'at sign'             => ['remote.php/dav/files/user@name/Documents/file.txt'],
+            'email style'         => ['remote.php/dav/files/user@example.com/f'],
+            'apostrophe'          => ['remote.php/dav/files/o\'brien/f'],
+            'dot hyphen under'    => ['remote.php/dav/files/john.doe-1_x/f'],
+            'leading dot'         => ['remote.php/dav/files/.hidden/f'],
+            'three dots'          => ['remote.php/dav/files/.../f'],
+            '64 chars'            => ['remote.php/dav/files/' . str_repeat('a', 64) . '/f'],
+        ];
+	}
+
+	public static function invalidPutPathProvider(): array {
+    return [
+            '65 chars'            => ['remote.php/dav/files/' . str_repeat('a', 65) . '/f'],
+            'single dot'          => ['remote.php/dav/files/./f'],
+            'double dot'          => ['remote.php/dav/files/../f'],
+            'traversal'           => ['remote.php/dav/files/../../etc/passwd'],
+            'empty id'            => ['remote.php/dav/files//f'],
+            'leading space'       => ['remote.php/dav/files/ alice/f'],
+            'trailing space'      => ['remote.php/dav/files/alice /f'],
+            'exclamation mark'    => ['remote.php/dav/files/ali!ce/f'],
+            'hash'                => ['remote.php/dav/files/ali#ce/f'],
+            'non-ascii'           => ['remote.php/dav/files/ünïcode/f'],
+            'url encoded'         => ['remote.php/dav/files/alice%40example.com/f'],
+            'newline'             => ["remote.php/dav/files/ali\nce/f"],
+            'no trailing slash'   => ['remote.php/dav/files/alice'],
+            'other endpoint'      => ['remote.php/dav/trashbin/alice/f'],
+            'empty file part'     => ['remote.php/dav/files/alice/'],
+        ];
+	}
 
 	// --- Origin allowlist ---
 
@@ -148,7 +205,7 @@ class ProxyControllerTest extends TestCase
 		$controller = new ProxyController('tutamail', $this->request, $clientService, $this->urlGenerator);
 
 		$this->expectException(ForbiddenOriginException::class);
-		$controller->proxyPOST('index.php/login/v2');
+		$controller->proxyPOST('ocs/v2.php/apps/spreed/api/v4/room');
 	}
 
 	public function testHandleCorsMissingOriginThrowsPreflightException(): void

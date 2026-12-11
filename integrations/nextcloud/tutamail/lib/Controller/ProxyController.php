@@ -17,6 +17,7 @@ class ProxyController extends Controller
 {
 
 	public const PROXY_AUTHORIZATION_HEADER = 'X-Tuta-Authorization';
+	private const USER_ID = "(?!\.{1,2}/)[a-zA-Z0-9_.@'-](?:[a-zA-Z0-9 _.@'-]{0,62}[a-zA-Z0-9_.@'-])?";
 	private IClientService $clientService;
 	private IURLGenerator $urlGenerator;
 	public static array $ALLOWED_ORIGINS = [
@@ -36,7 +37,7 @@ class ProxyController extends Controller
 			],
 			'PUT' => [
 			        // valid characters for user names: alphabets,numerics,dot(.), hyphen(-), space( )
-					'/^remote\.php\/dav\/files\/[a-z_0-9A-Z -\.]*\/.*/',
+					'#^remote\.php/dav/files/' . self::USER_ID . '/.*#',
 			]
 	];
 
@@ -226,7 +227,9 @@ class ProxyController extends Controller
 		$method = $this->request->getMethod();
 		$normalizedUrl = trim($targetUrl, '/');
 
-        // Special case: allow Login Flow v2 POST
+        // We always proxy the login request so we could rewrite the user agent to "Tuta App".
+        // Since the login flow can be initiated from the tutamail app inside nextcloud, we allow
+        // to allow all origins.
         $login = ($method === 'POST' && str_starts_with($normalizedUrl, 'index.php/login/v2'));
         $host = parse_url($origin, PHP_URL_HOST);
         if (!in_array($host, ProxyController::$ALLOWED_ORIGINS, true) && !$login) {
