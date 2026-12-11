@@ -117,7 +117,7 @@ import {
 	isUpdateForTypeRef,
 	ListenerPriority,
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { EncryptionAuthStatus, FeatureType, MailAuthenticationStatus, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
+import { EncryptionAuthStatus, EnvProviderSingleton, FeatureType, MailAuthenticationStatus, ProgrammingError } from "@tutao/app-env"
 import { OperationProgressTracker } from "../../../common/api/main/OperationProgressTracker"
 import { SyncListener, SyncTracker } from "../../../common/api/main/SyncTracker"
 import { PosRect } from "../../../../ui/utils/PosRect"
@@ -1694,5 +1694,9 @@ export class MailViewerViewModel {
 
 	getSpamFilterBehaviorSetting() {
 		return (this.mailboxProperties?.spamFilterBehavior ?? SpamFilterBehavior.DEFAULT) as SpamFilterBehavior
+	}
+
+	shouldSuggestSpamFilterSettings(): boolean {
+		return this.getSpamFilterBehaviorSetting() === SpamFilterBehavior.STRICT && this.getFolderInfo()?.folderType === MailSetKind.SPAM
 	}
 }
