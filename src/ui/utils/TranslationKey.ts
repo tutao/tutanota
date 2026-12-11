@@ -2720,3 +2720,5 @@ export type TranslationKeyType =
 	| "offlineDbError_msg"
 	| "editSpamRule_action"
 	| "emptyString_msg"
+	| "enterYourPassword_title"
+	| "authenticate_action"

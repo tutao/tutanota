@@ -2721,6 +2721,8 @@ export default {
 		"yourFolders_action": "DEINE ORDNER",
 		"yourMessage_label": "Deine Nachricht",
 		"zoomIn_action": "Hereinzoomen",
-		"zoomOut_action": "Herauszoomen"
+		"zoomOut_action": "Herauszoomen",
+		"enterYourPassword_title": "Passwort eingeben",
+		"authenticate_action": "Authentifizieren",
 	}
 }
