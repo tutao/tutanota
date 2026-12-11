@@ -6,7 +6,6 @@ import {
 	addDaysForRecurringEvent,
 	generateBirthdayEventId,
 	generateUid,
-	getEncodedContactIdFromBirthdayEvent,
 	getEventEnd,
 	getEventStart,
 	isBirthdayEvent,
@@ -17,7 +16,7 @@ import { getElementId, getListId, idToElementId, isSameId, isSameSingleId, listI
 import { DateTime } from "luxon"
 import { CalendarFacade } from "../../api/worker/facades/lazy/CalendarFacade.js"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient.js"
-import { deepEqual, findAllAndRemove, isNotEmpty, stringToBase64 } from "@tutao/utils"
+import { deepEqual, findAllAndRemove, getFromMap, isNotEmpty, stringToBase64 } from "@tutao/utils"
 import { TutanotaConstants } from "@tutao/app-env"
 import { NotAuthorizedError, NotFoundError } from "@tutao/rest-client/error"
 import { EventController } from "../../api/main/EventController.js"
@@ -489,6 +488,7 @@ export class CalendarEventsRepository {
 			for (const birthdayEventProgenitor of oldBirthdayEventProgenitors) {
 				if (getElementId(birthdayEventProgenitor).includes(encodedContactId)) {
 					this.removeDaysForEvent(birthdayEventProgenitor._id)
+					didUpdateEventMap = true
 				} else {
 					newBirthdayEventProgenitors.push(birthdayEventProgenitor)
 				}
@@ -518,20 +518,8 @@ export class CalendarEventsRepository {
 			return false
 		}
 		const birthdayDay = birthdayEventProgenitor.startTime.getUTCDate()
-
 		const daysToEventsKey = getDaysToEventsKey(yearMonth.year, birthdayMonth, birthdayDay)
-		let eventsOnDay = daysToEvents.get(daysToEventsKey)
-		if (!eventsOnDay) {
-			eventsOnDay = []
-			daysToEvents.set(daysToEventsKey, eventsOnDay)
-		}
-		// Remove any pre-existing birthday events on the day to avoid duplicates
-		const encodedContactId = getEncodedContactIdFromBirthdayEvent(birthdayEventProgenitor)
-		if (encodedContactId === null) {
-			console.warn(`Could not get encoded contact ID from birthday event id=${JSON.stringify(birthdayEventProgenitor._id)}`)
-		} else {
-			findAllAndRemove(eventsOnDay, (eventWrapper) => getElementId(eventWrapper.event).includes(encodedContactId))
-		}
+		const eventsOnDay = getFromMap(daysToEvents, daysToEventsKey, () => [])
 
 		let event: CalendarEvent
 		if (yearMonth.year === birthYear) {

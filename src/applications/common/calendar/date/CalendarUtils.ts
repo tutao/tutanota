@@ -1727,19 +1727,14 @@ export function generateBirthdayEventId(contactId: IdTuple, userId: Id, birthday
 	]
 }
 
-export function getEncodedContactIdFromBirthdayEvent(birthdayEvent: CalendarEvent): string | null {
+export function decodeContactIdFromBirthdayEvent(birthdayEvent: CalendarEvent): IdTuple | null {
 	// Beware, there's code that appears to match this logic in Rust
 	const elementId = elementIdPart(birthdayEvent._id)
 	const hashIndex = elementId.indexOf("#")
 	if (hashIndex === -1) {
 		return null
 	}
-	return elementId.slice(hashIndex + 1)
-}
-
-export function decodeContactIdFromBirthdayEvent(birthdayEvent: CalendarEvent): IdTuple | null {
-	// Beware, there's code that appears to match this logic in Rust
-	const encodedContactId = getEncodedContactIdFromBirthdayEvent(birthdayEvent)
+	const encodedContactId = elementId.slice(hashIndex + 1)
 	if (encodedContactId === null) {
 		return null
 	}
