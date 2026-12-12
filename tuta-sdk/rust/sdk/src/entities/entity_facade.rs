@@ -152,10 +152,10 @@ impl EntityFacadeImpl {
 
 			let encrypted_value = if !value_type.encrypted {
 				instance_value.clone()
-			} else if instance_value.eq(&value_type.value_type.get_default()) {
-				// If the value is a default value and encrypted, we restore an empty string (default for encrypted fields)
-				ElementValue::String(String::new())
 			} else {
+				// Defaults are encrypted like any other value, as in the TypeScript client
+				// (CryptoMapper.encryptValue). Sent as "", they make SendDraftService fail
+				// with 500 for a non-confidential draft.
 				Self::encrypt_value(
 					value_type,
 					instance_value,
@@ -1375,6 +1375,50 @@ mod tests {
 
 		// unencrypted value should be kept as-is
 		assert_eq!(Ok(parsed_entity), encrypted_instance);
+	}
+
+	#[test]
+	fn encrypt_and_map_encrypts_default_values() {
+		let type_model_provider = Arc::new(TypeModelProvider::new_test(
+			Arc::new(MockRestClient::new()),
+			Arc::new(MockFileClient::new()),
+			"localhost:9000".to_string(),
+		));
+		let mail_type_model = type_model_provider
+			.resolve_server_type_ref(&Mail::type_ref())
+			.unwrap();
+		let entity_facade = EntityFacadeImpl::new(
+			Arc::clone(&type_model_provider),
+			RandomizerFacade::from_core(rand_core::OsRng),
+		);
+		let sk = GenericAesKey::from_bytes(rand::random::<[u8; 32]>().as_slice()).unwrap();
+		let iv = InitializationVector::generate(&RandomizerFacade::from_core(rand_core::OsRng));
+		let (_, mail) = generate_email_entity(
+			&sk,
+			&iv,
+			false,
+			String::new(),
+			String::from("Hanover"),
+			String::from("Munich"),
+			None,
+		);
+
+		let encrypted = entity_facade
+			.encrypt_and_map(&mail_type_model, &mail, &sk)
+			.unwrap();
+
+		// false and "" are their types' defaults, and are encrypted like any other value
+		for (name, plain) in [("confidential", "0"), ("subject", "")] {
+			let id = mail_type_model
+				.get_attribute_id_by_attribute_name(name)
+				.unwrap();
+			let ciphertext = encrypted.get(&id).unwrap().assert_bytes();
+			assert_eq!(
+				plain.as_bytes(),
+				sk.decrypt_data(ciphertext).unwrap(),
+				"{name}"
+			);
+		}
 	}
 
 	fn map_to_string(map: &ParsedEntity) -> String {
