@@ -153,9 +153,6 @@ impl EntityFacadeImpl {
 			let encrypted_value = if !value_type.encrypted {
 				instance_value.clone()
 			} else {
-				// Defaults are encrypted like any other value, as in the TypeScript client
-				// (CryptoMapper.encryptValue). Sent as "", they make SendDraftService fail
-				// with 500 for a non-confidential draft.
 				Self::encrypt_value(
 					value_type,
 					instance_value,
@@ -669,7 +666,9 @@ mod tests {
 		MAX_UNCOMPRESSED_INPUT_LZ4, OWNER_ENC_SESSION_KEY_FIELD, OWNER_KEY_VERSION_FIELD,
 	};
 	use crate::entities::generated::sys::CustomerAccountTerminationRequest;
-	use crate::entities::generated::tutanota::{Mail, MailAddress};
+	use crate::entities::generated::tutanota::{
+		DraftData, Mail, MailAddress, MailTransferAggregatedType,
+	};
 	use crate::entities::Entity;
 	use crate::instance_mapper::InstanceMapper;
 	use crate::json_element::{JsonElement, RawEntity};
@@ -677,6 +676,10 @@ mod tests {
 	use crate::metamodel::{AttributeId, Cardinality, ModelValue, ValueType};
 	use crate::type_model_provider::TypeModelProvider;
 	use crate::util::entity_test_utils::generate_email_entity;
+	use crate::util::test_utils::{
+		create_test_entity, create_test_entity_dict, mock_type_model_provider,
+		typed_entity_to_parsed_entity,
+	};
 	use crate::{collection, ApiCallError};
 	use crypto_primitives::aes::{Aes256Key, InitializationVector};
 	use crypto_primitives::key::GenericAesKey;
@@ -1378,46 +1381,39 @@ mod tests {
 	}
 
 	#[test]
-	fn encrypt_and_map_encrypts_default_values() {
-		let type_model_provider = Arc::new(TypeModelProvider::new_test(
-			Arc::new(MockRestClient::new()),
-			Arc::new(MockFileClient::new()),
-			"localhost:9000".to_string(),
-		));
-		let mail_type_model = type_model_provider
-			.resolve_server_type_ref(&Mail::type_ref())
-			.unwrap();
-		let entity_facade = EntityFacadeImpl::new(
-			Arc::clone(&type_model_provider),
+	fn encrypt_and_map_encrypts_explicit_defaults() {
+		let models = Arc::new(mock_type_model_provider());
+		let facade = EntityFacadeImpl::new(
+			Arc::clone(&models),
 			RandomizerFacade::from_core(rand_core::OsRng),
 		);
-		let sk = GenericAesKey::from_bytes(rand::random::<[u8; 32]>().as_slice()).unwrap();
-		let iv = InitializationVector::generate(&RandomizerFacade::from_core(rand_core::OsRng));
-		let (_, mail) = generate_email_entity(
-			&sk,
-			&iv,
-			false,
-			String::new(),
-			String::from("Hanover"),
-			String::from("Munich"),
-			None,
-		);
+		let sk = GenericAesKey::from_bytes(&KNOWN_SK).unwrap();
+		let draft = DraftData {
+			confidential: Some(false),
+			method: Some(0),
+			subject: Some(String::new()),
+			..create_test_entity()
+		};
 
-		let encrypted = entity_facade
-			.encrypt_and_map(&mail_type_model, &mail, &sk)
-			.unwrap();
+		for (type_ref, entity) in [
+			(DraftData::type_ref(), typed_entity_to_parsed_entity(draft)),
+			(
+				MailTransferAggregatedType::type_ref(),
+				create_test_entity_dict::<MailTransferAggregatedType>(),
+			),
+		] {
+			let model = models.resolve_client_type_ref(&type_ref).unwrap();
+			let encrypted = facade.encrypt_and_map(model, &entity, &sk).unwrap();
 
-		// false and "" are their types' defaults, and are encrypted like any other value
-		for (name, plain) in [("confidential", "0"), ("subject", "")] {
-			let id = mail_type_model
-				.get_attribute_id_by_attribute_name(name)
-				.unwrap();
-			let ciphertext = encrypted.get(&id).unwrap().assert_bytes();
-			assert_eq!(
-				plain.as_bytes(),
-				sk.decrypt_data(ciphertext).unwrap(),
-				"{name}"
-			);
+			for (name, plain) in [("confidential", "0"), ("method", "0"), ("subject", "")] {
+				let id = model.get_attribute_id_by_attribute_name(name).unwrap();
+				let ciphertext = encrypted[&id].assert_bytes();
+				assert_eq!(
+					plain.as_bytes(),
+					sk.decrypt_data(ciphertext).unwrap(),
+					"{name}"
+				);
+			}
 		}
 	}
 
