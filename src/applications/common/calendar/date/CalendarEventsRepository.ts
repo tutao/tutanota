@@ -409,7 +409,9 @@ export class CalendarEventsRepository {
 					event,
 					flags: {
 						isGhost: !!event.pendingInvitation,
-						hasAlarms: isNotEmpty(event.alarmInfos),
+						hasAlarms: !isDeclined && isNotEmpty(event.alarmInfos),
+						//hasAlarms: isNotEmpty(event.alarmInfos),
+
 						isAlteredInstance: Boolean(event.recurrenceId),
 						isDeclined,
 					},

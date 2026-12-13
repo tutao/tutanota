@@ -6,6 +6,7 @@ import { px } from "../../../../ui/size.js"
 import { TabIndex } from "../../../../platform-kit/app-env"
 import { getDisplayEventTitle } from "../gui/CalendarGuiUtils.js"
 import { EventWrapper } from "./CalendarViewModel.js"
+import { normalizeColorHex } from "../../../../ui/base/GuiUtils"
 
 export interface CalendarAgendaItemViewAttrs {
 	day: Date
@@ -28,12 +29,18 @@ export class CalendarAgendaItemView implements Component<CalendarAgendaItemViewA
 		const eventTitle = getDisplayEventTitle(attrs.event.event.summary)
 
 		let border: string | undefined = undefined
-		//let textDecoration: string | boolean
 		let backgroundColor = CalendarAgendaItemView.getBackground(attrs.selected ?? false, this.isFocused)
-		if (attrs.event.flags.isGhost || attrs.event.flags.isDeclined) {
-			border = attrs.selected ? "1px solid transparent" : `1px dashed ${theme.outline}`
-			backgroundColor = attrs.selected ? theme.surface_container_highest : theme.surface_container_high
 
+		const normalizedColor = normalizeColorHex(attrs.event.color)
+		border = attrs.event.flags.isGhost
+			? `1px dashed ${theme.outline}`
+			: attrs.event.flags.isDeclined
+				? `1px solid ${theme.outline}`
+				: `1px solid ${normalizedColor}`
+
+		if (attrs.event.flags.isGhost || attrs.event.flags.isDeclined) {
+			backgroundColor = attrs.selected ? theme.surface_container_highest : theme.surface_container_high
+			//border = attrs.selected ? "1px solid transparent" : `1px dashed ${theme.outline}`
 			//textDecoration = attrs.event.flags.isDeclined ?? "line-through"
 		}
 
@@ -51,9 +58,13 @@ export class CalendarAgendaItemView implements Component<CalendarAgendaItemViewA
 				style: {
 					transition: `background ${DefaultAnimationTime}ms`,
 					background: backgroundColor,
-					border: border,
-					height: attrs.height ? px(attrs.height) : undefined,
+					border: attrs.event.flags.isGhost
+						? `1px dashed ${theme.outline}`
+						: attrs.event.flags.isDeclined
+							? `1px solid ${theme.outline}`
+							: `1px solid ${normalizedColor}`,
 
+					height: attrs.height ? px(attrs.height) : undefined,
 					textDecoration: attrs.event.flags.isDeclined ? "line-through" : undefined,
 				},
 			},

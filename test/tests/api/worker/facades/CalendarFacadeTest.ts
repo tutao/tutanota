@@ -12,7 +12,18 @@ import {
 import { EntityRestClientMock } from "../rest/EntityRestClientMock.js"
 import { DefaultEntityRestCache } from "../../../../../src/applications/common/api/worker/rest/DefaultEntityRestCache.js"
 import { assertNotNull, downcast, first, stringToUtf8Uint8Array, uint8arrayToBase64UrlCustomId } from "../../../../../src/platform-kit/utils"
-import { clone, ElementId, elementIdPart, elementIdToId, getElementId, getLetId, getListId, idToElementId } from "../../../../../src/platform-kit/meta"
+import {
+	clone,
+	ElementId,
+	elementIdPart,
+	elementIdToId,
+	getElementId,
+	getLetId,
+	getListId,
+	idToElementId,
+	isSameId,
+	RANGE_ITEM_LIMIT,
+} from "../../../../../src/platform-kit/meta"
 import { SetupMultipleError } from "../../../../../src/platform-kit/network/error/SetupMultipleError.js"
 import { GroupManagementFacade } from "../../../../../src/platform-kit/base/facades/lazy/GroupManagementFacade.js"
 import { matchers, object, verify, when } from "testdouble"
@@ -20,9 +31,12 @@ import { IServiceExecutor } from "../../../../../src/platform-kit/network/Servic
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade"
 import { clientInitializedTypeModelResolver, createTestEntity } from "../../../TestUtils.js"
 import { TypeModelResolver } from "../../../../../src/platform-kit/instance-pipeline"
+import type { CalendarTimeRange } from "../../../../../src/applications/common/calendar/date/CalendarUtils"
 
 import {
 	CalendarEvent,
+	CalendarEventAttendee,
+	CalendarEventAttendeeParams,
 	CalendarEventIndexRefTypeRef,
 	CalendarEventTypeRef,
 	CalendarEventUidIndex,
@@ -32,6 +46,9 @@ import {
 	CalendarRepeatRuleTypeRef,
 	GroupSettingsTypeRef,
 	UserSettingsGroupRootTypeRef,
+	EncryptedMailAddressTypeRef,
+	CalendarEventAttendeeTypeRef,
+	EncryptedMailAddress,
 } from "@tutao/entities/tutanota"
 import {
 	AlarmInfo,
@@ -48,12 +65,15 @@ import {
 } from "@tutao/entities/sys"
 import { AlarmFacade } from "../../../../../src/applications/common/api/worker/facades/lazy/AlarmFacade"
 import { EventAlarmInfoTemplatesTuple } from "../../../../../src/applications/common/calendar/import/ImportExportUtils"
-import { EntityClient } from "../../../../../src/platform-kit/network/EntityClient"
+import { EntityClient, ReverseRangeBetweenItems } from "../../../../../src/platform-kit/network/EntityClient"
 import { ExposedOperationProgressTracker } from "../../../../../src/applications/common/api/main/OperationProgressTracker"
 import { GroupType } from "../../../../../src/entities/sys/Utils"
 import { sha256Hash } from "@tutao/crypto/sha256"
 import { NotAuthorizedError, NotFoundError } from "../../../../../src/platform-kit/rest-client/error"
 import { RepeatPeriod } from "../../../../../src/platform-kit/app-env"
+import { CalendarAttendeeStatus } from "../../../../../src/entities/tutanota/Utils"
+import { CalendarInfo } from "../../../../../src/applications/calendar-app/calendar/model/CalendarModel"
+import { DaysToEvents } from "../../../../../src/applications/common/calendar/date/CalendarEventsRepository"
 
 o.spec("CalendarFacadeTest", function () {
 	let userAlarmInfoListId: Id
@@ -164,6 +184,249 @@ o.spec("CalendarFacadeTest", function () {
 			new EntityClient(entityRestCache, typeModelResolver),
 			alarmFacadeMock,
 		)
+	})
+
+	o.spec("updateEventMap", function () {
+		//Arrange
+
+		//Dependencies
+		//Load current test events
+		let cachingEntityClientMock: EntityClient
+
+		let privateCalendarGroupRoot: CalendarGroupRoot
+
+		//Calendar Events
+		let personalCalendarEvent: CalendarEvent
+		let workCalendarEvent: CalendarEvent
+
+		// Calendar Event Lists
+		const shortListId = "shortListId"
+		const longListId = "longListId"
+
+		//Time period one month Dec - Jan
+		const month: CalendarTimeRange = {
+			//receive date as number (in millisecond) therefore .getTime()
+			start: new Date("2026-12-01T00:00:00Z").getTime(),
+			end: new Date("2027-01-01T00:00:00Z").getTime(),
+		}
+
+		let calendarInfo: CalendarInfo
+
+		//Method takes the list of calendar, not one calendar
+		let calendarInfos: Map<Id, CalendarInfo>
+		let daysToEvents: DaysToEvents
+		const zone: string = "UTC"
+
+		//Test e-mail address for the user-owner of the account
+		const ORGANIZER = "organizer@example.com"
+		const CURRENT_GUEST = "arm-premium@tutanota.de"
+		const OTHER_GUEST1 = "guest1@example.com"
+		const OTHER_GUEST2 = "guest2@example.com"
+
+		o.beforeEach(async function () {
+			//test object that will be created before every test
+			cachingEntityClientMock = object()
+
+			// Calendar Event Lists - to check both short- and long events and use "makeCalendarEvent" to not build the function from the beginning
+			//long events
+			personalCalendarEvent = makeCalendarEvent(longListId)
+			personalCalendarEvent.startTime = new Date("2026-12-05T10:00:00Z")
+			personalCalendarEvent.endTime = new Date("2026-12-26T10:00:00Z")
+
+			//short events
+			workCalendarEvent = makeCalendarEvent(shortListId)
+			workCalendarEvent.startTime = new Date("2026-12-08T10:00:00Z")
+			workCalendarEvent.endTime = new Date("2026-12-08T11:00:00Z")
+
+			//add real test dependency in the class. Other dependencies are already in the parent class.
+			calendarFacade = new CalendarFacade(
+				userFacade,
+				groupManagementFacade,
+				entityRestCache,
+				new EntityClient(entityRestCache, typeModelResolver),
+				exposedOperationProgressTracker,
+				serviceExecutor,
+				cachingEntityClientMock,
+				alarmFacadeMock,
+			)
+
+			privateCalendarGroupRoot = createTestEntity(CalendarGroupRootTypeRef, {
+				_id: idToElementId(PRIVATE_CALENDAR_ID),
+				shortEvents: shortListId,
+				longEvents: longListId,
+			})
+
+			//downcase - allows use not fully filled in object
+			calendarInfo = downcast({
+				groupRoot: privateCalendarGroupRoot,
+				color: "ff0000",
+			})
+
+			//Method takes the list of calendar, not one calendar
+			calendarInfos = new Map()
+			calendarInfos.set(PRIVATE_CALENDAR_ID, calendarInfo)
+
+			//
+			daysToEvents = new Map()
+		})
+
+		//---------------------------------------------------------
+
+		o.test("the user of the account declined the invitation and has no active alarms, other participants accepted the invitation", async function () {
+			//ARRANGE
+
+			// Invited guests
+			//the address of the current attendee
+			const currentUserAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
+				name: "Current User",
+				address: CURRENT_GUEST,
+			})
+
+			//the address and status of the current attendee
+			const currentUserAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
+				address: currentUserAddress,
+				status: CalendarAttendeeStatus.DECLINED,
+			})
+
+			//the address of the organizer of the event (invitation)
+			const organizerAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
+				name: "Organizer",
+				address: ORGANIZER,
+			})
+
+			//the address and the status of organizer
+			const organizerAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
+				address: organizerAddress,
+				status: CalendarAttendeeStatus.ACCEPTED,
+			})
+
+			//the address of the other attendee in the event
+			const otherAttendeeAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
+				name: "Other Attendee",
+				address: OTHER_GUEST1,
+			})
+
+			//the address and status: ACCEPTED of the other attendee
+			const otherAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
+				address: otherAttendeeAddress,
+				status: CalendarAttendeeStatus.ACCEPTED,
+			})
+
+			//the address of another attendee in the event
+			const anotherAttendeeAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
+				name: "Another Attendee",
+				address: OTHER_GUEST2,
+			})
+
+			//the address and the status: DECLINED of another attendee
+			const anotherAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
+				address: anotherAttendeeAddress,
+				status: CalendarAttendeeStatus.ACCEPTED,
+			})
+
+			//Add all participants of the event to the short and long event list
+			workCalendarEvent.attendees.push(currentUserAttendee, organizerAttendee, otherAttendee, anotherAttendee)
+			personalCalendarEvent.attendees.push(currentUserAttendee, organizerAttendee, otherAttendee, anotherAttendee)
+
+			//add alarms to the list
+			workCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId"])
+			personalCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId2"])
+
+			//This object will return our Mock instead the real result from the store
+			// select true as we count that the load was completely done
+			//This is a prepared result that should return our test dependency
+			const shortEventsResult: ReverseRangeBetweenItems<CalendarEvent> = {
+				elements: [workCalendarEvent],
+				loadedCompletely: true,
+			}
+
+			//userEventMap() receive our test short events without the result from store
+			//when() define when our Mock should return prepared data
+			//matchers.anything() allow not count concrete meaning our arguments
+			//thenResolve return our prepared result through Promise
+			when(
+				cachingEntityClientMock.loadReverseRangeBetween(CalendarEventTypeRef, shortListId, matchers.anything(), matchers.anything(), RANGE_ITEM_LIMIT),
+			).thenResolve(shortEventsResult)
+			when(cachingEntityClientMock.loadAll(CalendarEventTypeRef, longListId)).thenResolve([personalCalendarEvent])
+
+			// ACT
+			const result: DaysToEvents = await calendarFacade.updateEventMap(month, calendarInfos, daysToEvents, zone)
+
+			// ASSERT
+			//EventWrapper[][] because every day of the calendar has the array of events
+			//const allEvents: (readonly EventWrapper[])[] = Array.from(result.values())
+
+			//day of the event
+			const dayKey: number = new Date("2026-12-08T00:00:00Z").getTime()
+
+			//receive the array of the events for the specific date and is the events no set for this day the system will not continue to fulfilled.
+			const eventsForDay = assertNotNull(result.get(dayKey))
+
+			//Find a special event on this day and this is found
+			const shortEventWrapper = assertNotNull(eventsForDay.find((ev) => isSameId(ev.event._id, workCalendarEvent._id)))
+			const longEventWrapper = assertNotNull(eventsForDay.find((ev) => isSameId(ev.event._id, personalCalendarEvent._id)))
+
+			o.check(shortEventWrapper.flags.isDeclined).equals(true)
+			o.check(shortEventWrapper.flags.hasAlarms).equals(false)
+			o.check(longEventWrapper.flags.isDeclined).equals(true)
+			o.check(longEventWrapper.flags.hasAlarms).equals(false)
+		})
+
+		//workCalendarEvent.attendees
+		//const attendees: CalendarEventAttendee[] = [
+		//{ attendees.address.address: userEmail }, status: CalendarAttendeeStatus.DECLINED },
+		//{ address: { address: "other1@tutanota.de" }, status: CalendarAttendeeStatus.ACCEPTED },
+		//{ address: { address: "other2@tuta.io" }, status: CalendarAttendeeStatus.ACCEPTED },
+		//]
+		//})
+
+		//--------------------------------------------------------
+
+		//Act
+		/*		o.test("return true when the user accept the invitation and other participants no", function () {})
+
+		o.test("sets isDeclined to true and disables alarms when user declined", function () {
+			const event = {
+				attendees: [
+					{ address: { address: "other@tutanota.de" }, status: CalendarAttendeeStatus.ACCEPTED },
+					{ address: { address: CURRENT_GUEST }, status: CalendarAttendeeStatus.DECLINED },
+				],
+				recurrenceId: null,
+				pendingInvitation: false,
+			}
+
+			const mapShortEvents = event.attendees.map((event) => event.address.address)
+
+			// Call  the function/method which processes shortEventsResult
+			const result = mapShortEvents([event], CURRENT_GUEST)
+
+			o.check(result[0].flags.isDeclined).equals(true)
+			o.check(result[0].flags.hasAlarms).equals(false)
+			o.check(result[0].flags.isAlteredInstance).equals(false)
+			o.check(result[0].flags.isGhost).equals(false)
+		})
+
+		o.test("keeps the reminder visible when the user accepted the invitation and other declined", function () {})
+
+		o.test("sets flags correctly for accepted altered instance with pending invitation", function () {
+			const event = {
+				attendees: [
+					{ address: { address: CURRENT_GUEST }, status: CalendarAttendeeStatus.ACCEPTED },
+					{ address: { address: "other-mail@tutanota.de" }, status: CalendarAttendeeStatus.ACCEPTED },
+				],
+				recurrenceId: new Date(),
+				pendingInvitation: true,
+			}
+
+			const result = mapShortEvents([event], CURRENT_GUEST)
+
+			o.check(result[0].flags.isDeclined).equals(false)
+			o.check(result[0].flags.hasAlarms).equals(false)
+			o.check(result[0].flags.isAlteredInstance).equals(true)
+			o.check(result[0].flags.isGhost).equals(true)
+		})
+
+		o.test("", function () {})*/
 	})
 
 	o.spec("setupMultipleCalendarEventsForOneList", function () {

@@ -159,7 +159,7 @@ export class CalendarEventBubble implements Component<CalendarEventBubbleAttrs> 
 
 		const declinedStyle = {
 			color: theme.on_surface_variant,
-			border: `1px dashed ${theme.outline}`,
+			border: `1px solid ${theme.outline}`,
 			borderLeft: horizontalOverflowInfo.start ? "none" : undefined,
 			borderRight: horizontalOverflowInfo.end ? "none" : undefined,
 			backgroundColor: theme.surface_container_high,

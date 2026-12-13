@@ -66,7 +66,6 @@ export class LegacyCalendarEventBubble implements Component<LegacyCalendarEventB
 					"padding-top": px(attrs.verticalPadding || 0),
 					opacity: attrs.opacity,
 					pointerEvents: enablePointerEvents ? "auto" : "none",
-
 					textDecoration: attrs.eventWrapper.flags.isDeclined ? "line-through" : undefined,
 				},
 				tabIndex: enablePointerEvents ? TabIndex.Default : TabIndex.Programmatic,

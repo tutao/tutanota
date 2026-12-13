@@ -164,13 +164,14 @@ export class CalendarFacade {
 				let isDeclined = false
 				for (const attendee of e.attendees) {
 					if (attendee.address.address === "arm-premium@tutanota.de") {
+						//if (attendee.address.address === customerInfo.registrationMailAddress ){
 						isDeclined = attendee.status === CalendarAttendeeStatus.DECLINED
 					}
 				}
 				return {
 					event: e,
 					flags: {
-						hasAlarms: hasAlarmsForTheUser(this.userFacade.getLoggedInUser(), e),
+						hasAlarms: !isDeclined && hasAlarmsForTheUser(this.userFacade.getLoggedInUser(), e),
 						isAlteredInstance: e.recurrenceId != null,
 						isGhost: !!e.pendingInvitation,
 						isDeclined,
@@ -188,7 +189,7 @@ export class CalendarFacade {
 				return {
 					event: e,
 					flags: {
-						hasAlarms: hasAlarmsForTheUser(this.userFacade.getLoggedInUser(), e),
+						hasAlarms: !isDeclined && hasAlarmsForTheUser(this.userFacade.getLoggedInUser(), e),
 						isAlteredInstance: e.recurrenceId != null,
 						isGhost: !!e.pendingInvitation,
 						isDeclined,
@@ -422,7 +423,7 @@ export class CalendarFacade {
 
 		const userAlarmInfoListId = neverNull(loggedInUser.alarmInfoList).alarms
 		// Remove all alarms which belongs to the current user.  This user's alarms will be added again by the alarmServiceCall.
-		// We need to be careful about other users' alarms.  Server takes care of the removed alarms..
+		// We need to be careful about other users' alarms.  Server takes care of the removed alarms.
 		// NOTE: This means that if the new alarms fail to be created, the event will no longer have any alarms attached.
 		event.alarmInfos = existingEvent.alarmInfos.filter((a) => !isSameSingleId(listIdPart(a), userAlarmInfoListId))
 		await this.cachingEntityClient.update(event)

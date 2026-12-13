@@ -34,7 +34,6 @@ export type LegacyContinuingCalendarEventBubbleAttrs = {
 export class LegacyContinuingCalendarEventBubble implements Component<LegacyContinuingCalendarEventBubbleAttrs> {
 	view({ attrs }: Vnode<LegacyContinuingCalendarEventBubbleAttrs>): Children {
 		const eventTitle = getDisplayEventTitle(attrs.eventWrapper.event.summary)
-
 		const normalizedBackgroundColor = normalizeColorHex(attrs.backgroundColor)
 
 		return m(".flex.calendar-event-container.darker-hover", [
