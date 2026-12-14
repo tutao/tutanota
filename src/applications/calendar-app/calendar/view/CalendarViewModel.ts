@@ -36,15 +36,7 @@ import {
 	millisToDays,
 	noOp,
 } from "../../../../platform-kit/utils"
-import {
-	DEFAULT_CALENDAR_COLOR,
-	EndType,
-	EXTERNAL_CALENDAR_SYNC_INTERVAL,
-	ProgrammingError,
-	TimeFormat,
-	UpgradePromptType,
-	WeekStart,
-} from "../../../../platform-kit/app-env"
+import { EndType, ProgrammingError, TimeFormat, TutanotaConstants, UpgradePromptType, WeekStart } from "../../../../platform-kit/app-env"
 import { NotAuthorizedError, NotFoundError } from "../../../../platform-kit/rest-client/error"
 import { LoginController } from "../../../common/api/main/LoginController"
 import stream from "mithril/stream"
@@ -106,6 +98,7 @@ import { SearchRouter } from "../../../common/search/view/SearchRouter"
 import { encodeCalendarSearchKey } from "../search/model/CalendarSearchUtils"
 import { CalendarSearchModel } from "../../search/model/CalendarSearchModel"
 import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
+import { memoized } from "../../../../ui/utils/memoized"
 
 export interface EventWrapperFlags {
 	/**
