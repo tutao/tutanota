@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { ApprovalStatus, EnvProvider, PaymentSetup, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
+import { ApprovalStatus, EnvProvider, EnvProviderSingleton, PaymentSetup, TutanotaConstants } from "@tutao/app-env"
 import { GENERATED_MAX_ID, getEtId, idToElementId } from "@tutao/meta"
 import { assertNotNull, base64ExtToBase64, base64ToUint8Array, downcast, getDayShifted, neverNull, promiseMap, stringToBase64 } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
@@ -87,6 +87,7 @@ import { openExternalSubscriptionPage, showDowngradeOrResubscribeDialog } from "
 import { InfoIconAttrs } from "../../../../ui/base/InfoIcon"
 import { showPostUpgradeFeedbackDialog } from "../../ratings/UserUpgradedDeclinedDialog"
 import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { getCurrentDate } from "../../../mail-app/mail/MailUtils"
 
 EnvProvider.assertMainOrNode()
 export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
@@ -521,7 +522,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 
 	//Gets the current state of a subscription
 	private getCurrentStateOfSubscription(booking: Booking): SubscriptionStatus {
-		if (booking.endDate && booking.endDate?.getTime() < Date.now()) {
+		if (booking.endDate && booking.endDate < getCurrentDate()) {
 			return "expired"
 		} else if (this._customerInfo?.revocationRequest) {
 			return "revoked"
@@ -620,7 +621,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			return await Dialog.message("appStoreSubscriptionError_msg")
 		}
 		const userStatus = customer.approvalStatus
-		const isActiveSubscription = lastBooking.endDate && lastBooking.endDate?.getTime() > Date.now()
+		const isActiveSubscription = lastBooking.endDate && lastBooking.endDate > getCurrentDate()
 
 		if (isActiveSubscription && !(await this.canManageExternalSubscriptionInApp(externalSubscriptionOwnership))) {
 			return

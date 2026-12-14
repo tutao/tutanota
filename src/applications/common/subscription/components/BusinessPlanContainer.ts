@@ -175,7 +175,7 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 				})
 
 				const isCurrentPlanAndInterval =
-					currentPlan === planConfig.type && attrs.currentPaymentInterval === selectedSubscriptionOptions.paymentInterval()
+					currentPlan === planConfig.type && attrs.currentPaymentInterval === selectedSubscriptionOptions.paymentInterval() && !attrs.isResubscribe
 
 				return m(BusinessPlanBox, {
 					planConfig,

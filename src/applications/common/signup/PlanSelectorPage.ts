@@ -97,6 +97,7 @@ export class PlanSelectorPage implements ClassComponent<PlanSelectorPageAttrs> {
 								newSignupFlow: true,
 								personalPlansAvailable: data.personalPlansAvailable,
 								forceMobileBusinessLayout,
+								isResubscribe: false,
 							} satisfies PlanSelectorAttr),
 						),
 					),
