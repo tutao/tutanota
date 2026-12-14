@@ -6,7 +6,7 @@ import { getTimeZone } from "../../../common/calendar/date/CalendarUtils.js"
 import { ViewHolder } from "../../../../ui/base/List.js"
 import { Styles } from "../../../../ui/styles.js"
 import { DefaultAnimationTime } from "../../../../ui/animation/Animations.js"
-import { getEventColor } from "./CalendarGuiUtils.js"
+import { getEventCalendarColor } from "./CalendarGuiUtils.js"
 import { GroupColors } from "../view/CalendarView.js"
 import { SearchToken } from "../../../../ui/utils/QueryTokenUtils"
 import { CalendarInfoBase } from "../model/CalendarModel"
@@ -47,7 +47,7 @@ export class CalendarRow implements VirtualRow<CalendarEvent> {
 			setHTMLElementTextWithHighlighting(this.summaryDom, event.summary, this.highlightedStrings)
 		}
 
-		this.calendarIndicatorDom.style.backgroundColor = `#${getEventColor(event, this.colors)}`
+		this.calendarIndicatorDom.style.backgroundColor = `#${getEventCalendarColor(event, this.colors)}`
 		this.durationDom.innerText = formatEventDuration(this.entity, getTimeZone(), false)
 
 		this.selectionSetter(selected, isInMultiSelect)

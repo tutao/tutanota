@@ -20,7 +20,7 @@ import { isAllDayEvent, setNextHalfHour } from "../../../common/api/common/utils
 import { Time } from "../../../common/calendar/Time.js"
 import { DaysToEvents } from "../../../common/calendar/date/CalendarEventsRepository.js"
 
-import { getEventColor, shouldDisplayEvent } from "../gui/CalendarGuiUtils.js"
+import { getEventCalendarColor, shouldDisplayEvent } from "../gui/CalendarGuiUtils.js"
 import { PageView } from "../../../../ui/base/PageView.js"
 import { getIfLargeScroll } from "../../../../ui/base/GuiUtils.js"
 import { isKeyPressed } from "../../../../ui/utils/KeyManager.js"
@@ -365,14 +365,12 @@ export class CalendarAgendaView implements Component<CalendarAgendaViewAttrs> {
 				return sibling
 			}
 
-			const eventColor = getEventColor(eventWrapper.event, colors)
-
 			eventsNodes.push(
 				m(CalendarAgendaItemView, {
 					key: getListId(eventWrapper.event) + getElementId(eventWrapper.event) + eventWrapper.event.startTime.toISOString(),
 					id: base64ToBase64Url(stringToBase64(eventWrapper.event._id.join("/"))),
 					event: eventWrapper,
-					calendarColor: eventColor,
+					calendarColor: getEventCalendarColor(eventWrapper.event, colors),
 					selected: eventWrapper.event === (modelPromise as CalendarEventPreviewViewModel)?.calendarEvent,
 					click: (domEvent) => onEventClicked(eventWrapper.event, domEvent),
 					keyDown: (domEvent) => {
