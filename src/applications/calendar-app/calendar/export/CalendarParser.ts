@@ -17,7 +17,7 @@ import {
 	RepeatRule,
 } from "@tutao/entities/sys"
 import { filterInt, neverNull, utf8Uint8ArrayToString } from "@tutao/utils"
-import { DateTime, Duration } from "luxon"
+import { DateTime } from "luxon"
 import type { Parser } from "../../../common/misc/parsing/ParserCombinator"
 import {
 	combineParsers,
@@ -33,9 +33,8 @@ import {
 } from "../../../common/misc/parsing/ParserCombinator"
 import { EndType, ProgrammingError, RepeatPeriod, TimeConstants } from "@tutao/app-env"
 import { reverse } from "../../../common/misc/EnumUtils"
-import { AlarmInterval, AlarmIntervalUnit, BYRULE_MAP, getTimeZone, getSafeRepeatRuleInterval } from "../../../common/calendar/date/CalendarUtils.js"
+import { AlarmIntervalUnit, BYRULE_MAP, getTimeZone, getSafeRepeatRuleInterval } from "../../../common/calendar/date/CalendarUtils.js"
 import { AlarmInfoTemplate } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
-import { serializeAlarmInterval } from "../../../common/api/common/utils/CommonCalendarUtils.js"
 import { availableIANATimeZones, windowsToIANATimeZones } from "../../../common/calendar/TimeZoneData"
 import { isMailAddress } from "../../../../ui/utils/FormatUtils"
 import { parseSafePositiveIntegerElseNull } from "../../../../platform-kit/utils/ParserUtils"
