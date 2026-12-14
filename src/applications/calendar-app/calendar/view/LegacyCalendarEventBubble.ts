@@ -53,7 +53,6 @@ export class LegacyCalendarEventBubble implements Component<LegacyCalendarEventB
 				(doFadeIn ? ".fade-in" : "") +
 				(attrs.noBorderLeft ? ".event-continues-left" : "") +
 				(attrs.noBorderRight ? ".event-continues-right" : ""),
-
 			{
 				style: {
 					border: attrs.border,
@@ -78,7 +77,7 @@ export class LegacyCalendarEventBubble implements Component<LegacyCalendarEventB
 				},
 			},
 			[
-				attrs.hasAlarm
+				attrs.hasAlarm && !attrs.eventWrapper.flags.isDeclined
 					? m(Icon, {
 							icon: Icons.BellFilled,
 							style: {
