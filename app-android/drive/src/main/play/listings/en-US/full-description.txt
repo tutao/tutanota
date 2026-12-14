@@ -1,0 +1,70 @@
+PROTECT YOUR PRIVACY WITH TUTA DRIVE - END-TO-END ENCRYPTED CLOUD STORAGE
+
+Tuta Drive is an encrypted cloud storage service that lets you securely store, share, back up files with end-to-end encryption. Protect your documents, photos, videos, and personal files in a private cloud storage designed to keep your data under your control.
+
+Built by the team behind Tuta Mail and Tuta Calendar, Tuta Drive combines encrypted cloud storage, powerful security, and a seamless user experience. If you're looking for a privacy-focused alternative to mainstream cloud storage services, Tuta Drive gives you secure cloud storage without tracking, profiling, or compromising your privacy.
+
+
+WHY CHOOSE TUTA DRIVE?
+
+Stay Secure
+
+- Quantum-Safe Encryption: Your entire cloud drive is fully end-to-end encrypted - only you can access it.
+- Zero Tracking: We never track or profile you. Your data is yours.
+- Anonymous Registration: Sign up without providing a phone number or personal details - pay anonymously with cash or cryptocurrency.
+- Open Source: Our code is publicly available for independent security review.
+- Maximum Login Security: Easily switch on two-factor authentication to protect your login credentials from malicious attacks.
+- Developed & Hosted in Germany: GDPR compliant.
+
+
+Upload, store and organize your files:
+
+• Store everything: Files, videos, pictures.
+• Backup everything: Back up your files, memories and important documents with end-to-end encrypted cloud storage.
+
+
+Tuta Drive and Tuta Mail go hand in hand:
+
+• Securely share your files via links: Share your files with end-to-end encryption via links - including password-protection, expiration date, and revoke options.
+• Save your email attachments directly into Tuta Drive.
+• Attach files from Tuta Drive to your emails with just one click.
+
+
+Access Your Files Anywhere:
+
+• Cross-Platform Access: Access your encrypted cloud storage from mobile, desktop, and web clients.
+• Reliable Cloud Storage: Store, manage, and access files whenever you need them, on every device.
+
+
+Easy to Use
+
+• Clean Interface: A simple and intuitive design focused on productivity.
+• Fast Uploads and Downloads: Quickly upload and access your files.
+• Smart Organization: Organize documents and folders efficiently.
+
+
+BUILT FOR PRIVACY
+
+At Tuta, privacy is not an add-on feature - it is the foundation of everything we build.
+
+• Developed and Hosted in Germany
+• GDPR-Compliant Privacy Standards
+• Open Source Technology
+• Independent and Privacy-Focused
+• No Advertising and No Tracking
+
+
+TRUSTED BY MILLIONS
+
+Tuta is trusted by millions of privacy-conscious users worldwide. Built on open-source technology and developed in Germany, Tuta services are designed to protect your data, communications, and digital freedom.
+
+Whether you're storing personal documents, backing up important files, sharing confidential information, or looking for a secure alternative to traditional cloud storage providers, Tuta Drive gives you full control over your data.
+
+
+JOIN THE PRIVATE CLOUD REVOLUTION
+
+Store, share and back up your files with confidence. Download Tuta Drive today and experience encrypted cloud storage built for privacy.
+
+
+Website: tuta.com
+Open Source: github.com/tutao
