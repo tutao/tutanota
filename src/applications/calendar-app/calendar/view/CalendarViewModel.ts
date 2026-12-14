@@ -106,7 +106,6 @@ import { SearchRouter } from "../../../common/search/view/SearchRouter"
 import { encodeCalendarSearchKey } from "../search/model/CalendarSearchUtils"
 import { CalendarSearchModel } from "../../search/model/CalendarSearchModel"
 import { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
-import { memoized } from "../../../../ui/utils/memoized"
 
 export interface EventWrapperFlags {
 	/**
@@ -156,7 +155,6 @@ export interface EventWrapperFlags {
 	 */
 	hasAlarms: boolean
 }
-import { EventWrapperFlags } from "./EventWrapperFlags"
 
 /**
  * Wraps a CalendarEvent with display metadata for UI rendering.
