@@ -1241,7 +1241,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 					},
 				)
 			}
-		} else if (args.action === "supportMail" && locator.logins.isGlobalAdminUserLoggedIn()) {
+		} else if (args.action === "supportMail") {
 			import("../../../common/support/SupportDialog.js").then(({ showSupportDialog }) => showSupportDialog(locator.logins))
 		}
 
