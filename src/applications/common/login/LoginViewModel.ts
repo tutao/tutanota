@@ -29,6 +29,7 @@ import { getWhitelabelRegistrationDomains } from "../../../ui/utils/WhitelabelUt
 import { ResumeSessionState } from "../../../platform-kit/base/facades/LoginFacade"
 import { AccessGoneError } from "@tutao/http-client/error"
 import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { EMAIL_ADDR_REGEXP } from "../../../ui/utils/FormatUtils"
 
 EnvProvider.assertMainOrNode()
 
@@ -404,7 +405,7 @@ export class LoginViewModel implements ILoginViewModel {
 		const password = this.password()
 		const savePassword = this.savePassword()
 
-		if (mailAddress === "" || password === "") {
+		if (mailAddress === "" || password === "" || !mailAddress.match(EMAIL_ADDR_REGEXP)) {
 			this.state = LoginState.InvalidCredentials
 			this.helpText = "loginFailed_msg"
 			return
