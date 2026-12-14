@@ -17,7 +17,7 @@ import {
 	RepeatRule,
 } from "@tutao/entities/sys"
 import { filterInt, neverNull, utf8Uint8ArrayToString } from "@tutao/utils"
-import { DateTime, Duration } from "luxon"
+import { DateTime } from "luxon"
 import type { Parser } from "../../../common/misc/parsing/ParserCombinator"
 import {
 	combineParsers,
@@ -36,6 +36,7 @@ import { reverse } from "../../../common/misc/EnumUtils"
 import { AlarmIntervalUnit, BYRULE_MAP, getTimeZone } from "../../../common/calendar/date/CalendarUtils.js"
 import { AlarmInfoTemplate } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
 import { availableIANATimeZones, windowsToIANATimeZones } from "../../../common/calendar/TimeZoneData"
+import { isMailAddress } from "../../../../ui/utils/FormatUtils"
 
 const TAG = "[CalendarParser]"
 
