@@ -64,7 +64,7 @@ import {
 	Mail,
 	MailboxProperties,
 } from "@tutao/entities/tutanota"
-import { PartialRecipient } from "../../../../../entities/tutanota/Utils"
+import { CalendarAttendeeStatus, PartialRecipient } from "../../../../../entities/tutanota/Utils"
 import { User } from "@tutao/entities/sys"
 import { AccountType } from "../../../../../entities/sys/Utils"
 import type { MailboxDetail } from "../../../../common/mailFunctionality/MailboxModel.js"
@@ -582,12 +582,17 @@ export function assembleEditResultAndAssignFromExisting(existingEvent: CalendarE
 	newEvent._permissions = existingEvent._permissions
 	newEvent._original = existingEvent._original
 
+	//Check whether the current user has declined the invitation
+	const isDeclined: boolean = editModels.whoModel.ownGuest?.status === CalendarAttendeeStatus.DECLINED
+
 	const whoResult = editModels.whoModel.result
 	return {
 		hasUpdateWorthyChanges: eventHasChanged(newEvent, existingEvent),
 		newEvent,
 		calendar: whoResult.calendar,
-		newAlarms: editModels.alarmModel.result.alarms,
+
+		//Do not schedule reminders for declined invitations
+		newAlarms: isDeclined ? [] : editModels.alarmModel.result.alarms,
 		sendModels: whoResult,
 	}
 }
