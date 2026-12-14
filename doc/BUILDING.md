@@ -88,7 +88,8 @@ Keep in mind that your own build of Tuta Mail Desktop will not update automatica
 
 ### Build:
 
-1. Run `node desktop --custom-desktop-release --platform linux|win|mac`.
+Run `node desktop prod --custom-desktop-release`.
+The client is built for your current platform; add `--platform linux|win|mac` to build for another one.
 
 The client for your platform will be in `artifacts/desktop/`. Note that you can add `--unpacked` to the build command to
 skip the packaging of the installer. This will yield a directory in `build/desktop/` containing the client that can be
