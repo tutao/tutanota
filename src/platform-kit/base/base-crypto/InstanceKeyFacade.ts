@@ -16,10 +16,8 @@ import {
 	CryptoWrapper,
 	deriveInstanceKey,
 	KdfNonce,
-	PublicKeyIdentifier,
-	PublicKeyIdentifierType,
-	SymmetricCipherUtils,
 	KeyVersion,
+	SymmetricCipherUtils,
 	VersionedAes256Key,
 	VersionedKey,
 } from "@tutao/crypto"
@@ -277,7 +275,12 @@ export class InstanceKeyFacade {
 			if (isNotNull(permissionOwnerGroupKey)) {
 				await this.addSymmetricPermissionData(permissionOwnerGroupKey, currentInstanceKey, instance, permission, permissionData, sessionKey)
 			} else {
-				await this.addAsymmetricPermissionData(instance._ownerGroup, currentInstanceKey, permissionOwnerGroupId, permission, permissionData, sessionKey)
+				// we only allow instance key re-sharing if we have access to the ownerGroupKey of the permission.
+				// we must not encrypt asymmetrically as the server could inject permissions for groups for which it controls the key pair
+				// and trick the client into sharing the instance key with it.
+				// this is mitigated if we have the permissionOwnerGroupKey because there is a chain of symmetric encryptions and the server cannot inject
+				// a malicious key easily.
+				console.log(`[${this.constructor.name}] failed to resolve the owner group key for the permission owner group ${permissionOwnerGroupId}`)
 			}
 		}
 		return instanceKeyInstanceData
@@ -300,43 +303,6 @@ export class InstanceKeyFacade {
 		}
 		return numberOfExistingFormerInstanceKeys
 	}
-
-	private async addAsymmetricPermissionData(
-		instanceOwnerGroupId: Id, // used as sender group. must have a key pair
-		currentInstanceKey: VersionedAes256Key,
-		permissionOwnerGroupId: Id,
-		permission: Permission,
-		permissionData: InstanceKeyPermissionData[],
-		sessionKey: Nullable<AesKey>,
-	): Promise<void> {
-		const bucketKey = this.cryptoWrapper.aes256RandomKey()
-		const bucketEncInstanceKey = this.cryptoWrapper.encryptKey(bucketKey, currentInstanceKey.object)
-		const bucketEncSessionKey = isNull(sessionKey) ? null : this.cryptoWrapper.encryptKey(bucketKey, sessionKey)
-
-		const recipientIdentifier: PublicKeyIdentifier = { identifier: permissionOwnerGroupId, identifierType: PublicKeyIdentifierType.GROUP_ID }
-		const recipientKeyData = await this.cryptoFacade.encryptBucketKeyForInternalRecipient(
-			instanceOwnerGroupId,
-			bucketKey,
-			recipientIdentifier,
-			[], // errors will be handled if recipientKeyData is null
-			[],
-		)
-		if (isNotNull(recipientKeyData) && isNotNull(recipientKeyData.pubEncRecipientKeyData)) {
-			permissionData.push(
-				createInstanceKeyPermissionData({
-					instanceKeyVersion: String(currentInstanceKey.version),
-					symEncInstanceKey: bucketEncInstanceKey,
-					symKeyVersion: null,
-					pubEncKeyData: recipientKeyData.pubEncRecipientKeyData,
-					sharingPermission: permission._id,
-					symEncSessionKey: bucketEncSessionKey,
-				}),
-			)
-		} else {
-			throw new ProgrammingError(`could not encrypt for recipient ${recipientIdentifier.identifier}`)
-		}
-	}
-
 	private async addSymmetricPermissionData(
 		permissionOwnerGroupKey: VersionedKey,
 		currentInstanceKey: VersionedAes256Key,
