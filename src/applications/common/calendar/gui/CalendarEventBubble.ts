@@ -147,9 +147,8 @@ export class CalendarEventBubble implements Component<CalendarEventBubbleAttrs> 
 			paddingBottom: "1px",
 		}
 
-		const ghostStyle = {
+		const commonStyleGhostAndDeclined = {
 			color: theme.on_surface_variant,
-			border: `1px dashed ${theme.outline}`,
 			borderLeft: horizontalOverflowInfo.start ? "none" : undefined,
 			borderRight: horizontalOverflowInfo.end ? "none" : undefined,
 			backgroundColor: theme.surface_container_high,
@@ -157,14 +156,14 @@ export class CalendarEventBubble implements Component<CalendarEventBubbleAttrs> 
 			paddingBottom: "1px",
 		}
 
+		const ghostStyle = {
+			...commonStyleGhostAndDeclined,
+			border: `1px dashed ${theme.outline}`,
+		}
+
 		const declinedStyle = {
-			color: theme.on_surface_variant,
+			...commonStyleGhostAndDeclined,
 			border: `1px solid ${theme.outline}`,
-			borderLeft: horizontalOverflowInfo.start ? "none" : undefined,
-			borderRight: horizontalOverflowInfo.end ? "none" : undefined,
-			backgroundColor: theme.surface_container_high,
-			paddingTop: "1px",
-			paddingBottom: "1px",
 			textDecoration: eventWrapper.flags.isDeclined ? "line-through" : undefined,
 		}
 
