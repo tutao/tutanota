@@ -10796,20 +10796,19 @@ export function createInstanceKeyPermissionData(values: InstanceKeyPermissionDat
 }
 
 export type InstanceKeyPermissionDataParams = {
-	symKeyVersion: null | NumberString
+	symKeyVersion: NumberString
 	symEncSessionKey: null | Uint8Array<ArrayBuffer>
 	symEncInstanceKey: Uint8Array<ArrayBuffer>
 	instanceKeyVersion: NumberString
 
 	sharingPermission: IdTuple
-	pubEncKeyData: null | PubEncKeyData
 }
 
 export type InstanceKeyPermissionData = {
 	// == values
 
 	_id: Id
-	symKeyVersion: null | NumberString
+	symKeyVersion: NumberString
 	symEncSessionKey: null | Uint8Array<ArrayBuffer>
 	symEncInstanceKey: Uint8Array<ArrayBuffer>
 	instanceKeyVersion: NumberString
@@ -10817,7 +10816,6 @@ export type InstanceKeyPermissionData = {
 	// == associations
 
 	sharingPermission: IdTuple
-	pubEncKeyData: null | PubEncKeyData
 
 	//== some entities have these and some don't
 	_permissions: null

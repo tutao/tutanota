@@ -372,16 +372,7 @@ export async function createBaseLocator({
 		keyEncryption,
 	)
 
-	const instanceKey = new InstanceKeyFacade(
-		adminKeyLoader,
-		keyLoader,
-		crypto,
-		typeModelResolver,
-		cachingEntityClient,
-		cryptoWrapper,
-		serviceExecutor,
-		symmetricCipherUtils,
-	)
+	const instanceKey = new InstanceKeyFacade(adminKeyLoader, keyLoader, crypto, typeModelResolver, cachingEntityClient, cryptoWrapper, serviceExecutor)
 	// Declared before recoverCode because it's captured inside the lazy callback
 	let login: LoginFacade
 	const recoverCode = lazyMemoized(async () => {

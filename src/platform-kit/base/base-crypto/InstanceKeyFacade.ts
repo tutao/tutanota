@@ -17,7 +17,6 @@ import {
 	deriveInstanceKey,
 	KdfNonce,
 	KeyVersion,
-	SymmetricCipherUtils,
 	VersionedAes256Key,
 	VersionedKey,
 } from "@tutao/crypto"
@@ -68,7 +67,6 @@ export class InstanceKeyFacade {
 		private readonly entityClient: EntityClient,
 		private readonly cryptoWrapper: CryptoWrapper,
 		private readonly serviceExecutor: IServiceExecutor,
-		private readonly symmetricCipherUtils: SymmetricCipherUtils,
 	) {}
 
 	async loadAndProcessPendingInstanceKeySharing(user: User): Promise<void> {
@@ -273,7 +271,7 @@ export class InstanceKeyFacade {
 			}
 			const sessionKey = await this.cryptoFacade.resolveSessionKey(instance)
 			if (isNotNull(permissionOwnerGroupKey)) {
-				await this.addSymmetricPermissionData(permissionOwnerGroupKey, currentInstanceKey, instance, permission, permissionData, sessionKey)
+				await this.addSymmetricPermissionData(permissionOwnerGroupKey, currentInstanceKey, permission, permissionData, sessionKey)
 			} else {
 				// we only allow instance key re-sharing if we have access to the ownerGroupKey of the permission.
 				// we must not encrypt asymmetrically as the server could inject permissions for groups for which it controls the key pair
@@ -307,7 +305,6 @@ export class InstanceKeyFacade {
 	private async addSymmetricPermissionData(
 		permissionOwnerGroupKey: VersionedKey,
 		currentInstanceKey: VersionedAes256Key,
-		instance: PersistentEntity,
 		permission: Permission,
 		permissionData: InstanceKeyPermissionData[],
 		sessionKey: Nullable<AesKey>,
@@ -320,7 +317,6 @@ export class InstanceKeyFacade {
 				instanceKeyVersion: String(currentInstanceKey.version),
 				symEncInstanceKey: symEncInstanceKey.key,
 				symKeyVersion: String(symEncInstanceKey.encryptingKeyVersion),
-				pubEncKeyData: null,
 				sharingPermission: permission._id,
 				symEncSessionKey,
 			}),

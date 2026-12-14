@@ -17801,7 +17801,7 @@
 				"name": "symKeyVersion",
 				"id": 2847,
 				"type": "Number",
-				"cardinality": "ZeroOrOne",
+				"cardinality": "One",
 				"encrypted": false,
 				"transferredAttributeId": null
 			},
@@ -17841,16 +17841,6 @@
 				"type": "LIST_ELEMENT_ASSOCIATION_GENERATED",
 				"cardinality": "One",
 				"refTypeId": 132,
-				"dependency": null,
-				"transferredAttributeId": null
-			},
-			"2851": {
-				"final": false,
-				"name": "pubEncKeyData",
-				"id": 2851,
-				"type": "AGGREGATION",
-				"cardinality": "ZeroOrOne",
-				"refTypeId": 2384,
 				"dependency": null,
 				"transferredAttributeId": null
 			}

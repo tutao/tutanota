@@ -6804,7 +6804,7 @@ pub struct InstanceKeyPermissionData {
 	#[serde(rename = "2845")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "2847")]
-	pub symKeyVersion: Option<i64>,
+	pub symKeyVersion: i64,
 	#[serde(rename = "2848")]
 	#[serde(with = "serde_bytes")]
 	pub symEncSessionKey: Option<Vec<u8>>,
@@ -6815,8 +6815,6 @@ pub struct InstanceKeyPermissionData {
 	pub instanceKeyVersion: i64,
 	#[serde(rename = "2846")]
 	pub sharingPermission: IdTupleGenerated,
-	#[serde(rename = "2851")]
-	pub pubEncKeyData: Option<PubEncKeyData>,
 }
 
 impl Entity for InstanceKeyPermissionData {

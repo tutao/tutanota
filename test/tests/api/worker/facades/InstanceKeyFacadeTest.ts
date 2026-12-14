@@ -14,7 +14,6 @@ import {
 	InstanceKeyTypeRef,
 	Permission,
 	PermissionTypeRef,
-	PubEncKeyData,
 	User,
 } from "@tutao/entities/sys"
 import { createTestEntity } from "../../../TestUtils"
@@ -95,7 +94,6 @@ o.spec("InstanceKeyFacadeTest", function () {
 			entityClient,
 			cryptoWrapper,
 			serviceExecutor,
-			symmetricCipherUtils,
 		)
 		instanceGroupId = "instanceGroupId"
 		instancePermissionsId = "instancePermissionsId"
@@ -373,7 +371,6 @@ o.spec("InstanceKeyFacadeTest", function () {
 
 		o.spec("cannot resolve permission owner group key", function () {
 			const bucketEncInstanceKey: Uint8Array<ArrayBuffer> = object()
-			const pubEncRecipientKeyData: PubEncKeyData = object()
 			const permissionOwnerGroupId = "permissionOwnerGroupId"
 
 			o.beforeEach(function () {
@@ -396,7 +393,7 @@ o.spec("InstanceKeyFacadeTest", function () {
 			})
 			o.test("accountingInfo success", async function () {
 				const instanceKeyInstanceData = await instanceKeyFacade.prepareInstanceKeysForSharedInstance(instance)
-				checkInstanceKeyData(instanceKeyInstanceData, null, null, null, null, [], null, 0)
+				checkInstanceKeyData(instanceKeyInstanceData, null, null, null, null, [], 0)
 				verify(cryptoFacade.encryptBucketKeyForInternalRecipient(anything(), anything(), anything(), anything(), anything()), { times: 0 }) // make sure we really don't use the asymmetric code path
 			})
 		})
@@ -409,7 +406,6 @@ o.spec("InstanceKeyFacadeTest", function () {
 		expectedSymKeyVersion: Nullable<KeyVersion>,
 		expectedInstanceKeyVersion: Nullable<KeyVersion>,
 		expectedFormerInstanceKeys: FormerInstanceKeyData[] = [],
-		expectedPubEncKeyData: Nullable<PubEncKeyData> = null,
 		expectedPermissionDataListLength: number = 1,
 	) {
 		const sharedInstanceReferenceData = instanceKeyInstanceData.sharedInstanceReferenceData
@@ -427,7 +423,6 @@ o.spec("InstanceKeyFacadeTest", function () {
 		o.check(permissionData.symEncInstanceKey).deepEquals(assertNotNull(expectedSymEncInstanceKey))
 		o.check(permissionData.symKeyVersion).equals(expectedSymKeyVersion != null ? expectedSymKeyVersion.toString() : null)
 		o.check(permissionData.instanceKeyVersion).equals(assertNotNull(expectedInstanceKeyVersion).toString())
-		o.check(permissionData.pubEncKeyData).deepEquals(expectedPubEncKeyData)
 	}
 })
 o.spec("InstanceKeySharingRolloutAction", function () {
