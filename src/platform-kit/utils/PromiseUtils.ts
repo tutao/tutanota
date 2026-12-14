@@ -106,7 +106,7 @@ interface AbstractClass<T> {
  * @param catcher to handle only errors of type cls
  * @returns handler which either forwards to catcher or rethrows
  */
-export function ofClass<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => R): (arg0: any) => Promise<R> {
+export function ofClass<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => R): (arg0: E) => Promise<R> {
 	return (e) => {
 		if (e instanceof cls) {
 			return Promise.resolve(catcher(e as E))
@@ -116,6 +116,9 @@ export function ofClass<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => R): (
 			// 2. Because of 1. it is not that expensive
 			throw e
 		}
+		// FIXME:
+		// transpiler thinkn we are not returning anything, but this path is unreachable!
+		return Promise.resolve(assertNotNull(null))
 	}
 }
 

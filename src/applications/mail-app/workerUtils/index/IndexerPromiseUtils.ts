@@ -1,5 +1,5 @@
 import type { Options as PromiseMapOptions } from "../../../../platform-kit/utils/PromiseMap"
-import { promiseMap } from "../../../../platform-kit/utils/PromiseUtils"
+import { promiseMap } from "@tutao/utils"
 
 export type $Promisable<T> = Promise<T> | T
 

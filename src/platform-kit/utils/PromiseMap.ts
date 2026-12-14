@@ -1,14 +1,12 @@
 import { TsIterable, TsIterator, TypeChecks } from "@tutao/lang-api"
 
-/* eslint-disable @typescript-eslint/explicit-function-return-type */
-
 /**
  * @file Vendored version of p-map: https://github.com/sindresorhus/p-map/
  * Vendored to avoid having dependency on AggregateError.
  *
  * Changed: default concurrency level is 1 and not Infinite
  */
-export interface Options {
+export type Options = {
 	/**
   	Number of concurrently pending promises returned by `mapper`.
   	Must be an integer from 1 and up or `Infinity`.
@@ -47,6 +45,7 @@ export type Mapper<Element, NewElement> = (element: Element, index: number) => P
 	//=> ['https://sindresorhus.com/', 'https://avajs.dev/', 'https://github.com/']
 	```
  */
+
 export async function promiseMap<Element, NewElement>(
 	iterable: TsIterable<Element>,
 	mapper: Mapper<Element, NewElement>,
@@ -92,7 +91,7 @@ export async function promiseMap<Element, NewElement>(
 			}
 
 			resolvingCount++
-			;(async () => {
+			const callMapper = async () => {
 				try {
 					const element = await nextItem.value
 					result[index] = await mapper(element, index)
@@ -102,7 +101,8 @@ export async function promiseMap<Element, NewElement>(
 					isRejected = true
 					reject(error)
 				}
-			})()
+			}
+			callMapper()
 		}
 
 		for (let index = 0; index < concurrency; index++) {

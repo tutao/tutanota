@@ -19,18 +19,7 @@ import {
 	TypeRef,
 	ValueTypeEnum,
 } from "@tutao/meta"
-import {
-	assert,
-	assertNotNull,
-	base64ToUint8Array,
-	deepEqual,
-	DeepEquals,
-	isNotNull,
-	lazy,
-	Nullable,
-	stringToUtf8Uint8Array,
-	utf8Uint8ArrayToString,
-} from "@tutao/utils"
+import { assert, assertNotNull, base64ToUint8Array, DeepEquals, isNotNull, lazy, Nullable, stringToUtf8Uint8Array, utf8Uint8ArrayToString } from "@tutao/utils"
 import { CryptoError, SessionKeyNotFoundError } from "@tutao/crypto/error"
 import {
 	AeadSubKeys,
@@ -52,8 +41,8 @@ import {
 	SymmetricCipherFacade,
 	SymmetricCipherVersion,
 	SymmetricEncryptionScheme,
-	Versioned,
 	validateKdfNonceLength,
+	Versioned,
 	VersionedKey,
 } from "@tutao/crypto"
 import { EntityAdapter } from "./EntityAdapter.js"
@@ -66,6 +55,7 @@ import { isNull } from "@tutao/lang-api"
 import { AggregatePath, AssociationPath, InstancePath, RootPath, ValuePath } from "./EncryptionContextPath"
 import { ValueAssociatedData } from "./ValueAssociatedData"
 import { InstanceTypeId, makeKeyDerivationContext } from "./InstanceTypeContext"
+import { mapEquals } from "../utils/CollectionUtils"
 
 export interface SymmetricGroupKeyLoader {
 	loadSymGroupKey(groupId: Id, requestedVersion: KeyVersion, currentGroupKey: Nullable<VersionedKey>): Promise<AesKey>
@@ -621,7 +611,9 @@ export class EncryptedParsedInstance implements DeepEquals {
 
 	deepEquals(other: this): boolean {
 		return (
-			this.direction === other.direction && isSameTypeRef(this.getTypeRef(), other.getTypeRef()) && deepEqual(this.parsedInstance, other.parsedInstance)
+			this.direction === other.direction &&
+			isSameTypeRef(this.getTypeRef(), other.getTypeRef()) &&
+			mapEquals(this.parsedInstance, other.parsedInstance, (pv1, pv2) => pv1.deepEquals(pv2))
 		)
 	}
 }
@@ -731,7 +723,9 @@ export class DecryptedParsedInstance implements DeepEquals {
 
 	deepEquals(other: this): boolean {
 		return (
-			this.direction === other.direction && isSameTypeRef(this.getTypeRef(), other.getTypeRef()) && deepEqual(this.parsedInstance, other.parsedInstance)
+			this.direction === other.direction &&
+			isSameTypeRef(this.getTypeRef(), other.getTypeRef()) &&
+			mapEquals(this.parsedInstance, other.parsedInstance, (pv1, pv2) => pv1.deepEquals(pv2))
 		)
 	}
 }

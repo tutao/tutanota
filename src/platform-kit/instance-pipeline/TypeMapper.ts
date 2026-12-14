@@ -16,7 +16,7 @@ import {
 	TypeRef,
 } from "@tutao/meta"
 import { ParsedValue } from "./ParsedValue"
-import { assert, assertNotNull, deepEqual, DeepEquals, isNotNull, Nullable, promiseMap, uint8ArrayToBase64 } from "@tutao/utils"
+import { assert, assertNotNull, compareRecords, deepEqual, DeepEquals, isNotNull, Nullable, promiseMap, uint8ArrayToBase64 } from "@tutao/utils"
 import { EncryptedParsedInstance, EncryptedParsedValue } from "./CryptoMapper"
 import { assertNotNaN, isNull } from "@tutao/lang-api"
 import { EnvProvider } from "@tutao/app-env"
@@ -200,7 +200,7 @@ export class IncomingServerJson implements DeepEquals {
 	}
 
 	deepEquals(other: this): boolean {
-		return isSameTypeRef(this.getTypeRef(), other.getTypeRef()) && deepEqual(this.json, other.json)
+		return isSameTypeRef(this.getTypeRef(), other.getTypeRef()) && compareRecords(this.json, other.json, deepEqual)
 	}
 
 	getInnerJson(): Record<AttributeId, any> {
@@ -294,7 +294,7 @@ export class OutgoingServerJson implements DeepEquals {
 	}
 
 	deepEquals(other: this): boolean {
-		return isSameTypeRef(this.getTypeRef(), other.getTypeRef()) && deepEqual(this.json, other.json)
+		return isSameTypeRef(this.getTypeRef(), other.getTypeRef()) && compareRecords(this.json, other.json, deepEqual)
 	}
 
 	getInnerJson(): Record<string, any> {

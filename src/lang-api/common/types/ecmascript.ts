@@ -57,4 +57,6 @@ export const TsIterator = {
 	},
 }
 
+export type RecordKey = string | number
+
 export { tsStructuredClone as structuredClone }

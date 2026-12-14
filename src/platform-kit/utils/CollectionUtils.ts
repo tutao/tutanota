@@ -1,4 +1,4 @@
-import { identity, isNull, Nullable } from "./Utils.js"
+import { identity, isNotNull, isNull, Nullable } from "./Utils.js"
 
 /**
  * Everything that is in both array1 and array2
@@ -14,6 +14,32 @@ export function setEquals<T>(set1: ReadonlySet<T>, set2: ReadonlySet<T>): boolea
 	}
 	for (let item of set1) {
 		if (!set2.has(item)) {
+			return false
+		}
+	}
+	return true
+}
+
+export function mapEquals<K, V>(
+	firstMap: ReadonlyMap<NonNullable<K>, V>,
+	secondMap: ReadonlyMap<NonNullable<K>, V>,
+	compareFn: (v1: V, v2: V) => boolean,
+): boolean {
+	if (firstMap.size !== secondMap.size) {
+		return false
+	}
+	for (const key of firstMap.keys()) {
+		if (!secondMap.has(key)) {
+			return false
+		}
+
+		const firstValue = firstMap.get(key) ?? null
+		const secondValue = secondMap.get(key) ?? null
+		if (isNull(firstValue) && isNull(secondValue)) {
+			// two nulls are equals, continue
+		} else if (isNotNull(firstValue) && isNotNull(secondValue) && compareFn(firstValue, secondValue)) {
+			// they are same, continue to next value
+		} else {
 			return false
 		}
 	}

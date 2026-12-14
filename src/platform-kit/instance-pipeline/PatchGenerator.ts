@@ -13,7 +13,7 @@ import {
 } from "@tutao/meta"
 import { ParsedValue } from "./ParsedValue"
 import { createPatch, createPatchList, Patch, PatchList } from "@tutao/entities/sys"
-import { arrayEquals, arrayEqualsWithPredicate, assert, assertNotNull, deepEqual, isEmpty, isNotEmpty, isNotNull, Nullable } from "@tutao/utils"
+import { arrayEquals, arrayEqualsWithPredicate, assert, assertNotNull, isEmpty, isNotEmpty, isNotNull, Nullable } from "@tutao/utils"
 import { ProgrammingError } from "@tutao/app-env"
 import { InstancePipeline } from "./InstancePipeline"
 import { OutgoingServerJson } from "./TypeMapper"
@@ -192,12 +192,12 @@ export class PatchGenerator {
 						}),
 					)
 				}
-				const areItemsIdentical = originalAggregatedEntities.every((item) => modifiedAggregatedEntities.some((element) => deepEqual(element, item)))
+				const areItemsIdentical = originalAggregatedEntities.every((item) => modifiedAggregatedEntities.some((element) => element.deepEquals(item)))
 				if (
 					isEmpty(addedItems) &&
 					isEmpty(removedItems) &&
 					areItemsIdentical &&
-					!arrayEqualsWithPredicate(originalAggregatedEntities, modifiedAggregatedEntities, deepEqual)
+					!arrayEqualsWithPredicate(originalAggregatedEntities, modifiedAggregatedEntities, (agg1, agg2) => agg1.deepEquals(agg2))
 				) {
 					const modifiedAggregatesJson = modifiedAggregatedEncryptedEntities.map((agg) => this.instancePipeline.typeMapper.makeServerJson(agg))
 					patches.push(

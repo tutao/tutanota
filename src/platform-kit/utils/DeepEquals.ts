@@ -1,9 +1,13 @@
 /**
  * modified deepEquals from ospec is only needed as long as we use custom classes (TypeRef) and Date is not properly handled
  */
-import { TypeChecks } from "@tutao/lang-api"
+import { RecordKey, TypeChecks } from "@tutao/lang-api"
 import { DeepEquals } from "./Utils"
+import { mapEquals } from "./CollectionUtils"
 
+/**
+ * @TTranspileIgnore as we use bunch of any type here
+ */
 export function deepEqual(a: any, b: any): boolean {
 	if (a === b) return true
 	if (xor(TypeChecks.isStrictlyNull(a), TypeChecks.isStrictlyNull(b)) || xor(TypeChecks.isStrictlyUndefined(a), TypeChecks.isStrictlyUndefined(b))) {
@@ -35,19 +39,12 @@ export function deepEqual(a: any, b: any): boolean {
 			return true
 		}
 
-		if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime()
+		if (a instanceof Date && b instanceof Date) {
+			return a.getTime() === b.getTime()
+		}
 
-		// for (let .. in ..) doesn't work with maps
 		if (a instanceof Map && b instanceof Map) {
-			for (const key of a.keys()) {
-				if (!b.has(key) || !deepEqual(a.get(key), b.get(key))) return false
-			}
-
-			for (const key of b.keys()) {
-				if (!a.has(key)) return false
-			}
-
-			return true
+			return mapEquals(a, b, (v1, v2) => deepEqual(v1, v2))
 		}
 
 		// See: DeepEquals interface
@@ -56,15 +53,7 @@ export function deepEqual(a: any, b: any): boolean {
 		}
 
 		if (a instanceof Object && b instanceof Object && !aIsArgs && !bIsArgs) {
-			for (let i in a) {
-				if (!(i in b) || !deepEqual(a[i], b[i])) return false
-			}
-
-			for (let i in b) {
-				if (!(i in a)) return false
-			}
-
-			return true
+			return compareRecords(a, b, deepEqual)
 		}
 
 		// @ts-ignore: we would need to include all @types/node for this to work or import it explicitly. Should probably be rewritten for all typed arrays.
@@ -82,12 +71,31 @@ export function deepEqual(a: any, b: any): boolean {
 	return false
 }
 
+export function compareRecords<K extends RecordKey, V>(
+	firstRecord: Record<NonNullable<K>, V>,
+	secondRecord: Record<NonNullable<K>, V>,
+	comparator: (v1: V, v2: V) => boolean,
+): boolean {
+	for (let i in firstRecord) {
+		if (!(i in secondRecord) || !comparator(firstRecord[i], secondRecord[i])) return false
+	}
+
+	for (let i in secondRecord) {
+		if (!(i in firstRecord)) return false
+	}
+
+	return true
+}
+
 function xor(a: boolean, b: boolean): boolean {
 	const aBool = !!a
 	const bBool = !!b
 	return (aBool && !bBool) || (bBool && !aBool)
 }
 
+/**
+ * @TTranspileIgnore
+ */
 function isArguments(a: any): boolean {
 	if ("callee" in a) {
 		for (let i in a) if (i === "callee") return false
@@ -97,4 +105,4 @@ function isArguments(a: any): boolean {
 	return false
 }
 
-const hasOwn = {}.hasOwnProperty
+const hasOwn = Object.hasOwnProperty

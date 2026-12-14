@@ -2,7 +2,7 @@ import { identity, isNotNull, neverNull, Nullable } from "./Utils.js"
 import { getFromMap } from "./MapUtils.js"
 import { comparePointer, Tuple } from "@tutao/lang-api"
 
-export function concat(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
+export function concat(...arrays: ReadonlyArray<Uint8Array>): Uint8Array<ArrayBuffer> {
 	let length = arrays.reduce((previous, current) => previous + current.length, 0)
 	let result = new Uint8Array(length)
 	let index = 0
@@ -122,7 +122,7 @@ export function clear<T>(theArray: Array<T>): void {
  * Find all items in an array that pass the given predicate
  */
 export function findAll<T>(theArray: Array<T>, finder: (arg0: T) => boolean): Array<T> {
-	const found: T[] = []
+	const found: Array<T> = []
 
 	for (let element of theArray) {
 		if (finder(element)) {
@@ -178,7 +178,7 @@ export function replace<T>(theArray: Array<T>, oldElement: T, newElement: T): bo
  * Same as filterMap in some languages. Apply mapper and then only include non-nullable items.
  */
 export function mapAndFilterNull<T, R>(array: ReadonlyArray<T>, mapper: (arg0: T) => Nullable<R>): Array<R> {
-	const resultList: R[] = []
+	const resultList: Array<R> = []
 
 	for (const item of array) {
 		const resultItem = mapper(item)
@@ -390,7 +390,7 @@ function _chunkUint8Array(chunkSize: number, array: Uint8Array<ArrayBuffer>): Ar
  * @returns {T|*[]}
  */
 export function flatMap<T, U>(array: ReadonlyArray<T>, mapper: (arg0: T) => Array<U>): Array<U> {
-	let result: U[] = []
+	let result: Array<U> = []
 	for (const item of array) {
 		const mapped = mapper(item)
 		result = result.concat(mapped)
@@ -569,8 +569,8 @@ export function symmetricDifference<T>(set1: ReadonlySet<T>, set2: ReadonlySet<T
 export function partition<Generic, Specific extends Generic>(
 	array: ReadonlyArray<Generic>,
 	predicate: (item: Generic) => item is Specific,
-): [Array<Specific>, Array<Exclude<Generic, Specific>>]
-export function partition<TL>(array: ReadonlyArray<TL>, predicate: (item: TL) => boolean): [Array<TL>, Array<TL>]
+): Tuple<Array<Specific>, Array<Exclude<Generic, Specific>>>
+export function partition<TL>(array: ReadonlyArray<TL>, predicate: (item: TL) => boolean): Tuple<Array<TL>, Array<TL>>
 export function partition<T>(array: ReadonlyArray<T>, predicate: (item: T) => boolean): Tuple<Array<T>, Array<T>> {
 	const left: Array<T> = []
 	const right: Array<T> = []

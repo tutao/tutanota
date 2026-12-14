@@ -1,7 +1,6 @@
 // TODO rename methods according to their JAVA counterparts (e.g. Uint8Array == bytes, Utf8Uint8Array == bytes...)
-import { TypeChecks } from "@tutao/lang-api"
-import { isNotNull, isNull, Nullable } from "./Utils.js"
-import { Base64, Base64Ext, Base64Url, Hex } from "@tutao/lang-api"
+import { Base64, Base64Ext, Base64Url, Hex, isNotNull, TypeChecks } from "@tutao/lang-api"
+import { isNull, Nullable } from "./Utils.js"
 
 export function uint8ArrayToArrayBuffer(uint8Array: Uint8Array<ArrayBuffer>): ArrayBuffer {
 	if (uint8Array.byteLength === uint8Array.buffer.byteLength) {
@@ -169,7 +168,7 @@ export function _replaceLoneSurrogates(s: Nullable<string>): string {
 		return ""
 	}
 
-	let result: string[] = []
+	let result: Array<string> = []
 
 	for (let i = 0; i < s.length; i++) {
 		let code = s.charCodeAt(i)
@@ -222,6 +221,12 @@ export class EncoderDecoder implements IEncoder, IDecoder {
 	private readonly encoder: IEncoder
 	private readonly decoder: IDecoder
 
+	/**
+	 * @TTranspileIgnore
+	 * We should not use a singleton rather just inject EncoderDecoder in places where needed,
+	 * Also inline implementation of global function like: stringToUtf8Uint8Array, we can keep the name
+	 * as it is more clear than just .encode() .decode()
+	 */
 	private static singeleton: Nullable<EncoderDecoder>
 	public static get(): EncoderDecoder {
 		if (isNotNull(EncoderDecoder.singeleton)) {
@@ -259,7 +264,7 @@ export function stringToUtf8Uint8Array(string: string): Uint8Array<ArrayBuffer> 
 
 // just for edge, as it does not support TextDecoder yet
 export function _utf8Uint8ArrayToStringLegacy(uint8Array: Uint8Array<ArrayBuffer>): string {
-	let stringArray: string[] = []
+	let stringArray: Array<string> = []
 	stringArray.length = uint8Array.length
 
 	for (let i = 0; i < uint8Array.length; i++) {

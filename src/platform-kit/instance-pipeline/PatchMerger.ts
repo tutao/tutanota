@@ -10,7 +10,7 @@ import {
 	TypeRef,
 } from "@tutao/meta"
 import { ParsedValue } from "./ParsedValue"
-import { assertNotNull, deepEqual, isEmpty, isNotNull, lazy, lazyMemoized, Nullable } from "@tutao/utils"
+import { assertNotNull, isEmpty, isNotNull, lazy, lazyMemoized, Nullable } from "@tutao/utils"
 import {
 	AesKey,
 	InstanceDecryptor,
@@ -257,7 +257,7 @@ export class PatchMerger {
 					.getAttributeById(attributeId)
 					.asArray()
 					.filter((association) => {
-						return valuesToAdd.some((patchItem) => PatchMerger.isSameDecryptedParsedValue(association, patchItem))
+						return valuesToAdd.some((patchItem) => association.deepEquals(patchItem))
 					})
 
 				// We fetch the latest state of the user immediately in LoginFacade#initSession, but we still receive
@@ -274,7 +274,7 @@ export class PatchMerger {
 						const aggregateId = aggregate.asNestedObj().getAttributeByName("_id").asId()
 						return valuesToAdd.some((addedIem) => {
 							const addedItemId = addedIem.asNestedObj().getAttributeByName("_id").asId()
-							return isSameSingleId(aggregateId, addedItemId) && !PatchMerger.isSameDecryptedParsedValue(addedIem, aggregate)
+							return isSameSingleId(aggregateId, addedItemId) && !addedIem.deepEquals(aggregate)
 						})
 					})
 					if (hasAggregationsWithCommonIdsButDifferentValues) {
@@ -409,7 +409,7 @@ export class PatchMerger {
 
 	private distinctAssociations(associationArray: Array<DecryptedParsedValue>): Array<DecryptedParsedValue> {
 		return associationArray.reduce((acc: Array<DecryptedParsedValue>, current) => {
-			const isAlreadyEncountered = acc.some((item) => PatchMerger.isSameDecryptedParsedValue(item, current))
+			const isAlreadyEncountered = acc.some((item) => item.deepEquals(current))
 			if (!isAlreadyEncountered) acc.push(current)
 			return acc
 		}, [])
@@ -458,9 +458,5 @@ export class PatchMerger {
 		} catch (e) {
 			throw new PatchOperationError("An error occurred while traversing path " + path + e.message)
 		}
-	}
-
-	private static isSameDecryptedParsedValue(first: DecryptedParsedValue, second: DecryptedParsedValue): boolean {
-		return deepEqual(first, second)
 	}
 }
