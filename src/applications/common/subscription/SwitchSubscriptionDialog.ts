@@ -64,6 +64,7 @@ import { elementIdToId, GENERATED_MAX_ID } from "@tutao/meta"
 import { getPrivateBusinessSwitchButton, InvoiceData, SubscriptionActionButtons } from "./utils/PaymentUtils"
 import { showManageSubscriptionThroughExternalStoreDialog } from "../misc/SubscriptionDialogs"
 import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { getCurrentDate } from "../../mail-app/mail/MailUtils"
 
 /**
  * Allows cancelling the subscription (only private use) and switching the subscription to a different paid subscription.
@@ -158,6 +159,7 @@ export async function showSwitchDialog({
 					targetPlan: currentPlanInfo.planType, // dummy property; only relevant for signup, but required to exist
 					discountDetails,
 					personalPlansAvailable: true,
+					isResubscribe: lastBooking.endDate != null && !lastBooking.renewalEnabled && lastBooking.endDate < getCurrentDate(),
 				}),
 			),
 		)
@@ -548,10 +550,6 @@ async function cancelSubscription(customer: Customer): Promise<PlanType> {
 }
 
 async function switchSubscription(targetSubscription: PlanType, dialog: Dialog, currentPlanInfo: CurrentPlanInfo): Promise<void> {
-	if (targetSubscription === currentPlanInfo.planType) {
-		return
-	}
-
 	const userController = locator.logins.getUserController()
 	const customer = await userController.reloadCustomer()
 	if (!customer.businessUse && NewBusinessPlans.includes(downcast(targetSubscription))) {
