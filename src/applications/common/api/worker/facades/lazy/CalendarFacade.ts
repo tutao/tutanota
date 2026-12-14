@@ -33,9 +33,9 @@ import {
 } from "../../../../calendar/date/CalendarUtils.js"
 import { CalendarInfo } from "../../../../../calendar-app/calendar/model/CalendarModel.js"
 import { geEventElementMaxId, getEventElementMinId } from "../../../common/utils/CommonCalendarUtils.js"
-import { DaysToEvents } from "../../../../calendar/date/CalendarEventsRepository.js"
+import { DaysToEvents, isEventDeclinedForUser } from "../../../../calendar/date/CalendarEventsRepository.js"
 import { EventWrapper } from "../../../../../calendar-app/calendar/view/CalendarViewModel.js"
-import { AlarmInfo, Group, PushIdentifierTypeRef, User, UserAlarmInfo, UserAlarmInfoTypeRef } from "@tutao/entities/sys"
+import { AlarmInfo, Group, GroupInfo, GroupInfoTypeRef, PushIdentifierTypeRef, User, UserAlarmInfo, UserAlarmInfoTypeRef } from "@tutao/entities/sys"
 import { GroupType } from "../../../../../../entities/sys/Utils"
 import {
 	CalendarEvent,
@@ -150,6 +150,12 @@ export class CalendarFacade {
 
 		const calendars: Array<{ long: EventWrapper[]; short: EventWrapper[] }> = []
 
+		//Get the currently logged-in user
+		const currentUser: User = this.userFacade.getLoggedInUser()
+
+		//Load the current users group info to access their mail addresses
+		const currentUserGroupInfo = await this.cachingEntityClient.load(GroupInfoTypeRef, currentUser.userGroup.groupInfo)
+
 		for (const { groupRoot, color } of calendarInfos.values()) {
 			const shortEventsResult = await this.cachingEntityClient.loadReverseRangeBetween(
 				CalendarEventTypeRef,
@@ -160,43 +166,8 @@ export class CalendarFacade {
 			)
 			const longEventsResult = await this.cachingEntityClient.loadAll(CalendarEventTypeRef, groupRoot.longEvents)
 
-			const shortEvents: Array<EventWrapper> = shortEventsResult.elements.map((e) => {
-				let isDeclined = false
-				for (const attendee of e.attendees) {
-					if (attendee.address.address === "arm-premium@tutanota.de") {
-						//if (attendee.address.address === customerInfo.registrationMailAddress ){
-						isDeclined = attendee.status === CalendarAttendeeStatus.DECLINED
-					}
-				}
-				return {
-					event: e,
-					flags: {
-						hasAlarms: !isDeclined && hasAlarmsForTheUser(this.userFacade.getLoggedInUser(), e),
-						isAlteredInstance: e.recurrenceId != null,
-						isGhost: !!e.pendingInvitation,
-						isDeclined,
-					},
-					color,
-				}
-			})
-			const longEvents: Array<EventWrapper> = longEventsResult.map((e) => {
-				let isDeclined = false
-				for (const attendee of e.attendees) {
-					if (attendee.address.address === "arm-premium@tutanota.de") {
-						isDeclined = attendee.status === CalendarAttendeeStatus.DECLINED
-					}
-				}
-				return {
-					event: e,
-					flags: {
-						hasAlarms: !isDeclined && hasAlarmsForTheUser(this.userFacade.getLoggedInUser(), e),
-						isAlteredInstance: e.recurrenceId != null,
-						isGhost: !!e.pendingInvitation,
-						isDeclined,
-					},
-					color,
-				}
-			})
+			const shortEvents: Array<EventWrapper> = createEventWrappers(shortEventsResult.elements, color, currentUser, currentUserGroupInfo)
+			const longEvents: Array<EventWrapper> = createEventWrappers(longEventsResult, color, currentUser, currentUserGroupInfo)
 
 			calendars.push({
 				short: shortEvents,
@@ -594,4 +565,21 @@ function hashUid(uid: string): Uint8Array<ArrayBuffer> {
  */
 export function sortByRecurrenceId(arr: Array<CalendarEventAlteredInstance>): void {
 	arr.sort((a, b) => (a.recurrenceId.getTime() < b.recurrenceId.getTime() ? -1 : 1))
+}
+
+/** @VisibleForTesting */
+export function createEventWrappers(events: CalendarEvent[], eventColor: string, currentUser: User, currentUserGroupInfo: GroupInfo): EventWrapper[] {
+	return events.map((e) => {
+		const isDeclined = isEventDeclinedForUser(e, currentUserGroupInfo)
+		return {
+			event: e,
+			flags: {
+				hasAlarms: !isDeclined && hasAlarmsForTheUser(currentUser, e),
+				isAlteredInstance: e.recurrenceId != null,
+				isGhost: !!e.pendingInvitation,
+				isDeclined,
+			},
+			color: eventColor,
+		}
+	})
 }

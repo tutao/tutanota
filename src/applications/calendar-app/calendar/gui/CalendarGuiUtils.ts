@@ -774,7 +774,7 @@ function visuallyOverlaps(firstEventStart: Date, firstEventEnd: Date, secondEven
 	return firstEventEnd.getTime() === secondEventStart.getTime() && height < layout_size.calendar_line_height
 }
 
-export function getEventColor(event: CalendarEvent, groupColors: GroupColors, isGhost: boolean = false): string {
+export function getEventCalendarColor(event: CalendarEvent, groupColors: GroupColors, isGhost: boolean = false): string {
 	const color = (event._ownerGroup && groupColors.get(event._ownerGroup)) ?? TutanotaConstants.DEFAULT_CALENDAR_COLOR
 	const alpha = isGhost || CalendarAttendeeStatus.DECLINED ? (isLightTheme() ? "AA" : "7F") : "FF"
 	return `${color}${alpha}`

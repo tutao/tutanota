@@ -5,6 +5,7 @@ import {
 	CalendarEventAlteredInstance,
 	CalendarEventProgenitor,
 	CalendarFacade,
+	createEventWrappers,
 	EventWithUserAlarmInfos,
 	ResolvedUidIndexEntry,
 	sortByRecurrenceId,
@@ -54,11 +55,14 @@ import {
 	AlarmInfo,
 	AlarmInfoTypeRef,
 	CalendarEventRefTypeRef,
+	GroupInfo,
+	GroupInfoTypeRef,
 	GroupMembershipTypeRef,
 	PushIdentifierListTypeRef,
 	PushIdentifierTypeRef,
 	User,
 	UserAlarmInfo,
+	UserAlarmInfoListType,
 	UserAlarmInfoListTypeTypeRef,
 	UserAlarmInfoTypeRef,
 	UserTypeRef,
@@ -148,6 +152,7 @@ o.spec("CalendarFacadeTest", function () {
 			pushIdentifierList: createTestEntity(PushIdentifierListTypeRef, { list: "pushIdentifierList" }),
 			userGroup: downcast({
 				group: "Id",
+				groupInfo: "idTuple",
 			}),
 			_id: idToElementId("userList"),
 			memberships: [
@@ -215,15 +220,18 @@ o.spec("CalendarFacadeTest", function () {
 		//Method takes the list of calendar, not one calendar
 		let calendarInfos: Map<Id, CalendarInfo>
 		let daysToEvents: DaysToEvents
-		const zone: string = "UTC"
+		const zone = "UTC"
 
 		//Test e-mail address for the user-owner of the account
-		const ORGANIZER = "organizer@example.com"
-		const CURRENT_GUEST = "arm-premium@tutanota.de"
-		const OTHER_GUEST1 = "guest1@example.com"
-		const OTHER_GUEST2 = "guest2@example.com"
+		const organizer = "organizer@example.com"
+		const currentGuest = "currentUser@example.com"
+		const otherGuest1 = "guest1@example.com"
+		const otherGuest2 = "guest2@example.com"
 
-		o.beforeEach(async function () {
+		//Group info of the currently logged-in user
+		let currentUserGroupInfo: GroupInfo
+
+		o.beforeEach(function () {
 			//test object that will be created before every test
 			cachingEntityClientMock = object()
 
@@ -250,24 +258,30 @@ o.spec("CalendarFacadeTest", function () {
 				alarmFacadeMock,
 			)
 
+			//The load for short and long events in calendar
 			privateCalendarGroupRoot = createTestEntity(CalendarGroupRootTypeRef, {
 				_id: idToElementId(PRIVATE_CALENDAR_ID),
 				shortEvents: shortListId,
 				longEvents: longListId,
 			})
 
-			//downcase - allows use not fully filled in object
+			//downcast - allows use not fully filled in object
 			calendarInfo = downcast({
 				groupRoot: privateCalendarGroupRoot,
 				color: "ff0000",
 			})
 
-			//Method takes the list of calendar, not one calendar
+			//Method takes multiple calendars, not one calendar
 			calendarInfos = new Map()
 			calendarInfos.set(PRIVATE_CALENDAR_ID, calendarInfo)
 
-			//
 			daysToEvents = new Map()
+
+			//The load to create group info with the current users mail address: the main mail address and aliases
+			currentUserGroupInfo = createTestEntity(GroupInfoTypeRef, { mailAddress: currentGuest, mailAddressAliases: [] })
+
+			//Mock loading the current users group info
+			when(cachingEntityClientMock.load(GroupInfoTypeRef, user.userGroup.groupInfo)).thenResolve(currentUserGroupInfo)
 		})
 
 		//---------------------------------------------------------
@@ -276,57 +290,40 @@ o.spec("CalendarFacadeTest", function () {
 			//ARRANGE
 
 			// Invited guests
-			//the address of the current attendee
-			const currentUserAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
-				name: "Current User",
-				address: CURRENT_GUEST,
-			})
-
-			//the address and status of the current attendee
-			const currentUserAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
-				address: currentUserAddress,
-				status: CalendarAttendeeStatus.DECLINED,
-			})
-
-			//the address of the organizer of the event (invitation)
-			const organizerAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
-				name: "Organizer",
-				address: ORGANIZER,
-			})
-
-			//the address and the status of organizer
-			const organizerAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
-				address: organizerAddress,
-				status: CalendarAttendeeStatus.ACCEPTED,
-			})
-
-			//the address of the other attendee in the event
-			const otherAttendeeAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
-				name: "Other Attendee",
-				address: OTHER_GUEST1,
-			})
-
-			//the address and status: ACCEPTED of the other attendee
-			const otherAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
-				address: otherAttendeeAddress,
-				status: CalendarAttendeeStatus.ACCEPTED,
-			})
-
-			//the address of another attendee in the event
-			const anotherAttendeeAddress: EncryptedMailAddress = createTestEntity(EncryptedMailAddressTypeRef, {
-				name: "Another Attendee",
-				address: OTHER_GUEST2,
-			})
-
-			//the address and the status: DECLINED of another attendee
-			const anotherAttendee: CalendarEventAttendee = createTestEntity(CalendarEventAttendeeTypeRef, {
-				address: anotherAttendeeAddress,
-				status: CalendarAttendeeStatus.ACCEPTED,
-			})
+			const attendees = [
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Current User",
+						address: currentGuest,
+					}),
+					status: CalendarAttendeeStatus.DECLINED,
+				}),
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Organizer",
+						address: organizer,
+					}),
+					status: CalendarAttendeeStatus.ACCEPTED,
+				}),
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Other Attendee",
+						address: otherGuest1,
+					}),
+					status: CalendarAttendeeStatus.ACCEPTED,
+				}),
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Another Attendee",
+						address: otherGuest2,
+					}),
+					status: CalendarAttendeeStatus.ACCEPTED,
+				}),
+			]
 
 			//Add all participants of the event to the short and long event list
-			workCalendarEvent.attendees.push(currentUserAttendee, organizerAttendee, otherAttendee, anotherAttendee)
-			personalCalendarEvent.attendees.push(currentUserAttendee, organizerAttendee, otherAttendee, anotherAttendee)
+			workCalendarEvent.attendees = attendees
+			personalCalendarEvent.attendees = attendees
 
 			//add alarms to the list
 			workCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId"])
@@ -353,9 +350,6 @@ o.spec("CalendarFacadeTest", function () {
 			const result: DaysToEvents = await calendarFacade.updateEventMap(month, calendarInfos, daysToEvents, zone)
 
 			// ASSERT
-			//EventWrapper[][] because every day of the calendar has the array of events
-			//const allEvents: (readonly EventWrapper[])[] = Array.from(result.values())
-
 			//day of the event
 			const dayKey: number = new Date("2026-12-08T00:00:00Z").getTime()
 
@@ -372,33 +366,152 @@ o.spec("CalendarFacadeTest", function () {
 			o.check(longEventWrapper.flags.hasAlarms).equals(false)
 		})
 
-		//workCalendarEvent.attendees
-		//const attendees: CalendarEventAttendee[] = [
-		//{ attendees.address.address: userEmail }, status: CalendarAttendeeStatus.DECLINED },
-		//{ address: { address: "other1@tutanota.de" }, status: CalendarAttendeeStatus.ACCEPTED },
-		//{ address: { address: "other2@tuta.io" }, status: CalendarAttendeeStatus.ACCEPTED },
-		//]
-		//})
+		//Check that another attendees declined status does not affect the current user
+		o.test("keeps alarms when the current user accepted and another attendee declined", async function () {
+			//ARRANGE
+			// Invited guests
+			const attendees = [
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Current User",
+						address: currentGuest,
+					}),
+					status: CalendarAttendeeStatus.ACCEPTED,
+				}),
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Organizer",
+						address: organizer,
+					}),
+					status: CalendarAttendeeStatus.ACCEPTED,
+				}),
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Other Attendee",
+						address: otherGuest1,
+					}),
+					status: CalendarAttendeeStatus.DECLINED,
+				}),
+				createTestEntity(CalendarEventAttendeeTypeRef, {
+					address: createTestEntity(EncryptedMailAddressTypeRef, {
+						name: "Another Attendee",
+						address: otherGuest2,
+					}),
+					status: CalendarAttendeeStatus.ACCEPTED,
+				}),
+			]
 
-		//--------------------------------------------------------
+			//Add attendees to both short and long events
+			workCalendarEvent.attendees = attendees
+			personalCalendarEvent.attendees = attendees
 
-		//Act
-		/*		o.test("return true when the user accept the invitation and other participants no", function () {})
+			//Add reminders belonging to the current user
+			workCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId"])
+			personalCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId2"])
 
-		o.test("sets isDeclined to true and disables alarms when user declined", function () {
-			const event = {
-				attendees: [
-					{ address: { address: "other@tutanota.de" }, status: CalendarAttendeeStatus.ACCEPTED },
-					{ address: { address: CURRENT_GUEST }, status: CalendarAttendeeStatus.DECLINED },
-				],
-				recurrenceId: null,
-				pendingInvitation: false,
+			//Mock loading short and long calendar events
+			const shortEventsResult: ReverseRangeBetweenItems<CalendarEvent> = {
+				elements: [workCalendarEvent],
+				loadedCompletely: true,
 			}
 
-			const mapShortEvents = event.attendees.map((event) => event.address.address)
+			when(
+				cachingEntityClientMock.loadReverseRangeBetween(CalendarEventTypeRef, shortListId, matchers.anything(), matchers.anything(), RANGE_ITEM_LIMIT),
+			).thenResolve(shortEventsResult)
+			when(cachingEntityClientMock.loadAll(CalendarEventTypeRef, longListId)).thenResolve([personalCalendarEvent])
 
-			// Call  the function/method which processes shortEventsResult
-			const result = mapShortEvents([event], CURRENT_GUEST)
+			// ACT
+			//Update the event map with the prepared calendar events
+			const result: DaysToEvents = await calendarFacade.updateEventMap(month, calendarInfos, daysToEvents, zone)
+
+			//ASSERT
+			//Retrieve short and long events for the selected day
+			const dayKey: number = new Date("2026-12-08T00:00:00Z").getTime()
+
+			//receive the array of the events for the specific date and is the events no set for this day the system will not continue to fulfilled.
+			const eventsForDay = assertNotNull(result.get(dayKey))
+
+			//Find a special event on this day and this is found
+			const shortEventWrapper = assertNotNull(eventsForDay.find((ev) => isSameId(ev.event._id, workCalendarEvent._id)))
+			const longEventWrapper = assertNotNull(eventsForDay.find((ev) => isSameId(ev.event._id, personalCalendarEvent._id)))
+
+			o.check(shortEventWrapper.flags.isDeclined).equals(false)
+			o.check(shortEventWrapper.flags.hasAlarms).equals(true)
+			o.check(longEventWrapper.flags.isDeclined).equals(false)
+			o.check(longEventWrapper.flags.hasAlarms).equals(true)
+		})
+	})
+
+	o.spec("createEventWrappers", function () {
+		const currentGuestAddress = "currentGuest@tutanota.de"
+
+		const alarmInfoListId = "alarmInfoListId"
+
+		const currentUser: User = object()
+		currentUser.alarmInfoList = {
+			alarms: alarmInfoListId,
+		} as unknown as UserAlarmInfoListType
+
+		const currentUserGroupInfo: GroupInfo = object()
+		currentUserGroupInfo.mailAddress = currentGuestAddress
+		currentUserGroupInfo.mailAddressAliases = []
+
+		o.test("hasAlarms is set to true on the event wrapper when the current guest has alarms and status ACCEPTED", function () {
+			const event = {
+				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.ACCEPTED } as unknown as CalendarEventAttendee],
+				recurrenceId: null,
+				pendingInvitation: false,
+				alarmInfos: [[alarmInfoListId, "elementId"]],
+			} as Partial<CalendarEvent>
+
+			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)
+
+			o.check(result[0].flags.isDeclined).equals(false)
+			o.check(result[0].flags.hasAlarms).equals(true)
+			o.check(result[0].flags.isAlteredInstance).equals(false)
+			o.check(result[0].flags.isGhost).equals(false)
+		})
+
+		o.test("isGhost is set to true on the event wrapper when the event has pendingInvitation == true", function () {
+			const event = {
+				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.NEEDS_ACTION } as unknown as CalendarEventAttendee],
+				recurrenceId: null,
+				pendingInvitation: true,
+				alarmInfos: [],
+			} as Partial<CalendarEvent>
+
+			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)
+
+			o.check(result[0].flags.isDeclined).equals(false)
+			o.check(result[0].flags.hasAlarms).equals(false)
+			o.check(result[0].flags.isAlteredInstance).equals(false)
+			o.check(result[0].flags.isGhost).equals(true)
+		})
+
+		o.test("isAlteredInstance is set to true on the event wrapper when the event has a recurrence ID", function () {
+			const event = {
+				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.NEEDS_ACTION } as unknown as CalendarEventAttendee],
+				recurrenceId: new Date("2026-12-01T00:00:00Z"),
+				pendingInvitation: false,
+				alarmInfos: [],
+			} as Partial<CalendarEvent>
+
+			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)
+
+			o.check(result[0].flags.isDeclined).equals(false)
+			o.check(result[0].flags.hasAlarms).equals(false)
+			o.check(result[0].flags.isAlteredInstance).equals(true)
+			o.check(result[0].flags.isGhost).equals(false)
+		})
+
+		o.test("Declined is set to true on the event wrapper when the current guest has status DECLINED", function () {
+			const event = {
+				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.DECLINED } as unknown as CalendarEventAttendee],
+				recurrenceId: null,
+				pendingInvitation: false,
+			} as Partial<CalendarEvent>
+
+			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)
 
 			o.check(result[0].flags.isDeclined).equals(true)
 			o.check(result[0].flags.hasAlarms).equals(false)
@@ -406,27 +519,21 @@ o.spec("CalendarFacadeTest", function () {
 			o.check(result[0].flags.isGhost).equals(false)
 		})
 
-		o.test("keeps the reminder visible when the user accepted the invitation and other declined", function () {})
-
-		o.test("sets flags correctly for accepted altered instance with pending invitation", function () {
+		o.test("hasAlarms is set to false on the event wrapper when the current guest has status DECLINED", function () {
 			const event = {
-				attendees: [
-					{ address: { address: CURRENT_GUEST }, status: CalendarAttendeeStatus.ACCEPTED },
-					{ address: { address: "other-mail@tutanota.de" }, status: CalendarAttendeeStatus.ACCEPTED },
-				],
-				recurrenceId: new Date(),
-				pendingInvitation: true,
-			}
+				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.DECLINED } as unknown as CalendarEventAttendee],
+				recurrenceId: null,
+				pendingInvitation: false,
+				alarmInfos: [[alarmInfoListId, "elementId"]],
+			} as Partial<CalendarEvent>
 
-			const result = mapShortEvents([event], CURRENT_GUEST)
+			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)
 
-			o.check(result[0].flags.isDeclined).equals(false)
+			o.check(result[0].flags.isDeclined).equals(true)
 			o.check(result[0].flags.hasAlarms).equals(false)
-			o.check(result[0].flags.isAlteredInstance).equals(true)
-			o.check(result[0].flags.isGhost).equals(true)
+			o.check(result[0].flags.isAlteredInstance).equals(false)
+			o.check(result[0].flags.isGhost).equals(false)
 		})
-
-		o.test("", function () {})*/
 	})
 
 	o.spec("setupMultipleCalendarEventsForOneList", function () {

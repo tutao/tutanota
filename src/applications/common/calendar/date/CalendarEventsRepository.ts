@@ -11,6 +11,7 @@ import {
 	getEventEnd,
 	getEventStart,
 	getMonthRange,
+	hasAlarmsForTheUser,
 	isBirthdayCalendar,
 	isBirthdayEvent,
 	isLongEvent,
@@ -42,6 +43,8 @@ import {
 } from "@tutao/entities/tutanota"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { CalendarAttendeeStatus } from "../../../../entities/tutanota/Utils"
+import { isAliasEnabledForGroupInfo } from "../../../../platform-kit/network/GroupUtils"
+import { GroupInfo, User } from "@tutao/entities/sys"
 const LIMIT_PAST_EVENTS_YEARS = 100
 
 const TAG = "[CalendarEventRepository]"
@@ -386,32 +389,20 @@ export class CalendarEventsRepository {
 
 	private async handleCalendarEventUpdate(update: EntityUpdateData, eventOwnerGroupId: string, calendarInfos: ReadonlyMap<Id, CalendarInfo>) {
 		if (update.operation === OperationType.CREATE || update.operation === OperationType.UPDATE) {
+			//Get the current users group info to identify their mail addresses
+			const currentUserGroupInfo: GroupInfo = this.logins.getUserController().userGroupInfo
+
+			//Get the current user to check their event reminders
+			const currentUser: User = this.logins.getUserController().user
+
 			try {
 				const event = await this.entityClient.load(CalendarEventTypeRef, [update.instanceListId!, update.instanceId])
-
-				console.log(
-					"Attendees: ",
-					event.attendees.map((attendee) => ({
-						address: attendee.address,
-						status: attendee.status,
-						isDeclined: attendee.status == CalendarAttendeeStatus.DECLINED,
-					})),
-				)
-
-				let isDeclined = false
-				for (const attendee of event.attendees) {
-					if (attendee.address.address === "arm-premium@tutanota.de") {
-						isDeclined = attendee.status === CalendarAttendeeStatus.DECLINED
-					}
-				}
-
+				const isDeclined = isEventDeclinedForUser(event, currentUserGroupInfo)
 				const wrapper: EventWrapper = {
 					event,
 					flags: {
 						isGhost: !!event.pendingInvitation,
-						hasAlarms: !isDeclined && isNotEmpty(event.alarmInfos),
-						//hasAlarms: isNotEmpty(event.alarmInfos),
-
+						hasAlarms: !isDeclined && hasAlarmsForTheUser(currentUser, event),
 						isAlteredInstance: Boolean(event.recurrenceId),
 						isDeclined,
 					},
@@ -615,4 +606,14 @@ export class CalendarEventsRepository {
 			}
 		}
 	}
+}
+
+export function isEventDeclinedForUser(event: CalendarEvent, userGroupInfo: GroupInfo): boolean {
+	for (const attendee of event.attendees) {
+		//Check if the attendees mail address belongs to the current user
+		if (isAliasEnabledForGroupInfo(userGroupInfo, attendee.address.address) && attendee.status === CalendarAttendeeStatus.DECLINED) {
+			return true
+		}
+	}
+	return false
 }
