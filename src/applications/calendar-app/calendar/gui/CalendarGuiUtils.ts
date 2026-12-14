@@ -4,7 +4,7 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { ButtonType } from "../../../../ui/base/Button.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { Dialog } from "../../../../ui/base/Dialog.js"
-import type { MousePosAndBounds } from "../../../../ui/base/GuiUtils.js"
+import { MousePosAndBounds, normalizeColorHex } from "../../../../ui/base/GuiUtils.js"
 import { Time } from "../../../common/calendar/Time.js"
 import {
 	assert,
@@ -55,7 +55,7 @@ import { UserController } from "../../../common/api/main/UserController.js"
 import { SelectOption } from "../../../../ui/base/Select.js"
 import { RadioGroupOption } from "../../../../ui/base/RadioGroup.js"
 import { ColorPickerModel } from "../../../../ui/base/colorPicker/ColorPickerModel.js"
-import { isDarkTheme, isLightTheme } from "../../../../ui/theme.js"
+import { isDarkTheme, isLightTheme, theme } from "../../../../ui/theme.js"
 import { WeekdayToTranslation } from "./eventeditor-view/WeekdaySelector.js"
 import { ByDayRule } from "./eventeditor-view/RepeatRuleEditor.js"
 import { getStartOfTheWeekOffset } from "../../../common/misc/weekOffset"
@@ -775,12 +775,17 @@ function visuallyOverlaps(firstEventStart: Date, firstEventEnd: Date, secondEven
 }
 
 export function getEventColor(event: CalendarEvent, groupColors: GroupColors, isGhost: boolean = false): string {
-	const alpha = isGhost || CalendarAttendeeStatus.DECLINED ? (isLightTheme() ? "AA" : "7F") : "FF"
 	const color = (event._ownerGroup && groupColors.get(event._ownerGroup)) ?? TutanotaConstants.DEFAULT_CALENDAR_COLOR
+	const alpha = isGhost || CalendarAttendeeStatus.DECLINED ? (isLightTheme() ? "AA" : "7F") : "FF"
+	return `${color}${alpha}`
+}
 
-	const textDecoration = CalendarAttendeeStatus.DECLINED ?? "line-through"
-
-	return `${color}${alpha}${textDecoration}`
+export function getEventWrapperBorderStyle(eventWrapper: EventWrapper): string {
+	return eventWrapper.flags.isGhost
+		? `1px dashed ${theme.outline}`
+		: eventWrapper.flags.isDeclined
+			? `1px solid ${theme.outline}`
+			: `1px solid ${normalizeColorHex(eventWrapper.color)}`
 }
 
 export function calendarAttendeeStatusSymbol(status: CalendarAttendeeStatus): string {

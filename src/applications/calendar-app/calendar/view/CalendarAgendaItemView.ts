@@ -4,9 +4,8 @@ import { Styles } from "../../../../ui/styles.js"
 import { DefaultAnimationTime } from "../../../../ui/animation/Animations.js"
 import { px } from "../../../../ui/size.js"
 import { TabIndex } from "../../../../platform-kit/app-env"
-import { getDisplayEventTitle } from "../gui/CalendarGuiUtils.js"
+import { getDisplayEventTitle, getEventWrapperBorderStyle } from "../gui/CalendarGuiUtils.js"
 import { EventWrapper } from "./CalendarViewModel.js"
-import { normalizeColorHex } from "../../../../ui/base/GuiUtils"
 
 export interface CalendarAgendaItemViewAttrs {
 	day: Date
@@ -28,22 +27,10 @@ export class CalendarAgendaItemView implements Component<CalendarAgendaItemViewA
 	view({ attrs }: Vnode<CalendarAgendaItemViewAttrs>): Children {
 		const eventTitle = getDisplayEventTitle(attrs.event.event.summary)
 
-		let border: string | undefined = undefined
 		let backgroundColor = CalendarAgendaItemView.getBackground(attrs.selected ?? false, this.isFocused)
-
-		const normalizedColor = normalizeColorHex(attrs.event.color)
-		border = attrs.event.flags.isGhost
-			? `1px dashed ${theme.outline}`
-			: attrs.event.flags.isDeclined
-				? `1px solid ${theme.outline}`
-				: `1px solid ${normalizedColor}`
-
 		if (attrs.event.flags.isGhost || attrs.event.flags.isDeclined) {
 			backgroundColor = attrs.selected ? theme.surface_container_highest : theme.surface_container_high
-			//border = attrs.selected ? "1px solid transparent" : `1px dashed ${theme.outline}`
-			//textDecoration = attrs.event.flags.isDeclined ?? "line-through"
 		}
-
 		return m(
 			".flex.items-center.click.plr-12.border-radius.pt-8.pb-8.rel.limit-width.full-width",
 			{
@@ -58,12 +45,7 @@ export class CalendarAgendaItemView implements Component<CalendarAgendaItemViewA
 				style: {
 					transition: `background ${DefaultAnimationTime}ms`,
 					background: backgroundColor,
-					border: attrs.event.flags.isGhost
-						? `1px dashed ${theme.outline}`
-						: attrs.event.flags.isDeclined
-							? `1px solid ${theme.outline}`
-							: `1px solid ${normalizedColor}`,
-
+					border: getEventWrapperBorderStyle(attrs.event),
 					height: attrs.height ? px(attrs.height) : undefined,
 					textDecoration: attrs.event.flags.isDeclined ? "line-through" : undefined,
 				},
