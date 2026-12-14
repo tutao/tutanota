@@ -16,6 +16,6 @@ struct AlarmEntitiesTest {
 		#expect(AlarmInterval(string: "-22W") == AlarmInterval(unit: .week, value: -22))
 		// Zero values
 		#expect(AlarmInterval(string: "0M") == AlarmInterval(unit: .minute, value: 0))
-		#expect(AlarmInterval(string: "-0M") == AlarmInterval(unit: .hour, value: 0))
+		#expect(AlarmInterval(string: "-0M") == AlarmInterval(unit: .minute, value: 0))
 	}
 }
