@@ -340,8 +340,12 @@ export class MailViewer implements Component<MailViewerAttrs> {
 
 				this.updateIframeDimensions()
 				if (ClientDetector.get().isMobileDevice() && !this.pinchZoomable) {
+					// we need to find the scrollable that contains this
+					const scrollable: HTMLElement = iframe.closest(".overflow-y-scroll") ?? document.body
+
 					this.pinchZoomable = new PinchZoom(
 						iframe,
+						scrollable,
 						(e, target) => {
 							if (!this.handleAnchorClick(e, target, true)) {
 								// dispatch a synthetic click event if not already handled as anchor click, so stuff like expanding <details> work on mobile
