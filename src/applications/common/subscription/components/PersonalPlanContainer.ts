@@ -103,6 +103,7 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 			selectedSubscriptionOptions,
 			showMultiUser,
 			discountDetails,
+			isResubscribe,
 		},
 	}: Vnode<PlanBoxContainerAttrs>): Children {
 		const isYearly = selectedSubscriptionOptions.paymentInterval() === PaymentInterval.Yearly
@@ -142,7 +143,8 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 						paymentInterval: selectedSubscriptionOptions.paymentInterval(),
 					}
 					const { referencePriceStr, priceStr } = isApplePrice ? getApplePriceStr(getPriceStrProps) : getPriceStr(getPriceStrProps)
-					const isCurrentPlanAndInterval = currentPlan === planConfig.type && currentPaymentInterval === selectedSubscriptionOptions.paymentInterval()
+					const isCurrentPlanAndInterval =
+						currentPlan === planConfig.type && currentPaymentInterval === selectedSubscriptionOptions.paymentInterval() && !isResubscribe
 
 					return m(PersonalPaidPlanBox, {
 						planConfig: planConfig,
