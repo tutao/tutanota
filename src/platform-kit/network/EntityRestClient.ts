@@ -403,8 +403,7 @@ export class EntityRestClient implements EntityRestInterface {
 					serverTypeModel,
 					entityAdapter,
 					ownerKeyProvider ?? this.instancePipeline.cryptoMapper.makeOwnerKeyProvider(entityAdapter._ownerGroup),
-					// if we already have a custom working ownerKeyProvider from EntityRestClientOptions we do not need an instanceKeyProvider
-					isNull(ownerKeyProvider) ? await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter) : null,
+					await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter),
 					ownerEncSessionKeyProvider,
 				)
 			},
