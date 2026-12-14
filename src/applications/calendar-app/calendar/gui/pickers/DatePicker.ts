@@ -17,6 +17,7 @@ import { memoized } from "../../../../../ui/utils/memoized"
 import { EnvProviderSingleton } from "../../../../../platform-kit/app-env/Env.js"
 import { SingleLineTextField } from "../../../../../ui/base/SingleLineTextField"
 import { LegacyTextFieldType } from "../../../../../ui/base/LegacyTextField"
+import { ClientDetectorSingleton } from "../../../../../platform-kit/app-env/boot/ClientDetector"
 
 // TODO(gg): Remove this option. Auto-detect available space and flip above/below position automatically. Write it as a
 // general Popover/Modal component. IntersectionObserver/ResizeObserver are overkill, viewport and getClientBoundingRect

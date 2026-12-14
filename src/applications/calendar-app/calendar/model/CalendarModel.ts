@@ -844,7 +844,6 @@ export class CalendarModel {
 	private async doCreate(event: CalendarEvent, zone: string, groupRoot: CalendarGroupRoot, alarmInfos: ReadonlyArray<AlarmInfoTemplate>): Promise<void> {
 		// If the event was copied it might still carry some fields for re-encryption. We can't reuse them.
 		removeTechnicalFields(event)
-		const { assignEventId } = await import("../../../common/calendar/date/CalendarUtils")
 		// if values of the existing events have changed that influence the alarm time then delete the old event and create a new
 		// one.
 		assignEventId(event, zone, groupRoot)
@@ -874,7 +873,6 @@ export class CalendarModel {
 	): Promise<void> {
 		// If the event was copied it might still carry some fields for re-encryption. We can't reuse them.
 		removeTechnicalFields(newEvent)
-		const { assignEventId } = await import("../../../common/calendar/date/CalendarUtils")
 		// if values of the existing events have changed that influence the alarm time then delete the old event and create a new
 		// one.
 		assignEventId(newEvent, zone, groupRoot)
@@ -1036,11 +1034,11 @@ export class CalendarModel {
 	}
 
 	/** whether the operation could be performed or not */
-	async deleteEventsByUid(uid: string, calendarGroupId: Id): Promise<void> {
+	async deleteEventsByUid(uid: string, calendarGroupId: Id): Promise<boolean> {
 		const entry = await this.calendarFacade.getEventsByUid(uid, calendarGroupId)
 		if (entry == null) {
 			console.warn("Could not find an uid index entry to delete event")
-			return
+			return false
 		}
 		// not doing this in parallel because we would get locked errors
 		for (const e of entry.alteredInstances) {
@@ -1049,6 +1047,7 @@ export class CalendarModel {
 		if (entry.progenitor) {
 			await this.deleteEvent(entry.progenitor)
 		}
+		return true
 	}
 
 	/** process a calendar update retrieved from the server automatically. will not apply updates to event series that do not
@@ -1240,7 +1239,7 @@ export class CalendarModel {
 				await this.doUpdateEvent(progenitor, newProgenitor)
 			}
 		}
-		return await this.deletePersistedEvents(targetDbEvent)
+		await this.deletePersistedEvents(targetDbEvent)
 	}
 
 	/** process either a request for an existing progenitor or an existing altered instance.
@@ -1375,14 +1374,15 @@ export class CalendarModel {
 
 	/** delete an event in case of cancellation or guest declining - either the whole series (progenitor got cancelled)
 	 * or the altered occurrence. */
-	private async deletePersistedEvents(dbEvent: CalendarEventInstance): Promise<void> {
+	private async deletePersistedEvents(dbEvent: CalendarEventInstance): Promise<boolean> {
 		// not having UID is technically an error, but we'll do our best (the event came from the server after all)
 		if (dbEvent.recurrenceId == null && isNotNull(dbEvent.uid) && isNotNull(dbEvent._ownerGroup)) {
 			return await this.deleteEventsByUid(dbEvent.uid, dbEvent._ownerGroup)
 		} else {
-			// either this has a recurrenceId and we only delete that instance
-			// or we don't have a uid to get all instances.
-			return await this.entityClient.erase(dbEvent)
+			// either this has a recurrenceId and we only delete that instance,
+			// or we don't have a UID to get all instances. will throw on error
+			await this.entityClient.erase(dbEvent)
+			return true
 		}
 	}
 

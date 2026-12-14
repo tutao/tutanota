@@ -1575,13 +1575,13 @@ export function getFirstDayOfMonth(d: Date): Date {
 	return date
 }
 
-/** clip the range start-end to the range given by min-max. if the result would have length 0, null is returned. */
+/** clip the range start-end to the range given by min-max. if the result would have length 0, we return it anyway. */
 export function clipRanges(start: number, end: number, min: number, max: number): CalendarTimeRange | null {
 	const res = {
 		start: Math.max(start, min),
 		end: Math.min(end, max),
 	}
-	return res.start < res.end ? res : null
+	return res
 }
 
 export enum AlarmIntervalUnit {

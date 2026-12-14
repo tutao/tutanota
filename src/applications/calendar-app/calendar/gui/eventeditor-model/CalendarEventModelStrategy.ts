@@ -281,10 +281,9 @@ export class CalendarEventApplyStrategies {
 				sendModels.cancelModel = sendModels.updateModel
 				sendModels.updateModel = null
 				await this.notificationModel.send(existingEvent, [], sendModels)
-				await this.calendarModel.deleteEventsByUid(uid, ownerGroup)
-				// doing this explicitly because we might have clicked an event that's not listed in
-				// the uid index for some reason. this prevents bugs from creating undeletable events.
-				await this.calendarModel.deleteEvent(existingEvent)
+				const success = await this.calendarModel.deleteEventsByUid(uid, ownerGroup)
+				// Events might not be listed in the UID index for some reason, so fallback to delete by other means:
+				if (!success) await this.calendarModel.deleteEvent(existingEvent)
 			})(),
 		)
 	}
