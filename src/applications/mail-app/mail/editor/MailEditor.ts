@@ -68,7 +68,6 @@ import {
 	debounce,
 	downcast,
 	isEmpty,
-	isNotEmpty,
 	isNotNull,
 	last,
 	lazy,
@@ -636,36 +635,34 @@ export class MailEditor implements Component<MailEditorAttrs> {
 
 		const availableEmailSignatures = this.sendMailModel.getAvailableEmailSignatures()
 		const appliedSignatureName = getSelectedEmailSignatureName(this.sendMailModel.getBody())
-		const signatureSelectButton = isNotEmpty(availableEmailSignatures)
-			? m(
-					IconButton,
-					attachDropdown({
-						mainButtonAttrs: {
-							label: "selectSignature_action",
-							icon: Icons.SignatureFilled,
-							size: ButtonSize.Compact,
-						},
-						childAttrs: async () => {
-							const applySignature = (signature: EmailSignature | null) => {
-								// the user changed the signature that is currently applied, so we must not throw their changes away
-								this.setEditorHtml(replaceEmailSignature(this.sendMailModel.getBody(), signature))
-								this.sendMailModel.setBody(this.getBodyHtml(this.editor.getDOM()))
-							}
-							return availableEmailSignatures
-								.map((signature) => ({
-									label: lang.makeTranslation("signature", signature.name),
-									click: () => applySignature(signature),
-									icon: appliedSignatureName === signature.name ? Icons.Checkmark : undefined,
-								}))
-								.concat({
-									label: lang.getTranslation("comboBoxSelectionNone_msg"),
-									click: () => applySignature(null),
-									icon: appliedSignatureName === null ? Icons.Checkmark : undefined,
-								})
-						},
-					}),
-				)
-			: null
+		const signatureSelectButton = m(
+			IconButton,
+			attachDropdown({
+				mainButtonAttrs: {
+					label: "selectSignature_action",
+					icon: Icons.SignatureFilled,
+					size: ButtonSize.Compact,
+				},
+				childAttrs: async () => {
+					const applySignature = (signature: EmailSignature | null) => {
+						// the user changed the signature that is currently applied, so we must not throw their changes away
+						this.setEditorHtml(replaceEmailSignature(this.sendMailModel.getBody(), signature))
+						this.sendMailModel.setBody(this.getBodyHtml(this.editor.getDOM()))
+					}
+					return availableEmailSignatures
+						.map((signature) => ({
+							label: lang.makeTranslation("signature", signature.name),
+							click: () => applySignature(signature),
+							icon: appliedSignatureName === signature.name ? Icons.Checkmark : undefined,
+						}))
+						.concat({
+							label: lang.getTranslation("comboBoxSelectionNone_msg"),
+							click: () => applySignature(null),
+							icon: appliedSignatureName === null ? Icons.Checkmark : undefined,
+						})
+				},
+			}),
+		)
 
 		const subjectFieldAttrs: LegacyTextFieldAttrs = {
 			label: "subject_label",
