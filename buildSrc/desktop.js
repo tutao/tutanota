@@ -18,7 +18,7 @@ const tutaTestUrl = new URL("https://app.test.tuta.com")
 const tutaAppUrl = new URL("https://app.tuta.com")
 
 await program
-	.usage('[options] [test|prod|local|host <url>], "release" is default')
+	.usage("[options] <test|prod|local|host <url>> (options that take an optional value, like -c, go after the stage)")
 	.description("Main build tool for distributable tuta desktop artifacts.")
 	.addArgument(new Argument("stage").choices(["test", "prod", "local", "host"]))
 	.addArgument(new Argument("host").argOptional())
@@ -30,10 +30,10 @@ await program
 	.option("--no-signed", "DO NOT check desktop client signature. Dangerous!")
 	.addOption(
 		new Option(
-			"-c,--custom-desktop-release",
-			"use if manually building desktop client from source. doesn't install auto updates, but may still notify about new releases.",
+			"-c,--custom-desktop-release [mode]",
+			"use if manually building desktop client from source. the client doesn't check for or install updates.",
 		)
-			.makeOptionMandatory(false)
+			.preset("")
 			.choices(["", "localhost"]),
 	)
 	.option("-d,--disable-minify", "disable minification", false)
@@ -47,8 +47,13 @@ await program
 
 		opts.stage = stage
 		opts.host = host
-		if (opts.customDesktopRelease) {
-			console.log(`Custom desktop release - setting platform to ${process.platform}`)
+		if (opts.customDesktopRelease != null) {
+			// if --signed wasn't explicitly passed, turn off singing for custom builds
+			if (program.getOptionValueSource("signed") === "default") {
+				opts.signed = false
+			}
+			const updateDescription = opts.customDesktopRelease === "localhost" ? "updates from localhost" : "no updates"
+			console.log(`Custom desktop release (${updateDescription}, signed ${opts.signed})`)
 		}
 
 		opts.platform = getCanonicalPlatformName(opts.platform)
@@ -82,7 +87,7 @@ await program
  * @property unpacked {boolean}
  * @property signed {boolean}
  * @property [existing] {boolean}
- * @property [customDesktopRelease] {boolean}
+ * @property [customDesktopRelease] {"" | "localhost"}
  * @property [disableMinify] {boolean}
  * @property [outDir] {string}
  */
