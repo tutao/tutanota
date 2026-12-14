@@ -303,6 +303,7 @@ export class InstanceKeyFacade {
 		}
 		return numberOfExistingFormerInstanceKeys
 	}
+
 	private async addSymmetricPermissionData(
 		permissionOwnerGroupKey: VersionedKey,
 		currentInstanceKey: VersionedAes256Key,
