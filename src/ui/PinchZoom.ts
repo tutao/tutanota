@@ -94,11 +94,13 @@ export class PinchZoom {
 	 * @precondition zoomable.x <= viewport.x && zoomable.y <= viewport.y && zoomable.x2 >= viewport.x2 && zoomable.y2 >= viewport.y2
 	 * @precondition zoomable must have been rendered already at least once.
 	 * @param viewport The HTMLIFrameElement in which the zoomable is zoomed and dragged.
+	 * @param scrollable The scrollable HTMLElement in which the viewport is located.
 	 * @param singleClickAction This function is called whenever a single click on the zoomable is detected, e.g. on a link. Since the PinchZoom class prevents all default actions these clicks need to be handled outside of this class.
 	 * @param onBoundsReset Callback that is fired on zoom bounds recomputing
 	 */
 	constructor(
 		private readonly viewport: HTMLIFrameElement,
+		private readonly scrollable: HTMLElement,
 		singleClickAction: (e: Event, target: EventTarget | null) => void,
 		private readonly onBoundsReset: () => void,
 	) {
@@ -115,6 +117,8 @@ export class PinchZoom {
 
 		// for the double tap
 		this.onTouchEndListener = this.zoomable.ontouchend = (e) => {
+			this.scrollable.style.overflowY = ""
+
 			this.removeTouches(e)
 			const eventTarget = e.target // it is necessary to save the target because otherwise it changes and is not accurate anymore after the bubbling phase
 			if (e.touches.length === 0 && e.changedTouches.length === 1) {
@@ -258,6 +262,7 @@ export class PinchZoom {
 		const oldTransform = this.zoomable.style.transform
 		const oldTransformOrigin = this.zoomable.style.transformOrigin
 
+		const currentScroll = this.scrollable.scrollTop
 		this.viewport.style.height = px(0)
 		this.viewport.style.overflow = "auto"
 		this.zoomable.style.transform = ""
@@ -268,6 +273,7 @@ export class PinchZoom {
 		this.viewport.style.overflow = oldOverflow
 		this.zoomable.style.transform = oldTransform
 		this.zoomable.style.transformOrigin = oldTransformOrigin
+		this.scrollable.scrollTop = currentScroll
 		return { width, height }
 	}
 
@@ -388,6 +394,13 @@ export class PinchZoom {
 			pointer2: { x: ev.touches[1].clientX, y: ev.touches[1].clientY },
 		}
 
+		//update current touches
+		this.pinchTouchIDs = new Set<number>([ev.touches[0].identifier, ev.touches[1].identifier])
+
+		if (newAbsoluteScale >= MAX_ZOOM_FACTOR) {
+			return
+		}
+
 		// calculate new session (in theory it is not necessary to calculate a new sessionsTranslation every time, but there are a few edge cases ->
 		// since it doesn't hurt we decided to recalculate it always)
 		const pinchCenter = this.centerOfPoints(
@@ -398,9 +411,6 @@ export class PinchZoom {
 			{ x: ev.touches[1].clientX, y: ev.touches[1].clientY },
 		)
 		const transformation = this.computeNewTransform(pinchCenter, newAbsoluteScale)
-
-		//update current touches
-		this.pinchTouchIDs = new Set<number>([ev.touches[0].identifier, ev.touches[1].identifier])
 
 		this.update(transformation)
 	}
@@ -436,8 +446,12 @@ export class PinchZoom {
 			// default behavior is allowed if vertical dragging is not detected/ possible
 			// horizontal behavior is ignored
 			// FIXME this doesn't seem to work when using iframe
-			if (ev.cancelable && transformation.verticalTransformAllowed) {
-				ev.preventDefault() // should prevent the default behavior of the parent elements (e.g. scrolling)
+			if (transformation.verticalTransformAllowed) {
+				this.scrollable.style.overflowY = "hidden"
+			} else {
+				this.scrollable.style.overflowY = ""
+				// this.scrollable.scrollTop -= delta.y
+				// ev.preventDefault() // should prevent the default behavior of the parent elements (e.g. scrolling)
 			}
 
 			this.update(transformation)
