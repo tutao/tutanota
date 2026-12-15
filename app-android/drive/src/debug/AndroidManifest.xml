@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- Used for testing locally (required for Android 17+) -->
+	<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+</manifest>
