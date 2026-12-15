@@ -226,7 +226,8 @@ export class MailViewer implements Component<MailViewerAttrs> {
 					toggled: this.shouldDisplayCollapsedQuotes(),
 					onToggled: () => {
 						this.quoteState = this.shouldDisplayCollapsedQuotes() ? "collapsed" : "expanded"
-						if (this.iframeRoot) this.updateCollapsedQuotes(this.iframeRoot, this.shouldDisplayCollapsedQuotes())
+						if (this.iframeRoot)
+							this.updateCollapsedQuotes(assertNotNull(this.iframeRoot.contentDocument).body, this.shouldDisplayCollapsedQuotes())
 					},
 					style: {
 						height: px(component_size.button_height_sm),
