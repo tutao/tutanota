@@ -419,7 +419,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 
 		const container = iframeDocument.createElement("div")
 		container.id = "iframe-mail-body"
-		container.classList.add("drag", "selectable", "touch-callout")
+		container.classList.add("drag", "selectable", "touch-callout", "break-word-links")
 		if (isMobile) {
 			container.classList.add("break-pre")
 		}
