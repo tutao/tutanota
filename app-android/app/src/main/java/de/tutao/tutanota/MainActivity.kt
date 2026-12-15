@@ -97,6 +97,7 @@ import de.tutao.tutashared.offline.AndroidSqlCipherFacade
 import de.tutao.tutashared.push.SseStorage
 import de.tutao.tutashared.remote.RemoteBridge
 import de.tutao.tutashared.remote.RemoteExecutionException
+import de.tutao.tutashared.requestLocalNetworkPermissionOnDebugBuilds
 import de.tutao.tutashared.toDp
 import de.tutao.tutashared.toPx
 import de.tutao.tutashared.webauthn.AndroidWebauthnFacade
@@ -432,6 +433,8 @@ class MainActivity : AppCompatActivity(), ActivityUtils, WebViewReloader, Webaut
 		}
 
 		lifecycleScope.launch {
+			requestLocalNetworkPermissionOnDebugBuilds(this@MainActivity)
+
 			val queryParameters = mutableMapOf<String, String>()
 			// If opened from notifications, tell Web app to not login automatically, we will pass
 			// mailbox later when loaded (in handleIntent())
