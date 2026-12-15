@@ -438,7 +438,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		}
 
 		this.iframeBodyResizeObserver = createResizeObserver(() => this.updateIframeDimensions())
-		this.iframeBodyResizeObserver.observe(this.iframeRoot.contentDocument!.body)
+		this.iframeBodyResizeObserver.observe(iframeDocument.body)
 
 		this.currentlyRenderedMailBody = sanitizedMailBody
 	}
