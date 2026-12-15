@@ -182,6 +182,7 @@ export default {
 		"autoUpdate_label": "Automatic Updates",
 		"available_label": "Available",
 		"back_action": "Back",
+		"badNetworkOrRequest_msg": "The connection was terminated too early or there was a problem with the request. Please try again or try a different client or browser. A poor network could also be causing this problem.",
 		"baseTheme_label": "Base theme",
 		"bcc_label": "Bcc",
 		"beginTyping_msg": "Type in your question…",
@@ -442,6 +443,7 @@ export default {
 		"corruptedValue_msg": "The value cannot be displayed.",
 		"couldNotAttachFile_msg": "The file could not be loaded.",
 		"couldNotAuthU2f_msg": "Could not authenticate with security key.",
+		"couldNotImportContactField_msg": "Could not import the following information:",
 		"couldNotMoveMail_msg": "Could not move mail(s).",
 		"couldNotOpenLink_msg": "Unable to find application to open link:\n{link}",
 		"couldNotUnlockCredentials_msg": "Could not unlock credentials: {reason}",
@@ -716,6 +718,7 @@ export default {
 		"editLabel_action": "Edit label",
 		"editMail_action": "Edit the selected email",
 		"editMessage_label": "Edit message",
+		"editSpamRule_action": "Edit spam rule",
 		"editTemplate_action": "Edit template",
 		"email_label": "Email",
 		"emailAddressInUse_msg": "The email address is still used by another user. Please deactivate it there first.",
@@ -1534,6 +1537,7 @@ export default {
 		"npo50PercentDiscount_msg": "Special Offer: 50% discount!",
 		"occurrencesCount_label": "Occurrences count",
 		"offline_label": "Offline",
+		"offlineDbError_msg": "An error occurred when accessing the offline database. The app needs to be restarted.",
 		"offlineDbUnavailableNoTypes_msg": "Offline login is currently unavailable. Please connect to the internet and try again to fix this issue.",
 		"offlineLoginPremiumOnly_msg": "You are offline. Upgrade to a paid plan to enable offline login.",
 		"ok_action": "Ok",
@@ -2717,10 +2721,6 @@ export default {
 		"yourFolders_action": "YOUR FOLDERS",
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
-		"zoomOut_action": "Zoom Out",
-		"editSpamRule_action": "Edit spam rule",
-		"badNetworkOrRequest_msg": "The connection was aborted too early or there was a problem with the request. Please try again or try a different client or browser. A bad network could also be causing this problem.",
-		"couldNotImportContactField_msg": "Could not import the following information:",
-	  	"offlineDbError_msg": "An error occurred when accessing the offline database. The app needs restarted."
+		"zoomOut_action": "Zoom Out"
 	}
 }
