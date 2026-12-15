@@ -687,6 +687,7 @@ export default {
 		"driveRequiresUpgrade1_msg": "Tiedämme, että olette joutuneet odottamaan.",
 		"driveRequiresUpgrade2_msg": "Huomaathan, että Tuta Driven avointa beta-versiota voi käyttää vain Legend- ja Unlimited-tilauksilla.",
 		"driveTrash_label": "Poistetut",
+		"driveUpgradeForOpenBeta_action": "Vaihda tilausta käyttääksesi Tuta Driveä",
 		"driveVideoFilter_label": "Video",
 		"driveView_action": "Drive",
 		"dropFilesHere_msg": "Pudota tiedostoja tai kansioita tähän",
