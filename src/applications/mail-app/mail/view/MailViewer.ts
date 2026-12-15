@@ -4,7 +4,7 @@ import stream from "mithril/stream"
 import { windowFacade } from "../../../common/misc/WindowFacade"
 import { CancelledError, EnvProvider, FeatureType } from "../../../../platform-kit/app-env"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
-import { assertNonNull, assertNotNull, defer, DeferredObject, isNotNull, memoized, noOp, ofClass, throttle } from "../../../../platform-kit/utils"
+import { assertNonNull, assertNotNull, createResizeObserver, defer, DeferredObject, isNotNull, memoized, noOp, ofClass } from "../../../../platform-kit/utils"
 import { IconMessageBox } from "../../../../ui/base/ColumnEmptyMessageBox"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
 import { Icon, progressIcon } from "../../../../ui/base/Icon"
@@ -87,7 +87,11 @@ export class MailViewer implements Component<MailViewerAttrs> {
 
 	#iframeRoot: HTMLIFrameElement | null = null
 
+	private iframeBodyResizeObserver: ResizeObserver | null = null
+
 	private set iframeRoot(newElement: HTMLIFrameElement | null) {
+		this.iframeBodyResizeObserver?.disconnect()
+		this.iframeBodyResizeObserver = null
 		this.unsetPinchZoomable()
 		this.#iframeRoot = newElement
 	}
@@ -339,7 +343,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				}
 				this.currentQuoteBehavior = attrs.defaultQuoteBehavior
 
-				this.updateIframeDimensions()
 				if (ClientDetector.get().isMobileDevice() && !this.pinchZoomable) {
 					// we need to find the scrollable that contains this
 					const scrollable: HTMLElement = iframe.closest(".overflow-y-scroll") ?? document.body
@@ -353,7 +356,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 								target?.dispatchEvent(new MouseEvent("click"))
 							}
 						},
-						() => this.updateIframeDimensions(),
+						() => requestAnimationFrame(() => this.updateIframeDimensions()),
 					)
 				}
 			},
@@ -382,7 +385,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 			const quoteIndicator = quoteWrap.children[1] as HTMLElement
 			quoteIndicator.style.display = showQuote ? "none" : ""
 		}
-		this.updateIframeDimensions()
 	}
 
 	private shouldDisplayCollapsedQuotes(): boolean {
@@ -415,12 +417,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 			child.removeAttribute("align")
 		}
 
-		// If something loads, we need to update the iframe dimensions as these won't magically update on their own
-		for (const o of contentRoot.querySelectorAll("img,video,source")) {
-			o.addEventListener("load", () => this.updateIframeDimensions())
-			o.addEventListener("error", () => this.updateIframeDimensions())
-		}
-
 		const container = iframeDocument.createElement("div")
 		container.id = "iframe-mail-body"
 		container.classList.add("drag", "selectable", "touch-callout")
@@ -441,25 +437,20 @@ export class MailViewer implements Component<MailViewerAttrs> {
 			this.createCollapsedBlockQuote(quote, this.shouldDisplayCollapsedQuotes())
 		}
 
-		this.updateIframeDimensions()
+		this.iframeBodyResizeObserver = createResizeObserver(() => this.updateIframeDimensions())
+		this.iframeBodyResizeObserver.observe(this.iframeRoot.contentDocument!.body)
+
 		this.currentlyRenderedMailBody = sanitizedMailBody
 	}
 
-	// throttle 0 forces it to wait until the next task
-	private updateIframeDimensions = throttle(0, () => {
-		if (this.iframeRoot == null) {
+	private updateIframeDimensions() {
+		if (this.iframeRoot == null || this.pinchZoomable?.isZoomed()) {
 			return
 		}
 
-		const iframeContentWindow = assertNotNull(this.iframeRoot.contentWindow)
-
-		// The iframe's dimensions do not take into account the iframe's contents. We need to compute scroll height
-		// (which will require re-enabling scroll).
-		this.iframeRoot.style.height = px(0) // force it to be smaller because unscrollable things don't have an accurate scroll height
-		this.iframeRoot.style.overflow = "auto"
-		this.iframeRoot.style.height = px(iframeContentWindow.document.body.scrollHeight)
-		this.iframeRoot.style.overflow = "hidden"
-	})
+		const iframeBody = assertNotNull(this.iframeRoot.contentDocument).body
+		this.iframeRoot.style.height = px(iframeBody.getBoundingClientRect().height)
+	}
 
 	private createCollapsedBlockQuote(quote: HTMLElement, expanded: boolean) {
 		const quoteWrap = document.createElement("div")
@@ -507,6 +498,7 @@ export class MailViewer implements Component<MailViewerAttrs> {
 			const iframeDocument = assertNotNull(this.iframeRoot.contentDocument)
 			const iframeBody = iframeDocument.body
 			iframeBody.style.position = "relative"
+			iframeBody.classList.add("fit-height")
 
 			if (ClientDetector.get().isDesktopDevice()) {
 				iframeBody.addEventListener("click", (event) => {
@@ -563,7 +555,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				showDropdownAtPosition(dropdownOptions, coords.x, coords.y)
 			}
 		})
-		this.updateIframeDimensions()
 	}
 
 	private setupShortcuts(): Array<Shortcut> {
@@ -617,7 +608,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 		}
 
 		dom.style.lineHeight = String(this.bodyLineHeight)
-		this.updateIframeDimensions()
 	}
 
 	private async createMailAddressContextButtons(args: {
