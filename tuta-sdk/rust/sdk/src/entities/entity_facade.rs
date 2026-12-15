@@ -152,8 +152,10 @@ impl EntityFacadeImpl {
 
 			let encrypted_value = if !value_type.encrypted {
 				instance_value.clone()
-			} else if instance_value.eq(&value_type.value_type.get_default()) {
-				// If the value is a default value and encrypted, we restore an empty string (default for encrypted fields)
+			} else if value_type.cardinality == Cardinality::One
+				&& instance_value.eq(&value_type.value_type.get_default())
+			{
+				// An empty string represents the default for required fields, but null for optional ones.
 				ElementValue::String(String::new())
 			} else {
 				Self::encrypt_value(
@@ -669,7 +671,7 @@ mod tests {
 		MAX_UNCOMPRESSED_INPUT_LZ4, OWNER_ENC_SESSION_KEY_FIELD, OWNER_KEY_VERSION_FIELD,
 	};
 	use crate::entities::generated::sys::CustomerAccountTerminationRequest;
-	use crate::entities::generated::tutanota::{Mail, MailAddress};
+	use crate::entities::generated::tutanota::{DraftData, Mail, MailAddress};
 	use crate::entities::Entity;
 	use crate::instance_mapper::InstanceMapper;
 	use crate::json_element::{JsonElement, RawEntity};
@@ -677,6 +679,7 @@ mod tests {
 	use crate::metamodel::{AttributeId, Cardinality, ModelValue, ValueType};
 	use crate::type_model_provider::TypeModelProvider;
 	use crate::util::entity_test_utils::generate_email_entity;
+	use crate::util::test_utils::{create_test_entity, mock_type_model_provider};
 	use crate::{collection, ApiCallError};
 	use crypto_primitives::aes::{Aes256Key, InitializationVector};
 	use crypto_primitives::key::GenericAesKey;
@@ -1375,6 +1378,39 @@ mod tests {
 
 		// unencrypted value should be kept as-is
 		assert_eq!(Ok(parsed_entity), encrypted_instance);
+	}
+
+	#[test]
+	fn optional_encrypted_defaults_survive_round_trip() {
+		let models = Arc::new(mock_type_model_provider());
+		let facade = EntityFacadeImpl::new(
+			Arc::clone(&models),
+			RandomizerFacade::from_core(rand_core::OsRng),
+		);
+		let mapper = InstanceMapper::new(models.clone());
+		let json = JsonSerializer::new(models.clone());
+		let sk = GenericAesKey::from_bytes(&KNOWN_SK).unwrap();
+		let type_ref = DraftData::type_ref();
+		let model = models.resolve_client_type_ref(&type_ref).unwrap();
+		let draft = DraftData {
+			confidential: Some(false),
+			method: Some(0),
+			subject: Some(String::new()),
+			bodyText: None,
+			..create_test_entity()
+		};
+
+		let parsed = mapper.serialize_entity(draft).unwrap();
+		let encrypted = facade.encrypt_and_map(model, &parsed, &sk).unwrap();
+		let raw = json.serialize(&type_ref, encrypted).unwrap();
+		let parsed = json.parse(&type_ref, raw).unwrap();
+		let decrypted = facade.decrypt_and_map_inner(model, parsed, &sk).unwrap();
+		let result: DraftData = mapper.parse_entity(decrypted).unwrap();
+
+		assert_eq!(result.confidential, Some(false));
+		assert_eq!(result.method, Some(0));
+		assert_eq!(result.subject.as_deref(), Some(""));
+		assert_eq!(result.bodyText, None);
 	}
 
 	fn map_to_string(map: &ParsedEntity) -> String {
