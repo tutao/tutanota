@@ -1,4 +1,4 @@
-import { assertNotNull, clamp } from "@tutao/utils"
+import { assertNotNull, clamp, createResizeObserver } from "@tutao/utils"
 import { px } from "./size"
 
 type CoordinatePair = {
@@ -171,7 +171,7 @@ export class PinchZoom {
 		}
 
 		// reset if the width of the iframe should ever change
-		this.viewportResizeObserver = new ResizeObserver(() => {
+		this.viewportResizeObserver = createResizeObserver(() => {
 			const newMaxWidth = this.viewport.scrollWidth
 			if (newMaxWidth !== this.maxWidth) {
 				this.maxWidth = newMaxWidth
@@ -261,8 +261,8 @@ export class PinchZoom {
 		const oldOverflow = this.viewport.style.overflow
 		const oldTransform = this.zoomable.style.transform
 		const oldTransformOrigin = this.zoomable.style.transformOrigin
+		const oldScrollTop = this.scrollable.scrollTop
 
-		const currentScroll = this.scrollable.scrollTop
 		this.viewport.style.height = px(0)
 		this.viewport.style.overflow = "auto"
 		this.zoomable.style.transform = ""
@@ -273,7 +273,7 @@ export class PinchZoom {
 		this.viewport.style.overflow = oldOverflow
 		this.zoomable.style.transform = oldTransform
 		this.zoomable.style.transformOrigin = oldTransformOrigin
-		this.scrollable.scrollTop = currentScroll
+		this.scrollable.scrollTop = oldScrollTop
 		return { width, height }
 	}
 
@@ -521,7 +521,7 @@ export class PinchZoom {
 		}
 	}
 
-	private isZoomed(): boolean {
+	isZoomed(): boolean {
 		return this.currentScale !== this.zoomBounds.min
 	}
 }
