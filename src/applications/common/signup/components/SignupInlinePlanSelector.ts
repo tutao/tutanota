@@ -75,6 +75,10 @@ export class SignupInlinePlanSelector implements Component<SignupInlinePlanSelec
 					label: "pricing.comparisonSupportPro_msg",
 					icon: Icons.SmileyfaceOutline,
 				},
+				{
+					label: "pricing.comparisonDrive_msg",
+					icon: Icons.DriveOutline,
+				},
 			],
 		},
 		{
