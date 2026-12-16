@@ -105,6 +105,8 @@ import { NotFoundError, PayloadTooLargeError } from "@tutao/rest-client/error"
 import { clone, IDENTITY_FIELDS, TECHNICAL_FIELDS } from "@tutao/meta"
 import { PluginManager } from "../../../../../plugin-kit/plugin-manager/PluginManager"
 import { cleanMailAddress } from "../../../../../ui/utils/FormatUtils"
+import { lang } from "../../../../../ui/utils/LanguageViewModel"
+import { DateTime } from "luxon"
 
 /** the type of the event determines which edit operations are available to us. */
 export const enum EventType {
@@ -305,7 +307,10 @@ async function selectStrategy(
 	let mayRequireSendingUpdates: () => boolean
 	if (operation === CalendarOperation.Create) {
 		editModels = makeEditModels(cleanInitialValues)
-		apply = () => applyStrategies.saveNewEvent(editModels)
+		apply = () => {
+			validateCalendaEventWhenModel(editModels.whenModel)
+			return applyStrategies.saveNewEvent(editModels)
+		}
 		mayRequireSendingUpdates = () => true
 	} else if (operation === CalendarOperation.EditThis) {
 		cleanInitialValues.repeatRule = null
@@ -514,18 +519,6 @@ export function eventHasChanged(now: CalendarEvent, previous: Partial<CalendarEv
  * @throws UserError
  */
 export function createCalendarEventFromEditResult(models: CalendarEventEditModels, identity: Require<"uid", Partial<CalendarEventIdentity>>) {
-	switch (models.whenModel.getInvalidReason()) {
-		case null:
-			// Valid: do nothing
-			break
-		case CalendarEventWhenModelInvalidReason.InvalidEndBeforeStart:
-			throw new UserError("fromAfterToError_msg")
-		case CalendarEventWhenModelInvalidReason.TimesInHourSkippedWhenChangingToDST:
-			throw new UserError("timesInHourSkippedWhenChangingToDSTError_msg")
-		default:
-			throw new ProgrammingError(`Unexpected reason for CalendarEventWhenModel being invalid. Enum value = ${models.whenModel.getInvalidReason()}`)
-	}
-
 	const whenResult = models.whenModel.result
 	const whoResult = models.whoModel.result
 	const summary = models.summary.content
@@ -560,6 +553,28 @@ export function createCalendarEventFromEditResult(models: CalendarEventEditModel
 	})
 }
 
+export function validateCalendaEventWhenModel(whenModel: CalendarEventWhenModel) {
+	const format = (dt: DateTime) => `${dt.toLocaleString(DateTime.DATETIME_FULL_WITH_SECONDS)} (${dt.toMillis()})`
+	const invalidReason = whenModel.getInvalidReason()
+	switch (invalidReason) {
+		case null:
+			// Valid: do nothing
+			break
+		case CalendarEventWhenModelInvalidReason.InvalidEndBeforeStart:
+			// TODO(gg): There seems to be a convention of smuggling extra data via custom translation data? 👎
+			throw new UserError(
+				lang.makeTranslation(
+					"fromAfterToError_msg",
+					`${lang.get("from_label")}: ${format(whenModel.getStartDateTime())}\n${lang.get("to_label")}: ${format(whenModel.getEndDateTime())}`,
+				),
+			)
+		case CalendarEventWhenModelInvalidReason.TimesInHourSkippedWhenChangingToDST:
+			throw new UserError("timesInHourSkippedWhenChangingToDSTError_msg")
+		default:
+			throw new ProgrammingError(`Unexpected reason for CalendarEventWhenModel being invalid. Enum value = ${invalidReason}`)
+	}
+}
+
 /** assemble the edit result from an existing event edit operation and apply some fields from the original event
  * @param existingEvent the event we will be updating and take id, ownerGroup and permissions from as well as the uid, sequence to increment and recurrenceId
  * @param editModels the editModels providing the values for the new event.
@@ -572,7 +587,9 @@ export function assembleEditResultAndAssignFromExisting(existingEvent: CalendarE
 		sequence: incrementSequence(oldSequence),
 		recurrenceId: operation === CalendarOperation.EditThis && recurrenceId == null ? existingEvent.startTime : recurrenceId,
 	})
-
+	if (operation !== CalendarOperation.DeleteThis && operation !== CalendarOperation.DeleteAll) {
+		validateCalendaEventWhenModel(editModels.whenModel)
+	}
 	if (editModels.whoModel.canModifyGuests && newEvent.startTime.getTime() !== existingEvent.startTime.getTime()) {
 		editModels.whoModel.resetGuestsStatus()
 	}
