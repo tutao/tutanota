@@ -1,0 +1,22 @@
+{
+	"extends": "../../tsconfig_common.json",
+	"include": ["./wasm/", "../types/*.d.ts"],
+	"compilerOptions": {
+		"rootDir": "./wasm/",
+		"outDir": "../../build/wasm",
+		"tsBuildInfoFile": "../../build/wasm/tsbuildinfo",
+		"composite": true,
+
+		"lib": ["es2025", "dom", "webworker"],
+		"types": []
+	},
+	"references": [
+		{
+			"path": "tsconfig.utils.json"
+		},
+
+		{
+			"path": "../lang-api/tsconfig.lang-api.json"
+		}
+	]
+}

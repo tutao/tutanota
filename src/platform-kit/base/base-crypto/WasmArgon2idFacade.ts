@@ -1,6 +1,6 @@
 import { Aes256Key, Argon2IDExports, generateKeyFromPassphraseArgon2id } from "@tutao/crypto"
 import { LazyLoaded } from "@tutao/utils"
-import { loadWasmFromFileOrNetwork } from "../../utils/WebAssembly"
+import { loadWasmFromFileOrNetwork } from "../../wasm/WebAssembly"
 
 /**
  * Abstract interface for generating Argon2id passphrase keys using the preferred implementation (i.e. native or WASM)

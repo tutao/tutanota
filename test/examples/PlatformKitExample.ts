@@ -27,7 +27,7 @@ import { LateInitializedCacheStorageImpl } from "../../src/app-kit/local-store/C
 import { EphemeralCacheStorage } from "../../src/app-kit/local-store/EphemeralCacheStorage.js"
 import { CustomCacheHandlerMap } from "../../src/app-kit/local-store/CustomCacheHandler.js"
 import { NoOpLastProcessedEventBatchStorageFacade } from "../../src/applications/common/api/worker/LastProcessedEventBatchStorageFacade.js"
-import { loadWasmFromFileOrNetwork } from "../../src/platform-kit/utils/WebAssembly.js"
+import { loadWasmFromFileOrNetwork } from "../../src/platform-kit/wasm/WebAssembly.js"
 import { type Argon2IDExports, generateKeyFromPassphraseArgon2id, random } from "../../src/platform-kit/crypto"
 import { RsaWeb } from "../../src/app-kit/native-bridge/worker/RsaImplementation.js"
 import { TutanotaEntityMigrator } from "../../src/applications/common/api/worker/TutanotaEntityMigrator.js"

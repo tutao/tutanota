@@ -1,5 +1,7 @@
-export abstract class WebAssemblyArgument {
-	protected readonly __brand: null = null // prevent structural typing
+import { Nullable, TsBrand } from "@tutao/lang-api"
+
+export abstract class WebAssemblyArgument extends TsBrand {
+	protected readonly __brand: Nullable<never> = null // prevent structural typing
 }
 
 export class NumberArgument extends WebAssemblyArgument {

@@ -157,8 +157,6 @@ export {
 } from "./Utils.js"
 export type { Callback, lazy, lazyAsync, Thunk, Nullable } from "./Utils"
 
-export { callWebAssemblyFunctionWithArguments, allocateBuffer, type Ptr, type ConstPtr, type FreeFN, type WASMExports } from "./WebAssembly.js"
-
 export { mod, clamp } from "./MathUtils.js"
 
 export { renderCsv, renderCsvBody, renderCsvHeader } from "./Csv.js"
@@ -171,8 +169,5 @@ export * from "./SyncMetrics.js"
 export * from "./DateProvider.js"
 export { type DeepEquals } from "./Utils"
 export * from "./lazyMemoized.js"
-export { secureFree } from "./WebAssemblyArgument"
-export { mutableSecureFree } from "./WebAssemblyArgument"
-export { mutable } from "./WebAssemblyArgument"
 export * from "./DeepEquals"
 export { newPromise, Enumerate, Require, BrandedType, TsBrand } from "@tutao/lang-api"

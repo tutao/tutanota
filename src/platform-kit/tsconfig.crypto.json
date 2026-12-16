@@ -13,6 +13,9 @@
 		},
 		{
 			"path": "tsconfig.app-env.json"
+		},
+		{
+			"path": "tsconfig.wasm.json"
 		}
 	]
 }

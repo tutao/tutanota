@@ -31,6 +31,7 @@ export const dependencyMap = {
 // Rolldown and esbuild do.
 export let tsImportAliases = {
 	"@tutao/utils": path.normalize("build/utils/index.js"),
+	"@tutao/wasm": path.normalize("build/wasm/index.js"),
 	"@tutao/crypto": path.normalize("build/crypto/index.js"),
 	"@tutao/crypto/error": path.normalize("build/crypto/error.js"),
 	"@tutao/usagetests": path.normalize("build/usagetests/index.js"),
@@ -473,7 +474,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "qr"
 	} else if (isIn("src/applications/drive-app")) {
 		return "drive"
-	} else if (isIn("src/platform-kit/utils")) {
+	} else if (isIn("src/platform-kit/utils") || isIn("src/platform-kit/wasm")) {
 		return "common-min"
 	} else if (isIn("src/lang-api/common")) {
 		return "common-min"

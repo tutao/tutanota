@@ -1,7 +1,7 @@
-import { callWebAssemblyFunctionWithArguments, ConstPtr, mutableSecureFree, Ptr, secureFree, stringToUtf8Uint8Array, WASMExports } from "@tutao/utils"
-import { uint8ArrayToKey, uint8ArrayTo256Key } from "../../encryption/symmetric/SymmetricCipherUtils.js"
-import { Aes256Key, AesKeyLength } from "../../encryption/symmetric/AesKey"
-import { number, NumberArgument, Uint8ArrayArgument } from "../../../utils/WebAssemblyArgument"
+import { callWebAssemblyFunctionWithArguments, ConstPtr, mutableSecureFree, number, Ptr, secureFree, Uint8ArrayArgument, WASMExports } from "@tutao/wasm"
+import { uint8ArrayTo256Key } from "../../encryption/symmetric/SymmetricCipherUtils.js"
+import { Aes256Key } from "../../encryption/symmetric/AesKey"
+import { stringToUtf8Uint8Array } from "@tutao/utils"
 // Per OWASP's recommendations @ https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 export const ARGON2ID_ITERATIONS = 4
 export const ARGON2ID_MEMORY_IN_KiB = 32 * 1024

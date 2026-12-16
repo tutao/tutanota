@@ -1,5 +1,6 @@
-import { isNotNull, WASMExports } from "../../../src/platform-kit/utils"
+import { isNotNull } from "../../../src/platform-kit/utils"
 import { Argon2IDExports, LibOQSExports } from "../../../src/platform-kit/crypto"
+import { WASMExports } from "../../../src/platform-kit/wasm"
 
 export async function loadWasmFromFileOrNetwork(wasmFile: string): Promise<ArrayBuffer> {
 	const loadWasmInNode: ArrayBuffer = await node(async () => {

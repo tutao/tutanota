@@ -1,8 +1,8 @@
 import { KyberEncapsulation, KyberKeyPair, KyberPrivateKey, KyberPublicKey } from "./KyberKeyPair.js"
-import { callWebAssemblyFunctionWithArguments, mutableSecureFree, Nullable, Ptr, secureFree, WASMExports } from "@tutao/utils"
+import { callWebAssemblyFunctionWithArguments, mutableSecureFree, number, Ptr, secureFree, string, uint8array, WASMExports } from "@tutao/wasm"
 import { Randomizer } from "../../random/Randomizer"
 import { CryptoError } from "@tutao/crypto/error"
-import { number, string, uint8array } from "../../../utils/WebAssemblyArgument"
+import { Nullable } from "@tutao/lang-api"
 
 /**
  * Number of random bytes required for a Kyber operation

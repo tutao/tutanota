@@ -31,6 +31,7 @@
 			"@tuto/jsHttpClient": ["./src/lang-api/dependencies/HttpClientJavascript.ts"],
 			"@tutao/app-env": ["./src/platform-kit/app-env"],
 			"@tutao/utils": ["./src/platform-kit/utils"],
+			"@tutao/wasm": ["./src/platform-kit/wasm"],
 			"@tutao/crypto": ["./src/platform-kit/crypto"],
 			"@tutao/crypto/error": ["./src/platform-kit/crypto/error"],
 			"@tutao/usagetests": ["./src/usagetests"],

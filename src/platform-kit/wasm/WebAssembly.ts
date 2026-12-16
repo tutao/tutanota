@@ -1,4 +1,4 @@
-import { stringToUtf8Uint8Array } from "./Encoding.js"
+import { stringToUtf8Uint8Array } from "@tutao/utils"
 import {
 	AbstractMutableUint8Array,
 	BooleanArgument,
@@ -10,8 +10,7 @@ import {
 	Uint8ArrayArgument,
 	WebAssemblyArgument,
 } from "./WebAssemblyArgument"
-import { TypeChecks } from "@tutao/lang-api"
-import { isNull, Nullable } from "@tutao/lang-api"
+import { isNull, Nullable, TypeChecks } from "@tutao/lang-api"
 
 /**
  * General interface for WASM exports, whether from native WASM or a fallback.
