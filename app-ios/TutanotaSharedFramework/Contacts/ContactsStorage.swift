@@ -1,3 +1,6 @@
+import DictionaryCoding
+import Foundation
+
 private let SAVED_CONTACTS: String = "SavedContacts"
 
 public final class ContactsStorage: AnyObject, Sendable {
@@ -7,12 +10,13 @@ public final class ContactsStorage: AnyObject, Sendable {
 
 	public func storeContacts(_ username: String, _ contacts: [StructuredContact]) {
 		var dict = getContactsDictionary()
-		dict[username] = contacts
+		let encodedContacts = try! JSONEncoder().encode(contacts)
+		dict[username] = encodedContacts
 		self.userPreferencesProvider.setValue(dict, forKey: SAVED_CONTACTS)
 	}
 
-	public func getContactsDictionary() -> [String: [StructuredContact]] {
-		self.userPreferencesProvider.getDictionary(forKey: SAVED_CONTACTS) as? [String: [StructuredContact]] ?? [:]
+	public func getContactsDictionary() -> [String: Any] {
+		self.userPreferencesProvider.getDictionary(forKey: SAVED_CONTACTS) as? [String: Any] ?? [:]
 	}
 
 }

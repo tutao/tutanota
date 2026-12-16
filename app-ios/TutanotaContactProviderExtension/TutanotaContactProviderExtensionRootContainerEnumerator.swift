@@ -25,6 +25,7 @@ class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumer
 
 	func enumerateContent(in page: ContactItemPage, for observer: ContactItemContentObserver) async {
 		let contacts = contactsStorage.getContactsDictionary()
+		printLog("number of total contacts is \(contacts)")
 
 		// TODO: Get the database generation for the content enumeration. Will be used for the first call to enumerateChanges.
 		let generationMarker = (page == .initialPage) ? currentGenerationMarker() : page.generationMarker
