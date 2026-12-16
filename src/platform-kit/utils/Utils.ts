@@ -1,4 +1,4 @@
-import { assert, downcast, isNotNull, Nullable, TypeChecks } from "@tutao/lang-api"
+import { assert, downcast, isNotNull, Nullable, TsRecord, Tuple, TypeChecks } from "@tutao/lang-api"
 
 export {
 	TypeChecks,
@@ -47,7 +47,11 @@ export async function asyncFindAndMap<T, R>(
 /**
  * Calls an executor function for slices of nbrOfElementsInGroup items of the given array until the executor function returns false.
  */
-export function executeInGroups<T>(array: T[], nbrOfElementsInGroup: number, executor: (items: T[]) => Promise<boolean>): Promise<void> {
+export async function executeInGroups<T>(
+	array: ReadonlyArray<T>,
+	nbrOfElementsInGroup: number,
+	executor: (items: ReadonlyArray<T>) => Promise<boolean>,
+): Promise<void> {
 	if (array.length > 0) {
 		let nextSlice = Math.min(array.length, nbrOfElementsInGroup)
 		return executor(array.slice(0, nextSlice)).then((doContinue) => {
@@ -116,7 +120,7 @@ export function freezeMap<K, V>(myMap: ReadonlyMap<K, V>): ReadonlyMap<K, V> {
 		throw new Error("Can't clear map, map is frozen")
 	}
 
-	const anyMap = downcast<Map<K, V>>(myMap)
+	const anyMap: Map<K, V> = downcast(myMap)
 	anyMap.set = mapSet
 	anyMap.delete = mapDelete
 	anyMap.clear = mapClear
@@ -138,7 +142,7 @@ export function typedKeys<K extends string, V>(obj: Record<K, V>): Array<K> {
 /**
  * Ignores the fact that Object.keys returns also not owned properties.
  */
-export function typedEntries<K extends string, V>(obj: Record<K, V>): Array<[K, V]> {
+export function typedEntries<K extends string, V>(obj: Record<K, V>): Array<Tuple<K, V>> {
 	return downcast(Object.entries(obj))
 }
 
@@ -200,12 +204,12 @@ export function mapNullable<T, U>(val: Nullable<T>, action: (arg0: NonNullable<T
 	return null
 }
 
-export function mapObject<K extends string, V, R>(mapper: (arg0: V) => R, obj: Record<K, V>): Record<K, R> {
-	const newObj = {} as Record<K, R>
+export function mapObject<V, R>(mapper: (arg0: V) => R, obj: Record<string, V>): Record<string, R> {
+	const newObj: Record<string, R> = TsRecord.empty()
 
-	for (const key of Object.keys(obj)) {
-		const typedKey = key as K
-		newObj[typedKey] = mapper(obj[typedKey])
+	for (const keyAndValue of Object.entries(obj)) {
+		const [key, value] = keyAndValue
+		newObj[key] = mapper(value)
 	}
 
 	return newObj

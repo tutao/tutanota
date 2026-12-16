@@ -14,7 +14,7 @@ function numberCompare(a: number, b: number): number {
  */
 export class SortedArray<T> {
 	private constructor(
-		private contents: T[],
+		private contents: Array<T>,
 		private compareFn: CompareFn<T>,
 	) {}
 
@@ -23,11 +23,11 @@ export class SortedArray<T> {
 	}
 
 	static empty<U>(compareFn: CompareFn<U>): SortedArray<U> {
-		return new SortedArray<U>([], compareFn)
+		return new SortedArray([], compareFn)
 	}
 
 	static from<U>(array: ReadonlyArray<U>, compareFn: CompareFn<U>): SortedArray<U> {
-		const list = new SortedArray<U>([], compareFn)
+		const list = new SortedArray([], compareFn)
 		list.insertAll(array)
 		return list
 	}

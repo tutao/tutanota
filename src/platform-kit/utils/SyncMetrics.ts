@@ -4,8 +4,10 @@ import { isNull, Nullable } from "./Utils"
  * Metrics sum up of time periods
  */
 class Sumup {
-	timeSum: number = 0
-	amount: number = 0
+	public timeSum: number = 0
+	public amount: number = 0
+
+	constructor() {}
 
 	add(time: number): void {
 		this.timeSum += time
@@ -14,16 +16,16 @@ class Sumup {
 }
 
 export class SingleTimeMeasurement {
-	category: Category
-	syncMetrics: SyncMetrics
-	start: number = performance.now()
+	public category: Category
+	public syncMetrics: SyncMetrics
+	public start: number = performance.now()
 
 	constructor(category: Category, syncMetrics: SyncMetrics) {
 		this.category = category
 		this.syncMetrics = syncMetrics
 	}
 
-	endMeasurement(): void {
+	public endMeasurement(): void {
 		const result = performance.now() - this.start
 		this.syncMetrics.getSumup(this.category).add(result)
 	}
@@ -44,6 +46,8 @@ export class SyncMetrics {
 	metrics: Map<Category, Sumup> = new Map()
 	start: number = performance.now()
 
+	constructor() {}
+
 	beginMeasurement(category: Category): SingleTimeMeasurement {
 		return new SingleTimeMeasurement(category, this)
 	}
@@ -51,7 +55,7 @@ export class SyncMetrics {
 	getResults(): string {
 		return `SYNC metrics
 		Full sync:           ${roundAndFormat(performance.now() - this.start)}ms
-		Decrypt:             ${this.formatResult(Category.Decrypt)} 
+		Decrypt:             ${this.formatResult(Category.Decrypt)}
 		LoadMultiple REST:   ${this.formatResult(Category.LoadMultipleRest)}
 		Load         REST:   ${this.formatResult(Category.LoadRest)}
 		ProvideMultiple DB:  ${this.formatResult(Category.ProvideMultipleDb)}

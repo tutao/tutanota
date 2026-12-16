@@ -1,4 +1,5 @@
-import { isNull, lazy, Nullable } from "./Utils.js"
+import { isNull, Nullable } from "./Utils.js"
+import { Tuple } from "@tutao/lang-api"
 
 /**
  * Returns a string which contains the given number padded with 0s.
@@ -67,7 +68,7 @@ export const NBSP = "\u00A0"
  * @param str
  * @param index
  */
-export function splitAt(str: string, index: number): [string, string] {
+export function splitAt(str: string, index: number): Tuple<string, string> {
 	return [str.substring(0, index), str.substring(index)]
 }
 

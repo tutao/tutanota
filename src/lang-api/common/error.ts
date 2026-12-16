@@ -11,7 +11,6 @@ import { Nullable } from "./types/utility"
  * (needed for e instanceof CustomError to work), the error class needs to be
  * added to the ErrorNameToType map in Utils.js.
  */
-/** @TSwUncheckedSendable All fields in TutanotaError are readonly and we dont mutate anything once an error is created */
 export class TutanotaError extends Error {
 	constructor(
 		public readonly name: Readonly<string>,

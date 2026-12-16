@@ -4,10 +4,10 @@ import { isNull, Nullable } from "@tutao/lang-api"
  * return a list of words contained in a text, lowercased.
  * @param text
  */
-export function tokenize(text: Nullable<string>): string[] {
+export function tokenize(text: Nullable<string>): Array<string> {
 	if (isNull(text)) return []
-	let currentWord: string[] = []
-	let words: string[] = []
+	let currentWord: Array<string> = []
+	let words: Array<string> = []
 
 	for (let i = 0; i < text.length; i++) {
 		let currentChar = text.charAt(i)
@@ -59,7 +59,7 @@ const END_OF_WORD_CHARS: Set<string> = new Set([
 	"|",
 	"@",
 ])
-function addCurrentWord(currentWord: string[], words: string[]): void {
+function addCurrentWord(currentWord: Array<string>, words: Array<string>): void {
 	while (currentWord.length > 0 && currentWord[0] === "'") {
 		currentWord.shift()
 	}

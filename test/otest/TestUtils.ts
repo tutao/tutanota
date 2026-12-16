@@ -1,6 +1,6 @@
 import otest from "./index"
 import * as td from "testdouble"
-import { lastThrow, mapObject } from "../../src/platform-kit/utils"
+import { lastThrow } from "../../src/platform-kit/utils"
 
 /**
  * Mocks an attribute (function or object) on an object and makes sure that it can be restored to the original attribute by calling unmockAttribute() later.
@@ -87,16 +87,6 @@ export function mapToObject<K extends string | number | symbol, V>(map: Map<K, V
 		obj[key] = value
 	}
 	return obj
-}
-
-export function replaceAllMaps(toReplace: any): any {
-	return toReplace instanceof Map
-		? replaceAllMaps(mapToObject(toReplace))
-		: toReplace instanceof Array
-			? toReplace.map(replaceAllMaps)
-			: toReplace != null && Object.getPrototypeOf(toReplace) === (Object as any).prototype // plain object
-				? mapObject(replaceAllMaps, toReplace)
-				: toReplace
 }
 
 export async function assertThrows<T extends Error>(expected: Class<T>, fn: () => Promise<unknown>): Promise<T> {

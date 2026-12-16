@@ -1,4 +1,4 @@
-import { assert, assertNotNull, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, structuredClone, TsJson, TsRecord } from "@tutao/lang-api"
+import { assert, assertNotNull, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, structuredClone, TsJson } from "@tutao/lang-api"
 import { ClientType } from "./TutanotaConstants"
 
 // keep in sync with LaunchHtml.js meta tag title
@@ -9,7 +9,7 @@ export const IntegrationPlatform: Record<IntegrationPlatformName, IntegrationPla
 	Nextcloud: "Nextcloud",
 })
 
-export type DomainConfigMap = TsRecord<string, DomainConfig>
+export type DomainConfigMap = Record<string, DomainConfig>
 export type EnvType = {
 	staticUrl: Nullable<string> // if null the url from the browser is used
 	mode: Mode
@@ -97,6 +97,9 @@ export enum Mode {
 const assertionsEnabled: boolean = false
 
 export class EnvProvider {
+	/**
+	 * @TTranspileIgnore This is only used in method where are all @TTranspileIgnore'd
+	 */
 	private static boot: boolean =
 		RuntimeInfo._isNode && !RuntimeInfo._isWorker && (EnvProvider.isDesktop(globalThis.env) || EnvProvider.isAdminClient(globalThis.env))
 
@@ -222,7 +225,7 @@ export class EnvProvider {
 	}
 
 	/**
-	 * Whether or not we will be using an offline cache (doesn't take into account if credentials are stored)
+	 * Whether we will be using an offline cache (doesn't take into account if credentials are stored)
 	 */
 	public isOfflineStorageAvailable(): boolean {
 		return !this.isBrowser() && !this.isAdminClient()
@@ -232,12 +235,16 @@ export class EnvProvider {
 		return this.isOfflineStorageAvailable() && this.isDesktop()
 	}
 
-	/** @TTranspileIgnore This method is only called from entryPoint of app which is not used from transpiled code */
+	/**
+	 * @TTranspileIgnore This method is only called from entryPoint of app which is not used from transpiled code
+	 */
 	public static bootFinished(): void {
 		this.boot = false
 	}
 
-	/** @TTranspileIgnore This method is only called from entryPoint of app which is not used from transpiled code */
+	/**
+	 * @TTranspileIgnore This method is only called from entryPoint of app which is not used from transpiled code
+	 * */
 	public static isBootFinished(): boolean {
 		return EnvProvider.boot
 	}
@@ -247,7 +254,9 @@ export class EnvProvider {
 		return domainConfig.apiUrl.replace(/^http/, "ws")
 	}
 
-	/** @TTranspileIgnore by the time we make use of transpiled code, this function would not exists */
+	/**
+	 * @TTranspileIgnore by the time we make use of transpiled code, this function would not exists
+	 */
 	public static assertMainOrNode(): void {
 		if (!assertionsEnabled) {
 			return
@@ -284,6 +293,11 @@ export class EnvProvider {
 		}
 	}
 
+	/**
+	 * Check if the Env is built with "Test" mode
+	 * @TTranspileIgnore lowest level where this is used is @tutao/crypto,
+	 * 					 we can ignore this until then, and just inject it on places where its used
+	 */
 	public static isTest(): boolean {
 		return globalThis.env.mode === Mode.Test
 	}

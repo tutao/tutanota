@@ -76,17 +76,6 @@ export class MicrotaskBouncer {
 }
 
 /**
- * Pass to Promise.then to perform an action while forwarding on the result
- * @param action
- */
-export function tap<T, R>(action: (arg0: T) => R): (arg0: T) => T {
-	return function (value) {
-		action(value)
-		return value
-	}
-}
-
-/**
  * Helper utility intended to be used with typed exceptions and .catch() method of promise like so:
  *
  * ```js
