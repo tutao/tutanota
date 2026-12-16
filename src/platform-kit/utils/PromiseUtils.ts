@@ -1,6 +1,6 @@
-import { assertNotNull, downcast, isNotNull, isNull, newPromise, Nullable, TimeoutId } from "@tutao/lang-api"
+import { AbstractClass, assertNotNull, downcast, isNotNull, isNull, newPromise, Nullable, TimeoutId } from "@tutao/lang-api"
 
-export { promiseMap as promiseMap } from "./PromiseMap.js"
+export { promiseMap } from "./PromiseMap.js"
 
 export async function delay(ms: number): Promise<void> {
 	if (Number.isNaN(ms) || ms < 0) {
@@ -84,11 +84,6 @@ export function tap<T, R>(action: (arg0: T) => R): (arg0: T) => T {
 		action(value)
 		return value
 	}
-}
-
-interface AbstractClass<T> {
-	readonly prototype: T
-	[Symbol.hasInstance](instance: unknown): boolean
 }
 
 /**

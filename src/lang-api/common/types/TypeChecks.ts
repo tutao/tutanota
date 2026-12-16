@@ -35,3 +35,8 @@ export class TypeChecks {
 		return o === null
 	}
 }
+
+export interface AbstractClass<T> {
+	readonly prototype: T
+	[Symbol.hasInstance](instance: unknown): boolean
+}
