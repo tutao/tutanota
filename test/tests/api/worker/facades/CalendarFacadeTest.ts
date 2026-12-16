@@ -284,88 +284,6 @@ o.spec("CalendarFacadeTest", function () {
 			when(cachingEntityClientMock.load(GroupInfoTypeRef, user.userGroup.groupInfo)).thenResolve(currentUserGroupInfo)
 		})
 
-		//---------------------------------------------------------
-
-		o.test("the user of the account declined the invitation and has no active alarms, other participants accepted the invitation", async function () {
-			//ARRANGE
-
-			// Invited guests
-			const attendees = [
-				createTestEntity(CalendarEventAttendeeTypeRef, {
-					address: createTestEntity(EncryptedMailAddressTypeRef, {
-						name: "Current User",
-						address: currentGuest,
-					}),
-					status: CalendarAttendeeStatus.DECLINED,
-				}),
-				createTestEntity(CalendarEventAttendeeTypeRef, {
-					address: createTestEntity(EncryptedMailAddressTypeRef, {
-						name: "Organizer",
-						address: organizer,
-					}),
-					status: CalendarAttendeeStatus.ACCEPTED,
-				}),
-				createTestEntity(CalendarEventAttendeeTypeRef, {
-					address: createTestEntity(EncryptedMailAddressTypeRef, {
-						name: "Other Attendee",
-						address: otherGuest1,
-					}),
-					status: CalendarAttendeeStatus.ACCEPTED,
-				}),
-				createTestEntity(CalendarEventAttendeeTypeRef, {
-					address: createTestEntity(EncryptedMailAddressTypeRef, {
-						name: "Another Attendee",
-						address: otherGuest2,
-					}),
-					status: CalendarAttendeeStatus.ACCEPTED,
-				}),
-			]
-
-			//Add all participants of the event to the short and long event list
-			workCalendarEvent.attendees = attendees
-			personalCalendarEvent.attendees = attendees
-
-			//add alarms to the list
-			workCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId"])
-			personalCalendarEvent.alarmInfos.push([userAlarmInfoListId, "testAlarmId2"])
-
-			//This object will return our Mock instead the real result from the store
-			// select true as we count that the load was completely done
-			//This is a prepared result that should return our test dependency
-			const shortEventsResult: ReverseRangeBetweenItems<CalendarEvent> = {
-				elements: [workCalendarEvent],
-				loadedCompletely: true,
-			}
-
-			//userEventMap() receive our test short events without the result from store
-			//when() define when our Mock should return prepared data
-			//matchers.anything() allow not count concrete meaning our arguments
-			//thenResolve return our prepared result through Promise
-			when(
-				cachingEntityClientMock.loadReverseRangeBetween(CalendarEventTypeRef, shortListId, matchers.anything(), matchers.anything(), RANGE_ITEM_LIMIT),
-			).thenResolve(shortEventsResult)
-			when(cachingEntityClientMock.loadAll(CalendarEventTypeRef, longListId)).thenResolve([personalCalendarEvent])
-
-			// ACT
-			const result: DaysToEvents = await calendarFacade.updateEventMap(month, calendarInfos, daysToEvents, zone)
-
-			// ASSERT
-			//day of the event
-			const dayKey: number = new Date("2026-12-08T00:00:00Z").getTime()
-
-			//receive the array of the events for the specific date and is the events no set for this day the system will not continue to fulfilled.
-			const eventsForDay = assertNotNull(result.get(dayKey))
-
-			//Find a special event on this day and this is found
-			const shortEventWrapper = assertNotNull(eventsForDay.find((ev) => isSameId(ev.event._id, workCalendarEvent._id)))
-			const longEventWrapper = assertNotNull(eventsForDay.find((ev) => isSameId(ev.event._id, personalCalendarEvent._id)))
-
-			o.check(shortEventWrapper.flags.isDeclined).equals(true)
-			o.check(shortEventWrapper.flags.hasAlarms).equals(false)
-			o.check(longEventWrapper.flags.isDeclined).equals(true)
-			o.check(longEventWrapper.flags.hasAlarms).equals(false)
-		})
-
 		//Check that another attendees declined status does not affect the current user
 		o.test("keeps alarms when the current user accepted and another attendee declined", async function () {
 			//ARRANGE
@@ -509,22 +427,7 @@ o.spec("CalendarFacadeTest", function () {
 				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.DECLINED } as unknown as CalendarEventAttendee],
 				recurrenceId: null,
 				pendingInvitation: false,
-			} as Partial<CalendarEvent>
-
-			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)
-
-			o.check(result[0].flags.isDeclined).equals(true)
-			o.check(result[0].flags.hasAlarms).equals(false)
-			o.check(result[0].flags.isAlteredInstance).equals(false)
-			o.check(result[0].flags.isGhost).equals(false)
-		})
-
-		o.test("hasAlarms is set to false on the event wrapper when the current guest has status DECLINED", function () {
-			const event = {
-				attendees: [{ address: { address: currentGuestAddress }, status: CalendarAttendeeStatus.DECLINED } as unknown as CalendarEventAttendee],
-				recurrenceId: null,
-				pendingInvitation: false,
-				alarmInfos: [[alarmInfoListId, "elementId"]],
+				alarmInfos: [],
 			} as Partial<CalendarEvent>
 
 			const result = createEventWrappers([event as unknown as CalendarEvent], "#FFFFFF", currentUser, currentUserGroupInfo)

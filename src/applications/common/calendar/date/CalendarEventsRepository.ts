@@ -391,20 +391,17 @@ export class CalendarEventsRepository {
 		if (update.operation === OperationType.CREATE || update.operation === OperationType.UPDATE) {
 			//Get the current users group info to identify their mail addresses
 			const currentUserGroupInfo: GroupInfo = this.logins.getUserController().userGroupInfo
-
-			//Get the current user to check their event reminders
 			const currentUser: User = this.logins.getUserController().user
 
 			try {
 				const event = await this.entityClient.load(CalendarEventTypeRef, [update.instanceListId!, update.instanceId])
-				const isDeclined = isEventDeclinedForUser(event, currentUserGroupInfo)
 				const wrapper: EventWrapper = {
 					event,
 					flags: {
 						isGhost: !!event.pendingInvitation,
-						hasAlarms: !isDeclined && hasAlarmsForTheUser(currentUser, event),
+						hasAlarms: hasAlarmsForTheUser(currentUser, event),
 						isAlteredInstance: Boolean(event.recurrenceId),
-						isDeclined,
+						isDeclined: isEventDeclinedForUser(event, currentUserGroupInfo),
 					},
 					color: calendarInfos.get(eventOwnerGroupId)?.color ?? TutanotaConstants.DEFAULT_CALENDAR_COLOR,
 				}

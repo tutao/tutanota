@@ -77,7 +77,7 @@ export class LegacyCalendarEventBubble implements Component<LegacyCalendarEventB
 				},
 			},
 			[
-				attrs.hasAlarm && !attrs.eventWrapper.flags.isDeclined
+				attrs.hasAlarm
 					? m(Icon, {
 							icon: Icons.BellFilled,
 							style: {

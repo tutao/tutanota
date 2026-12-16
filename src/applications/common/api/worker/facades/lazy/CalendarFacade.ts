@@ -569,14 +569,13 @@ export function sortByRecurrenceId(arr: Array<CalendarEventAlteredInstance>): vo
 /** @VisibleForTesting */
 export function createEventWrappers(events: CalendarEvent[], eventColor: string, currentUser: User, currentUserGroupInfo: GroupInfo): EventWrapper[] {
 	return events.map((e) => {
-		const isDeclined = isEventDeclinedForUser(e, currentUserGroupInfo)
 		return {
 			event: e,
 			flags: {
-				hasAlarms: !isDeclined && hasAlarmsForTheUser(currentUser, e),
+				hasAlarms: hasAlarmsForTheUser(currentUser, e),
 				isAlteredInstance: e.recurrenceId != null,
 				isGhost: !!e.pendingInvitation,
-				isDeclined,
+				isDeclined: isEventDeclinedForUser(e, currentUserGroupInfo),
 			},
 			color: eventColor,
 		}
