@@ -1,6 +1,6 @@
 {
 	"name": "tutanota",
-	"version": "376.261208.1",
+	"version": "377.261215.0",
 	"license": "GPL-3.0",
 	"repository": {
 		"type": "git",
@@ -46,7 +46,7 @@
 		"@types/qrcode-svg": "1.1.4",
 		"cborg": "6.1.1",
 		"dompurify": "3.5.0",
-		"electron": "45.4.1",
+		"electron": "45.7.0",
 		"electron-updater": "6.8.10",
 		"imapflow": "1.7.8",
 		"jsqr": "1.4.0",
@@ -60,7 +60,7 @@
 		"postal-mime": "2.7.4",
 		"qrcode-svg": "1.1.0",
 		"squire-rte": "2.2.7",
-		"undici": "8.11.2"
+		"undici": "8.14.1"
 	},
 	"optionalDependencies": {
 		"dmg-license": "1.0.11"
@@ -103,8 +103,7 @@
 		"typescript-eslint": "8.66.0",
 		"wasm-pack": "git+https://github.com/tutao/wasm-pack.git#b1e0e982fee26803ba6b8a8c29197d2a8cdd93f3",
 		"xhr2": "0.2.1",
-		"zx": "8.5.5",
-		"esbuild": "^0.28.0"
+		"zx": "8.5.5"
 	},
 	"overrides": {
 		"typescript": "7.0.2"

@@ -1,4 +1,4 @@
-import { AppType, EnvProvider, FeatureType, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
+import { AppType, EnvProvider, EnvProviderSingleton, FeatureType, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { EventController } from "../common/api/main/EventController.js"
 import { MailSearchModel } from "./search/model/MailSearchModel.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
@@ -85,7 +85,7 @@ import { DomainConfigProvider } from "../common/api/common/DomainConfigProvider.
 import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandler.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
 import { notifications } from "../../ui/Notifications.js"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { BrowserWebauthn } from "../common/misc/2fa/webauthn/BrowserWebauthn.js"
 import { FileControllerBrowser } from "../common/file/FileControllerBrowser.js"
 import { FileControllerNative } from "../common/file/FileControllerNative.js"
@@ -489,6 +489,8 @@ class MailLocator implements CommonLocator {
 		const recipientsModel = await this.recipientsModel()
 		const dateProvider = await this.noZoneDateProvider()
 		const undoModel = await this.undoModel()
+		const driveModel = await this.driveModel()
+		await driveModel.init()
 		return () =>
 			new SendMailModel(
 				this.mailFacade,
@@ -507,6 +509,7 @@ class MailLocator implements CommonLocator {
 				},
 				this.syncTracker,
 				undoModel,
+				driveModel,
 			)
 	}
 
@@ -607,6 +610,7 @@ class MailLocator implements CommonLocator {
 		const undoModel = await this.undoModel()
 		const fileApp = EnvProviderSingleton.envProvider.isBrowser() ? null : this.fileApp
 		const driveModel = await this.driveModel()
+		await driveModel.init()
 		const fileDownloader = new AttachmentDownloader(this.fileController, fileApp, this.transferProgressDispatcher, driveModel, (action) =>
 			mailLocator.showDriveDestinationPickerDialog(action),
 		)
@@ -638,6 +642,7 @@ class MailLocator implements CommonLocator {
 				this.syncTracker,
 				this.pluginManager,
 				inboxRuleModel,
+				driveModel,
 			)
 	}
 
@@ -1075,7 +1080,7 @@ class MailLocator implements CommonLocator {
 					() => this.desktopSettingsFacade,
 				),
 				this.mailboxImporter,
-				new WebInterWindowEventFacade(this.logins, windowFacade, deviceConfig),
+				new WebInterWindowEventFacade(this.logins, WindowFacadeSingleton.windowFacade, deviceConfig),
 				new WebCommonNativeFacade(
 					this.logins,
 					this.mailboxModel,
@@ -1508,7 +1513,7 @@ class MailLocator implements CommonLocator {
 			if (registration?.waiting) {
 				registration.waiting.postMessage("update")
 			} else {
-				windowFacade.reload({})
+				WindowFacadeSingleton.windowFacade.reload({})
 			}
 		}
 	}
@@ -1578,7 +1583,8 @@ class MailLocator implements CommonLocator {
 			this.entityClient,
 			this.eventController,
 			this.transferProgressDispatcher,
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
+			this.logins,
 			() => showWindowCloseConfirmation("closeWindowWithActiveTransfers_msg"),
 		)
 	})

@@ -84,6 +84,14 @@ export async function showSendErrorDialog(e: ErrorInfo): Promise<void> {
 	sendFeedbackMail(preparedContent)
 }
 
+/**
+ * Send error and logs to the server without displaying anything in the UI
+ */
+export async function sendErrorToServer(e: ErrorInfo): Promise<void> {
+	const logs = await getLogAttachments()
+	await sendToServer(e, null, logs)
+}
+
 async function showErrorOverlay(): Promise<{ decision: "send" | "cancel"; ignore: boolean }> {
 	let ignore = false
 	const decision: "send" | "cancel" = await newPromise((resolve) => {
@@ -358,7 +366,7 @@ async function sendToServer(error: ErrorInfo, userMessage: string | null, logs: 
 		data: createErrorReportData({
 			clientType,
 			appVersion: env.versionNumber,
-			userId: locator.logins.getUserController().userId,
+			userId: locator.logins.isUserLoggedIn() ? locator.logins.getUserController().userId : null,
 			errorClass: error.name ?? "?",
 			errorMessage: error.message,
 			userMessage: userMessage,

@@ -5,7 +5,7 @@ import { lang } from "../../../ui/utils/LanguageViewModel"
 import { isMailAddress } from "../../../ui/utils/FormatUtils"
 import { formatBirthdayNumeric, formatContactDate } from "../../common/contactsFunctionality/ContactUtils.js"
 import { assertNotNull, downcast, findAndRemove, lastIndex, lastThrow, noOp, typedEntries } from "../../../platform-kit/utils"
-import { windowFacade } from "../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../common/misc/WindowFacade"
 import { LockedError, NotFoundError, PayloadTooLargeError } from "../../../platform-kit/rest-client/error"
 import type { ButtonAttrs } from "../../../ui/base/Button.js"
 import { ButtonType } from "../../../ui/base/Button.js"
@@ -190,7 +190,7 @@ export class ContactEditor {
 	}
 
 	oncreate() {
-		this.windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {})
+		this.windowCloseUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(() => {})
 	}
 
 	onremove() {

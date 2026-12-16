@@ -597,7 +597,9 @@ export class HtmlSanitizer {
 	private readonly removeRelativeAttributeValuesRule: Rule = {
 		handler: (element, attributeName, attributeValue, config) => {
 			if (!isAllowedLink(attributeValue)) {
-				element.setAttribute(attributeName, this.replacementImageUrl)
+				if (attributeValue !== "") {
+					element.setAttribute(attributeName, this.replacementImageUrl)
+				}
 				return RuleResult.Handled
 			} else {
 				return RuleResult.NotHandled

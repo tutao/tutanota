@@ -1,7 +1,7 @@
 import m, { Children, ClassComponent, Vnode } from "mithril"
 import { scrollListDom } from "../../../ui/base/GuiUtils.js"
 import { px, size } from "../../../ui/size.js"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 
 const EntryHeight = 60
 
@@ -26,7 +26,7 @@ export class SearchDropDown<T extends Suggestion> implements ClassComponent<Sear
 	private lastSelectionIndex: number | null = null
 
 	oncreate({ attrs }: Vnode<SearchDropDownAttrs<T>>) {
-		windowFacade.addKeyboardSizeListener((newSize) => {
+		WindowFacadeSingleton.windowFacade.addKeyboardSizeListener((newSize) => {
 			// *-------------------*  -
 			// |                   |  |
 			// |   -------------   |  - <- top

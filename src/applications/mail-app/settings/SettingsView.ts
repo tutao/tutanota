@@ -50,7 +50,7 @@ import { AppearanceSettingsViewer } from "../../common/settings/AppearanceSettin
 import { createMoreActionButtonAttrs, getConfirmation } from "../../../ui/base/GuiUtils"
 import { Icons } from "../../../ui/base/icons/Icons.js"
 import { IconButton } from "../../../ui/base/IconButton"
-import { CancelledError, EnvProvider, FeatureType, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, FeatureType, PaymentSetup } from "@tutao/app-env"
 import { BaseTopLevelView } from "../../../ui/BaseTopLevelView"
 import { TopLevelView } from "../../../ui/base/TopLevelView"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
@@ -65,7 +65,7 @@ import { MobileHeader } from "../../../ui/MobileHeader"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { getNullableSharedGroupName, getSharedGroupName } from "../../common/sharing/GroupUtils"
 import { Styles } from "../../../ui/styles"
-import { windowFacade } from "../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../common/misc/WindowFacade"
 import { Header } from "../../../ui/Header"
 import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { NavButtonAttrs, NavButtonColor } from "../../../ui/base/NavButton"
@@ -430,7 +430,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		)
 		this.viewSlider = this.standardViewSlider = new ViewSlider(
 			[this._settingsFoldersColumn, this._settingsColumn, this._settingsDetailsColumn],
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
 		)
 
 		this._customDomains = new LazyLoaded(async () => {
@@ -616,7 +616,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		const isUpgrading = this._currentViewer instanceof SubscriptionSettingsViewer && this._currentViewer.isUpgradeVisible
 		if (isUpgrading && this.viewSlider === this.standardViewSlider) {
 			// Give the shared plan selector room to position personal and business plans within the same page.
-			this.viewSlider = new ViewSlider([this._settingsFoldersColumn, this._settingsColumn], windowFacade)
+			this.viewSlider = new ViewSlider([this._settingsFoldersColumn, this._settingsColumn], WindowFacadeSingleton.windowFacade)
 		} else if (!isUpgrading) {
 			this.viewSlider = this.standardViewSlider
 		}

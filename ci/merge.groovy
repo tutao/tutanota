@@ -327,17 +327,17 @@ pipeline {
                     stages {
                         stage("mail") {
                             steps {
-                                sh 'node webapp --disable-minify --app mail'
+                                sh 'node webapp release --disable-minify --app mail'
                             }
                         }
                         stage("calendar") {
                             steps {
-                                sh 'node webapp --disable-minify --app calendar'
+                                sh 'node webapp release --disable-minify --app calendar'
                             }
                         }
                         stage("drive") {
                             steps {
-                                sh 'node webapp --disable-minify --app drive'
+                                sh 'node webapp release --disable-minify --app drive'
                             }
                         }
                     } // stages

@@ -1,7 +1,7 @@
 import { RevocationRequestError } from "../../revocation/RevocationViewModel"
 
 import { MultiPageDialog } from "../../../../ui/dialogs/MultiPageDialog"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import { ButtonType } from "../../../../ui/base/Button"
 import { CancelSubscriptionOptionPage } from "./dialogpages/CancelSubscriptionOptionPage"
 import { CancelSubscriptionPage } from "./dialogpages/CancelSubscriptionPage"
@@ -166,7 +166,7 @@ export async function showSubscriptionCancellationDialog(booking: Booking, shoul
 				},
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 	).getDialog()
 	dialog.show()
 }

@@ -50,7 +50,7 @@ import { CalendarEventModel, CalendarEventModelFactory, CalendarOperation } from
 import { MailboxModel } from "../../../../common/mailFunctionality/MailboxModel"
 import { ListState } from "../../../../../ui/base/List"
 import { CalendarEventPreviewViewModel } from "../../gui/eventpopup/CalendarEventPreviewViewModel"
-import { isDriveEnabled } from "../../../../common/misc/DriveUtils"
+import { isDriveSectionAvailable } from "../../../../common/misc/DriveUtils"
 
 type EventPreviewData =
 	| {
@@ -148,7 +148,7 @@ export class CalendarSearchViewModel {
 	})
 
 	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+		return isDriveSectionAvailable(this.logins)
 	}
 
 	getStartOfTheWeekOffset(): number {

@@ -110,9 +110,9 @@ import { Time } from "../calendar/Time"
 import { UndoModel } from "../../mail-app/UndoModel"
 import { isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupUtils"
 import { createApprovalMail } from "@tutao/entities/monitor"
-import { isDriveEnabled } from "../misc/DriveUtils"
 import { type EmailSignature } from "../../mail-app/mail/signature/Signature"
 import { cleanMailAddress, isMailAddress } from "../../../ui/utils/FormatUtils"
+import { DriveModel } from "../../drive-app/drive/model/DriveModel"
 
 EnvProvider.assertMainOrNode()
 
@@ -241,6 +241,7 @@ export class SendMailModel {
 		private readonly needNewDraft: (mail: Mail) => Promise<boolean>,
 		private readonly syncTracker: SyncTracker,
 		readonly undoModel: UndoModel | null,
+		private readonly driveModel: DriveModel | null,
 	) {
 		const userProps = logins.getUserController().props
 		this.senderAddress = this.getDefaultSender()
@@ -274,8 +275,9 @@ export class SendMailModel {
 			this.availableNotificationTemplateLanguages = filteredLanguages
 		}
 	}
-	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+
+	isDriveActionAvailable(): boolean {
+		return this.driveModel != null && this.driveModel.areDriveActionsAvailable()
 	}
 
 	user(): UserController {
@@ -699,8 +701,7 @@ export class SendMailModel {
 			this.setMailSavedAt(this.mailChangedAt + 1)
 		}
 
-		this.mailRemotelyUpdatedAt = this.mailChangedAt
-		this.setMailSavedAt(this.mailChangedAt)
+		this.setMailRemotelyUpdatedAt(this.mailSavedAt)
 		this._draftSavedRecently = false
 
 		assertNotNull(this.initialized, "somehow got to the end of init without startInit called").resolve()
@@ -1481,7 +1482,9 @@ export class SendMailModel {
 						this._draftSavedRecently = false
 					} else {
 						this.mailRemotelyUpdatedAt = this.dateProvider.now()
-						if (this.mailRemotelyUpdatedAt < this.mailSavedAt) {
+
+						// handle potentially receiving an update at the same time it was saved (to force a conflict state)
+						if (this.mailRemotelyUpdatedAt <= this.mailSavedAt) {
 							this.mailRemotelyUpdatedAt = this.mailSavedAt + 1
 						}
 						await this.makeLocalAutosave()

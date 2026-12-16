@@ -13,7 +13,7 @@ import { lang } from "../../../ui/utils/LanguageViewModel.js"
 import Stream from "mithril/stream"
 import { SupportDialogState } from "../support/SupportDialog.js"
 import { showSnackBar } from "../../../ui/base/SnackBar.js"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { noOp } from "@tutao/utils"
 import { Dialog } from "../../../ui/base/Dialog.js"
@@ -165,7 +165,7 @@ export async function showUserSatisfactionDialog(
 				leftAction: { type: ButtonType.Secondary, click: () => goBack(), label: "back_action", title: "back_action" },
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 	).getDialog()
 
 	dialog.show()
@@ -191,7 +191,7 @@ function onSupportRequestSend(dialog: Dialog) {
 			? {
 					label: lang.makeTranslation("", "Get Tuta Mail"),
 					click: () =>
-						windowFacade.openLink(
+						WindowFacadeSingleton.windowFacade.openLink(
 							EnvProviderSingleton.envProvider.isIOSApp()
 								? TutanotaConstants.TUTA_MAIL_APP_STORE_URL
 								: TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,

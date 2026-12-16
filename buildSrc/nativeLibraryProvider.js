@@ -260,6 +260,7 @@ export async function getCachedLibPaths({ rootDir, nodeModule, environment, plat
  * @return {Promise<Partial<Record<BuildArch, string>>>}
  */
 export async function buildCachedLibPaths({ rootDir, nodeModule, environment, versionedEnvironment, platform, libraryVersion, architecture }) {
+	platform = platform.toLowerCase()
 	const dir = path.join(rootDir, "native-cache", environment)
 	await fs.promises.mkdir(dir, { recursive: true })
 	if (architecture === "universal") {

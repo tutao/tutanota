@@ -18,7 +18,7 @@ import { PublicIdentityKeyProvider } from "../../../../platform-kit/base/base-cr
 import { FingerprintMismatchInfoPage } from "./dialogpages/FingerprintMismatchInfoPage"
 import { FingerprintMismatchKeepPage } from "./dialogpages/FingerprintMismatchKeepPage"
 import { assertNotNull } from "../../../../platform-kit/utils"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 
 enum KeyVerificationDialogPages {
@@ -219,7 +219,7 @@ export async function showKeyVerificationDialog(
 				},
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 	)
 		.getDialog()
 		.addShortcut({

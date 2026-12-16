@@ -22,7 +22,7 @@ export class InstanceKeyProviderMaker implements InstanceKeyProviderMakerInterfa
 	/**
 	 * Returns an instance key provider for the instance or null.
 	 *
-	 * We only want to create an instance key provider if it is really necessary.
+	 * This function only creates an instance key provider if it is really necessary.
 	 * Therefore, we return null if we can also use an ownerKeyProvider (e.g. we are member of the owner group)
 	 * or if the instance is not shared.
 	 * We also return null, if we already know that there is no way to get an instance key from permissions for the given instance.

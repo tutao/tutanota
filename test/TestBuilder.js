@@ -2,7 +2,7 @@ import * as env from "../buildSrc/env.js"
 import fs from "fs-extra"
 import path, { dirname } from "node:path"
 import { renderHtml } from "../buildSrc/LaunchHtml.js"
-import { getCanonicalPlatformName, getTutanotaAppVersion, runStep, writeFile } from "../buildSrc/buildUtils.js"
+import { getTutanotaAppVersion, runStep, writeFile } from "../buildSrc/buildUtils.js"
 import { domainConfigs } from "../buildSrc/DomainConfigs.js"
 import { rolldown } from "rolldown"
 import { resolveLibs, tsImportAliases } from "../buildSrc/RollupConfig.js"
@@ -106,10 +106,11 @@ export async function runTestBuild({ clean, ci }) {
 				"memcpy", // optional dep of oxmsg
 			],
 			plugins: [
+				env.preludeEnvPlugin(localEnv),
 				resolveLibs(".."),
 				nodeGypPlugin({
 					rootDir: projectRoot,
-					platform: getCanonicalPlatformName(process.platform),
+					platform: process.platform,
 					architecture: process.arch,
 					nodeModule: "@signalapp/sqlcipher",
 					environment: "node",

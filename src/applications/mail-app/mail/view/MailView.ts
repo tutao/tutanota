@@ -3,7 +3,7 @@ import { ViewSlider } from "../../../../ui/nav/ViewSlider.js"
 import { ColumnType, ViewColumn } from "../../../../ui/base/ViewColumn"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { CancelledError, EnvProvider, FeatureType, EnvProviderSingleton, TutanotaConstants, UpgradePromptType } from "../../../../platform-kit/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, FeatureType, TutanotaConstants, UpgradePromptType } from "../../../../platform-kit/app-env"
 import { AppHeaderAttrs, Header } from "../../../../ui/Header.js"
 import { assertNotNull, first, getFirstOrThrow, isEmpty, isNotEmpty, noOp, ofClass, Thunk } from "../../../../platform-kit/utils"
 import { MailListView } from "./MailListView"
@@ -78,7 +78,7 @@ import { Mail, MailSet } from "@tutao/entities/tutanota"
 import { MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
 import { elementIdToId, getElementId, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
 import { getMailFolderType, isFolder, isFolderReadOnly, isPermanentDeleteAllowedForFolder } from "../MailUtils"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { ExpanderPanel } from "../../../../ui/base/Expander"
 import { MailLabelsView } from "./MailLabelsView"
@@ -355,7 +355,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 				testId: "mail-area",
 			},
 		)
-		this.viewSlider = new ViewSlider([this.folderColumn, this.listColumn, this.mailColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.listColumn, this.mailColumn], WindowFacadeSingleton.windowFacade)
 		this.viewSlider.focusedColumn = this.listColumn
 
 		const shortcuts = this.getShortcuts()

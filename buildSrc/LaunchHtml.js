@@ -35,9 +35,6 @@ export async function renderHtml(scripts, env) {
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="referrer" content="no-referrer">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-	<script type = "text/javascript">
-	window.env = ${JSON.stringify(env)}
-	</script>
 	${scripts.map(renderScriptImport).join("\n\t")}
 	<!-- TutanotaTags -->
 	<title>${isAppOrDesktop(env) ? "Tuta" : "Tuta: Login &amp; Sign up for free"}</title>

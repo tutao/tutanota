@@ -13,7 +13,7 @@ import { create as createEnv } from "./env.js"
 import { domainConfigs } from "./DomainConfigs.js"
 import { visualizer } from "rollup-plugin-visualizer"
 import replace from "@rollup/plugin-replace"
-import { runStep } from "./buildUtils.js"
+import { getTutanotaAppVersion, runStep } from "./buildUtils.js"
 import { execSync } from "node:child_process"
 import typescript from "@rollup/plugin-typescript"
 import { buildArgon2, buildLibOqs } from "./buildWasm.js"
@@ -24,8 +24,6 @@ import { createHtml } from "./createHtml.js"
  * Builds the web app for production.
  * @param o {object}
  * @param o.version {string} Version of the app. Will be used for html generation and service worker versioning.
- * @param o.stage {string} Deployment for which to build: 'prod' will build for the production system, 'test' for the test system, 'local' will use localhost.
- * @param o.host{string} If stage is left undefined, the value provided here will be used to construct the app URL for HTML creation.
  * @param o.measure {boolean} Function that returns the current elapsed build time.
  * @param o.minify {boolean}. Set to true to perform minification.
  * @param o.projectDir {string} Path to the tutanota root directory.
@@ -33,24 +31,10 @@ import { createHtml } from "./createHtml.js"
  * @returns Nothing meaningful.
  */
 
-export async function buildWebapp({ version, stage, host, measure, minify, projectDir, app, mode }) {
+export async function buildWebapp({ version, measure, minify, projectDir, app }) {
 	const buildDir = buildDirForApp(app)
 	const resolvedBuildDir = path.resolve(buildDir)
 	const { entry: entryFile, worker: workerFile } = entryPointsForApp(app)
-	const { restUrl, networkDebugging } = (() => {
-		switch (stage) {
-			case "test":
-				return { restUrl: "https://app.test.tuta.com", networkDebugging: false }
-			case "prod":
-				return { restUrl: "https://app.tuta.com", networkDebugging: false }
-			case "local":
-				return { restUrl: "http://" + os.hostname() + ":9000", networkDebugging: false }
-			case "release":
-				return { restUrl: undefined, networkDebugging: false }
-			default:
-				return { restUrl: host, networkDebugging: true }
-		}
-	})()
 
 	console.log("Building app", app)
 
@@ -148,24 +132,6 @@ export async function buildWebapp({ version, stage, host, measure, minify, proje
 	})
 	const chunks = output.output.map((c) => c.fileName)
 
-	const env = createEnv({
-		staticUrl: stage === "release" || stage === "local" ? null : restUrl,
-		version,
-		mode,
-		dist: true,
-		domainConfigs,
-		networkDebugging,
-	})
-
-	await fs.promises.writeFile(
-		`${buildDir}/worker-bootstrap-${mode}.js`,
-		`globalThis.env = ${JSON.stringify(env)}
-		await import("./polyfill.js")
-		await import("./worker.js")`,
-	)
-
-	await createHtml(env, app)
-
 	await bundleServiceWorker(chunks, version, minify, buildDir)
 	await buildPlugins(buildDir, false)
 }
@@ -179,7 +145,7 @@ export async function buildWebapp({ version, stage, host, measure, minify, proje
  */
 async function bundleServiceWorker(bundles, version, minify, buildDir) {
 	const customDomainFileExclusions = ["index.html", "index.js"]
-	const filesToCache = ["index.js", "index.html", "polyfill.js", "worker-bootstrap.js"]
+	const filesToCache = ["index.js", "index.html", "polyfill.js", "worker-bootstrap-Browser.js"]
 		// we always include English
 		// we still cache native-common even though we don't need it because worker has to statically depend on it
 		.concat(
@@ -258,4 +224,47 @@ function analyzer(projectDir, buildDir) {
 			await fs.writeFile(`${buildDir}/bundles.dot`, buffer)
 		},
 	}
+}
+
+/**
+ * writes platform specific worker-bootstrap and index files
+ */
+export async function createEnvAndBootstrap(staticUrl, mode, networkDebugging, app = "mail") {
+	const version = await getTutanotaAppVersion()
+	const buildDir = buildDirForApp(app)
+	const env = createEnv({
+		staticUrl,
+		version,
+		mode,
+		dist: true,
+		domainConfigs,
+		networkDebugging,
+	})
+
+	await fs.promises.writeFile(
+		`${buildDir}/worker-bootstrap-${mode}.js`,
+		`globalThis.env = ${JSON.stringify(env)}
+		await import("./polyfill.js")
+		await import("./worker.js")`,
+	)
+
+	await createHtml(env, app)
+}
+
+export function getRestUrl(stage, host) {
+	const { restUrl, networkDebugging } = (() => {
+		switch (stage) {
+			case "test":
+				return { restUrl: "https://app.test.tuta.com", networkDebugging: false }
+			case "prod":
+				return { restUrl: "https://app.tuta.com", networkDebugging: false }
+			case "local":
+				return { restUrl: "http://" + os.hostname() + ":9000", networkDebugging: true }
+			case "host":
+				return { restUrl: host, networkDebugging: true }
+			default:
+				throw new Error(`Unknown stage: ${stage}`)
+		}
+	})()
+	return { restUrl, networkDebugging }
 }

@@ -3,7 +3,7 @@ import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { defer, DeferredObject } from "@tutao/utils"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { DeviceType } from "../../../platform-kit/app-env/boot/ClientConstants.js"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { AriaLandmarks, landmarkAttrs, liveDataAttrs } from "../../../ui/AriaUtils"
@@ -88,8 +88,8 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 		return m(
 			"#login-view.main-view.flex.col.nav-bg",
 			{
-				oncreate: () => windowFacade.addKeyboardSizeListener(this.keyboardListener),
-				onremove: () => windowFacade.removeKeyboardSizeListener(this.keyboardListener),
+				oncreate: () => WindowFacadeSingleton.windowFacade.addKeyboardSizeListener(this.keyboardListener),
+				onremove: () => WindowFacadeSingleton.windowFacade.removeKeyboardSizeListener(this.keyboardListener),
 				style: {
 					marginBottom: EnvProviderSingleton.envProvider.isAndroidApp()
 						? `calc(var(--safe-area-inset-bottom) + ${this.keyboardHeight}px)`

@@ -4,7 +4,7 @@ import { locator } from "../api/main/CommonLocator"
 import { DisplayMode } from "../login/LoginViewModel"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { SignupViewModel } from "../signup/models/SignupViewModel"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { px } from "../../../ui/size"
 import { theme } from "../../../ui/theme"
 import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
@@ -106,7 +106,7 @@ export class RecoveryKitPage implements ClassComponent<WizardStepComponentAttrs<
 			// ensure that we reload the client in order to reset any state of the client that has been set when creating a session during signup.
 			if (data.newAccountData) {
 				m.route.set("/login")
-				await windowFacade.reload({
+				await WindowFacadeSingleton.windowFacade.reload({
 					noAutoLogin: false,
 				})
 			}

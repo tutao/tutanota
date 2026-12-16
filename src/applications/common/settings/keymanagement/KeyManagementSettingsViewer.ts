@@ -9,7 +9,7 @@ import { KeyVerificationFacade, TrustedIdentity } from "../../../../platform-kit
 import { showKeyVerificationDialog } from "./KeyVerificationDialog"
 import { DesktopSystemFacade, MobileSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { UsageTestController } from "@tutao/usagetests"
-import { TitleSection } from "../../../../ui/TitleSection"
+import { TitledCard } from "../../../../ui/TitledCard"
 import { Card } from "../../../../ui/base/Card"
 import { renderFingerprintAsQrCode } from "./FingerprintRenderers"
 import { MenuTitle } from "../../../../ui/titles/MenuTitle"
@@ -122,7 +122,7 @@ export class KeyManagementSettingsViewer implements UpdatableSettingsViewer {
 					},
 				},
 				[
-					m(TitleSection, {
+					m(TitledCard, {
 						icon: Icons.KeyOutline,
 						title: lang.get("keyManagement.keyVerification_label"),
 						subTitle: lang.get("keyManagement.keyVerification_subtitle_label"),

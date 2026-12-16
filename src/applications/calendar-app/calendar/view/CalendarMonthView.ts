@@ -1,6 +1,6 @@
 import m, { ChildArray, Children, ClassComponent, Component, Vnode, VnodeDOM } from "mithril"
 import { font_size, layout_size, px, rem, size } from "../../../../ui/size"
-import { EventTextTimeOption, EnvProviderSingleton, WeekStart } from "../../../../platform-kit/app-env"
+import { EnvProviderSingleton, EventTextTimeOption, WeekStart } from "../../../../platform-kit/app-env"
 import {
 	CalendarDay,
 	CalendarMonth,
@@ -15,7 +15,7 @@ import {
 import { deepEqual, incrementDate, incrementMonth, isToday, lastThrow, neverNull, ofClass } from "../../../../platform-kit/utils"
 import { Styles } from "../../../../ui/styles"
 import { CalendarViewType, isAllDayEvent, isAllDayEventByTimes, isBefore, setNextHalfHour } from "../../../common/api/common/utils/CommonCalendarUtils"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import type { GroupColors } from "./CalendarView"
 import type { EventDragHandlerCallbacks, MousePos } from "./EventDragHandler"
 import { EventDragHandler } from "./EventDragHandler"
@@ -96,13 +96,13 @@ export class CalendarMonthView implements Component<CalendarMonthAttrs>, ClassCo
 	}
 
 	oncreate() {
-		windowFacade.addResizeListener(this.resizeListener)
+		WindowFacadeSingleton.windowFacade.addResizeListener(this.resizeListener)
 		document.addEventListener("keydown", this.handleKeyDown)
 		document.addEventListener("keyup", this.handleKeyUp)
 	}
 
 	onremove() {
-		windowFacade.removeResizeListener(this.resizeListener)
+		WindowFacadeSingleton.windowFacade.removeResizeListener(this.resizeListener)
 		document.removeEventListener("keydown", this.handleKeyDown)
 		document.removeEventListener("keyup", this.handleKeyUp)
 	}

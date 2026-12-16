@@ -96,7 +96,6 @@ export class DriveSearchViewModel {
 	private sortingPreference: Readonly<SortingPreference> = { order: "asc", column: SortColumn.name }
 	private currentQuery: string = ""
 	private listStateSubscription: Stream<unknown> | null = null
-
 	roots: DriveRootFolders | null = null
 
 	constructor(
@@ -112,11 +111,15 @@ export class DriveSearchViewModel {
 	) {}
 
 	readonly init = async () => {
+		// note: this is not idempotent, there might be multiple loads at the same time, if you need something to
+		// run strictly once add another onceInit that's memoized
 		if (this.roots) {
 			return
 		}
-		this.roots = await this.driveFacade.loadRootFolders("withNetwork")
 		await this.driveModel.init()
+		if (this.driveModel.areDriveActionsAvailable()) {
+			this.roots = await this.driveFacade.loadRootFolders("withNetwork")
+		}
 	}
 
 	get clipboard(): DriveClipboard | null {
@@ -479,6 +482,10 @@ export class DriveSearchViewModel {
 	private searchAgain() {
 		this.updateSearchUrl()
 		this.updateUi()
+	}
+
+	areDriveActionsAvailable(): boolean {
+		return this.driveModel.areDriveActionsAvailable()
 	}
 
 	private onListStateChange(_state: ListState<FolderItem>) {

@@ -148,6 +148,11 @@ export class EntityRestClientMock extends EntityRestClient {
 			return downcast<T>(listElement)
 		} else {
 			//element request
+			const typeEntities = this._entities[typeRef.toString()]
+
+			if (typeEntities == null) {
+				throw new restError.NotFoundError(`Entity for ${typeRef.toString()} not found`)
+			}
 			return this._handleMockElement(this._entities[typeRef.toString()][elementIdToId(id)], id)
 		}
 	}
@@ -169,7 +174,7 @@ export class EntityRestClientMock extends EntityRestClient {
 				.filter((id) => firstBiggerThanSecond(id, start, idEncoding))
 		}
 
-		return filteredIds.map((id) => this._handleMockElement(entriesForListId[id], idToElementId(id)))
+		return filteredIds.slice(0, count).map((id) => this._handleMockElement(entriesForListId[id], idToElementId(id)))
 	}
 
 	async loadMultiple<T extends PersistentEntity>(typeRef: TypeRef<T>, listId: Id | null | undefined, elementIds: Array<Id>): Promise<Array<T>> {

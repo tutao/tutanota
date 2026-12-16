@@ -13,6 +13,9 @@ import { elementIdPart, getElementId } from "../../../src/platform-kit/meta"
 import { EntityRestClientMock } from "../api/worker/rest/EntityRestClientMock"
 import { FileReference, WebFile } from "../../../src/entities/tutanota/Utils"
 import { WindowFacade } from "../../../src/applications/common/misc/WindowFacade"
+import { LoginController } from "../../../src/applications/common/api/main/LoginController"
+import { UserController } from "../../../src/applications/common/api/main/UserController"
+import { GroupMembership, GroupMembershipTypeRef } from "@tutao/entities/sys"
 import { Mode, EnvProviderSingleton } from "../../../src/platform-kit/app-env"
 
 o.spec("DriveModel", function () {
@@ -22,6 +25,7 @@ o.spec("DriveModel", function () {
 	let entityClient: EntityClient
 	let eventController: EventController
 	let windowFacade: WindowFacade
+	let loginController: LoginController
 	let transferProgressDispatcher: TransferProgressDispatcher
 	let windowCloseConfirmation: () => Promise<boolean>
 	let allTransfersDoneNotification = func() as () => void
@@ -64,11 +68,17 @@ o.spec("DriveModel", function () {
 		eventController = object()
 		transferProgressDispatcher = object()
 		windowFacade = object()
+		loginController = object()
 		windowCloseConfirmation = func() as () => Promise<boolean>
 
 		when(transferController.setAllTransfersDoneListener(matchers.anything())).thenDo((listener: () => void) => {
 			allTransfersDoneNotification = listener
 		})
+
+		let userController: UserController = object()
+		let fileGroupMembership: GroupMembership = createTestEntity(GroupMembershipTypeRef, { group: "something" })
+		when(userController.getFileGroupMemberships()).thenReturn([fileGroupMembership])
+		when(loginController.getUserController()).thenReturn(userController)
 
 		driveModel = new DriveModel(
 			transferController,
@@ -77,6 +87,7 @@ o.spec("DriveModel", function () {
 			eventController,
 			transferProgressDispatcher,
 			windowFacade,
+			loginController,
 			windowCloseConfirmation,
 		)
 

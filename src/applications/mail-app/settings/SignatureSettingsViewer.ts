@@ -9,7 +9,6 @@ import { isSameId } from "@tutao/meta"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { Icons } from "../../../ui/base/icons/Icons"
 import { theme } from "../../../ui/theme"
-import { TitleSection } from "../../../ui/TitleSection"
 import { MenuTitle } from "../../../ui/titles/MenuTitle"
 import { DropDownSelectorNew } from "../../../ui/base/DropDownSelectorNew"
 import { IconButton } from "../../../ui/base/IconButton"
@@ -28,6 +27,7 @@ import { showCustomSignatureEditor } from "./EditSignatureDialog"
 import { showNotAvailableForFreeDialog } from "../../common/misc/SubscriptionDialogs"
 import { SignatureSettingsViewerModel } from "./SignatureSettingsViewerModel"
 import { showEditCompanyEmailSignatureDialog } from "./EditCompanyEmailSignatureDialog"
+import { TitledCard } from "../../../ui/TitledCard"
 
 EnvProvider.assertMainOrNode()
 
@@ -52,7 +52,7 @@ export class SignatureSettingsViewer implements UpdatableSettingsViewer {
 			[
 				// the content scrolls, the button to add a signature stays visible below it
 				m(".overflow-hidden.overflow-y-scroll-settings-page.scrollbar-gutter-stable-or-fallback", [
-					m(TitleSection, {
+					m(TitledCard, {
 						icon: Icons.SignatureOutline,
 						title: lang.getTranslationText("signaturesSettings_label"),
 						subTitle: lang.getTranslationText("signatureSettings_text"),

@@ -41,7 +41,7 @@ import { MobileHeader, MobileHeaderAttrs } from "../../../../../ui/MobileHeader"
 import ColumnEmptyMessageBox from "../../../../../ui/base/ColumnEmptyMessageBox"
 import { ContactCardViewer } from "../../../../mail-app/contacts/view/ContactCardViewer"
 import { writeMail } from "../../../../mail-app/contacts/view/ContactView"
-import { windowFacade } from "../../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../../common/misc/WindowFacade"
 import { KeyManager, Shortcut } from "../../../../../ui/utils/KeyManager"
 import { renderHeaderButtons } from "../../../gui/HeaderButtons"
 import { BottomNav } from "../../../../mail-app/gui/BottomNav"
@@ -138,7 +138,7 @@ export class CalendarSearchView extends BaseTopLevelView implements TopLevelView
 			},
 		)
 
-		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], WindowFacadeSingleton.windowFacade)
 	}
 
 	private getMainButton(): {

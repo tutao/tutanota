@@ -37,10 +37,10 @@ import { MailboxDetail, MailboxModel } from "../../../common/mailFunctionality/M
 import { checkApprovalStatus } from "../../../common/misc/LoginUtils"
 import { locator } from "../../../common/api/main/CommonLocator"
 import {
+	EnvProviderSingleton,
 	FeatureType,
 	MailAuthenticationStatus,
 	ProgrammingError,
-	EnvProviderSingleton,
 	TimeConstants,
 	TutanotaConstants,
 	UpgradePromptType,
@@ -56,7 +56,7 @@ import type { LegacyTextFieldAttrs } from "../../../../ui/base/LegacyTextField.j
 import { Autocomplete, LegacyTextField } from "../../../../ui/base/LegacyTextField.js"
 import { attachDriveFile, chooseAndAttachFile, cleanupInlineAttachments, createAttachmentBubbleAttrs, getConfidentialStateMessage } from "./MailEditorViewModel"
 import { ExpanderPanel } from "../../../../ui/base/Expander"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { UserError } from "../../../common/api/main/UserError"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { getHtmlSanitizer, HtmlSanitizer } from "../../../common/misc/HtmlSanitizer"
@@ -680,7 +680,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			() => {
 				return this.editor.getDOM()
 			},
-			this.sendMailModel.isDriveEnabled(),
+			this.sendMailModel.isDriveActionAvailable(),
 		)
 
 		let editCustomNotificationMailAttrs: IconButtonAttrs | null = null
@@ -906,7 +906,9 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					this.templateModel ? m(IconButton, templatePopupButtonAttrs) : null,
 					toolbarButton(),
 					m(IconButton, attachFilesButtonAttrs),
-					this.sendMailModel.isDriveEnabled() && !EnvProviderSingleton.envProvider.isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
+					this.sendMailModel.isDriveActionAvailable() && !EnvProviderSingleton.envProvider.isApp()
+						? m(IconButton, attachDriveFilesButtonAttrs)
+						: null,
 				]),
 				m("hr.hr"),
 				m(
@@ -1529,15 +1531,15 @@ async function createMailEditorDialog(
 	const headerBarAttrs: DialogHeaderBarAttrs = {
 		leftChildren: () =>
 			Styles.get().isMobileLayout()
-				? m(
-						".ml-negative-8",
-						m(IconButton, {
-							label: "close_alt",
-							click: () => minimize(),
-							icon: Icons.X,
-							colors: ButtonColor.Primary,
-						}),
-					)
+				? m(IconButton, {
+						label: "close_alt",
+						click: () => minimize(),
+						icon: Icons.X,
+						colors: ButtonColor.Primary,
+						style: {
+							marginLeft: px(-size.spacing_8),
+						},
+					})
 				: m(Button, {
 						label: "close_alt",
 						click: () => minimize(),
@@ -1567,10 +1569,10 @@ async function createMailEditorDialog(
 		create: () => {
 			if (EnvProviderSingleton.envProvider.isBrowser()) {
 				// Have a simple listener on browser, so their browser will make the user ask if they are sure they want to close when closing the tab/window
-				windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {})
+				windowCloseUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(() => {})
 			} else if (EnvProviderSingleton.envProvider.isDesktop()) {
 				// Simulate clicking the Close button when on the desktop so they can see they can save a draft rather than completely closing it
-				windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {
+				windowCloseUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(() => {
 					minimize()
 				})
 			}

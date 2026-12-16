@@ -229,7 +229,6 @@ export class MainStyles {
 				},
 				"small, .small": {
 					"font-size": rem(font_size.small_em),
-					"line-height": "1.2",
 				},
 				".smaller": {
 					"font-size": rem(font_size.smaller_em),
@@ -375,7 +374,7 @@ export class MainStyles {
 				"#shadow-mail-body": {
 					"container-type": "inline-size",
 				},
-				"#shadow-mail-body.break-pre pre": {
+				"#shadow-mail-body pre": {
 					"white-space": "pre-wrap",
 					"word-break": "normal",
 					"overflow-wrap": "anywhere",
@@ -2613,6 +2612,9 @@ export class MainStyles {
 				},
 				".list-checkbox": {
 					opacity: "0.4",
+				},
+				".surface-container-background": {
+					background: `${theme.surface_container}`,
 				},
 				".alternate-background": {
 					background: `${theme.surface_container} !important`,

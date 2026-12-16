@@ -1,12 +1,12 @@
 import m, { Params } from "mithril"
-import { isSessionStorageAvailable, remove } from "@tutao/utils"
+import { assertNotNull, isSessionStorageAvailable, Nullable, remove } from "@tutao/utils"
 import { WebsocketConnectivityModel } from "./WebsocketConnectivityModel.js"
 import { LoginController } from "../api/main/LoginController.js"
 import type { KeyboardSizeListener, WindowSizeListener } from "../../../ui/utils/WindowUtils"
 import type { IWindowFacade } from "../../../ui/IWindowFacade"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
-import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProvider } from "@tutao/app-env"
+import { type ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 
@@ -23,7 +23,7 @@ export class WindowFacade implements IWindowFacade {
 	private connectivityModel!: WebsocketConnectivityModel
 	private logins: LoginController | null = null
 
-	constructor() {
+	constructor(private readonly clientDetector: ClientDetector) {
 		this._windowSizeListeners = []
 		this.resizeTimeout = null
 		this.windowCloseConfirmation = false
@@ -40,7 +40,7 @@ export class WindowFacade implements IWindowFacade {
 
 				// On mobile devices there's usually no resize but when changing orientation it's to early to
 				// measure the size in requestAnimationFrame (it's usually incorrect size at this point)
-				this.resizeTimeout = ClientDetectorSingleton.clientDetector.isMobileDevice() ? setTimeout(cb, 66) : requestAnimationFrame(cb)
+				this.resizeTimeout = clientDetector.isMobileDevice() ? setTimeout(cb, 66) : requestAnimationFrame(cb)
 			}
 		}
 		window.onresize = onresize
@@ -88,14 +88,15 @@ export class WindowFacade implements IWindowFacade {
 	openLink(href: string) {
 		const tmpAnchorEl = document.createElement("a")
 		tmpAnchorEl.href = href
-		tmpAnchorEl.target = EnvProviderSingleton.envProvider.isApp() ? "_system" : "_blank"
+		tmpAnchorEl.target = this.clientDetector.envProvider.isApp() ? "_system" : "_blank"
 		tmpAnchorEl.click()
 	}
 
 	init(logins: LoginController, connectivityModel: WebsocketConnectivityModel) {
 		this.logins = logins
 
-		if (window.addEventListener && !EnvProviderSingleton.envProvider.isApp()) {
+		const envProvider = this.clientDetector.envProvider
+		if (window.addEventListener && !envProvider.isApp()) {
 			window.addEventListener("beforeunload", (e) => this._beforeUnload(e))
 			window.addEventListener("popstate", (e) => this._popState(e))
 			window.addEventListener("unload", (e) => this._onUnload())
@@ -103,13 +104,13 @@ export class WindowFacade implements IWindowFacade {
 
 		this.connectivityModel = connectivityModel
 
-		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient()) {
+		if (envProvider.isApp() || envProvider.isDesktop() || envProvider.isAdminClient()) {
 			this.addPageInBackgroundListener()
 		}
 
 		// needed to help the MacOs desktop client to distinguish between Cmd+Arrow to navigate the history
 		// and Cmd+Arrow to navigate a text editor
-		if (EnvProviderSingleton.envProvider.isDesktop() && ClientDetectorSingleton.clientDetector.isMacOS && window.addEventListener) {
+		if (envProvider.isDesktop() && this.clientDetector.isMacOS && window.addEventListener) {
 			window.addEventListener("keydown", (e) => {
 				if (!e.metaKey || e.key === "Meta") return
 
@@ -233,7 +234,9 @@ export class WindowFacade implements IWindowFacade {
 				stringifiedArgs[k] = String(v)
 			}
 		}
-		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient()) {
+
+		const envProvider = this.clientDetector.envProvider
+		if (envProvider.isApp() || envProvider.isDesktop() || envProvider.isAdminClient()) {
 			const { locator } = await import("../api/main/CommonLocator")
 			await locator.commonSystemFacade.reload(stringifiedArgs)
 		} else {
@@ -248,7 +251,7 @@ export class WindowFacade implements IWindowFacade {
 		// For Android it's handled manually from native because visibilitychange listener is not called after the
 		// app was inactive for some time.
 		// See NativeWrapperCommands.js
-		if (EnvProviderSingleton.envProvider.isIOSApp()) {
+		if (this.clientDetector.envProvider.isIOSApp()) {
 			document.addEventListener("visibilitychange", () => {
 				console.log("Visibility change, hidden: ", document.hidden)
 
@@ -293,4 +296,15 @@ export class WindowFacade implements IWindowFacade {
 	}
 }
 
-export const windowFacade: WindowFacade = new WindowFacade()
+export class WindowFacadeSingleton {
+	private static _windowFacade: Nullable<WindowFacade> = null
+
+	public static createSingleton(clientDetector: ClientDetector): WindowFacade {
+		WindowFacadeSingleton._windowFacade = new WindowFacade(clientDetector)
+		return WindowFacadeSingleton._windowFacade
+	}
+
+	public static get windowFacade(): WindowFacade {
+		return assertNotNull(this._windowFacade, "WindowFacade is not yet initialized")
+	}
+}

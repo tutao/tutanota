@@ -11,7 +11,7 @@ import { KeyPermanentlyInvalidatedError } from "../../api/common/error/KeyPerman
 import { liveDataAttrs } from "../../../../ui/AriaUtils"
 import type { DeferredObject } from "@tutao/utils"
 import { defer } from "@tutao/utils"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import { CancelledError, CredentialEncryptionMode } from "@tutao/app-env"
 import { BaseButton } from "../../../../ui/base/buttons/BaseButton.js"
 import { type RadioSelectorOption } from "../../../../ui/base/RadioSelectorItem"
@@ -101,7 +101,7 @@ class CredentialEncryptionMethodDialog {
 				this.dialog.close()
 
 				await Dialog.message("credentialsKeyInvalidated_msg")
-				windowFacade.reload({})
+				WindowFacadeSingleton.windowFacade.reload({})
 			} else if (e instanceof CancelledError) {
 				// if the user cancels, is unrecognized by Face ID, enters an incorrect device password, etc., we should not close the dialog
 				// and instead let them try again or choose a different encryption mode

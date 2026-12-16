@@ -28,6 +28,8 @@ import { AppLockAuthenticationError } from "../api/common/error/AppLockAuthentic
 import { getWhitelabelRegistrationDomains } from "../../../ui/utils/WhitelabelUtils"
 import { ResumeSessionState } from "../../../platform-kit/base/facades/LoginFacade"
 import { AccessGoneError } from "@tutao/http-client/error"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { EMAIL_ADDR_REGEXP } from "../../../ui/utils/FormatUtils"
 
 EnvProvider.assertMainOrNode()
 
@@ -311,7 +313,9 @@ export class LoginViewModel implements ILoginViewModel {
 	}
 
 	shouldShowSignup(): boolean {
-		return this.domainConfig.firstPartyDomain || getWhitelabelRegistrationDomains().length > 0
+		// Sign-up via Drive app is not yet possible, as plans aren't implemented
+		const isDriveApp = ClientDetectorSingleton.clientDetector.isDriveApp()
+		return !isDriveApp && (this.domainConfig.firstPartyDomain || getWhitelabelRegistrationDomains().length > 0)
 	}
 
 	shouldShowAppButtons(): boolean {
@@ -401,7 +405,7 @@ export class LoginViewModel implements ILoginViewModel {
 		const password = this.password()
 		const savePassword = this.savePassword()
 
-		if (mailAddress === "" || password === "") {
+		if (mailAddress === "" || password === "" || !mailAddress.match(EMAIL_ADDR_REGEXP)) {
 			this.state = LoginState.InvalidCredentials
 			this.helpText = "loginFailed_msg"
 			return

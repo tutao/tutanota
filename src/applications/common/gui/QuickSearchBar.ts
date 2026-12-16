@@ -7,7 +7,7 @@ import { BrowserType } from "../../../platform-kit/app-env/boot/ClientConstants"
 import { SearchBarOverlay } from "./SearchBarOverlay"
 import { LayerType } from "../../../ui/base/RootView"
 import { BaseSearchBar, BaseSearchBarAttrs } from "../../../ui/base/BaseSearchBar.js"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { LiveSearchResult, SearchQuery } from "../search/SearchUtils"
 import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
@@ -254,7 +254,10 @@ export class QuickSearchBar<T> implements Component<SearchBarAttrs<T>> {
 		// We need to subtract overlay margin because by default it included bottom nav and safe area which we don't
 		// need if the keyboard is open.
 		const overlayMargin = overlayBottomMargin() ?? 0
-		const bottom = windowFacade.keyboardSize() === 0 ? px(size.spacing_16) : px(windowFacade.keyboardSize() - overlayMargin + size.spacing_16)
+		const bottom =
+			WindowFacadeSingleton.windowFacade.keyboardSize() === 0
+				? px(size.spacing_16)
+				: px(WindowFacadeSingleton.windowFacade.keyboardSize() - overlayMargin + size.spacing_16)
 		if (Styles.get().isDesktopLayout()) {
 			overlayRect = {
 				top: px(domRect.bottom + 5),

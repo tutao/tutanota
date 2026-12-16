@@ -1,4 +1,4 @@
-import { AppType, EnvProvider, FeatureType, Mode, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
+import { AppType, EnvProvider, EnvProviderSingleton, FeatureType, Mode, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { EventController } from "../common/api/main/EventController.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
 import { ContactModel } from "../common/contactsFunctionality/ContactModel.js"
@@ -42,7 +42,7 @@ import { DomainConfigProvider } from "../common/api/common/DomainConfigProvider.
 import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandler.js"
 import { LoginViewModel } from "../common/login/LoginViewModel.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacade, WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { BrowserWebauthn } from "../common/misc/2fa/webauthn/BrowserWebauthn.js"
 import { FileControllerBrowser } from "../common/file/FileControllerBrowser.js"
 import { FileControllerNative } from "../common/file/FileControllerNative.js"
@@ -240,7 +240,7 @@ class DriveLocator implements CommonLocator {
 	}
 
 	readonly throttledRouter: lazy<Router> = lazyMemoized(() => new ThrottledRouter())
-	readonly driveOperations: lazyAsync<DriveModel> = lazyMemoized(async () => {
+	readonly driveModel: lazyAsync<DriveModel> = lazyMemoized(async () => {
 		const { DriveModel } = await import("./drive/model/DriveModel.js")
 		const redraw = await this.redraw()
 		const transferController = new DriveTransferController(this.driveFacade, this.blobFacade, redraw, this.fileController)
@@ -250,7 +250,8 @@ class DriveLocator implements CommonLocator {
 			this.entityClient,
 			this.eventController,
 			this.transferProgressDispatcher,
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
+			this.logins,
 			() => showWindowCloseConfirmation("closeWindowWithActiveTransfers_msg"),
 		)
 	})
@@ -278,7 +279,7 @@ class DriveLocator implements CommonLocator {
 			this.syncTracker,
 			this.searchModel,
 			this.searchRouter,
-			await this.driveOperations(),
+			await this.driveModel(),
 		)
 	})
 
@@ -310,6 +311,8 @@ class DriveLocator implements CommonLocator {
 			},
 			async setAutosavedDraftData(_draftData: LocalAutosavedDraftData): Promise<void> {},
 		}
+		const driveModel = await this.driveModel()
+		await driveModel.init()
 
 		return () =>
 			new SendMailModel(
@@ -328,7 +331,8 @@ class DriveLocator implements CommonLocator {
 					return false
 				},
 				this.syncTracker,
-				null,
+				/*undoModel=*/ null,
+				driveModel,
 			)
 	}
 
@@ -691,7 +695,7 @@ class DriveLocator implements CommonLocator {
 					() => this.desktopSettingsFacade,
 				),
 				this.mailboxImporter,
-				new WebInterWindowEventFacade(this.logins, windowFacade, deviceConfig),
+				new WebInterWindowEventFacade(this.logins, WindowFacadeSingleton.windowFacade, deviceConfig),
 				new WebCommonNativeFacade(
 					this.logins,
 					this.mailboxModel,
@@ -1043,9 +1047,11 @@ class DriveLocator implements CommonLocator {
 	async updateClients(): Promise<void> {
 		if (EnvProviderSingleton.envProvider.isApp()) {
 			if (EnvProviderSingleton.envProvider.isAndroidApp()) {
-				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.calendar")
+				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.drive")
 			} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
-				this.nativeInterfaces?.mobileSystemFacade.openLink("itms-apps://itunes.apple.com/app/id6657977811")
+				// TODO (martin): We don't have a fully-released iOS app yet, so let's redirect people to TestFlight.
+				// This should be changed once Drive is publicly available on the App Store.
+				this.nativeInterfaces?.mobileSystemFacade.openLink("https://testflight.apple.com/join/2WgqqQgD")
 			}
 		}
 	}
@@ -1100,7 +1106,7 @@ class DriveLocator implements CommonLocator {
 		const searchModel = await this.searchModel()
 		const router = await this.throttledRouter()
 		const dateProvider = await this.noZoneDateProvider()
-		const driveOperations = await this.driveOperations()
+		const driveOperations = await this.driveModel()
 		return () =>
 			new DriveSearchViewModel(
 				searchRouter,

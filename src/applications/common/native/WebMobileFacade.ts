@@ -11,6 +11,7 @@ import { WebsocketConnectivityModel } from "../misc/WebsocketConnectivityModel.j
 import { TopLevelView } from "../../../ui/base/TopLevelView.js"
 import stream from "mithril/stream"
 import { CloseEventBusOption } from "../../../platform-kit/network/Constants"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 
 EnvProvider.assertMainOrNode()
 
@@ -99,8 +100,8 @@ export class WebMobileFacade implements MobileFacade {
 	}
 
 	async keyboardSizeChanged(newSize: number): Promise<void> {
-		const { windowFacade } = await import("../misc/WindowFacade.js")
-		return windowFacade.onKeyboardSizeChanged(newSize)
+		const { WindowFacadeSingleton } = await import("../misc/WindowFacade.js")
+		return WindowFacadeSingleton.windowFacade.onKeyboardSizeChanged(newSize)
 	}
 
 	async handleAppleInAppEvents(action: string): Promise<void> {

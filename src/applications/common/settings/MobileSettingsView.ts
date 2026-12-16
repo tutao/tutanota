@@ -5,7 +5,7 @@ import m, { Children, Vnode, VnodeDOM } from "mithril"
 import type { DomainConfigProvider } from "../api/common/DomainConfigProvider"
 import { SettingsList } from "./SettingsList"
 import { isNotEmpty } from "@tutao/utils"
-import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton } from "@tutao/app-env"
 import { SettingsSupportButton } from "./SettingsSupportButton"
 import { SettingsAboutLInk } from "./SettingsAboutLInk"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
@@ -19,10 +19,10 @@ import { BackgroundColumnLayout } from "../../../ui/BackgroundColumnLayout"
 import { theme } from "../../../ui/theme"
 import { MobileHeader } from "../../../ui/MobileHeader"
 import { component_size, layout_size, px, size } from "../../../ui/size"
-import { EntityUpdatesListener, EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { NavButtonAttrs, NavButtonColor } from "../../../ui/base/NavButton"
 import { CustomerTypeRef } from "@tutao/entities/sys"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { renderHeaderButtons } from "../../calendar-app/gui/HeaderButtons"
 
 export class MobileSettingsView extends BaseTopLevelView implements TopLevelView<MobileSettingsViewAttrs> {
@@ -48,7 +48,7 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 
 		this.settingsCategoriesColumn = this.makeSettingsCategoriesColumn(header, domainConfigProvider, settingSections)
 		this.settingsColumn = this.makeSettingsColumn(header)
-		this.viewSlider = new ViewSlider([this.settingsCategoriesColumn, this.settingsColumn], windowFacade, false)
+		this.viewSlider = new ViewSlider([this.settingsCategoriesColumn, this.settingsColumn], WindowFacadeSingleton.windowFacade, false)
 
 		this.targetFolder = m.route.param("folder")
 		this.targetRoute = m.route.get()

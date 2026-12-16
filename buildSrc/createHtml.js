@@ -8,7 +8,7 @@ import path from "node:path"
 import { buildDirForApp } from "./DevBuild.js"
 
 /**
- *
+ * Keep in sync with WhitelabelResourceRewriter on the server
  * @param env {import("../src/platform-kit/app-env/Env.ts").EnvType}
  * @param app {"mail"|"calendar"|"drive"} App to be built, defaults to mail app {String}
  * @returns {Promise<Awaited<void>[]>}
@@ -37,7 +37,7 @@ export async function createHtml(env, app = "mail") {
 	const imports = [{ src: "polyfill.js" }, { src: jsFileName }]
 	let indexTemplate = await fs.readFile("./buildSrc/index.template.js", "utf8")
 
-	const index = `globalThis.whitelabelCustomizations = null
+	const index = `window.whitelabelCustomizations = null
 globalThis.env = ${JSON.stringify(env, null, 2)}
 ${indexTemplate}`
 	return Promise.all([

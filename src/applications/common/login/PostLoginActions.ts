@@ -1,17 +1,16 @@
 import m from "mithril"
 import { LoginController } from "../api/main/LoginController"
 import { assertNotNull, DateProvider, isEmpty, LazyLoaded, neverNull, newPromise, noOp, ofClass } from "@tutao/utils"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { checkApprovalStatus } from "../misc/LoginUtils.js"
 import { locator } from "../api/main/CommonLocator"
 import {
 	CredentialEncryptionMode,
-	EnvProvider,
+	EnvProviderSingleton,
 	FeatureType,
 	LOGIN_TITLE,
 	SecondFactorType,
 	SessionType,
-	EnvProviderSingleton,
 	TutanotaConstants,
 	UpgradePromptType,
 } from "@tutao/app-env"
@@ -67,7 +66,7 @@ export class PostLoginActions implements PostLoginAction {
 
 	async onPartialLoginSuccess(loggedInEvent: LoggedInEvent): Promise<void> {
 		// We establish websocket connection even for temporary sessions because we need to get updates e.g. during signup
-		windowFacade.addOnlineListener(() => {
+		WindowFacadeSingleton.windowFacade.addOnlineListener(() => {
 			console.log(new Date().toISOString(), "online - try reconnect")
 			if (this.logins.isFullyLoggedIn()) {
 				// When we try to connect after receiving online event it might not succeed so we delay reconnect attempt by 2s
@@ -77,7 +76,7 @@ export class PostLoginActions implements PostLoginAction {
 				this.logins.retryAsyncLogin()
 			}
 		})
-		windowFacade.addOfflineListener(() => {
+		WindowFacadeSingleton.windowFacade.addOfflineListener(() => {
 			console.log(new Date().toISOString(), "offline - pause event bus")
 			this.connectivityModel.close(CloseEventBusOption.Pause)
 		})

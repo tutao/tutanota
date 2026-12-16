@@ -1,5 +1,5 @@
 import m, { Children, Vnode } from "mithril"
-import { EnvProvider, PaymentSetup, SessionType, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, PaymentSetup, SessionType } from "@tutao/app-env"
 import { BaseTopLevelView } from "../../../ui/BaseTopLevelView.js"
 import { TopLevelAttrs, TopLevelView } from "../../../ui/base/TopLevelView.js"
 import { createWizard, WizardAttrs } from "../../../ui/base/wizard/Wizard"
@@ -13,7 +13,7 @@ import { RecoveryKitPage } from "../subscription/RecoveryKitPage"
 import { UpgradeConfirmSubscriptionPage } from "../subscription/UpgradeConfirmSubscriptionPage"
 import { ReferralType, SignupFlowStage, SignupFlowUsageTestController } from "../subscription/usagetest/UpgradeSubscriptionWizardUsageTestUtils"
 import { completeUpgradeStage } from "../ratings/UserSatisfactionUtils"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { SignupWizardLayout } from "./SignupWizardLayout"
 import { assertNotNull, noOp } from "@tutao/utils"
 import { Icons } from "../../../ui/base/icons/Icons"
@@ -95,7 +95,7 @@ export class SignupView extends BaseTopLevelView implements TopLevelView<SignupV
 		SignupFlowUsageTestController.initSignupFlowUsageTest(referralConversion)
 
 		if (!EnvProviderSingleton.envProvider.isDesktop()) {
-			this.unregisterListener = windowFacade.addWindowCloseListener(async () => {})
+			this.unregisterListener = WindowFacadeSingleton.windowFacade.addWindowCloseListener(async () => {})
 		}
 
 		m.redraw()
@@ -120,8 +120,8 @@ export class SignupView extends BaseTopLevelView implements TopLevelView<SignupV
 		return m(
 			"#signup-view.main-view.flex.col.nav-bg",
 			{
-				oncreate: () => windowFacade.addKeyboardSizeListener(this.keyboardListener),
-				onremove: () => windowFacade.removeKeyboardSizeListener(this.keyboardListener),
+				oncreate: () => WindowFacadeSingleton.windowFacade.addKeyboardSizeListener(this.keyboardListener),
+				onremove: () => WindowFacadeSingleton.windowFacade.removeKeyboardSizeListener(this.keyboardListener),
 				style: {
 					marginBottom: this.bottomMargin + "px",
 				},

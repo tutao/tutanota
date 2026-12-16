@@ -43,7 +43,7 @@ import {
 } from "../../../common/search/SearchUtils"
 import { ListFetchResult, onlySingleSelection } from "../../../../ui/base/ListUtils"
 import { MailSearchModel } from "../model/MailSearchModel"
-import { isDriveEnabled } from "../../../common/misc/DriveUtils"
+import { isDriveSectionAvailable } from "../../../common/misc/DriveUtils"
 import { MailIndexingAbortReason } from "../../workerUtils/index/MailIndexer"
 import { memoizedWithHiddenArgument } from "../../../../ui/utils/memoized"
 import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
@@ -125,7 +125,7 @@ export class MailSearchViewModel {
 	}
 
 	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+		return isDriveSectionAvailable(this.logins)
 	}
 
 	getSelectedMails(): readonly Mail[] {

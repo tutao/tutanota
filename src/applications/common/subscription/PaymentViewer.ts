@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider, PaymentSetup, PostingType, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, PaymentSetup, PostingType, UpgradePromptType } from "@tutao/app-env"
 import { assertNotNull, last, neverNull, newPromise, ofClass } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
@@ -55,7 +55,7 @@ import { CustomerAccountPosting, CustomerAccountService_GET } from "@tutao/entit
 import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { BadGatewayError, LockedError, NotFoundError, PreconditionFailedError, TooManyRequestsError } from "@tutao/rest-client/error"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { showPurchaseGiftCardDialog } from "./giftcards/PurchaseGiftCardDialog"
 import { GiftCardStatus, loadGiftCards, showGiftCardToShare } from "./giftcards/GiftCardUtils"
 import stream from "mithril/stream"
@@ -330,7 +330,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 					label: lang.getTranslation("openProxystore_action"),
 					width: "flex",
 					icon: Icons.OpenOutline,
-					onclick: () => windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta"),
+					onclick: () => WindowFacadeSingleton.windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta"),
 				}),
 			]),
 		]

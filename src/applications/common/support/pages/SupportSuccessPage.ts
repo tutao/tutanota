@@ -1,6 +1,6 @@
 import m, { Children, Component, Vnode } from "mithril"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
-import { windowFacade } from "../../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { locator } from "../../api/main/CommonLocator.js"
@@ -75,7 +75,7 @@ export class SupportSuccessPage implements Component<SupportSuccessPageAttrs> {
 
 				onClick()
 
-				windowFacade.openLink(url)
+				WindowFacadeSingleton.windowFacade.openLink(url)
 			},
 			icon: Icons.OpenOutline,
 		})
@@ -93,7 +93,7 @@ export class SupportSuccessPage implements Component<SupportSuccessPageAttrs> {
 
 				onClick()
 
-				windowFacade.openLink(url)
+				WindowFacadeSingleton.windowFacade.openLink(url)
 			},
 			icon: Icons.OpenOutline,
 		})
@@ -111,7 +111,7 @@ export class SupportSuccessPage implements Component<SupportSuccessPageAttrs> {
 
 				onClick()
 
-				windowFacade.openLink(url)
+				WindowFacadeSingleton.windowFacade.openLink(url)
 			},
 			icon: Icons.OpenOutline,
 		})

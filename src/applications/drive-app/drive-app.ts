@@ -1,9 +1,9 @@
 import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { disableErrorHandlingDuringLogout, handleUncaughtError } from "../common/misc/ErrorHandler.js"
-import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError, EnvProviderSingleton } from "../../platform-kit/app-env"
+import { AppType, DomainConfig, EnvProvider, EnvProviderSingleton, PaymentSetup, ProgrammingError } from "@tutao/app-env"
 import { assertNotNull } from "../../platform-kit/utils"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { deviceConfig } from "../common/misc/DeviceConfig.js"
 import { Logger, replaceNativeLogger } from "../common/api/common/Logger.js"
 import type { LoginView, LoginViewAttrs } from "../common/login/LoginView.js"
@@ -49,10 +49,9 @@ const urlQueryParams = m.parseQueryString(location.search)
 
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
-await (async function (userAgent: string, platform: string, appType: AppType): Promise<void> {
-	await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, userAgent, platform, appType)
-})(navigator.userAgent, navigator.platform, AppType.Drive)
+await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, navigator.userAgent, navigator.platform, AppType.Drive)
 CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
+WindowFacadeSingleton.createSingleton(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
@@ -90,13 +89,12 @@ import("../../ui/translations/en.js")
 			{ app: "usage", clientModel: usageTypeModels, modelInfo: usageModelInfo },
 			{ app: "accounting", clientModel: accountingTypeModels, modelInfo: accountingModelInfo },
 		]
+
 		await driveLocator.init(initClientModels(apps))
-
 		initCommonLocator(driveLocator)
-		await initUiSingletons(windowFacade, driveLocator.themeController)
+		WindowFacadeSingleton.windowFacade.init(driveLocator.logins, driveLocator.connectivityModel)
+		await initUiSingletons(WindowFacadeSingleton.windowFacade, driveLocator.themeController)
 
-		// this needs to stay after client.init
-		windowFacade.init(driveLocator.logins, driveLocator.connectivityModel)
 		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(driveLocator.desktopSettingsFacade))
 		}
@@ -431,7 +429,7 @@ function makeViewResolver<FullAttrs extends TopLevelAttrs = never, ComponentType
 			} else if (!requireLogin && logins.isUserLoggedIn() && !args.keepSession) {
 				await disableErrorHandlingDuringLogout()
 				await logins.logout(false)
-				windowFacade.reload(args)
+				WindowFacadeSingleton.windowFacade.reload(args)
 				return null
 			} else {
 				const prepared = await prepareRoute(cache)

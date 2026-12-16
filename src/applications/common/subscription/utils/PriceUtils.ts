@@ -1,4 +1,4 @@
-import { EnvProvider, PaymentSetup, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
+import { EnvProviderSingleton, PaymentSetup, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { assertTranslation, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { assertNotNull, downcast, neverNull } from "@tutao/utils"
 import { UpgradePriceType, WebsitePlanPrices } from "../FeatureListProvider"
@@ -61,7 +61,7 @@ export function getPaymentMethodName(paymentMethod: PaymentMethodType | null): s
 	} else if (paymentMethod === PaymentMethodType.AppStore) {
 		return "App Store"
 	} else if (paymentMethod === PaymentMethodType.GooglePlay) {
-		return "Google Play"
+		return "Google Play Store"
 	} else {
 		return "<" + lang.get("comboBoxSelectionNone_msg") + ">"
 	}
@@ -214,7 +214,7 @@ export class PriceAndConfigProvider {
 	): OfferPrice {
 		if (!selectedPaymentMethod) {
 			return { displayPrice: "?", rawPrice: "?" }
-		} else if (isExternalPaymentMethod(selectedPaymentMethod)) {
+		} else if (isExternalPaymentMethod(selectedPaymentMethod) && EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			return this.getExternalPaymentsSubscriptionPrice(targetPlanType, paymentInterval)
 		} else {
 			const price = this.getSubscriptionPrice(paymentInterval, targetPlanType, type)
