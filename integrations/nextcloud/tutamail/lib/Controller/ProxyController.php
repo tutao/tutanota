@@ -50,7 +50,7 @@ class ProxyController extends Controller
 		ProxyController::$ALLOWED_PROXIES['OPTIONS'] = $allPaths;
 
 		if ( PageController::isDebugMode() && !in_array('localhost', ProxyController::$ALLOWED_ORIGINS) ) {
-		    array_push('localhost');
+		    array_push(ProxyController::$ALLOWED_ORIGINS, 'localhost');
 		}
 	}
 

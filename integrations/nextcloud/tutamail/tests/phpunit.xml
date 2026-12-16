@@ -3,6 +3,10 @@
          xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.0/phpunit.xsd"
          bootstrap="../vendor/autoload.php"
          colors="true">
+    <php>
+        <!-- debug mode additionally allows the localhost origin, see ProxyController -->
+        <env name="TUTAO_NEXTCLOUD_DEV_SETUP" value="1"/>
+    </php>
     <testsuites>
         <testsuite name="unit">
             <directory>.</directory>
