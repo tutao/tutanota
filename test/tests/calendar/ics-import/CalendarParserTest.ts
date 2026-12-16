@@ -565,7 +565,7 @@ o.spec("CalendarParser", function () {
 							"METHOD:PUBLISH\r\n" +
 							"BEGIN:VEVENT\r\n" +
 							"DTSTART;TZID=Europe/Berlin:20000101T020000\r\n" +
-							"DTEND;TZID=Europe/Berlin:20100007T020000\r\n" +
+							"DTEND;TZID=Europe/Berlin:20100107T020000\r\n" +
 							"DTSTAMP:20190813T140100Z\r\n" +
 							"UID:test@tuta.com\r\n" +
 							"SEQUENCE:0\r\n" +
@@ -639,7 +639,7 @@ o.spec("CalendarParser", function () {
 						"BEGIN:VCALENDAR\r\n" +
 						"BEGIN:VEVENT\r\n" +
 						"DTSTART:20001122T001122Z\r\n" +
-						"DTEND:20001122T112233Z\\r\\n' +\r\n" +
+						"DTEND:20001122T112233Z\r\n" +
 						"UID:uid\r\n" +
 						"SEQUENCE:0\r\n" +
 						"SUMMARY:Event with invalid INTERVAL\r\n" +
@@ -711,7 +711,7 @@ o.spec("CalendarParser", function () {
 						"BEGIN:VCALENDAR\r\n" +
 						"BEGIN:VEVENT\r\n" +
 						"DTSTART:20001122T001122Z\r\n" +
-						"DTEND:20001122T112233Z\\r\\n' +\r\n" +
+						"DTEND:20001122T112233Z\r\n" +
 						"UID:uid\r\n" +
 						"SEQUENCE:0\r\n" +
 						"SUMMARY:Event with invalid INTERVAL\r\n" +
@@ -744,35 +744,22 @@ o.spec("CalendarParser", function () {
 						"Infinity",
 						"-Infinity",
 						"1e1", // Exponential form
-						"0x1", // Hexidecimal
+						"0x1", // Hexadecimal
 						"0X1",
 						"0o1", // Octal
 						"0O1",
 						"0b1", // Binary
 						"0B1",
-						"a", // Non-numeric
+						"aa", // Non-numeric
 						"1a", // Non-numeric suffix
+						"-100",
+						"0",
+						(Number.MAX_SAFE_INTEGER + 1).toString(),
 					]) {
 						const parsedEvent = parseCalendarStringData(createICalStringWithCountValue(invalidCountValue), zone).contents[0]!.icsCalendarEvent
 						o.check(parsedEvent.repeatRule?.endType).equals(EndType.Never)(invalidCountValue)
 						o.check(parsedEvent.repeatRule?.endValue).equals(null)(invalidCountValue)
 					}
-				})
-				o.test("Recovers from COUNT=0 in repeat rules by replacing count with COUNT=1", function () {
-					const parsedEvent = parseCalendarStringData(createICalStringWithCountValue("0"), zone).contents[0]!.icsCalendarEvent
-					o.check(parsedEvent.repeatRule?.endType).equals(EndType.Never)
-					o.check(parsedEvent.repeatRule?.endValue).equals(null)
-				})
-				o.test("Recovers from negative COUNT in repeat rules by replacing count with COUNT=1", function () {
-					const parsedEvent = parseCalendarStringData(createICalStringWithCountValue("-1"), zone).contents[0]!.icsCalendarEvent
-					o.check(parsedEvent.repeatRule?.endType).equals(EndType.Never)
-					o.check(parsedEvent.repeatRule?.endValue).equals(null)
-				})
-				o.test("Recovers from too-large COUNT in repeat rules by replacing count with COUNT=1", function () {
-					const tooLargeCountValue = (Number.MAX_SAFE_INTEGER + 1).toString()
-					const parsedEvent = parseCalendarStringData(createICalStringWithCountValue(tooLargeCountValue), zone).contents[0]!.icsCalendarEvent
-					o.check(parsedEvent.repeatRule?.endType).equals(EndType.Never)
-					o.check(parsedEvent.repeatRule?.endValue).equals(null)
 				})
 			})
 		})
@@ -1655,13 +1642,13 @@ END:VCALENDAR`
 					"VERSION:2.0\n" +
 					"BEGIN:VEVENT\n" +
 					"UID:test-123\n" +
-					`DTSTART;TZID=${tzIdValue}:20260101T120000` +
+					`DTSTART;TZID=${tzIdValue}:20260101T120000\n` +
 					"DTEND:20260101T123000\n" +
 					"SUMMARY:Test TZID\n" +
 					"END:VEVENT\n" +
 					"END:VCALENDAR"
 
-				const usersTimeZone = "User/Time_Zone"
+				const usersTimeZone = "Europe/Berlin" // Must be a real zone that Luxon understands
 				const parseResult = parseCalendarStringData(calendar, usersTimeZone)
 				o.check(parseResult.contents.length).equals(1)
 				o.check(parseResult.contents[0].icsCalendarEvent.startTimeZone).equals(usersTimeZone)
