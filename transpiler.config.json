@@ -1,7 +1,7 @@
 {
 	"baseProjectRoot": "./",
 	"targetProject": ["./src/platform-kit/tsconfig.app-env.json", "./src/platform-kit/tsconfig.utils.json"],
-	"stopAtFirstError": false,
+	"skippedPaths": ["./src/platform-kit/wasm", "./src/lang-api"],
 	"targets": {
 		"swift": {
 			"fileExtension": ".swift",
