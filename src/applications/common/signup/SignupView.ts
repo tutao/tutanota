@@ -124,6 +124,7 @@ export class SignupView extends BaseTopLevelView implements TopLevelView<SignupV
 				onremove: () => WindowFacadeSingleton.windowFacade.removeKeyboardSizeListener(this.keyboardListener),
 				style: {
 					marginBottom: this.bottomMargin + "px",
+					overflowX: "scroll",
 				},
 			},
 			[
