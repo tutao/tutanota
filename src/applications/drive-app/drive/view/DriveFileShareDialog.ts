@@ -5,7 +5,7 @@ import { ButtonType } from "../../../../ui/base/Button"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { FileFolderItem, normalizeShareExpirationDate } from "./DriveUtils"
 import { TextField } from "../../../../ui/base/TextField"
-import { assertNotNull, isNotNull, isNull } from "@tutao/utils"
+import { assertNotNull, delay, isNotNull, isNull } from "@tutao/utils"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { IconButton } from "../../../../ui/base/IconButton"
 import { px, size } from "../../../../ui/size"
@@ -73,6 +73,22 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 			private doExpiry: boolean = isNotNull(shareInfo.share.expirationDate)
 			private passwordValue: string = shareInfo.password ?? ""
 			private expirationDate: Date | null = shareInfo.share.expirationDate ?? null
+			private hasChanges: boolean = false
+			private isCopied: boolean = false
+
+			//We check for changes in the current state and only offer to update the link when the current state changes
+			//We call this function on each switch toggle and on each input in the fields
+			checkForChanges() {
+				this.hasChanges =
+					//Checks if the password toggle state has changed
+					this.doPassword !== isNotNull(shareInfo.password) ||
+					//Checks if the password value has changed
+					(this.doPassword && this.passwordValue !== (shareInfo.password ?? "")) ||
+					//Checks if the expiration toggle state has changed
+					this.doExpiry !== isNotNull(shareInfo.share.expirationDate) ||
+					//Checks if the expiration date value has changed
+					(this.doExpiry && this.expirationDate?.getTime() !== shareInfo.share.expirationDate?.getTime())
+			}
 
 			async reloadShare() {
 				shareInfo = await driveFileSharingFacade.getShareInfoForManagement(file, CacheMode.WriteOnly)
@@ -104,6 +120,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 					lang.getTranslation("updatingShare_msg"),
 					this.updateShareAndReload(this.doPassword ? this.passwordValue : null, this.doExpiry ? this.expirationDate : null),
 				)
+				this.hasChanges = false
 			}
 
 			view(): Children {
@@ -139,11 +156,16 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 									m(IconButton, {
 										// compensate for label spacing on text field
 										style: { marginTop: px(size.spacing_12) },
-										icon: Icons.CopyOutline,
+										icon: this.isCopied ? Icons.Checkmark : Icons.CopyOutline,
 										label: "copy_action",
 										click: async () => {
 											await copyToClipboard(shareInfo.publicLink)
+											this.isCopied = true
 											showInfoSnackbar("copied_msg")
+											delay(2000).then(() => {
+												this.isCopied = false
+												m.redraw()
+											})
 										},
 										disabled: this.isReadOnly,
 									}),
@@ -160,6 +182,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 												// We disable the link text field and the copy button until the user updates the link,
 												// This is done to avoid an invalid link from being copied while the user is in the process of updating the password
 												this.isReadOnly = !this.isReadOnly
+												this.checkForChanges()
 											},
 											togglePillPosition: "left",
 										},
@@ -169,7 +192,10 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 										class: inputFieldClasses(this.doPassword).join(" "),
 										value: this.passwordValue,
 										disabled: !this.doPassword,
-										oninput: (passwordValue) => (this.passwordValue = passwordValue),
+										oninput: (passwordValue) => {
+											this.passwordValue = passwordValue
+											this.checkForChanges()
+										},
 									}),
 								),
 
@@ -180,7 +206,10 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 										{
 											checked: this.doExpiry,
 											ariaLabel: lang.getTranslationText("setExpirationDate_label"),
-											onclick: (toggled) => (this.doExpiry = toggled),
+											onclick: (toggled) => {
+												this.doExpiry = toggled
+												this.checkForChanges()
+											},
 											togglePillPosition: "left",
 										},
 										lang.getTranslationText("setExpirationDate_label"),
@@ -191,6 +220,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 										expirationDate: this.expirationDate,
 										onDateSelected: (date) => {
 											this.expirationDate = normalizeShareExpirationDate(date)
+											this.checkForChanges()
 										},
 									}),
 								),
@@ -199,6 +229,7 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 						m(ButtonRow, {
 							deleteAction: () => this.deleteAction(),
 							updateAction: () => this.updateAction(),
+							updateDisabled: !this.hasChanges,
 						}),
 					]),
 				])
@@ -208,26 +239,28 @@ async function showFileShareDialog(driveFileSharingFacade: DriveFileSharingFacad
 	dialog.show()
 }
 
-const ButtonRow = pureComponent(({ deleteAction, updateAction }: { deleteAction: ClickHandler; updateAction: ClickHandler }) =>
-	m(
-		".flex.gap-16.justify-between.flex-grow.pt-16",
-		{
-			class: Styles.get().isMobileLayout() ? "col" : "row",
-		},
-		[
-			m(SecondaryButton, {
-				width: "flex",
-				label: lang.getTranslation("deleteLink_action"),
-				onclick: (e, dom) => deleteAction(e, dom),
-			}),
-			m(PrimaryButton, {
-				class: Styles.get().isMobileLayout() ? "" : "align-self-end",
-				width: "flex",
-				label: lang.getTranslation("updateLink_action"),
-				onclick: (e, dom) => updateAction(e, dom),
-			}),
-		],
-	),
+const ButtonRow = pureComponent(
+	({ deleteAction, updateAction, updateDisabled }: { deleteAction: ClickHandler; updateAction: ClickHandler; updateDisabled: boolean }) =>
+		m(
+			".flex.gap-16.justify-between.flex-grow.pt-16",
+			{
+				class: Styles.get().isMobileLayout() ? "col" : "row",
+			},
+			[
+				m(SecondaryButton, {
+					width: "flex",
+					label: lang.getTranslation("deleteLink_action"),
+					onclick: (e, dom) => deleteAction(e, dom),
+				}),
+				m(PrimaryButton, {
+					class: Styles.get().isMobileLayout() ? "" : "align-self-end",
+					width: "flex",
+					label: lang.getTranslation("updateLink_action"),
+					onclick: (e, dom) => updateAction(e, dom),
+					disabled: updateDisabled,
+				}),
+			],
+		),
 )
 const ExpirationDatePicker = pureComponent(
 	({
