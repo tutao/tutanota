@@ -56,6 +56,16 @@ import { IcsCalendarEvent } from "../../../calendar-app/calendar/export/Calendar
 import { memoized } from "../../../../ui/utils/memoized"
 import { parseSafeIntegerElseNull } from "../../../../platform-kit/utils/ParserUtils"
 
+// We set the maximum iteration to the number of days in 100 years. The choice of this maximum bound makes
+// the following assumptions:
+// 1. We are not working with historic data that may be more than 100 years in the past
+// 2. The minimum repeat frequency is "daily"
+// If these assumptions change in the future, this value will also need to be changed.
+const MAX_EVENT_ITERATIONS = 365_25
+
+// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date#the_epoch_timestamps_and_invalid_date
+const MAX_JS_MILLISECONDS = 8.64e15
+
 export type CalendarTimeRange = {
 	start: number
 	end: number
@@ -156,9 +166,9 @@ export function calculateAlarmTime(date: Date, interval: AlarmInterval, ianaTime
 }
 
 /** takes a date which encodes the day in UTC and produces a date that encodes the same date but in local time zone. All times must be 0. */
-export function getAllDayDateForTimezone(utcDate: Date, zone: string): Date {
+export function getAllDayDateForTimezone(utcDate: Date, ianaTimeZone: string): Date {
 	return DateTime.fromJSDate(utcDate, { zone: "utc" })
-		.setZone(zone, { keepLocalTime: true })
+		.setZone(ianaTimeZone, { keepLocalTime: true })
 		.set({ hour: 0, minute: 0, second: 0, millisecond: 0 })
 		.toJSDate()
 }
@@ -931,8 +941,6 @@ export function checkEventValidity(event: CalendarEvent): CalendarEventValidity 
 	return CalendarEventValidity.Valid
 }
 
-const MAX_EVENT_ITERATIONS = 10000
-
 /**
  * add the days the given {@param event} is happening on during the given {@param range} to {@param daysToEvents}.
  *
@@ -1052,7 +1060,7 @@ export function addDaysForRecurringEvent(
 	const exclusions = allDay
 		? repeatRule.excludedDates.map(({ date }) => createDateWrapper({ date: getAllDayDateForTimezone(date, timeZone) }))
 		: repeatRule.excludedDates
-	const generatedEvents = eventOccurencesGenerator(baseEvent.event, timeZone, new Date(range.end))
+	const generatedEvents = eventOccurrencesGenerator(baseEvent.event, timeZone, new Date(range.end))
 
 	for (const { startTime, endTime } of generatedEvents) {
 		if (startTime.getTime() > range.end) break
@@ -1148,7 +1156,7 @@ export function generateCalendarInstancesInRange(
 		nextCandidate: CalendarEvent
 	}> = progenitors
 		.map((p) => {
-			const generator = eventOccurencesGenerator(p, timeZone, new Date(range.end))
+			const generator = eventOccurrencesGenerator(p, timeZone, new Date(range.end))
 			const excludedDates = p.repeatRule?.excludedDates ?? []
 			const nextCandidate = getNextCandidate(p, generator, excludedDates)
 			if (nextCandidate == null) return null
@@ -1213,7 +1221,7 @@ export function getRepeatEndTimeForDisplay(repeatRule: RepeatRule, isAllDay: boo
  * @param timeZone
  * @param maxDate
  */
-function* eventOccurencesGenerator(
+function* eventOccurrencesGenerator(
 	event: CalendarEvent,
 	timeZone: string,
 	maxDate: Date,
@@ -1237,8 +1245,8 @@ function* eventOccurencesGenerator(
 	// local zone may be different).
 	const repeatTimeZone = isAllDay ? timeZone : getValidTimeZone(repeatRule.timeZone)
 
-	const interval = parseRepeatRuleIntervalElseUseFallback(repeatRule.interval)
-	const { endDate, count: maxOccurrenceCount } = getEndDateOrCountFromRepeatRuleEnd(repeatRule, isAllDay, repeatTimeZone)
+	const interval = getSafeRepeatRuleInterval(repeatRule.interval)
+	const { repeatUntilDate, repeatCount } = getSafeRepeatRuleBoundary(repeatRule, isAllDay, repeatTimeZone)
 
 	let calcStartTime = eventStartTime
 	const calcDuration = isAllDay ? getDiffIn24hIntervals(eventStartTime, eventEndTime, timeZone) : eventEndTime.getTime() - eventStartTime.getTime()
@@ -1248,14 +1256,8 @@ function* eventOccurencesGenerator(
 	assertDateIsValid(calcEndTime)
 	yield { startTime: calcStartTime, endTime: calcEndTime }
 
-	// We set the maximum iteration to the number of days in 100 years. The choice of this maximum bound makes
-	// the following assumptions:
-	// 1. We are not working with historic data that may be more than 100 years in the past
-	// 2. The minimum repeat frequency is "daily"
-	// If these assumptions change in the future, this value will also need to be changed.
-	const MAX_ITERATIONS = 365_25
-	let iteration = 1
-	while ((maxOccurrenceCount == null || iteration <= maxOccurrenceCount) && (endDate == null || calcStartTime.getTime() < endDate.getTime())) {
+	let iteration = 1 // We yielded the first iteration above
+	while ((repeatCount == null || iteration <= repeatCount) && (repeatUntilDate == null || calcStartTime.getTime() < repeatUntilDate.getTime())) {
 		const byMonthRules = repeatRule.advancedRules.filter((rule) => rule.ruleType === ByRule.BYMONTH)
 		const byDayRules = repeatRule.advancedRules.filter((rule) => rule.ruleType === ByRule.BYDAY)
 		const byMonthDayRules = repeatRule.advancedRules.filter((rule) => rule.ruleType === ByRule.BYMONTHDAY)
@@ -1338,79 +1340,71 @@ function* eventOccurencesGenerator(
 
 		const newCalcStartTime = incrementByRepeatPeriod(eventStartTime, downcast(repeatRule.frequency), interval * iteration, repeatTimeZone)
 		if (!Number.isSafeInteger(newCalcStartTime.getTime())) {
-			console.error(`Invalid calcStartTime timstamp="${calcStartTime.getTime()}" after being incremented! Exiting occurrence generation.`)
+			console.error(`Invalid calcStartTime="${calcStartTime}" after being incremented! Exiting.`)
 			return
 		}
 		if (newCalcStartTime.getTime() === calcStartTime.getTime()) {
-			console.error(`calcStartTime="${calcStartTime}" is the same after being incremented: no forward progress made! Exiting occurrence generation.`)
+			console.error(`calcStartTime="${calcStartTime}" is the same after being incremented: no forward progress made! Exiting.`)
 			return
 		}
 		calcStartTime = newCalcStartTime
 
 		iteration++
-		if (iteration > MAX_ITERATIONS) {
-			console.warn(`Too many iterations (where MAX_ITERATIONS=${MAX_ITERATIONS}) in the event occurrence generator! Exiting occurrence generation.`)
+		if (iteration > MAX_EVENT_ITERATIONS) {
+			console.warn(`Hit MAX_EVENT_ITERATIONS ${MAX_EVENT_ITERATIONS} in event occurrence generator! Exiting.`)
 			return
 		}
 	}
 }
 
-function getEndDateOrCountFromRepeatRuleEnd(
+function getSafeRepeatRuleBoundary(
 	repeatRule: RepeatRule,
 	isAllDay: boolean,
 	localTimeZone: string,
 ): {
-	endDate: Date | null
-	count: number | null
+	repeatUntilDate: Date | null
+	repeatCount: number | null
 } {
+	const endValueInteger = repeatRule.endValue ? parseSafeIntegerElseNull(repeatRule.endValue) : null
 	switch (repeatRule.endType) {
 		case EndType.Never:
-			return { endDate: null, count: null }
+			break
 		case EndType.Count:
-			return {
-				endDate: null,
-				count: parseRepeatCountElseNull(repeatRule.endValue),
+			if (!endValueInteger || endValueInteger <= 0) {
+				console.warn(`Invalid RRULE COUNT value "${repeatRule.endValue}"! Dropping value.`)
+				break
 			}
+			return { repeatUntilDate: null, repeatCount: endValueInteger }
 		case EndType.UntilDate:
-			if (isAllDay) {
-				return {
-					endDate: getAllDayDateForTimezone(new Date(Number(repeatRule.endValue)), localTimeZone),
-					count: null,
-				}
-			} else {
-				return {
-					endDate: new Date(Number(repeatRule.endValue)),
-					count: null,
-				}
+			if (!endValueInteger || endValueInteger <= 0 || endValueInteger > MAX_JS_MILLISECONDS) {
+				console.warn(`Invalid RRULE UNTIL value "${repeatRule.endValue}"! Dropping value.`)
+				break
+			}
+			// prettier-ignore
+			return {
+				repeatUntilDate: isAllDay
+					? getAllDayDateForTimezone(new Date(endValueInteger), localTimeZone)
+					: new Date(endValueInteger),
+				repeatCount: null,
 			}
 		default:
-			console.warn(`Invalid repeat rule end type "${repeatRule.endType}"`)
-			return { endDate: null, count: null }
+			console.warn(`Invalid repeat rule end type "${repeatRule.endType}". Dropping value.`)
 	}
+	return { repeatUntilDate: null, repeatCount: null }
 }
 
-export function parseRepeatRuleIntervalElseUseFallback(intervalString: string | undefined): number {
+// If the interval is wrong we'd prefer to fall back to 0 or 1, but 0 would never repeat so users may never notice
+// that their event is invalid. Choosing 1 means it will continue to repeat DAILY, WEEKLY, etc. (until the boundary
+// condition; see above function) giving them more of a chance to correct the event manually.
+export function getSafeRepeatRuleInterval(intervalString: string | undefined): number {
 	if (intervalString) {
 		let interval = parseSafeIntegerElseNull(intervalString)
 		if (interval !== null && interval > 0) {
 			return interval
 		}
-		console.warn(`Invalid repeat rule interval value "${intervalString}"! Recovering by using interval=1.`)
+		console.warn(`Invalid RRULE INTERVAL="${intervalString}"! Recovering by using interval=1.`)
 	}
-	// Return 1 as the fallback value
 	return 1
-}
-
-export function parseRepeatCountElseNull(countString: string | null): number | null {
-	if (countString) {
-		let count = parseSafeIntegerElseNull(countString)
-		if (count !== null && count > 0) {
-			return count
-		}
-	}
-	console.warn(`Invalid repeat rule count value "${countString}"! Recovering by dropping count.`)
-	// Return 1 as the fallback value
-	return null
 }
 
 /**
@@ -1458,7 +1452,7 @@ export function calendarEventHasMoreThanOneOccurrencesLeft({ progenitor, altered
 
 		let occurrencesFound = alteredInstances.length
 
-		for (const { startTime } of eventOccurencesGenerator(progenitor, getTimeZone(), maxDate)) {
+		for (const { startTime } of eventOccurrencesGenerator(progenitor, getTimeZone(), maxDate)) {
 			const startTimestamp = startTime.getTime()
 			while (i < excludedTimestamps.length && startTimestamp > excludedTimestamps[i]) {
 				// exclusions are sorted
@@ -1507,10 +1501,10 @@ export function findNextAlarmOccurrence(
 	let calcEventStart = isAllDay ? getAllDayDateForTimezone(eventStart, localTimeZone) : eventStart
 	assertDateIsValid(calcEventStart)
 
-	const interval = parseRepeatRuleIntervalElseUseFallback(repeatRule.interval)
-	const { endDate, count: maxOccurrenceCount } = getEndDateOrCountFromRepeatRuleEnd(repeatRule, isAllDay, localTimeZone)
+	const interval = getSafeRepeatRuleInterval(repeatRule.interval)
+	const { repeatUntilDate, repeatCount } = getSafeRepeatRuleBoundary(repeatRule, isAllDay, localTimeZone)
 
-	while (maxOccurrenceCount === null || occurrenceNumber < maxOccurrenceCount) {
+	while (repeatCount === null || occurrenceNumber < repeatCount) {
 		const maxDate = incrementByRepeatPeriod(
 			calcEventStart,
 			downcast(repeatRule.frequency),
@@ -1518,11 +1512,11 @@ export function findNextAlarmOccurrence(
 			isAllDay ? localTimeZone : timeZone,
 		)
 
-		if (endDate && maxDate.getTime() >= endDate.getTime()) {
+		if (repeatUntilDate && maxDate.getTime() >= repeatUntilDate.getTime()) {
 			return null
 		}
 
-		const eventGenerator = eventOccurencesGenerator(
+		const eventGenerator = eventOccurrencesGenerator(
 			createCalendarEvent({
 				startTime: eventStart,
 				endTime: eventEnd,

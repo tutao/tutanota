@@ -34,18 +34,12 @@ import {
 } from "../../../common/misc/parsing/ParserCombinator"
 import { EndType, ProgrammingError, RepeatPeriod, TimeConstants } from "@tutao/app-env"
 import { reverse } from "../../../common/misc/EnumUtils"
-import {
-	AlarmInterval,
-	AlarmIntervalUnit,
-	BYRULE_MAP,
-	getTimeZone,
-	parseRepeatCountElseNull,
-	parseRepeatRuleIntervalElseUseFallback,
-} from "../../../common/calendar/date/CalendarUtils.js"
+import { AlarmInterval, AlarmIntervalUnit, BYRULE_MAP, getTimeZone, getSafeRepeatRuleInterval } from "../../../common/calendar/date/CalendarUtils.js"
 import { AlarmInfoTemplate } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
 import { serializeAlarmInterval } from "../../../common/api/common/utils/CommonCalendarUtils.js"
 import { availableIANATimeZones, windowsToIANATimeZones } from "../../../common/calendar/TimeZoneData"
 import { isMailAddress } from "../../../../ui/utils/FormatUtils"
+import { parseSafePositiveIntegerElseNull } from "../../../../platform-kit/utils/ParserUtils"
 
 const TAG = "[CalendarParser]"
 
@@ -417,16 +411,36 @@ export function parseRrule(rawRruleValue: string, startTzId: string | null): Rep
 		}
 	}
 
+	let endType: EndType
+	let endValue: string | null
+	if ("UNTIL" in rruleValue) {
+		if ("COUNT" in rruleValue) {
+			console.warn("RRULE has both UNTIL and COUNT, choosing UNTIL")
+			delete rruleValue["COUNT"]
+		}
+		endType = EndType.UntilDate
+		endValue = parseUntilRruleTime(rruleValue["UNTIL"], startTzId).getTime().toString()
+	} else if ("COUNT" in rruleValue) {
+		const endValueInteger = parseSafePositiveIntegerElseNull(rruleValue["COUNT"])
+		if (endValueInteger && endValueInteger > 0) {
+			endType = EndType.Count
+			endValue = endValueInteger.toString()
+		} else {
+			console.warn(`Invalid RRULE COUNT=${rruleValue["COUNT"]}! Dropping count.`)
+			endType = EndType.Never
+			endValue = null
+		}
+	} else {
+		endType = EndType.Never
+		endValue = null
+	}
 	const frequency = icalFrequencyToRepeatPeriod(rruleValue["FREQ"])
-	const until = rruleValue["UNTIL"] ? parseUntilRruleTime(rruleValue["UNTIL"], startTzId) : null
-	const count = rruleValue["COUNT"] ? parseRepeatCountElseNull(rruleValue["COUNT"]) : null
-	const endType: EndType = until != null ? EndType.UntilDate : count != null ? EndType.Count : EndType.Never
-	const interval = parseRepeatRuleIntervalElseUseFallback(rruleValue["INTERVAL"])
+	const interval = getSafeRepeatRuleInterval(rruleValue["INTERVAL"]).toString()
 	const repeatRule = createRepeatRule({
-		endValue: until ? String(until.getTime()) : count ? String(count) : null,
-		endType: endType,
-		interval: String(interval),
-		frequency: frequency,
+		endValue,
+		endType,
+		interval,
+		frequency,
 		excludedDates: [],
 		timeZone: "",
 		advancedRules: parseAdvancedRule(rruleValue),
@@ -920,7 +934,7 @@ export function parseDateTime(
 	isAllDay: boolean
 	hasZSuffix: boolean
 } {
-	const matchGroups = value.trim().match(/(\d\d\d\d)(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z?))?/)
+	const matchGroups = value.trim().match(/^(\d\d\d\d)(\d\d)(\d\d)(?:T|T(\d\d)(\d\d)\d\d(Z?))?$/)
 	if (matchGroups === null) {
 		throw new ParserError("Failed to parse time: " + value.trim())
 	}
@@ -951,6 +965,9 @@ export function parseDateTime(
 		console.warn(TAG + " zone is undefined.  Event time will appear the same in all time zones.")
 	}
 	const dateTime = DateTime.fromObject({ year, month, day, hour, minute }, { zone })
+	if (!dateTime.isValid) {
+		throw new ParserError(`Failed to parse time from "${value}": Luxon: ${dateTime.invalidReason} ${dateTime.invalidExplanation}`)
+	}
 	return { isAllDay, dateTime, hasZSuffix }
 }
 
