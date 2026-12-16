@@ -109,23 +109,20 @@ interface AbstractClass<T> {
 export function ofClass<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => R): (arg0: E) => Promise<R> {
 	return (e) => {
 		if (e instanceof cls) {
-			return Promise.resolve(catcher(e as E))
+			return Promise.resolve(catcher(downcast(e)))
 		} else {
 			// It's okay to rethrow because:
 			// 1. It preserves the original stacktrace
 			// 2. Because of 1. it is not that expensive
 			throw e
 		}
-		// FIXME:
-		// transpiler thinkn we are not returning anything, but this path is unreachable!
-		return Promise.resolve(assertNotNull(null))
 	}
 }
 
-export function ofClassAsync<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => Promise<R>): (arg0: any) => Promise<R> {
+export function ofClassAsync<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => Promise<R>): (arg0: E) => Promise<R> {
 	return async (e) => {
 		if (e instanceof cls) {
-			return catcher(e as E)
+			return catcher(downcast(e))
 		} else {
 			// It's okay to rethrow because:
 			// 1. It preserves the original stacktrace
@@ -140,7 +137,7 @@ export function ofClassAsync<E, R>(cls: AbstractClass<E>, catcher: (arg0: E) => 
  */
 export async function promiseFilter<T>(iterable: Iterable<T>, filter: (item: T, index: number) => Promise<boolean>): Promise<Array<T>> {
 	let index = 0
-	const result: T[] = []
+	const result: Array<T> = []
 
 	for (let item of iterable) {
 		if (await filter(item, index)) {
@@ -154,7 +151,7 @@ export async function promiseFilter<T>(iterable: Iterable<T>, filter: (item: T, 
 }
 
 /** Call the handler for both resolution and rejection. Unlike finally() will not propagate the error. */
-export function settledThen<T, R>(promise: Promise<T>, handler: () => R): Promise<R> {
+export async function settledThen<T, R>(promise: Promise<T>, handler: () => R): Promise<R> {
 	return promise.then(handler, handler)
 }
 
@@ -173,7 +170,7 @@ export function defer<T>(): DeferredObject<T> {
 	let deferResolve: Nullable<(value: T) => void> = null
 	let deferReject: Nullable<(error: Error) => void> = null
 
-	const deferPromise = newPromise<T>((resolve, reject) => {
+	const deferPromise: Promise<T> = newPromise((resolve, reject) => {
 		deferResolve = resolve
 		deferReject = reject
 	})
@@ -184,11 +181,14 @@ export function defer<T>(): DeferredObject<T> {
 	} satisfies DeferredObject<T>
 }
 
+/**
+ * @TTranspileIgnore this method is only used from UI thread
+ */
 export function deferWithHandler<T, U>(handler: (arg0: T) => U): DeferredObjectWithHandler<T, U> {
 	let deferResolve: Nullable<(value: T) => void> = null
 	let deferReject: Nullable<(error: Error) => void> = null
 
-	const deferPromise = newPromise<T>((resolve, reject) => {
+	const deferPromise = newPromise((resolve, reject) => {
 		deferResolve = resolve
 		deferReject = reject
 	}).then(handler)
@@ -203,6 +203,7 @@ export function deferWithHandler<T, U>(handler: (arg0: T) => U): DeferredObjectW
  * Return a function, which executed {@param toThrottle} only after it is not invoked for {@param timeout} ms.
  * Executes function with the last passed arguments
  * @return {Function}
+ * @TTranspileIgnore this method is only used from UI thread
  */
 export function debounce<F extends (...args: any) => void>(timeout: number, toThrottle: F): F {
 	let timeoutId: Nullable<TimeoutID> = null
@@ -222,6 +223,8 @@ export function debounce<F extends (...args: any) => void>(timeout: number, toTh
  * (if {@param timeout} has passed) or will schedule it to be run after {@param timeout}.
  * So the first and the last invocations in a series of invocations always take place
  * but ones in the middle (which happen too often) are discarded.
+ *
+ * @TTranspileIgnore this method is only used from UI thread
  */
 export function debounceStart<F extends (...args: any) => void>(timeout: number, toThrottle: F): F {
 	let timeoutId: Nullable<TimeoutId> = null
@@ -251,6 +254,8 @@ export function debounceStart<F extends (...args: any) => void>(timeout: number,
  * This makes sure that the function is called not more often but also at most after {@param periodMs}
  * amount of time. Unlike {@link debounce}, it will get called after {@param periodMs} even if it
  * is being called repeatedly.
+ *
+ * @TTranspileIgnore this method is only used from UI thread
  */
 export function throttle<F extends (...args: any) => void>(periodMs: number, toThrottle: F): F {
 	let timeoutId: Nullable<TimeoutId> = null
@@ -283,6 +288,8 @@ export function throttle<F extends (...args: any) => void>(periodMs: number, toT
  * In this case, the first invocation happens immediately. 2 happens shortly before the interval expires
  * so it is run at the end of the interval. Within the next interval, both 3 and 4 are called so at the end of the
  * interval only 4 is called.
+ *
+ * @TTranspileIgnore this method is only used from UI thread
  */
 export function throttleStart<F extends (...args: any[]) => Promise<any>>(periodMs: number, toThrottle: F): F {
 	let lastArgs: Nullable<any[]> = null
@@ -319,7 +326,9 @@ export function singleAsync<R>(fn: () => Promise<R>): () => Promise<R> {
 		if (isNotNull(promise)) {
 			return promise
 		} else {
-			promise = fn().finally(() => (promise = null))
+			promise = fn().finally(() => {
+				promise = null
+			})
 			return promise
 		}
 	}
@@ -341,4 +350,4 @@ export function onceAsync<R>(fn: () => Promise<R>): () => Promise<R> {
 }
 
 /** Helper to take instead of `typeof setTimeout` which is hellish to reproduce */
-export type TimeoutSetter = (fn: () => unknown, arg1: number) => TimeoutId
+export type TimeoutSetter<T> = (fn: () => T, arg1: number) => TimeoutId
