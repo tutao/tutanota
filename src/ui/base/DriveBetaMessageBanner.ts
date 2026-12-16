@@ -25,7 +25,7 @@ export class DriveBetaBanner implements Component<DriveBetaBannerAttrs> {
 					marginInline: "auto",
 				},
 			},
-			m(".b.h5.center", lang.getTranslationText("driveOpenBeta_label")),
+			m(".b.center", lang.getTranslationText("driveOpenBeta_label")),
 			m(".normal-font-size.center.pb-8", lang.getTranslationText("driveOpenBetaFeedback_label")),
 			button &&
 				m(SecondaryButton, {
