@@ -48,7 +48,6 @@ import {
 } from "@tutao/entities/tutanota"
 import { AlarmFacade } from "./AlarmFacade"
 import { EventAlarmInfoTemplatesTuple } from "../../../../calendar/import/ImportExportUtils"
-import { CalendarAttendeeStatus } from "../../../../../../entities/tutanota/Utils"
 import { TsIterable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
@@ -376,19 +375,19 @@ export class CalendarFacade {
 	/**
 	 * Non-destructively apply updates to a calendar event, without deleting the original database entity or updating the ID.
 	 *
-	 * @param event
+	 * @param newEvent
 	 * @param newAlarms
-	 * @param existingEvent
+	 * @param oldEvent
 	 */
-	public async updateCalendarEvent(event: CalendarEvent, newAlarms: ReadonlyArray<AlarmInfoTemplate>, existingEvent: CalendarEvent): Promise<void> {
-		event._id = existingEvent._id
-		event._ownerEncSessionKey = existingEvent._ownerEncSessionKey
-		event._ownerKeyVersion = existingEvent._ownerKeyVersion
-		event._kdfNonce = existingEvent._kdfNonce
-		event._permissions = existingEvent._permissions
-		if (existingEvent.uid == null) throw new Error("no uid set on the existing event")
-		event.uid = existingEvent.uid
-		event.hashedUid = hashUid(existingEvent.uid)
+	public async updateCalendarEvent(newEvent: CalendarEvent, newAlarms: ReadonlyArray<AlarmInfoTemplate>, oldEvent: CalendarEvent): Promise<void> {
+		newEvent._id = oldEvent._id
+		newEvent._ownerEncSessionKey = oldEvent._ownerEncSessionKey
+		newEvent._ownerKeyVersion = oldEvent._ownerKeyVersion
+		newEvent._kdfNonce = oldEvent._kdfNonce
+		newEvent._permissions = oldEvent._permissions
+		if (oldEvent.uid == null) throw new Error("no uid set on the existing event")
+		newEvent.uid = oldEvent.uid
+		newEvent.hashedUid = hashUid(oldEvent.uid)
 
 		const loggedInUser = this.userFacade.getLoggedInUser()
 
@@ -396,12 +395,12 @@ export class CalendarFacade {
 		// Remove all alarms which belongs to the current user.  This user's alarms will be added again by the alarmServiceCall.
 		// We need to be careful about other users' alarms.  Server takes care of the removed alarms.
 		// NOTE: This means that if the new alarms fail to be created, the event will no longer have any alarms attached.
-		event.alarmInfos = existingEvent.alarmInfos.filter((a) => !isSameSingleId(listIdPart(a), userAlarmInfoListId))
-		await this.cachingEntityClient.update(event)
+		newEvent.alarmInfos = oldEvent.alarmInfos.filter((a) => !isSameSingleId(listIdPart(a), userAlarmInfoListId))
+		await this.cachingEntityClient.update(newEvent)
 
 		if (newAlarms.length > 0) {
 			const eventAlarmTuple: EventAlarmInfoTemplatesTuple = {
-				event,
+				event: newEvent,
 				alarmInfoTemplates: newAlarms,
 			}
 			const pushIdentifiers = await this.cachingEntityClient.loadAll(PushIdentifierTypeRef, neverNull(loggedInUser.pushIdentifierList).list)

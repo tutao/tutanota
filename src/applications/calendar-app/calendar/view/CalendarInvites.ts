@@ -57,9 +57,9 @@ export async function getEventsFromFile(file: File): Promise<ParsedIcalFileConte
  * any calendar (because it has not been stored yet, e.g. in case of invite)
  * the given event is returned.
  */
-export async function getLatestEventInPrivateCalendars(event: IcsCalendarEvent): Promise<CalendarEvent> {
-	const uid = event.uid
-	const fromIcsCalendarEvent = makeCalendarEventFromIcsCalendarEvent(event)
+export async function getLatestEventInPrivateCalendars(icsEvent: IcsCalendarEvent): Promise<CalendarEvent> {
+	const uid = icsEvent.uid
+	const fromIcsCalendarEvent = makeCalendarEventFromIcsCalendarEvent(icsEvent)
 	if (uid == null) {
 		return fromIcsCalendarEvent
 	}
@@ -71,13 +71,13 @@ export async function getLatestEventInPrivateCalendars(event: IcsCalendarEvent):
 	// Should not happen normally but can happen when e.g. reply and update were sent one after another before we accepted
 	// the invite. Then accepting first invite and then opening update should give us updated version.
 	const existingEvent =
-		event.recurrenceId == null
+		icsEvent.recurrenceId == null
 			? existingEvents?.progenitor // the progenitor does not have a recurrence id and is always first in uid index
-			: existingEvents?.alteredInstances.find((e) => e.recurrenceId === event.recurrenceId)
+			: existingEvents?.alteredInstances.find((e) => e.recurrenceId === icsEvent.recurrenceId)
 
 	if (existingEvent == null) return fromIcsCalendarEvent
 
-	if (filterInt(existingEvent.sequence) < filterInt(event.sequence)) {
+	if (filterInt(existingEvent.sequence) < filterInt(icsEvent.sequence)) {
 		return await calendarModel.updateEventWithExternal(existingEvent, fromIcsCalendarEvent)
 	} else {
 		return existingEvent
@@ -102,7 +102,7 @@ export class CalendarInviteHandler {
 	 * Sends a quick reply for the given event and saves the event to the first private calendar.
 	 * @param event the CalendarEvent to respond to, will be serialized and sent back with updated status, then saved.
 	 * @param attendee the attendee that should respond to the mail
-	 * @param decision the new status of the attendee
+	 * @param newStatus the new status of the attendee
 	 * @param previousMail the mail to respond to
 	 * @param mailboxDetails
 	 * @param comment
@@ -110,7 +110,7 @@ export class CalendarInviteHandler {
 	async replyToEventInvitation(
 		event: CalendarEvent,
 		attendee: CalendarEventAttendee,
-		decision: CalendarAttendeeStatus,
+		newStatus: CalendarAttendeeStatus,
 		previousMail: Mail | null,
 		mailboxDetails: MailboxDetail | null,
 		comment?: string,
@@ -122,7 +122,7 @@ export class CalendarInviteHandler {
 		eventClone.pendingInvitation = false
 
 		const foundAttendee = assertNotNull(findAttendeeInAddresses(eventClone.attendees, [attendee.address.address]), "attendee was not found in event clone")
-		foundAttendee.status = decision
+		foundAttendee.status = newStatus
 
 		const notificationModel = new CalendarNotificationModel(this.calendarNotificationSender, this.logins)
 		//NOTE: mailDetails are getting passed through because the calendar does not have access to the mail folder structure
@@ -130,7 +130,7 @@ export class CalendarInviteHandler {
 		//  This function is only called by EventBanner from the mail app so this should be okay.
 		const resolvedMailboxDetails = mailboxDetails ?? (await this.mailboxModel.getUserMailboxDetails())
 		const sender = previousMail?.sender.address || event.sender || event.organizer.address
-		const responseModel = await this.getResponseModelForMail(previousMail, resolvedMailboxDetails, foundAttendee.address.address, decision, sender)
+		const responseModel = await this.getResponseModelForMail(previousMail, resolvedMailboxDetails, foundAttendee.address.address, newStatus, sender)
 
 		eventClone.invitedConfidentially = previousMail
 			? previousMail.confidential
@@ -168,7 +168,7 @@ export class CalendarInviteHandler {
 		}
 
 		if (eventClone.uid) {
-			return await this.handleCalendarEventAfterUserReply(eventClone as Require<"uid", CalendarEvent>, event.recurrenceId, decision, sender)
+			return await this.handleCalendarEventAfterUserReply(eventClone as Require<"uid", CalendarEvent>, event.recurrenceId, newStatus, sender)
 		}
 
 		return ReplyResult.ReplySent
@@ -231,48 +231,48 @@ export class CalendarInviteHandler {
 
 	private async handleCalendarEventAfterUserReply(
 		eventUserIsReplyingTo: Require<"uid", CalendarEvent>,
-		originalEventOccurrence: Date | null,
-		usersDecision: CalendarAttendeeStatus,
+		eventRecurrenceId: Date | null,
+		newStatus: CalendarAttendeeStatus,
 		sender: string,
 	): Promise<ReplyResult.ReplySent> {
 		const dbEvents = eventUserIsReplyingTo._ownerGroup
 			? await this.calendarModel.getEventsByUid(eventUserIsReplyingTo.uid, eventUserIsReplyingTo._ownerGroup)
 			: null
 
-		if (this.shouldTreatAsNewInvitation(dbEvents, originalEventOccurrence)) {
-			if (usersDecision === CalendarAttendeeStatus.DECLINED) {
+		if (this.shouldTreatAsNewInvitation(dbEvents, eventRecurrenceId)) {
+			if (newStatus === CalendarAttendeeStatus.DECLINED) {
 				return ReplyResult.ReplySent
 			}
 			await this.createEventFromIcsFile(sender, eventUserIsReplyingTo, dbEvents)
 		} else {
-			await this.handleInvitationForExistingEntries(eventUserIsReplyingTo, dbEvents, originalEventOccurrence, sender)
+			await this.handleInvitationForExistingEntries(eventUserIsReplyingTo, dbEvents, eventRecurrenceId, sender)
 		}
 
 		return ReplyResult.ReplySent
 	}
 	private async handleInvitationForExistingEntries(
 		eventUserIsReplyingTo: Require<"uid", CalendarEvent>,
-		dbEvents: ResolvedUidIndexEntry | null,
+		resolvedUidIndexEntry: ResolvedUidIndexEntry | null,
 		originalEventOccurrence: Date | null,
 		sender: string,
 	) {
-		const resolvedEvent = eventUserIsReplyingTo.repeatRule !== null ? dbEvents?.progenitor : eventUserIsReplyingTo
-		if (!resolvedEvent) {
+		const newEvent = eventUserIsReplyingTo.repeatRule !== null ? resolvedUidIndexEntry?.progenitor : eventUserIsReplyingTo
+		if (!newEvent) {
 			throw new Error("Could not resolve event series progenitor when processing an update to it.")
 		}
-		resolvedEvent.pendingInvitation = eventUserIsReplyingTo.pendingInvitation
-		resolvedEvent.attendees = eventUserIsReplyingTo.attendees
+		newEvent.pendingInvitation = eventUserIsReplyingTo.pendingInvitation
+		newEvent.attendees = eventUserIsReplyingTo.attendees
 
 		const originalRecurrenceIdTimestamp = originalEventOccurrence?.getTime()
-		const targetDbEvent =
+		const oldEvent =
 			originalRecurrenceIdTimestamp == null
-				? dbEvents?.progenitor
-				: dbEvents?.alteredInstances.find((e) => e.recurrenceId.getTime() === originalRecurrenceIdTimestamp)
+				? resolvedUidIndexEntry?.progenitor
+				: resolvedUidIndexEntry?.alteredInstances.find((e) => e.recurrenceId.getTime() === originalRecurrenceIdTimestamp)
 
-		if (dbEvents && targetDbEvent) {
-			await this.calendarModel.processUpdateToCalendarEventFromIcs(dbEvents, targetDbEvent, resolvedEvent)
+		if (resolvedUidIndexEntry && oldEvent) {
+			await this.calendarModel.processUpdateToCalendarEventFromIcs(resolvedUidIndexEntry, oldEvent, newEvent)
 		} else {
-			await this.createEventFromIcsFile(sender, eventUserIsReplyingTo, dbEvents)
+			await this.createEventFromIcsFile(sender, eventUserIsReplyingTo, resolvedUidIndexEntry)
 		}
 	}
 
@@ -287,13 +287,13 @@ export class CalendarInviteHandler {
 			dbEvents,
 		)
 	}
-	private shouldTreatAsNewInvitation(dbEvents: ResolvedUidIndexEntry | null, originalEventOccurrence: Date | null): boolean {
-		if (!dbEvents) return true
+	private shouldTreatAsNewInvitation(resolvedUidIndexEntry: ResolvedUidIndexEntry | null, originalEventOccurrence: Date | null): boolean {
+		if (!resolvedUidIndexEntry) return true
 
 		const occurrenceTimeStamp = originalEventOccurrence?.getTime()
 		const hasMatchingAlteredInstance =
-			originalEventOccurrence != null && dbEvents.alteredInstances.some((ai) => ai.recurrenceId.getTime() === occurrenceTimeStamp)
+			originalEventOccurrence != null && resolvedUidIndexEntry.alteredInstances.some((ai) => ai.recurrenceId.getTime() === occurrenceTimeStamp)
 
-		return !dbEvents.progenitor && !hasMatchingAlteredInstance
+		return !resolvedUidIndexEntry.progenitor && !hasMatchingAlteredInstance
 	}
 }

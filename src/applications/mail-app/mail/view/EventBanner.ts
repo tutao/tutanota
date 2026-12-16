@@ -83,6 +83,7 @@ export function sendResponse(
 
 			const replyResult = await calendarInviteHandler.replyToEventInvitation(latestEvent, ownAttendee, status, previousMail, mailboxDetails, comment)
 			if (replyResult === ReplyResult.ReplySent) {
+				// update existing object to display the state in the ui of the EventBanner of the MailViewer immediately
 				ownAttendee.status = status
 			}
 			m.redraw()

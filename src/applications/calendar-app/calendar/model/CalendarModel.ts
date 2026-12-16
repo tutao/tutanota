@@ -1244,39 +1244,39 @@ export class CalendarModel {
 	}
 
 	/** process either a request for an existing progenitor or an existing altered instance.
-	 * @param dbTarget the uid entry containing the other events that are known to us that belong to this event series.
-	 * @param dbEvent the version of updateEvent stored on the server. must be identical to dbTarget.progenitor or one of dbTarget.alteredInstances
-	 * @param updateEvent the event that contains the new version of dbEvent. */
+	 * @param resolvedUidIndexEntry the uid entry containing the other events that are known to us that belong to this event series.
+	 * @param oldEvent the version of updateEvent stored on the server. must be identical to dbTarget.progenitor or one of dbTarget.alteredInstances
+	 * @param newEvent the event that contains the new version of dbEvent. */
 	public async processUpdateToCalendarEventFromIcs(
-		dbTarget: ResolvedUidIndexEntry,
-		dbEvent: CalendarEventInstance,
-		updateEvent: CalendarEvent,
+		resolvedUidIndexEntry: ResolvedUidIndexEntry,
+		oldEvent: CalendarEvent,
+		newEvent: CalendarEvent,
 	): Promise<void> {
 		const { repeatRuleWithExcludedAlteredInstances } = await import("../gui/eventeditor-model/CalendarEventWhenModel.js")
 		// some providers do not increment the sequence for all edit operations (like google when changing the summary)
 		// we'd rather apply the same update too often than miss some, and this enables us to update our own status easily
 		// without having to increment the sequence.
-		if (filterInt(dbEvent.sequence) > filterInt(updateEvent.sequence)) {
+		if (filterInt(oldEvent.sequence) > filterInt(newEvent.sequence)) {
 			console.log(TAG, "got update for outdated event version, ignoring.")
 			return
 		}
 
-		if (updateEvent.recurrenceId == null && updateEvent.repeatRule != null) {
+		if (newEvent.recurrenceId == null && newEvent.repeatRule != null) {
 			// the update is for a repeating progenitor. we need to exclude all known altered instances from its repeat rule.
-			const alteredInstances = dbTarget.alteredInstances.map((r) => r.recurrenceId)
-			if (dbEvent.repeatRule?._id) {
-				updateEvent.repeatRule._id = dbEvent.repeatRule?._id // ensures the progenitor's repeat rule gets updated instead of replaced
+			const alteredInstances = resolvedUidIndexEntry.alteredInstances.map((r) => r.recurrenceId)
+			if (oldEvent.repeatRule?._id) {
+				newEvent.repeatRule._id = oldEvent.repeatRule?._id // ensures the progenitor's repeat rule gets updated instead of replaced
 			}
-			updateEvent.repeatRule = repeatRuleWithExcludedAlteredInstances(updateEvent, alteredInstances, this.zone)
+			newEvent.repeatRule = repeatRuleWithExcludedAlteredInstances(newEvent, alteredInstances, this.zone)
 		}
-		const calendarEvent = await this.updateEventWithExternal(dbEvent, updateEvent)
+		const calendarEvent = await this.updateEventWithExternal(oldEvent, newEvent)
 
 		// If the update is for the altered occurrence, we do not need to update the progenitor, it already has the exclusion.
 		// If we get into this function we already have the altered occurrence in db.
 		// write the progenitor back to the uid index entry so that the subsequent updates from the same file get the updated instance
 
 		if (calendarEvent.recurrenceId == null) {
-			dbTarget.progenitor = calendarEvent as CalendarEventProgenitor
+			resolvedUidIndexEntry.progenitor = calendarEvent as CalendarEventProgenitor
 		}
 	}
 
