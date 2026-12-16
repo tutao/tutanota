@@ -1,7 +1,7 @@
 export default {
 	universal: {
 		companyName: "Tutao GmbH",
-		addressStreet: "Deisterstr. 17a",
+		addressStreet: "Hanomagstr. 9",
 		tutaEmail: "invoice@tutao.de",
 		tutaWebsite: "https://tuta.com",
 	},

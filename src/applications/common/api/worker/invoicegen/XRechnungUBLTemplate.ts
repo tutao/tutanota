@@ -52,7 +52,7 @@ export default {
 					<cbc:Name>Tutao GmbH</cbc:Name>
 				</cac:PartyName>
 				<cac:PostalAddress>
-					<cbc:StreetName>Deisterstraße 17a</cbc:StreetName>
+					<cbc:StreetName>Hanomagstraße 9</cbc:StreetName>
 					<cbc:CityName>Hannover</cbc:CityName>
 					<cbc:PostalZone>30449</cbc:PostalZone>
 					<cac:Country>
