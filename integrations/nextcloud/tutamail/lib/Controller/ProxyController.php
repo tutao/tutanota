@@ -227,6 +227,14 @@ class ProxyController extends Controller
 		$method = $this->request->getMethod();
 		$normalizedUrl = trim($targetUrl, '/');
 
+		// The allowlist patterns only anchor the start of the path, so a target like
+		// "remote.php/dav/files/alice/../../../index.php/..." would match and then be
+		// resolved by the HTTP client to an arbitrary endpoint. This must run before the
+		// origin check, since the login exemption below also only checks the prefix.
+		if (self::containsDotSegment($normalizedUrl)) {
+			throw new ForbiddenProxyPathException($method, $normalizedUrl);
+		}
+
         // We always proxy the login request so we could rewrite the user agent to "Tuta App".
         // Since the login flow can be initiated from the tutamail app inside nextcloud, we allow
         // to allow all origins.
@@ -245,6 +253,28 @@ class ProxyController extends Controller
 			}
 		}
         throw new ForbiddenProxyPathException($method, $normalizedUrl);
+	}
+
+	/**
+	 * Checks whether any path segment is "." or "..", also when repeatedly url encoded, e.g.
+	 * "%2e%2e" or "%252e%252e". Backslashes count as separators, as some servers treat them so.
+	 */
+	private static function containsDotSegment(string $path): bool
+	{
+		for ($i = 0; $i < 5; $i++) {
+		    // matches both / or \
+			$segments = preg_split('#[/\\\\]#', $path);
+			if (in_array('.', $segments, true) || in_array('..', $segments, true)) {
+				return true;
+			}
+			$decoded = rawurldecode($path);
+			if ($decoded === $path) {
+				return false;
+			}
+			$path = $decoded;
+		}
+		// path still changes after several rounds and should be rejected
+		return true;
 	}
 }
 

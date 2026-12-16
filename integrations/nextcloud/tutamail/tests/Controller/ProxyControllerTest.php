@@ -172,6 +172,66 @@ class ProxyControllerTest extends TestCase
         ];
 	}
 
+	// --- path traversal ---
+
+	#[DataProvider('traversalPathProvider')]
+	public function testProxyRejectsPathTraversal(string $method, string $path): void
+	{
+		$this->configureRequest($method, 'https://app.tuta.com');
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->expects($this->never())->method('newClient');
+		$controller = new ProxyController('tutamail', $this->request, $clientService, $this->urlGenerator);
+
+		$this->expectException(ForbiddenProxyPathException::class);
+		match ($method) {
+			'GET' => $controller->proxyGET($path),
+			'POST' => $controller->proxyPOST($path),
+			'PUT' => $controller->proxyPUT($path),
+			'OPTIONS' => $controller->handleCors($path),
+		};
+	}
+
+	public static function traversalPathProvider(): array
+	{
+		return [
+			'put after user'          => ['PUT', 'remote.php/dav/files/alice/../../../index.php/apps/x'],
+			'put trailing dotdot'     => ['PUT', 'remote.php/dav/files/alice/..'],
+			'put single dot'          => ['PUT', 'remote.php/dav/files/alice/./f'],
+			'put encoded'             => ['PUT', 'remote.php/dav/files/alice/%2e%2e/%2E%2E/f'],
+			'put mixed encoded'       => ['PUT', 'remote.php/dav/files/alice/.%2e/f'],
+			'put double encoded'      => ['PUT', 'remote.php/dav/files/alice/%252e%252e/f'],
+			'put encoded slash'       => ['PUT', 'remote.php/dav/files/alice/..%2f..%2ff'],
+			'put backslash'           => ['PUT', 'remote.php/dav/files/alice/..\\..\\f'],
+			'get after prefix'        => ['GET', 'ocs/v2.php/apps/tutamail/api/v1/version/../../../../../cloud/user'],
+			'post after prefix'       => ['POST', 'ocs/v2.php/apps/spreed/api/v4/room/../../../../../cloud/user'],
+			'post login'              => ['POST', 'index.php/login/v2/../../apps/x'],
+			'options after prefix'    => ['OPTIONS', 'remote.php/dav/files/alice/../../../index.php'],
+		];
+	}
+
+	public function testLoginOriginExemptionDoesNotApplyToTraversal(): void
+	{
+		$this->configureRequest('POST', 'https://evil.example');
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->expects($this->never())->method('newClient');
+		$controller = new ProxyController('tutamail', $this->request, $clientService, $this->urlGenerator);
+
+		$this->expectException(ForbiddenProxyPathException::class);
+		$controller->proxyPOST('index.php/login/v2/../../../remote.php/dav/files/alice/f');
+	}
+
+	public function testProxyPutAllowsDotsInsideSegments(): void
+	{
+		$this->configureRequest('PUT', 'https://app.tuta.com');
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->once())->method('request')->willReturn($this->stubJsonResponse('{}'));
+		$this->clientService->method('newClient')->willReturn($client);
+
+		$result = $this->controller->proxyPUT('remote.php/dav/files/alice/.config/my..file.tar.gz');
+
+		$this->assertSame(200, $result->getStatus());
+	}
+
 	// --- Origin allowlist ---
 
 	#[DataProvider('allowedOriginProvider')]
