@@ -13,11 +13,11 @@ import { isMailAddress } from "../../../ui/utils/FormatUtils"
 export class Socketeer {
 	private _server: Server | null = null
 	private _connection: Socket | null = null
-	private readonly _delayHandler: TimeoutSetter
+	private readonly _delayHandler: TimeoutSetter<unknown>
 	private readonly _net: NetExports
 	private readonly SOCKET_PATH: string
 
-	constructor(net: NetExports, app: App, delayHandler: TimeoutSetter = setTimeout) {
+	constructor(net: NetExports, app: App, delayHandler: TimeoutSetter<NodeJS.Timeout> = setTimeout) {
 		this._net = net
 		this._delayHandler = delayHandler
 		this.SOCKET_PATH = path.join(app.getPath("home"), ".cache", "tutadb.sock")

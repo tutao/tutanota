@@ -10,7 +10,7 @@ import {
 	Uint8ArrayArgument,
 	WebAssemblyArgument,
 } from "./WebAssemblyArgument"
-import { TypeChecks } from "../app-env/TsTypeChecks"
+import { TypeChecks } from "@tutao/lang-api"
 import { isNull, Nullable } from "@tutao/lang-api"
 
 /**

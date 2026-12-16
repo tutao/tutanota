@@ -1,6 +1,6 @@
 import { isNotNull, Nullable } from "@tutao/lang-api"
 
-export interface ErrorInfo {
+export type ErrorInfo = {
 	readonly name: Nullable<string>
 	readonly message: Nullable<string>
 	readonly stack: Nullable<string>
