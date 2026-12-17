@@ -1920,6 +1920,8 @@ pub struct Booking {
 	pub items: Vec<BookingItem>,
 	#[serde(rename = "2738")]
 	pub subscriptionReference: SubscriptionReference,
+	#[serde(rename = "3025")]
+	pub renewsAs: Option<BookingItem>,
 }
 
 impl Entity for Booking {

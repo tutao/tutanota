@@ -2834,6 +2834,7 @@ export type BookingParams = {
 
 	items: BookingItem[]
 	subscriptionReference: SubscriptionReference
+	renewsAs: null | BookingItem
 }
 
 export type Booking = {
@@ -2856,6 +2857,7 @@ export type Booking = {
 
 	items: BookingItem[]
 	subscriptionReference: SubscriptionReference
+	renewsAs: null | BookingItem
 
 	//== some entities have these and some don't
 
