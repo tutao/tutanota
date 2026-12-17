@@ -46,7 +46,8 @@ import {
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { reverse } from "../../misc/EnumUtils"
-import { idToElementId, OperationType } from "@tutao/meta"
+import { idToElementId, isSameId, OperationType } from "@tutao/meta"
+import { NotFoundError } from "@tutao/rest-client/error"
 import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export const enum UpgradeType {
@@ -386,14 +387,23 @@ export async function queryExternalSubscriptionOwnership(foreignKey: string | nu
 // ordered. This function returns true if we got a message from an external store and false otherwise
 export async function waitUntilCustomerInfoPlanTypeIsCorrect(expectedPlan: PlanType, customerId: Id): Promise<boolean> {
 	const timeout_ms = 60_000
-	const customer = await locator.entityClient.load(CustomerTypeRef, idToElementId(customerId), {
-		...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
-		cacheMode: CacheMode.WriteOnly,
-	})
-	const customerInfo = await locator.entityClient.load(CustomerInfoTypeRef, customer.customerInfo, {
-		...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
-		cacheMode: CacheMode.WriteOnly,
-	})
+	const options = { ...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS, cacheMode: CacheMode.WriteOnly }
+	const loadCustomer = () => locator.entityClient.load(CustomerTypeRef, idToElementId(customerId), options)
+
+	async function loadCustomerInfo(customer: Customer): Promise<CustomerInfo> {
+		try {
+			return await locator.entityClient.load(CustomerInfoTypeRef, customer.customerInfo, options)
+		} catch (error) {
+			if (!(error instanceof NotFoundError)) throw error
+			// The upgrade can move CustomerInfo to the paid list between the two requests.
+			const refreshed = await loadCustomer()
+			if (isSameId(refreshed.customerInfo, customer.customerInfo)) throw error
+			return locator.entityClient.load(CustomerInfoTypeRef, refreshed.customerInfo, options)
+		}
+	}
+
+	const customer = await loadCustomer()
+	const customerInfo = await loadCustomerInfo(customer)
 	if (expectedPlan === customerInfo.plan) {
 		// plan is already correct!
 		return true
@@ -407,14 +417,8 @@ export async function waitUntilCustomerInfoPlanTypeIsCorrect(expectedPlan: PlanT
 							if (isUpdateFor(customerInfo, update)) {
 								// since we're waiting for an account upgrade, the customerInfo moves between the free and the paid list.
 								// we need to load the customer to find the new location.
-								const customer = await locator.entityClient.load(CustomerTypeRef, idToElementId(customerId), {
-									...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
-									cacheMode: CacheMode.WriteOnly,
-								})
-								const newCustomerInfo = await locator.entityClient.load(CustomerInfoTypeRef, customer.customerInfo, {
-									...DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
-									cacheMode: CacheMode.WriteOnly,
-								})
+								const customer = await loadCustomer()
+								const newCustomerInfo = await loadCustomerInfo(customer)
 								if (expectedPlan === newCustomerInfo.plan) {
 									// plan is now correct!
 									console.log("external store upgrade listener succeeded for", customer.customerInfo)
