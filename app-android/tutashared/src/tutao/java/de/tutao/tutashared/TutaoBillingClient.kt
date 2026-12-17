@@ -9,6 +9,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.queryProductDetails
+import de.tutao.tutashared.error.MobilePaymentError
 import de.tutao.tutashared.ipc.MobilePaymentResult
 import de.tutao.tutashared.ipc.MobilePlanPrice
 import kotlinx.coroutines.CompletableDeferred
@@ -31,7 +32,7 @@ class TutaoBillingClient(val activity: Activity) {
 	private val googleBillingClient: BillingClient = makeBillingClient(activity, pendingPurchase)
 
 	init {
-		googleBillingClient.startConnection(BillingStateListener(initialized))
+		googleBillingClient.startConnection(BillingStateListener(initialized, googleBillingClient))
 	}
 
 	suspend fun waitForInit() {
@@ -77,6 +78,8 @@ class TutaoBillingClient(val activity: Activity) {
 		googleBillingClient.queryPurchasesAsync(params, TutaoPurchasesResponseListener { billingResult, purchases ->
 			if (billingResult.responseCode == BillingResponseCode.OK) {
 				result.complete(purchases)
+			} else if (billingResult.responseCode == BillingResponseCode.FEATURE_NOT_SUPPORTED) {
+				result.completeExceptionally(MobilePaymentError())
 			} else {
 				result.completeExceptionally(
 					IllegalStateException(
