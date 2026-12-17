@@ -12,6 +12,22 @@ type Transformation = { scale: number; transformOrigin: CoordinatePair; vertical
 const MIN_ZOOM_FACTOR: number = 0.001
 const MAX_ZOOM_FACTOR: number = 3
 
+// Apple considers that a press event is a long press after 500ms
+// Google considers after 400ms
+// https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer/1616423-minimumpressduration
+// https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/ViewConfiguration.java
+const LONG_PRESS_MIN_MS = 400
+
+/// double tap
+// Two consecutive taps are recognized as double tap if they occur within this time span
+const DOUBLE_TAP_TIME_MS = 350
+
+// the radius in which we recognize a second tap or single click (and not drag)
+const SAME_POSITION_RADIUS = 40
+
+// dragging below this threshold is not considered dragging, but noise
+const DRAG_THRESHOLD = 10
+
 /**
  * This class handles pinch of a given HTMLElement (zoomable) inside another HTMLElement (viewport). If that zoomable HTMLElement is zoomed in it is possible to drag it (with a new finger gesture)
  * up to the viewport borders.
@@ -39,13 +55,7 @@ export class PinchZoom {
 
 	/// provide the current state of the pinch zoom object for external access
 	private draggingOrZooming: boolean = false
-	private currentTouchStart: {
-		x: number
-		y: number
-		startTime: number
-	} = { x: 0, y: 0, startTime: 0 }
-	// dragging below this threshold is not considered dragging, but noise
-	static DRAG_THRESHOLD = 10
+	private currentTouchStart: CoordinatePair & { startTime: number } = { x: 0, y: 0, startTime: 0 }
 
 	/// zooming
 	private pinchTouchIDs: Set<number> = new Set<number>()
@@ -61,21 +71,7 @@ export class PinchZoom {
 	// null if there was no previous touch position related to dragging
 	private lastDragTouchPosition: CoordinatePair | null = null
 
-	// Apple considers that a press event is a long press after 500ms
-	// Google considers after 400ms
-	// https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer/1616423-minimumpressduration
-	// https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/ViewConfiguration.java
-	private readonly LONG_PRESS_MIN_MS = 400
-
-	/// double tap
-	// Two consecutive taps are recognized as double tap if they occur within this time span
-	private DOUBLE_TAP_TIME_MS = 350
-	// the radius in which we recognize a second tap or single click (and not drag)
-	private SAME_POSITION_RADIUS = 40
-	private lastDoubleTapTouchStart: {
-		x: number
-		y: number
-	} = { x: 0, y: 0 }
+	private lastDoubleTapTouchStart: CoordinatePair = { x: 0, y: 0 }
 	private firstTapTime = 0
 
 	// The element we are zooming (body of the iframe)
@@ -303,14 +299,11 @@ export class PinchZoom {
 		// this.viewport.style.height = px(this.getZoomableDimensionsUnscaled().height * this.zoomBounds.min)
 	}
 
-	// FIXME update comment
 	/**
-	 * Calculate the nw sessionTranslation and transformOrigin dependent on the new finger position for flawless zooming behavior.
-	 * Dependent on the new position of the fingers the sessionTranslation is calculated so that the transformOrigin is in the center of the touch points
-	 * The session translation is the offset by which the original/initial zoomable is moved inside the viewport in a non-scaled state, so that when scaling to the current scale factor (this.currentScale) at the
-	 * calculated transform origin we get the current position and size of the zoomable inside the viewport.
-	 * The transform origin is the position relative to the original/initial zoomable position (non-scaled) at which we need to zoom in so that we get the current  position and size of the zoomable inside the viewport (with applied session translation).
-	 * @param zoomPosition The position in which the user wants to zoom, i.e. the center between the two fingers. This position is relative to the screen coordinates.
+	 * Compute the new transformation
+	 * @param zoomPosition The position between the user's fingers from where the user is zooming in/out
+	 * @param newScale The new scale value (will be clamped between min/max scale)
+	 * @private
 	 */
 	private computeNewTransform(zoomPosition: CoordinatePair, newScale: number): Transformation {
 		const currentZoomable = this.zoomable.getBoundingClientRect()
@@ -418,8 +411,8 @@ export class PinchZoom {
 	private dragHandling(ev: TouchEvent) {
 		if (this.isZoomed() && this.lastDragTouchPosition) {
 			if (
-				Math.abs(ev.touches[0].clientX - this.currentTouchStart.x) >= PinchZoom.DRAG_THRESHOLD ||
-				Math.abs(ev.touches[0].clientY - this.currentTouchStart.y) >= PinchZoom.DRAG_THRESHOLD
+				Math.abs(ev.touches[0].clientX - this.currentTouchStart.x) >= DRAG_THRESHOLD ||
+				Math.abs(ev.touches[0].clientY - this.currentTouchStart.y) >= DRAG_THRESHOLD
 			) {
 				this.draggingOrZooming = true
 			}
@@ -438,7 +431,7 @@ export class PinchZoom {
 			//
 			// transformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
 			let newTransformOrigin = {
-				x: currentRect.x + delta.x, // zoom is never 1
+				x: currentRect.x + delta.x,
 				y: currentRect.y + delta.y,
 			}
 
@@ -480,9 +473,9 @@ export class PinchZoom {
 		event.preventDefault()
 
 		if (
-			now - this.firstTapTime < this.DOUBLE_TAP_TIME_MS &&
-			Math.abs(touch.clientX - this.lastDoubleTapTouchStart.x) < this.SAME_POSITION_RADIUS && // make sure that the double tap stays within the right radius
-			Math.abs(touch.clientY - this.lastDoubleTapTouchStart.y) < this.SAME_POSITION_RADIUS
+			now - this.firstTapTime < DOUBLE_TAP_TIME_MS &&
+			Math.abs(touch.clientX - this.lastDoubleTapTouchStart.x) < SAME_POSITION_RADIUS && // make sure that the double tap stays within the right radius
+			Math.abs(touch.clientY - this.lastDoubleTapTouchStart.y) < SAME_POSITION_RADIUS
 		) {
 			this.firstTapTime = 0
 			doubleClickAction(event)
@@ -490,17 +483,17 @@ export class PinchZoom {
 			setTimeout(() => {
 				if (
 					this.firstTapTime === now && // same touch, if a second tap was performed this condition is false
-					Math.abs(touch.clientX - this.currentTouchStart.x) < this.SAME_POSITION_RADIUS && // otherwise single fast drag is recognized as a click
-					Math.abs(touch.clientY - this.currentTouchStart.y) < this.SAME_POSITION_RADIUS
+					Math.abs(touch.clientX - this.currentTouchStart.x) < SAME_POSITION_RADIUS && // otherwise single fast drag is recognized as a click
+					Math.abs(touch.clientY - this.currentTouchStart.y) < SAME_POSITION_RADIUS
 				) {
 					// at this point we are sure that there is no second tap for a double tap
 
 					// We need to verify if it was a long press, so we don't clear the text selection in this case
-					if (now - this.currentTouchStart.startTime < this.LONG_PRESS_MIN_MS) window.getSelection()?.empty() // deselect any selected text
+					if (now - this.currentTouchStart.startTime < LONG_PRESS_MIN_MS) window.getSelection()?.empty() // deselect any selected text
 
 					singleClickAction(event, target)
 				}
-			}, this.DOUBLE_TAP_TIME_MS)
+			}, DOUBLE_TAP_TIME_MS)
 		}
 		this.lastDoubleTapTouchStart = this.currentTouchStart
 		this.firstTapTime = now

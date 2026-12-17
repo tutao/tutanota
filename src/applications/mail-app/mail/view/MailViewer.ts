@@ -81,8 +81,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 	private pinchZoomable: PinchZoom | null = null
 	private readonly shortcuts: Array<Shortcut>
 
-	private scrollDom: HTMLElement | null = null
-
 	private domBodyDeferred: DeferredObject<HTMLElement> = defer()
 	private domBody: HTMLElement | null = null
 
@@ -173,9 +171,6 @@ export class MailViewer implements Component<MailViewerAttrs> {
 					".flex-grow.scroll-x.pt-16.pb-16.border-radius-12" + (forceWhiteBackground ? ".bg-white.content-black" : ""),
 					{
 						class: responsiveCardHPadding(),
-						oncreate: (vnode) => {
-							this.scrollDom = vnode.dom as HTMLElement
-						},
 					},
 					this.renderMailBodySection(vnode.attrs),
 				),
@@ -500,10 +495,12 @@ export class MailViewer implements Component<MailViewerAttrs> {
 			iframeBody.style.position = "relative"
 			iframeBody.classList.add("fit-height")
 
+			// pinch-to-zoom handles these things on mobile
 			if (ClientDetectorSingleton.clientDetector.isDesktopDevice()) {
 				iframeBody.addEventListener("click", (event) => {
 					this.handleAnchorClick(event, event.target, false)
 				})
+				iframeBody.classList.add("scroll-x")
 			}
 
 			// Allow forms inside of mail bodies to be filled out without resulting in keystrokes being interpreted as shortcuts
