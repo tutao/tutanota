@@ -1236,7 +1236,7 @@ export default {
 		"login_action": "Anmelden",
 		"login_label": "Anmeldung",
 		"login_msg": "Einloggen ...",
-		"loginAbuseDetected_msg": "Ihr Account kann nicht mehr verwendet werden, da gegen die AGB von Tuta verstoßen wurde, z.B. indem Spam-E-Mails gesendet wurden.",
+		"loginAbuseDetected_msg": "Aufgrund eines Verstoßes gegen die Nutzungsbedingungen von Tuta wurde Ihre E-Mail-Funktionalität eingeschränkt. Weitere Informationen erhalten Sie unter appeals@tutao.de.",
 		"loginCredentials_label": "Zugangsdaten",
 		"loginFailed_msg": "Ungültige Zugangsdaten. Bitte versuchen Sie es erneut.",
 		"loginFailedOften_msg": "Es sind zu viele Login-Versuche fehlgeschlagen. Sie können sich spätestens nach einer Stunde wieder einloggen.",
@@ -2722,6 +2722,7 @@ export default {
 		"yourMessage_label": "Ihre Nachricht",
 		"zoomIn_action": "Hereinzoomen",
 		"zoomOut_action": "Herauszoomen",
-		"resubscribeDialog_msg": "Ihr Abonnement ändert sich ab heute zu Ihrem alten Plan: {plan} {period}.\n\nAlle Abo-Details werden Ihnen von Ihrem Abo-Anbieter (App Store oder Google Play) in den im Anschluss folgenden Pop-Up Fenster angezeigt.\n\nBitte lesen Sie diese sorgfältig durch, bevor Sie bestätigen."
+		"resubscribeDialog_msg": "Ihr Abonnement ändert sich ab heute zu Ihrem alten Plan: {plan} {period}.\n\nAlle Abo-Details werden Ihnen von Ihrem Abo-Anbieter (App Store oder Google Play) in den im Anschluss folgenden Pop-Up Fenster angezeigt.\n\nBitte lesen Sie diese sorgfältig durch, bevor Sie bestätigen.",
+		"loginAbuseDetectedAttachFile_msg": "Optional können Sie die E-Mail anhängen, die Sie zu senden versucht haben, um unsere Spam-Erkennung zu verbessern. Dies ist völlig freiwillig."
 	}
 }
