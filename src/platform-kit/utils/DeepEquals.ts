@@ -71,6 +71,12 @@ export function deepEqual(a: any, b: any): boolean {
 	return false
 }
 
+/**
+ * @TTranspileIgnore
+ * is only used by deepEquals, no way we are transpiling that
+ * and TypeMapper. But in TypeMapper it's much better if we have
+ * a typed value to represent json, then we wont need this
+ */
 export function compareRecords<K extends RecordKey, V>(
 	firstRecord: Record<NonNullable<K>, V>,
 	secondRecord: Record<NonNullable<K>, V>,
