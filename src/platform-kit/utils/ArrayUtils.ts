@@ -266,10 +266,6 @@ export function count<T>(theArray: ReadonlyArray<T>, pred: (e: T) => boolean): n
 	return theArray.reduce((acc, next) => (pred(next) ? ++acc : acc), 0)
 }
 
-export function addAll<T>(array: Array<T>, elements: Array<T>): void {
-	array.push(...elements)
-}
-
 export function removeAll<T>(array: Array<T>, elements: Array<T>): void {
 	for (const element of elements) {
 		remove(array, element)

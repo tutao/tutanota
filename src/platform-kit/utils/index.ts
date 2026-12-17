@@ -24,7 +24,6 @@ export {
 	findLast,
 	findLastIndex,
 	contains,
-	addAll,
 	removeAll,
 	groupByAndMapUniquely,
 	groupByAndMap,

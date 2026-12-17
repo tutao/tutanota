@@ -4,7 +4,6 @@ import { ContactModel } from "../../../common/contactsFunctionality/ContactModel
 import { ConfigurationDatabase } from "../../../common/api/worker/facades/lazy/ConfigurationDatabase.js"
 import stream from "mithril/stream"
 import {
-	addAll,
 	assertNonNull,
 	assertNotNull,
 	contains,
@@ -129,6 +128,7 @@ import { urlEncodeHtmlTags } from "../../../../ui/utils/FormatUtils"
 import { SETTINGS_PREFIX } from "../../../../ui/utils/RouteChange"
 import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
 import { DriveModel } from "../../../drive-app/drive/model/DriveModel"
+import { addAll } from "@tutao/lang-api"
 
 export const enum ContentBlockingStatus {
 	Block = "0",
