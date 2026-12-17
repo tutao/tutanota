@@ -1,14 +1,24 @@
 package de.tutao.tutashared
 
+import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingResult
 import de.tutao.tutashared.error.MobilePaymentError
 import kotlinx.coroutines.CompletableDeferred
 
-class BillingStateListener(private val initialized: CompletableDeferred<Unit>) : BillingClientStateListener {
+class BillingStateListener(
+	private val initialized: CompletableDeferred<Unit>,
+	private val billingClient: BillingClient,
+) : BillingClientStateListener {
 	override fun onBillingSetupFinished(billingResult: BillingResult) {
 		if (billingResult.responseCode == BillingResponseCode.OK) {
+			// We need to see suspended subscriptions to prevent a second purchase on the same Play account.
+			val support = billingClient.isFeatureSupported(BillingClient.FeatureType.INCLUDE_SUSPENDED_SUBSCRIPTIONS)
+			if (support.responseCode != BillingResponseCode.OK) {
+				initialized.completeExceptionally(MobilePaymentError())
+				return
+			}
 			println("billing connected!")
 			initialized.complete(Unit)
 		} else if (billingResult.responseCode == BillingResponseCode.BILLING_UNAVAILABLE) {
