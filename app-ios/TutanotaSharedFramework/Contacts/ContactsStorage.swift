@@ -3,7 +3,8 @@ import Foundation
 
 private let SAVED_CONTACTS: String = "SavedContacts"
 
-public final class ContactsStorage: AnyObject, Sendable {
+public final class ContactsStorage: AnyObject,  Sendable {
+
 	private let userPreferencesProvider: any UserPreferencesProvider
 
 	public init(_ userPreferencesProvider: any UserPreferencesProvider) { self.userPreferencesProvider = userPreferencesProvider }
@@ -19,4 +20,11 @@ public final class ContactsStorage: AnyObject, Sendable {
 		self.userPreferencesProvider.getDictionary(forKey: SAVED_CONTACTS) as? [String: Any] ?? [:]
 	}
 
+	public func getContactLists() -> [[StructuredContact]] {
+		getContactsDictionary()
+			.map({ (key: String, value: Any) in
+				let contacts = try! JSONDecoder().decode([StructuredContact].self, from: value as! Data)
+				return contacts
+			})
+	}
 }
