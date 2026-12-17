@@ -2720,3 +2720,4 @@ export type TranslationKeyType =
 	| "offlineDbError_msg"
 	| "editSpamRule_action"
 	| "emptyString_msg"
+	| "resubscribeDialog_msg"
