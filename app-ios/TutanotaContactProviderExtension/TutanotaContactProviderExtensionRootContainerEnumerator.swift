@@ -4,21 +4,31 @@
 //
 //  Created by Tutao GmbH on 24.11.26.
 //
+import Contacts
+import DictionaryCoding
 import ContactProvider
 import Foundation
 import OSLog
 import TutanotaSharedFramework
 
+
 class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumerator {
-	private let userDefaults: UserPreferencesProvider = UserPreferencesProviderImpl()
+
+	private let contactsStorage: ContactsStorage
 
 	private let logger = Logger(subsystem: "TutaContactProviderExtension", category: "ContactProvider")
+
+	init(_ contactsStorage: ContactsStorage) {
+		self.contactsStorage = contactsStorage
+	}
 
 	func configure(for domain: ContactProviderDomain) {
 		// TODO: If needed, configure your enumerator for the domain.
 	}
 
 	func enumerateContent(in page: ContactItemPage, for observer: ContactItemContentObserver) async {
+		let contactLists = contactsStorage.getContactLists()[0]
+		printLog("contact list is \(contactLists)")
 
 		// TODO: Get the database generation for the content enumeration. Will be used for the first call to enumerateChanges.
 		let generationMarker = (page == .initialPage) ? currentGenerationMarker() : page.generationMarker
@@ -27,8 +37,9 @@ class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumer
 			// TODO: Get your batch of items to enumerate.
 			let content = try fetchContent(startingAt: generationMarker, offset: page.offset, count: observer.suggestedPageSize)
 
+			let items = contactLists.map(makeContactItem(from:))
 			// Send the items to the observer.
-			observer.didEnumerate(content.items)
+			observer.didEnumerate(items)
 
 			if content.moreComing {
 				// More items need to be enumerated.
@@ -123,5 +134,120 @@ class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumer
 
 	func invalidate() async {
 		// TODO: Stop the enumeration and cleanup as the extension will be terminated.
+	}
+
+	func makeContactItem(from item: StructuredContact) -> ContactItem {
+		let contact: CNMutableContact = .init()
+
+		contact.givenName = item.firstName
+		contact.familyName = item.lastName
+		if let middleName = item.middleName {
+			contact.middleName = middleName
+		}
+		contact.namePrefix = item.title
+		if let nameSuffix = item.nameSuffix {
+			contact.nameSuffix = nameSuffix
+		}
+		if let phoneticGivenName = item.phoneticFirst {
+			contact.phoneticGivenName = phoneticGivenName
+		}
+		if let phoneticMiddleName = item.phoneticMiddle {
+			contact.phoneticMiddleName = phoneticMiddleName
+		}
+		if let phoneticFamilyName = item.phoneticLast {
+			contact.phoneticFamilyName = phoneticFamilyName
+		}
+		contact.nickname = item.nickname
+		contact.jobTitle = item.role
+		if let departmentName = item.department {
+			contact.departmentName = departmentName
+		}
+		contact.organizationName = item.company
+		contact.note = item.notes
+
+		if let iso = item.birthday {
+			// FIXME this doesn't seem to work for partial dates (e.g. year missing)
+			// FIXME use helper method from ContactsUtils instead (copy it here/move ContactsUtils to shared?)
+			let formatter = ISO8601DateFormatter()
+			formatter.formatOptions = [.withFullDate]
+			if let date = formatter.date(from: iso) {
+				// FIXME check this with the docs again, if we're using the correct calendar and getting the components correctly
+				contact.birthday = Calendar.current.dateComponents(
+					[.year, .month, .day],
+					from: date
+				)
+			}
+		}
+
+
+		contact.emailAddresses = item.mailAddresses.map {
+			// TODO extract this
+			let label = switch $0.type{
+				case ._private: CNLabelHome
+				case .work: CNLabelWork
+				case .other: CNLabelOther
+				default: $0.customTypeName
+			}
+
+			return .init(label: label, value: NSString(string: $0.address))
+		}
+
+		contact.phoneNumbers = item.phoneNumbers.map {
+			let label = switch $0.type{
+				case ._private: CNLabelHome
+				case .work: CNLabelWork
+				case .mobile: CNLabelPhoneNumberMobile
+				case .fax: CNLabelPhoneNumberOtherFax
+				case .other: CNLabelOther
+				default: $0.customTypeName
+			}
+
+			return .init(label: label, value: CNPhoneNumber(stringValue: $0.number))
+		}
+
+		contact.postalAddresses = item.addresses.map {
+			let label = switch $0.type{
+				case ._private: CNLabelHome
+				case .work: CNLabelWork
+				case .other: CNLabelOther
+				default: $0.customTypeName
+			}
+
+			// TODO: use proper fields when we have them
+			let address = CNMutablePostalAddress.init()
+			address.street = $0.address
+			return .init(label: label, value: address)
+		}
+
+
+		contact.contactRelations = item.relationships.map {
+			let label = switch $0.type{
+				case .parent: CNLabelContactRelationParent
+				case .brother: CNLabelContactRelationBrother
+				case .sister: CNLabelContactRelationSister
+				case .child: CNLabelContactRelationChild
+				case .friend: CNLabelContactRelationFriend
+				case .spouse: CNLabelContactRelationSpouse
+				case .partner: CNLabelContactRelationPartner
+				case .assistant: CNLabelContactRelationAssistant
+				case .manager: CNLabelContactRelationManager
+				case .other: CNLabelOther
+				default: $0.customTypeName
+			}
+
+			return .init(label: label, value: CNContactRelation(name: $0.customTypeName))
+		}
+
+		// contact.instantMessageAddresses
+		// contact.socialProfiles
+		// contact.dates
+		// contact.urlAddresses
+
+		let identifier: ContactItem.Identifier = .init(item.id!)
+
+		// Add the contact to the contactItems array.
+
+		return .contact(contact, identifier)
+
 	}
 }
