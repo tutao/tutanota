@@ -1,4 +1,5 @@
 import { findAndRemove, insertIntoSortedArray } from "./ArrayUtils.js"
+import { addAll } from "@tutao/lang-api"
 
 export type CompareFn<T> = (arg0: T, arg1: T) => number
 
@@ -45,8 +46,7 @@ export class SortedArray<T> {
 	}
 
 	insertAll(array: ReadonlyArray<T>): void {
-		this.contents.push(...array)
-
+		addAll(this.contents, array)
 		this.contents.sort(this.compareFn)
 	}
 

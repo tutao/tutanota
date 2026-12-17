@@ -1,5 +1,5 @@
 // TODO rename methods according to their JAVA counterparts (e.g. Uint8Array == bytes, Utf8Uint8Array == bytes...)
-import { Base64, Base64Ext, Base64Url, Hex, isNotNull, TypeChecks } from "@tutao/lang-api"
+import { Base64, Base64Ext, Base64Url, Hex, isNotNull, TsString, TypeChecks } from "@tutao/lang-api"
 import { isNull, Nullable } from "./Utils.js"
 
 export function uint8ArrayToArrayBuffer(uint8Array: Uint8Array<ArrayBuffer>): ArrayBuffer {
@@ -317,14 +317,14 @@ export function uint8ArrayToBase64(bytes: Uint8Array<ArrayBuffer>): Base64 {
 	if (bytes.length < 512) {
 		// Apply fails on big arrays fairly often. We tried it with 60000 but if you're already
 		// deep in the stack than we cannot allocate such a big argument array.
-		return btoa(String.fromCharCode(...bytes))
+		return btoa(TsString.fromUint8Array(bytes))
 	}
 
 	let binary = ""
 	const len = bytes.byteLength
 
 	for (let i = 0; i < len; i++) {
-		binary += String.fromCharCode(bytes[i])
+		binary += TsString.fromUtf16(bytes[i])
 	}
 
 	return btoa(binary)

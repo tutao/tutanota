@@ -1,3 +1,3 @@
-export function addAll<T>(array: Array<T>, elements: Array<T>): void {
+export function addAll<T>(array: Array<T>, elements: ReadonlyArray<T>): void {
 	array.push(...elements)
 }
