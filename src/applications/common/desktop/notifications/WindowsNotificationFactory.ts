@@ -1,8 +1,9 @@
 import type { Notifier } from "@indutny/simple-windows-notifications"
-import { assertNotNull, lazyNumberRange, noOp, takeFromMap } from "@tutao/utils"
+import { assertNotNull, LazyNumberRange, noOp, takeFromMap } from "@tutao/utils"
 import { TUTA_PROTOCOL_NOTIFICATION_ACTION } from "../DesktopUtils"
 import { Dismisser, NotificationFactory, NotificationParameters } from "./NotificationFactory"
 import { urlEncodeHtmlTags } from "../../../../ui/utils/FormatUtils"
+import { TsIterator } from "@tutao/lang-api"
 
 // Maximum notifications we are able to keep track of (to avoid excessive amounts of notifications leaking memory)
 const MAX_NOTIFICATIONS: number = 1000
@@ -25,7 +26,7 @@ interface WindowsNotification {
  * {@link createNotificationFactory} for this.
  */
 export class WindowsNotificationFactory implements NotificationFactory {
-	private readonly notificationIdGenerator: Generator<number>
+	private readonly notificationIdGenerator: TsIterator<number>
 
 	// VisibleForTesting
 	readonly _notifications: Map<string, WindowsNotification> = new Map()
@@ -36,7 +37,7 @@ export class WindowsNotificationFactory implements NotificationFactory {
 	) {
 		// We want the number ID generator to start at a timestamp times 1000, as this will prevent stale notifications from having any meaning
 		// when new notifications come in.
-		this.notificationIdGenerator = lazyNumberRange(this.startingId, Number.MAX_SAFE_INTEGER)
+		this.notificationIdGenerator = new LazyNumberRange(this.startingId, Number.MAX_SAFE_INTEGER)
 	}
 
 	isSupported(): boolean {

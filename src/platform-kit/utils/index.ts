@@ -1,7 +1,7 @@
 export {
 	concat,
 	numberRange,
-	lazyNumberRange,
+	LazyNumberRange,
 	arrayEquals,
 	arrayEqualsWithPredicate,
 	arrayHashSigned,

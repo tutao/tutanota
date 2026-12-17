@@ -16,7 +16,6 @@ import {
 	groupByAndMap,
 	groupByAndMapUniquely,
 	insertIntoSortedArray,
-	lazyNumberRange,
 	partition,
 	partitionAsync,
 	splitArrayAt,
@@ -24,6 +23,7 @@ import {
 	symmetricDifference,
 } from "../../../src/platform-kit/utils"
 import { comparePointer } from "../../../src/lang-api/common"
+import { LazyNumberRange } from "../../../src/platform-kit/utils/ArrayUtils"
 
 type ObjectWithId = {
 	v: number
@@ -901,12 +901,12 @@ o.spec("array utils", function () {
 
 	o.spec("lazyNumberRange", function () {
 		o.test("when non-empty range it yields all numbers", function () {
-			o.check(Array.from(lazyNumberRange(0, 5))).deepEquals([0, 1, 2, 3, 4])
+			o.check(Array.from(new LazyNumberRange(0, 5))).deepEquals([0, 1, 2, 3, 4])
 		})
 
 		o.test("when empty range it yields nothing", function () {
-			o.check(Array.from(lazyNumberRange(5, 0))).deepEquals([])
-			o.check(Array.from(lazyNumberRange(5, 5))).deepEquals([])
+			o.check(Array.from(new LazyNumberRange(5, 0))).deepEquals([])
+			o.check(Array.from(new LazyNumberRange(5, 5))).deepEquals([])
 		})
 	})
 

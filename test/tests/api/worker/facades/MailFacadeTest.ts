@@ -10,7 +10,7 @@ import { BlobFacade } from "../../../../../src/applications/common/api/worker/fa
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade"
 import { NativeFileApp } from "../../../../../src/app-kit/native-bridge/common/FileApp.js"
 import { LoginFacade } from "../../../../../src/platform-kit/base/facades/LoginFacade.js"
-import { downcast, lazyNumberRange } from "../../../../../src/platform-kit/utils"
+import { downcast } from "../../../../../src/platform-kit/utils"
 import { createTestEntity } from "../../../TestUtils.js"
 import { KeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/KeyLoaderFacade.js"
 import PublicEncryptionKeyProvider from "../../../../../src/platform-kit/base/base-crypto/PublicEncryptionKeyProvider.js"
@@ -21,10 +21,10 @@ import {
 	AesKey,
 	Bcrypt,
 	KeyEncryption,
+	KeyVersion,
 	random,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
-	KeyVersion,
 	VersionedEncryptedKey,
 } from "../../../../../src/platform-kit/crypto"
 import { RecipientsNotFoundError } from "../../../../../src/platform-kit/network/error/RecipientsNotFoundError"
@@ -66,6 +66,7 @@ import { InstanceKeyFacade } from "../../../../../src/platform-kit/base/base-cry
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
 import { InboxRuleModel } from "../../../../../src/applications/mail-app/mail/model/InboxRuleModel"
+import { LazyNumberRange } from "../../../../../src/platform-kit/utils/ArrayUtils"
 
 o.spec("MailFacade test", function () {
 	let facade: MailFacade
@@ -567,7 +568,7 @@ o.spec("MailFacade test", function () {
 				}),
 			})
 			const instanceSessionKeys: InstanceSessionKey[] = []
-			for (const attachmentIndex of lazyNumberRange(0, attachmentCount)) {
+			for (const attachmentIndex of new LazyNumberRange(0, attachmentCount)) {
 				const attachmentId = sessionKeyId(mailIndex, attachmentIndex)
 				const instanceSessionKey = createTestEntity(InstanceSessionKeyTypeRef, {
 					instanceId: attachmentId,

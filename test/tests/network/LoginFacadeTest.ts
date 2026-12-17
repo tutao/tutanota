@@ -67,7 +67,7 @@ import { InstanceKeyFacade } from "../../../src/platform-kit/base/base-crypto/In
 import { InstanceKeySharingRolloutAction } from "../../../src/platform-kit/base/base-crypto/InstanceKeySharingRolloutAction"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
-import { TsIterator } from "../../../src/lang-api/common"
+import { IteratorUtils } from "../../../src/lang-api/common"
 
 const { anything, argThat } = matchers
 
@@ -229,7 +229,7 @@ o.spec("LoginFacadeTest", function () {
 
 		eventBusClientMock = instance(EventBusClient)
 
-		when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([]))
+		when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(IteratorUtils.fromIterable([]))
 	})
 
 	o.spec("Creating new sessions", function () {
@@ -289,7 +289,7 @@ o.spec("LoginFacadeTest", function () {
 
 			o.spec("Rollouts are configured", function () {
 				o.test("AdminOrUserGroupKeyRotation rollout is configured", async function () {
-					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([RolloutType.AdminOrUserGroupKeyRotation]))
+					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(IteratorUtils.fromIterable([RolloutType.AdminOrUserGroupKeyRotation]))
 
 					await facade.createSession(login, passphrase, "client", SessionType.Persistent, null)
 					verify(
@@ -302,7 +302,7 @@ o.spec("LoginFacadeTest", function () {
 				})
 
 				o.test("OtherGroupKeyRotation rollout is configured", async function () {
-					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([RolloutType.OtherGroupKeyRotation]))
+					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(IteratorUtils.fromIterable([RolloutType.OtherGroupKeyRotation]))
 
 					await facade.createSession(login, passphrase, "client", SessionType.Persistent, null)
 					verify(
@@ -314,7 +314,7 @@ o.spec("LoginFacadeTest", function () {
 					verify(eventBusClientMock.connect(ConnectMode.Initial))
 				})
 				o.test("InstanceKeySharing rollout is configured", async function () {
-					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([RolloutType.InstanceKeySharing]))
+					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(IteratorUtils.fromIterable([RolloutType.InstanceKeySharing]))
 
 					await facade.createSession(login, passphrase, "client", SessionType.Persistent, null)
 					verify(

@@ -1,4 +1,4 @@
-import { TsIterable, TsIterator, TypeChecks } from "@tutao/lang-api"
+import { TsIterable, IteratorUtils, TypeChecks } from "@tutao/lang-api"
 
 /**
  * @file Vendored version of p-map: https://github.com/sindresorhus/p-map/
@@ -65,7 +65,7 @@ export async function promiseMap<Element, NewElement>(
 
 		const result: Array<NewElement> = []
 		const errors: Array<Error> = []
-		const iterator = TsIterator.fromIterable(iterable)
+		const iterator = IteratorUtils.fromIterable(iterable)
 		let isRejected = false
 		let isIterableDone = false
 		let resolvingCount = 0

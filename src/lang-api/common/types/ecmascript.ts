@@ -44,8 +44,11 @@ function tsStructuredClone<T>(arg: T): T {
 	return structuredClone(arg)
 }
 
-export type TsIterator<T> = Iterator<T, T, T>
 export type TsIterable<T> = Iterable<T, T, T>
+
+export interface TsIterator<T> {
+	next(): IteratorResult<T, T>
+}
 
 export const TsIterable = {
 	fromArray<T>(array: ReadonlyArray<T>): TsIterable<T> {
@@ -56,7 +59,7 @@ export const TsIterable = {
 	},
 }
 
-export const TsIterator = {
+export const IteratorUtils = {
 	fromIterable<T>(iterable: TsIterable<T>): TsIterator<T> {
 		return iterable[Symbol.iterator]()
 	},

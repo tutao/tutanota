@@ -1,6 +1,6 @@
 import { identity, isNotNull, neverNull, Nullable } from "./Utils.js"
 import { getFromMap } from "./MapUtils.js"
-import { comparePointer, Tuple } from "@tutao/lang-api"
+import { comparePointer, TsIterator, Tuple } from "@tutao/lang-api"
 
 export function concat(...arrays: ReadonlyArray<Uint8Array>): Uint8Array<ArrayBuffer> {
 	let length = arrays.reduce((previous, current) => previous + current.length, 0)
@@ -23,12 +23,23 @@ export function numberRange(min: number, max: number): Array<number> {
 /**
  * Create a generator for integer range in [min; max).
  */
-export function* lazyNumberRange(min: number, max: number): Generator<number> {
-	let current = min
+export class LazyNumberRange implements TsIterator<number> {
+	constructor(
+		private current: number,
+		private readonly max: number,
+	) {}
 
-	while (current < max) {
-		yield current
-		current++
+	next(): IteratorResult<number> {
+		const value = this.current++
+		const done = this.current > this.max
+		return { value, done } satisfies IteratorResult<number>
+	}
+
+	/**
+	 * @TTranspileIgnore
+	 */
+	[Symbol.iterator](): IterableIterator<number> {
+		return this
 	}
 }
 
