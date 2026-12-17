@@ -21,7 +21,7 @@ import { getFolderIconByType } from "../../mail/view/MailGuiUtils"
 import { MailboxMigrationSyncStatus, MailSetKind } from "../../../../entities/tutanota/Utils"
 import { elementIdPart, elementIdToId, GENERATED_MIN_ID, getElementId } from "@tutao/meta"
 import { showEditFolderDialog } from "../../mail/view/EditFolderDialog"
-import { getMailboxName } from "../../../common/mailFunctionality/SharedMailUtils"
+import { getMailboxName, isUserMailbox } from "../../../common/mailFunctionality/SharedMailUtils"
 import { showMigrationEditLabelDialog } from "../../mail/view/EditLabelDialog"
 import { ImportResult, InitializeMigrationParams } from "../../workerUtils/migration/MailboxImporter"
 import { MigrationErrorCause } from "../../../common/api/common/error/MigrationError"
@@ -450,7 +450,7 @@ export class MigrationSummaryPageAttrs implements WizardPageAttrs<MigrationData>
 			return Promise.resolve(false)
 		}
 		const mailboxMigrationController = mailLocator.getMailboxMigrationController()
-		const isSharedMailbox = mailboxMigrationController.selectedMailBoxDetail?.mailGroup.adminGroupEncGKey !== null
+		const isSharedMailbox = mailboxMigrationController.selectedMailBoxDetail !== null && !isUserMailbox(mailboxMigrationController.selectedMailBoxDetail)
 		const imapConfiguration =
 			this.data.provider === MigrationProvider.Other
 				? createMailboxMigrationImapConfiguration({
