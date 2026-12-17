@@ -95,7 +95,6 @@ import { UserError } from "../api/main/UserError.js"
 import { getSenderName } from "../misc/MailboxPropertiesUtils.js"
 import { RecipientNotResolvedError } from "../../../platform-kit/network/error/RecipientNotResolvedError.js"
 import { RecipientsNotFoundError } from "../../../platform-kit/network/error/RecipientsNotFoundError.js"
-import { checkApprovalStatus } from "../misc/LoginUtils.js"
 import { FileNotFoundError } from "../api/common/error/FileNotFoundError.js"
 import { MailBodyTooLargeError } from "../api/common/error/MailBodyTooLargeError.js"
 import { MailboxDetail, MailboxModel } from "./MailboxModel.js"
@@ -113,6 +112,11 @@ import { createApprovalMail } from "@tutao/entities/monitor"
 import { type EmailSignature } from "../../mail-app/mail/signature/Signature"
 import { cleanMailAddress, isMailAddress } from "../../../ui/utils/FormatUtils"
 import { DriveModel } from "../../drive-app/drive/model/DriveModel"
+import { CacheMode } from "../../../platform-kit/instance-pipeline/RestClientOptions"
+import { Dialog, DialogType } from "../../../ui/base/Dialog"
+import { checkApprovalStatus } from "../misc/LoginUtils"
+import m, { Children } from "mithril"
+import { Button, ButtonType } from "../../../ui/base/Button"
 
 EnvProvider.assertMainOrNode()
 
@@ -1132,6 +1136,14 @@ export class SendMailModel {
 			}
 		}
 
+		let oldApprovalStatus = ApprovalStatus.REGISTRATION_APPROVED
+		if (this.logins.getUserController().isInternalUser()) {
+			const { getCustomerApprovalStatus } = await import("../subscription/utils/SubscriptionUtils")
+			// external users are not authorized to load the customer
+			const customer = await this.logins.getUserController().reloadCustomer(CacheMode.ReadOnly)
+			oldApprovalStatus = getCustomerApprovalStatus(customer)
+		}
+
 		const sendPromise = asyncSend()
 
 		return waitHandler(this.getWaitMessage(), sendPromise)
@@ -1168,15 +1180,43 @@ export class SendMailModel {
 				}),
 			)
 			.catch(
-				ofClass(AccessBlockedError, (e) => {
-					// special case: the approval status is set to SpamSender, but the update has not been received yet, so use SpamSender as default
-					return checkApprovalStatus(this.logins, true, ApprovalStatus.SPAM_SENDER).then(() => {
+				ofClass(AccessBlockedError, async (e) => {
+					if (oldApprovalStatus === ApprovalStatus.REGISTRATION_APPROVED) {
+						// we were JUST blocked, most likely becaus the mail looks like spam.
+						let dialog = new Dialog(DialogType.Alert, {
+							view(): Children {
+								return [
+									m(
+										".dialog-max-height.dialog-contentButtonsBottom.text-break.text-prewrap.selectable.scroll",
+										{
+											"data-testid": "loginAbuseDetectedDialog_msg",
+										},
+										[
+											m(".text-break.selectable", lang.getTranslationText("loginAbuseDetected_msg")),
+											m(".text-break.selectable.mt-8", lang.getTranslationText("loginAbuseDetectedDialog_msg")),
+										],
+									),
+									m(
+										".flex-center.dialog-buttons",
+										m(Button, {
+											label: "ok_action",
+											click: () => dialog.close(),
+											type: ButtonType.Primary,
+										}),
+									),
+								]
+							},
+						})
+						dialog.show()
 						console.log("could not send mail (blocked access)", e)
-						return {
-							success: false,
-							sendJob: null,
-						}
-					})
+						await new Promise<void>((resolve) => dialog.setCloseHandler(resolve))
+					} else {
+						await checkApprovalStatus(this.logins, true)
+					}
+					return {
+						success: false,
+						sendJob: null,
+					}
 				}),
 			)
 			.catch(

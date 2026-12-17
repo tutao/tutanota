@@ -2721,3 +2721,4 @@ export type TranslationKeyType =
 	| "editSpamRule_action"
 	| "emptyString_msg"
 	| "resubscribeDialog_msg"
+	| "loginAbuseDetectedDialog_msg"
