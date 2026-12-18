@@ -680,7 +680,7 @@ export default {
 		"driveLoadFailed_msg": "Tuta Drive konnte nicht geladen werden",
 		"driveNotEmpty_msg": "Ihr Drive enthält noch Dateien oder Ordner. Bitte entfernen Sie diese zuerst.",
 		"driveNotEnabled_msg": "Tuta Drive ist für dieses Konto nicht aktiviert",
-		"driveOpenBeta_label": "Tuta Drive ist in Open Beta",
+		"driveOpenBeta_label": "Drive ist in Open Beta",
 		"driveOpenBetaEnroll_label": "Ihr privater Cloud-Speicher ist hier!",
 		"driveOpenBetaFeedback_label": "Sie haben ein Problem entdeckt oder haben eine Idee? Wir freuen uns, von Ihnen zu hören!",
 		"driveRequiresAcknowledgement1_msg": "Willkommen zu Tuta Drive in Open Beta.",
