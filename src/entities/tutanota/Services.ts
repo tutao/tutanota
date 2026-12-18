@@ -66,6 +66,8 @@ import { SendDraftData, SendDraftDataTypeRef } from "./TypeRefs.js"
 import { SendDraftReturn, SendDraftReturnTypeRef } from "./TypeRefs.js"
 import { SendDraftDeleteIn, SendDraftDeleteInTypeRef } from "./TypeRefs.js"
 import { SimpleMoveMailPostIn, SimpleMoveMailPostInTypeRef } from "./TypeRefs.js"
+import { SmtpTokenPostIn, SmtpTokenPostInTypeRef } from "./TypeRefs.js"
+import { SmtpTokenDeleteIn, SmtpTokenDeleteInTypeRef } from "./TypeRefs.js"
 import { TranslationGetIn, TranslationGetInTypeRef } from "./TypeRefs.js"
 import { TranslationGetOut, TranslationGetOutTypeRef } from "./TypeRefs.js"
 import { UnreadMailStatePostIn, UnreadMailStatePostInTypeRef } from "./TypeRefs.js"
@@ -354,6 +356,14 @@ export const SimpleMoveMailService_POST = new PostService<SimpleMoveMailPostIn, 
 	"SimpleMoveMailService",
 	SimpleMoveMailPostInTypeRef,
 	MoveMailPostOutTypeRef,
+)
+
+export const SmtpTokenService_POST = new PostService<SmtpTokenPostIn, NullEntity>("tutanota", "SmtpTokenService", SmtpTokenPostInTypeRef, NullEntityTypeRef)
+export const SmtpTokenService_DELETE = new DeleteService<SmtpTokenDeleteIn, NullEntity>(
+	"tutanota",
+	"SmtpTokenService",
+	SmtpTokenDeleteInTypeRef,
+	NullEntityTypeRef,
 )
 
 export const TemplateGroupService_POST = new PostService<UserAreaGroupPostData, CreateGroupPostReturn>(
