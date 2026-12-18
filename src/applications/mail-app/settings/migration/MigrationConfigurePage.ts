@@ -29,7 +29,7 @@ import { Dialog } from "../../../../ui/base/Dialog"
 import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { Checkbox } from "../../../../ui/base/Checkbox"
-import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { FolderSystem } from "../../../common/api/common/mail/FolderSystem"
 import { locator } from "../../../common/api/main/CommonLocator"
 import { HoverInfo } from "../../../../ui/base/HoverInfo"
@@ -87,7 +87,7 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 		m.redraw()
 	}
 
-	private updateMigrationCredentials(migrationData: MigrationData, migrationCredentials: MigrationCredentials) {
+	private updateMigrationCredentials(migrationData: MigrationData, migrationCredentials: MigrationCredential) {
 		migrationData.imapHost = migrationCredentials.host
 		migrationData.imapPort = migrationCredentials.port
 		migrationData.username = migrationCredentials.username
@@ -98,7 +98,7 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 	}
 
 	private getMigrationCredentials(migrationData: MigrationData) {
-		const migrationCredentials: MigrationCredentials = {
+		const migrationCredentials: MigrationCredential = {
 			host: migrationData.imapHost,
 			port: migrationData.imapPort,
 			username: migrationData.username,

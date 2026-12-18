@@ -1,5 +1,5 @@
 import { MigrationMailbox } from "../../api/common/utils/migrationImportUtils/MigrationMailbox"
-import { MigrationCredentials, MigrationSyncContext } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential, MigrationSyncContext } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationSyncSession } from "./MigrationSyncSession"
 import { getMigrationFetchMethod, MigrationFetchMethod } from "../../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationSyncSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
@@ -20,8 +20,8 @@ export class DesktopMigrationSyncSystemFacade implements MigrationSyncSystemFaca
 		await this.stopSync(mailboxMigrationSyncId)
 		const idKey = mailboxMigrationSyncId.join("/")
 		const migrationFetchMethod = getMigrationFetchMethod(
-			migrationSyncContext.migrationCredentials.provider,
-			migrationSyncContext.migrationCredentials.isLegacy,
+			migrationSyncContext.migrationCredential.provider,
+			migrationSyncContext.migrationCredential.isLegacy,
 		)
 		const sync = this.migrationSyncFactory(mailboxMigrationSyncId, migrationFetchMethod)
 		this.activeSyncs.set(idKey, sync)
@@ -29,9 +29,9 @@ export class DesktopMigrationSyncSystemFacade implements MigrationSyncSystemFaca
 		return sync.startSync(migrationSyncContext)
 	}
 
-	async getMigrationMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]> {
-		const migrationFetchMethod = getMigrationFetchMethod(migrationCredentials.provider, migrationCredentials.isLegacy)
-		return await this.migrationInitFolderSyncFactory(migrationFetchMethod).getMigrationMailboxes(migrationCredentials)
+	async getMigrationMailboxes(migrationCredential: MigrationCredential): Promise<MigrationMailbox[]> {
+		const migrationFetchMethod = getMigrationFetchMethod(migrationCredential.provider, migrationCredential.isLegacy)
+		return await this.migrationInitFolderSyncFactory(migrationFetchMethod).getMigrationMailboxes(migrationCredential)
 	}
 
 	async stopSync(mailboxMigrationSyncId: IdTuple): Promise<void> {

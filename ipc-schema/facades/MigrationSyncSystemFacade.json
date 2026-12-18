@@ -21,7 +21,7 @@
 			"doc": "Fetches the folders from the Migration server, to be used for the folder mapping step",
 			"arg": [
 				{
-					"migrationCredentials": "MigrationCredentials"
+					"migrationCredential": "MigrationCredential"
 				}
 			],
 			"ret": "List<MigrationMailbox>"
