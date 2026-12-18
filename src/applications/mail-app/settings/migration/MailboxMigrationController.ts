@@ -199,7 +199,7 @@ export class MailboxMigrationController {
 		try {
 			return await this.mailboxImporter.continueImport(mailboxMigrationSyncStateId, isForceRetry)
 		} catch (e) {
-			console.log(`failed to continue migration sync for mailboxMigrationSyncState: ${mailboxMigrationSyncStateId}`, e)
+			console.log(`failed to continue migration sync for mailboxMigrationSyncState: ${mailboxMigrationSyncStateId}, message: ${e.message}`)
 
 			if (this.migrationErrorHandler.isAuthError(e) && retryAttempts < 1) {
 				await this.pauseImport(mailboxMigrationSyncStateId)

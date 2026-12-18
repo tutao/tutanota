@@ -126,7 +126,7 @@ export class MigrationErrorHandler {
 		migrationCredentials?: MigrationCredential,
 		mailboxMigrationSyncStateId?: IdTuple,
 	): Promise<MigrationErrorHandlerResult> {
-		console.error("migration error occurred", migrationError)
+		console.error(`migration error occurred, cause: ${migrationError.data.cause}, code: ${migrationError.data.code}, message: ${migrationError.message}`)
 
 		const readableMigrationError = migrationErrorToReadableMigrationError(migrationError)
 		if (this.isAuthError(migrationError) && mailboxMigrationSyncStateId) {
