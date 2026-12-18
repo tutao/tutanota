@@ -32,7 +32,6 @@ import { DownloadPostProcessing, DownloadReturn, FileController, handleDownloadE
 import { DomRectReadOnlyPolyfilled, Dropdown, DropdownChildAttrs } from "../../../../ui/base/Dropdown.js"
 import { modal } from "../../../../ui/base/Modal.js"
 import { ConversationViewModel } from "./ConversationViewModel.js"
-import { DRAG_THRESHOLD } from "../../../../ui/PinchZoom.js"
 import { InlineImageReference, InlineImages } from "../../../common/mailFunctionality/inlineImagesUtils.js"
 import { MailModel, MoveMode } from "../model/MailModel.js"
 import { isTutaTeamMail } from "../../../common/mailFunctionality/SharedMailUtils.js"
@@ -55,7 +54,7 @@ import { showSnackBar } from "../../../../ui/base/SnackBar"
 import { UndoModel } from "../../UndoModel"
 import { FolderSystem, IndentedMailSet } from "../../../common/api/common/mail/FolderSystem"
 import { computeColor, rgbToHSL } from "../../../../ui/base/Color"
-import { getDetachedDropdownBounds } from "../../../../ui/base/GuiUtils"
+import { DOUBLE_TAP_MAXIMUM_DISTANCE_PX, getDetachedDropdownBounds } from "../../../../ui/base/GuiUtils"
 import { DownloadListener, TransferProgressDispatcher } from "../../../common/api/main/TransferProgressDispatcher"
 import stream from "mithril/stream"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
@@ -522,7 +521,10 @@ export function replaceCidsWithInlineImages(
 						const touch = e.touches[0]
 						if (!touch || !startCoords || !timeoutId) return
 
-						if (Math.abs(touch.clientX - startCoords.x) > DRAG_THRESHOLD || Math.abs(touch.clientY - startCoords.y) > DRAG_THRESHOLD) {
+						if (
+							Math.abs(touch.clientX - startCoords.x) > DOUBLE_TAP_MAXIMUM_DISTANCE_PX ||
+							Math.abs(touch.clientY - startCoords.y) > DOUBLE_TAP_MAXIMUM_DISTANCE_PX
+						) {
 							clearTimeout(timeoutId)
 							timeoutId = null
 						}

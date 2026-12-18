@@ -1,33 +1,17 @@
 import { assertNotNull, clamp, createResizeObserver } from "@tutao/utils"
 import { px } from "./size"
+import { CoordinatePair, DOUBLE_TAP_MAXIMUM_DISTANCE_PX, DOUBLE_TAP_TIME_MS, DRAG_THRESHOLD_PIXELS, LONG_PRESS_MIN_MS } from "./base/GuiUtils"
 
-type CoordinatePair = {
-	x: number
-	y: number
+interface Transformation {
+	scale: number
+	transformOrigin: CoordinatePair
+	verticalTransformAllowed: boolean
+	horizontalTransformAllowed: boolean
 }
-
-type Transformation = { scale: number; transformOrigin: CoordinatePair; verticalTransformAllowed: boolean; horizontalTransformAllowed: boolean }
 
 // we don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
 const MIN_ZOOM_FACTOR: number = 0.001
 const MAX_ZOOM_FACTOR: number = 3
-
-// Apple considers that a press event is a long press after 500ms
-// Google considers after 400ms
-// https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer/1616423-minimumpressduration
-// https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/ViewConfiguration.java
-const LONG_PRESS_MIN_MS = 400
-
-/// double tap
-// Two consecutive taps are recognized as double tap if they occur within this time span
-const DOUBLE_TAP_TIME_MS = 350
-
-// the radius in which we recognize a second tap or single click (and not drag)
-const SAME_POSITION_RADIUS = 40
-
-// dragging below this threshold is not considered dragging, but noise
-// FIXME: Refactor to something like a touch constants file or something
-export const DRAG_THRESHOLD = 10
 
 /**
  * This class handles pinch of a given HTMLElement (zoomable) inside another HTMLElement (viewport). If that zoomable HTMLElement is zoomed in it is possible to drag it (with a new finger gesture)
@@ -412,8 +396,8 @@ export class PinchZoom {
 	private dragHandling(ev: TouchEvent) {
 		if (this.isZoomed() && this.lastDragTouchPosition) {
 			if (
-				Math.abs(ev.touches[0].clientX - this.currentTouchStart.x) >= DRAG_THRESHOLD ||
-				Math.abs(ev.touches[0].clientY - this.currentTouchStart.y) >= DRAG_THRESHOLD
+				Math.abs(ev.touches[0].clientX - this.currentTouchStart.x) >= DRAG_THRESHOLD_PIXELS ||
+				Math.abs(ev.touches[0].clientY - this.currentTouchStart.y) >= DRAG_THRESHOLD_PIXELS
 			) {
 				this.draggingOrZooming = true
 			}
@@ -444,8 +428,6 @@ export class PinchZoom {
 				this.scrollable.style.overflowY = "hidden"
 			} else {
 				this.scrollable.style.overflowY = ""
-				// this.scrollable.scrollTop -= delta.y
-				// ev.preventDefault() // should prevent the default behavior of the parent elements (e.g. scrolling)
 			}
 
 			this.update(transformation)
@@ -475,8 +457,8 @@ export class PinchZoom {
 
 		if (
 			now - this.firstTapTime < DOUBLE_TAP_TIME_MS &&
-			Math.abs(touch.clientX - this.lastDoubleTapTouchStart.x) < SAME_POSITION_RADIUS && // make sure that the double tap stays within the right radius
-			Math.abs(touch.clientY - this.lastDoubleTapTouchStart.y) < SAME_POSITION_RADIUS
+			Math.abs(touch.clientX - this.lastDoubleTapTouchStart.x) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX && // make sure that the double tap stays within the right radius
+			Math.abs(touch.clientY - this.lastDoubleTapTouchStart.y) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX
 		) {
 			this.firstTapTime = 0
 			doubleClickAction(event)
@@ -484,8 +466,8 @@ export class PinchZoom {
 			setTimeout(() => {
 				if (
 					this.firstTapTime === now && // same touch, if a second tap was performed this condition is false
-					Math.abs(touch.clientX - this.currentTouchStart.x) < SAME_POSITION_RADIUS && // otherwise single fast drag is recognized as a click
-					Math.abs(touch.clientY - this.currentTouchStart.y) < SAME_POSITION_RADIUS
+					Math.abs(touch.clientX - this.currentTouchStart.x) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX && // otherwise single fast drag is recognized as a click
+					Math.abs(touch.clientY - this.currentTouchStart.y) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX
 				) {
 					// at this point we are sure that there is no second tap for a double tap
 
