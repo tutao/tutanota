@@ -1,5 +1,4 @@
 import { Tuple } from "./primitives"
-import { downcast } from "../functional"
 
 export const TsMath = {
 	pow(base: number, raise: number): number {
@@ -8,11 +7,7 @@ export const TsMath = {
 }
 
 export type TimeoutId = ReturnType<typeof setTimeout>
-export class TsRecord {
-	public static empty<K extends string | number, V>(): Record<K, V> {
-		return downcast<Record<K, V>>({})
-	}
-}
+
 export const TsDate = Date
 
 export const TsObject = {

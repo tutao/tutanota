@@ -9,7 +9,7 @@ export const enum IntegrationPlatform {
 	Nextcloud = "Nextcloud",
 }
 
-export type DomainConfigMap = Record<string, DomainConfig>
+export type DomainConfigMap = ReadonlyMap<string, DomainConfig>
 export type EnvType = {
 	staticUrl: Nullable<string> // if null the url from the browser is used
 	mode: Mode
@@ -310,7 +310,14 @@ export class EnvProviderSingleton {
 	private static _envProvider: Nullable<EnvProvider> = null
 	public static get envProvider(): EnvProvider {
 		if (isNull(EnvProviderSingleton._envProvider)) {
-			EnvProviderSingleton._envProvider = new EnvProvider(assertNotNull(globalThis.env, "global env is not yet defined"))
+			const globalEnv = globalThis.env
+			const domainConfigRecord = globalEnv.domainConfigs
+			globalEnv.domainConfigs = new Map()
+			for (const [name, config] of Object.entries(domainConfigRecord)) {
+				globalEnv.domainConfigs.set(name, config)
+			}
+
+			EnvProviderSingleton._envProvider = new EnvProvider(assertNotNull(globalEnv, "global env is not yet defined"))
 		}
 		return EnvProviderSingleton._envProvider
 	}

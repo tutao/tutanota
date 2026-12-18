@@ -1,4 +1,4 @@
-import { mapObject } from "../../platform-kit/utils"
+import { mapObject } from "@tutao/utils"
 import { SqlType, SqlValue, TaggedSqlValue } from "./Types"
 
 export function tagSqlObject(params: Record<string, SqlValue>): Record<string, TaggedSqlValue> {

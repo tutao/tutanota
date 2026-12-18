@@ -1,4 +1,4 @@
-import { assert, downcast, isNotNull, Nullable, TsRecord, Tuple, TypeChecks } from "@tutao/lang-api"
+import { assert, downcast, isNotNull, Nullable, Tuple, TypeChecks } from "@tutao/lang-api"
 
 export {
 	TypeChecks,
@@ -204,8 +204,12 @@ export function mapNullable<T, U>(val: Nullable<T>, action: (arg0: NonNullable<T
 	return null
 }
 
+/**
+ * @TTranspileIgnore is only used from SqlValue,
+ * But SqlValue should no longer be represented by record but by a Map<> or something more strongly typed
+ */
 export function mapObject<V, R>(mapper: (arg0: V) => R, obj: Record<string, V>): Record<string, R> {
-	const newObj: Record<string, R> = TsRecord.empty()
+	const newObj: Record<string, R> = {}
 
 	for (const keyAndValue of Object.entries(obj)) {
 		const [key, value] = keyAndValue
