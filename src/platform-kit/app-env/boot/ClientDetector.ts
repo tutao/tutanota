@@ -12,6 +12,13 @@ export class ClientDetector {
 	public readonly browser: BrowserType
 	public readonly device: DeviceType
 
+	readonly appTypeToString: Record<AppType, string> = Object.freeze({
+		[AppType.Integrated]: "Integrated",
+		[AppType.Mail]: "Mail",
+		[AppType.Calendar]: "Calendar",
+		[AppType.Drive]: "Drive",
+	})
+
 	public constructor(
 		public readonly envProvider: Readonly<EnvProvider>,
 		private readonly userAgent: string,
@@ -223,7 +230,7 @@ export class ClientDetector {
 				if (this.appType === AppType.Integrated) {
 					throw new ProgrammingError("AppType.Integrated is not allowed for mobile apps")
 				}
-				const appType: string = this.appType === AppType.Mail ? "Mail" : "Calendar"
+				const appType: string = this.appTypeToString[this.appType]
 				return `${this.device} ${appType} App`
 			}
 			case Mode.Browser:
