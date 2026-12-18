@@ -930,7 +930,7 @@ import("../../ui/translations/en.js")
 					// getCurrentDomainConfig() takes env.staticUrl into account but we actually don't care about it in this case.
 					// Scenario when it can differ: local desktop client which opens webauthn window and that window is also built with the static URL because
 					// it is the same client build.
-					const domainConfig = mailLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
+					const domainConfig = EnvProvider.getDomainConfigForHostname(location.hostname, location.protocol, location.port)
 					const creds = navigator.credentials
 					return new NativeWebauthnView(new BrowserWebauthn(creds, domainConfig), new WebauthnNativeBridge())
 				},
@@ -952,7 +952,7 @@ import("../../ui/translations/en.js")
 						const { MobileWebauthnView } = await import("../common/login/MobileWebauthnView.js")
 						const { BrowserWebauthn } = await import("../common/misc/2fa/webauthn/BrowserWebauthn.js")
 						// see /webauthn view resolver for the explanation
-						const domainConfig = mailLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
+						const domainConfig = EnvProvider.getDomainConfigForHostname(location.hostname, location.protocol, location.port)
 						return {
 							component: MobileWebauthnView,
 							cache: {
@@ -1008,7 +1008,7 @@ import("../../ui/translations/en.js")
 			const { exposeNativeInterface } = await import("../common/api/common/ExposeNativeInterface.js")
 			mailLocator.logins.addPostLoginAction(async () => exposeNativeInterface(mailLocator.native).postLoginActions)
 		}
-		const domainConfig = mailLocator.domainConfigProvider().getCurrentDomainConfig()
+		const domainConfig = EnvProviderSingleton.envProvider.activeDomainConfig
 		const serviceworker = await import("../common/serviceworker/ServiceWorkerClient.js")
 		serviceworker.init(domainConfig)
 

@@ -107,7 +107,7 @@ export class SupportTutaPage implements Component<SupportTutaPageAttrs> {
 				langKey: "donate_action",
 				onClick: () => {
 					this.dialog?.close()
-					WindowFacadeSingleton.windowFacade.openLink(`${locator.domainConfigProvider().getCurrentDomainConfig().websiteBaseUrl}/community#donate`)
+					WindowFacadeSingleton.windowFacade.openLink(`${EnvProviderSingleton.envProvider.activeDomainConfig.websiteBaseUrl}/community#donate`)
 				},
 			}
 		} else if (this.currentPlan === PlanType.Revolutionary || LegacyPrivatePlans.includes(neverNull(this.currentPlan))) {

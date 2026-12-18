@@ -5,9 +5,9 @@ import { AppHeaderAttrs } from "../../../ui/Header.js"
 import { LoginController } from "../api/main/LoginController.js"
 import { EntityUpdateData } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { EventController } from "../api/main/EventController"
-import { DomainConfigProvider } from "../api/common/DomainConfigProvider"
 import { SettingsFolder } from "./SettingsFolder"
 import { Translation } from "../../../ui/utils/LanguageViewModel"
+import { DomainConfig } from "@tutao/app-env"
 
 /** UI component shown in the second column of settings. */
 export interface UpdatableSettingsViewer extends Component {
@@ -36,7 +36,7 @@ export interface MobileSettingsViewAttrs extends TopLevelAttrs {
 	header: AppHeaderAttrs
 	logins: LoginController
 	eventController: EventController
-	domainConfigProvider: DomainConfigProvider
+	activeDomainConfig: DomainConfig
 	settingSections: readonly SettingsViewSection[]
 	backUrl: string
 }

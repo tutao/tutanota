@@ -1,5 +1,5 @@
 import m from "mithril"
-import { EnvProvider, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton, PaymentSetup } from "@tutao/app-env"
 import { InfoLink, lang, Translation, TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
 import { NewAccountData, ReferralData } from "../../subscription/UpgradeSubscriptionWizard"
 import stream from "mithril/stream"
@@ -167,7 +167,6 @@ export class SignupViewModel implements PlanSelectionModel, PaymentDetailsModel,
 		}
 		const prices = priceDataProvider.getRawPricingData()
 		this.globalCampaignName = prices.globalCampaignName
-		const domainConfig = locator.domainConfigProvider().getCurrentDomainConfig()
 		this.options.businessUse(prices.business)
 
 		this.priceInfoTextId = priceDataProvider.getPriceInfoMessage()

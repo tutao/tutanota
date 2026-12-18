@@ -1,4 +1,4 @@
-import { assert, assertNotNull, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, structuredClone, TsJson } from "@tutao/lang-api"
+import { assert, assertNotNull, isNotNull, isNull, Nullable, ProgrammingError, RuntimeInfo, structuredClone, TsJson, Url } from "@tutao/lang-api"
 import { ClientType } from "./TutanotaConstants"
 
 // keep in sync with LaunchHtml.js meta tag title
@@ -102,8 +102,22 @@ export class EnvProvider {
 	 */
 	private static boot: boolean =
 		RuntimeInfo._isNode && !RuntimeInfo._isWorker && (EnvProvider.isDesktop(globalThis.env) || EnvProvider.isAdminClient(globalThis.env))
+	public readonly activeDomainConfig: DomainConfig
 
-	public constructor(private readonly env: EnvType) {}
+	public constructor(
+		private readonly env: EnvType,
+		href: Nullable<string>,
+	) {
+		// It is ambiguous what to do when we run website on one domain but have static URL for another
+		// one but this actually shouldn't happen.
+		const url = isNotNull(env.staticUrl) ? new Url(env.staticUrl) : new Url(assertNotNull(href, "Expected env.StaticUrl or location.href"))
+		const port = url.port
+		const hostname = url.hostname
+		const protocol = url.protocol
+
+		/** Get domain config for the current domain (staticUrl or the one the app is running on). */
+		this.activeDomainConfig = env.domainConfigs.get(hostname) ?? EnvProvider.getDomainConfigForHostname(hostname, protocol, port)
+	}
 
 	public getStringifiedEnv(): string {
 		return TsJson.stringify(this.env)
@@ -148,6 +162,10 @@ export class EnvProvider {
 		} else {
 			return ClientType.Browser
 		}
+	}
+
+	public getStaticUrl(): Nullable<Readonly<string>> {
+		return this.env.staticUrl
 	}
 
 	public setPathPrefix(pathPrefix: string): void {
@@ -231,6 +249,27 @@ export class EnvProvider {
 		return !this.isBrowser() && !this.isAdminClient()
 	}
 
+	public static getDomainConfigForHostname(hostname: string, protocol: string, port: Nullable<string> = null): DomainConfig {
+		const baseUrl = isNull(port) ? `${protocol}//${hostname}` : `${protocol}//${hostname}:${port}`
+		return {
+			firstPartyDomain: false,
+			partneredDomainTransitionUrl: baseUrl,
+			apiUrl: baseUrl,
+			websocketUrl: baseUrl,
+			webauthnUrl: `${baseUrl}/webauthn`,
+			legacyWebauthnUrl: `${baseUrl}/webauthn`,
+			webauthnMobileUrl: `${baseUrl}/webauthnmobile`,
+			legacyWebauthnMobileUrl: `${baseUrl}/webauthnmobile`,
+			driveFileShareBaseUrl: `${baseUrl}/drivefile`,
+			webauthnRpId: `${hostname}`,
+			u2fAppId: `${baseUrl}/u2f-appid.json`,
+			websiteBaseUrl: "https://tuta.com",
+			referralBaseUrl: "https://app.tuta.com/signup",
+			giftCardBaseUrl: "https://app.tuta.com/giftcard",
+			paymentUrl: `https://pay.tutanota.com/braintree.html`,
+		} satisfies DomainConfig
+	}
+
 	public isFullArchiveSearchAvailable(): boolean {
 		return this.isOfflineStorageAvailable() && this.isDesktop()
 	}
@@ -310,16 +349,23 @@ export class EnvProviderSingleton {
 	private static _envProvider: Nullable<EnvProvider> = null
 	public static get envProvider(): EnvProvider {
 		if (isNull(EnvProviderSingleton._envProvider)) {
-			const globalEnv = globalThis.env
+			const globalEnv = assertNotNull(globalThis.env, "Global env is not defined in this context")
 			const domainConfigRecord = globalEnv.domainConfigs
 			globalEnv.domainConfigs = new Map()
 			for (const [name, config] of Object.entries(domainConfigRecord)) {
 				globalEnv.domainConfigs.set(name, config)
 			}
 
-			EnvProviderSingleton._envProvider = new EnvProvider(assertNotNull(globalEnv, "global env is not yet defined"))
+			// globalThis should not be used from transpiled platform-kit code, but this method is ignored, & temporary.
+			const locationHref = globalThis.env.mode === "Browser" ? (globalThis as any).location.href : null
+
+			EnvProviderSingleton._envProvider = new EnvProvider(globalEnv, locationHref)
 		}
 		return EnvProviderSingleton._envProvider
+	}
+
+	public static removeSingletonForTest() {
+		EnvProviderSingleton._envProvider = null
 	}
 
 	public static async withOverriddenEnvForTest<R>(override: Partial<EnvType>, action: () => R): Promise<R> {

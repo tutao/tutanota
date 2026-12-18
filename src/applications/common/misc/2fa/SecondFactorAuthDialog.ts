@@ -1,4 +1,4 @@
-import { CancelledError, SecondFactorType } from "@tutao/app-env"
+import { CancelledError, DomainConfig, EnvProvider, SecondFactorType } from "@tutao/app-env"
 import type { Thunk } from "@tutao/utils"
 import { assertNotNull, getFirstOrThrow } from "@tutao/utils"
 import type { TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
@@ -11,7 +11,6 @@ import type { LoginFacade } from "../../../../platform-kit/base/facades/LoginFac
 import { WebauthnError } from "../../api/common/error/WebauthnError.js"
 import { appIdToLoginUrl } from "./SecondFactorUtils.js"
 import { Challenge, createSecondFactorAuthData } from "@tutao/entities/sys"
-import { DomainConfigProvider } from "../../api/common/DomainConfigProvider.js"
 
 type AuthData = {
 	readonly sessionId: IdTuple
@@ -43,7 +42,7 @@ export class SecondFactorAuthDialog {
 	private constructor(
 		private readonly webauthnClient: WebauthnClient,
 		private readonly loginFacade: LoginFacade,
-		private readonly domainConfigProvider: DomainConfigProvider,
+		private readonly activeDomainConfig: DomainConfig,
 		private readonly authData: AuthData,
 		private readonly onClose: Thunk,
 	) {}
@@ -54,11 +53,11 @@ export class SecondFactorAuthDialog {
 	static show(
 		webauthnClient: WebauthnClient,
 		loginFacade: LoginFacade,
-		domainConfigProvider: DomainConfigProvider,
+		activeDomainConfig: DomainConfig,
 		authData: AuthData,
 		onClose: Thunk,
 	): SecondFactorAuthDialog {
-		const dialog = new SecondFactorAuthDialog(webauthnClient, loginFacade, domainConfigProvider, authData, onClose)
+		const dialog = new SecondFactorAuthDialog(webauthnClient, loginFacade, activeDomainConfig, authData, onClose)
 
 		dialog.show()
 
@@ -94,7 +93,7 @@ export class SecondFactorAuthDialog {
 			// If we don't have any key we can use to log in we need to show a message to attempt the login on another domain.
 
 			if (cannotAttempt.length > 0) {
-				const loginUrlString = appIdToLoginUrl(getFirstOrThrow(cannotAttempt).appId, this.domainConfigProvider)
+				const loginUrlString = appIdToLoginUrl(getFirstOrThrow(cannotAttempt).appId, this.activeDomainConfig)
 				const loginUrl = new URL(loginUrlString)
 				loginUrl.searchParams.set("noAutoLogin", "true")
 				otherDomainLoginUrl = loginUrl.toString()

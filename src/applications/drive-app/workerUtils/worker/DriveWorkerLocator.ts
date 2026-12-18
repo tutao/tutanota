@@ -10,7 +10,6 @@ import type { BlobFacade } from "../../../common/api/worker/facades/lazy/BlobFac
 import { DateProvider, lazyAsync, lazyMemoized, noOp } from "../../../../platform-kit/utils"
 import { EventBusEventCoordinator } from "../../../common/api/worker/EventBusEventCoordinator.js"
 import { WorkerFacade } from "../../../common/api/worker/facades/WorkerFacade.js"
-import { DomainConfigProvider } from "../../../common/api/common/DomainConfigProvider.js"
 import { PdfWriter } from "../../../common/api/worker/pdf/PdfWriter.js"
 import { CacheManagementFacade } from "../../../common/api/worker/facades/lazy/CacheManagementFacade.js"
 import { DriveFacade } from "../../../common/api/worker/facades/lazy/DriveFacade"
@@ -188,7 +187,6 @@ export async function initLocator(worker: DriveWorkerImpl, browserData: BrowserD
 		lastProcessedEventBatchStorageFacade,
 		cacheManagement: locator.cacheManagement,
 		identityKeyTrustDatabase: locator.identityKeyTrustDatabase,
-		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
 		rsa: await createRsaImplementation(worker, random, EnvProviderSingleton.envProvider),
 		fileFacade: EnvProviderSingleton.envProvider.isDesktopOrApp() ? new FileFacadeSendDispatcher(worker) : null,
 		nativeCryptoFacade: new NativeCryptoFacadeSendDispatcher(worker),
@@ -338,7 +336,7 @@ export async function initLocator(worker: DriveWorkerImpl, browserData: BrowserD
 		mainInterface.syncTracker,
 	)
 
-	const domainConfig = new DomainConfigProvider().getCurrentDomainConfig()
+	const domainConfig = locator.base.envProvider.activeDomainConfig
 	const serverDateProvider: DateProvider = {
 		now(): number {
 			return locator.base.restClient.getServerTimestampMs()

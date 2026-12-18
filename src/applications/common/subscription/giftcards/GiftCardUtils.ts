@@ -57,7 +57,7 @@ export function loadGiftCards(customerId: Id): Promise<GiftCard[]> {
 
 export async function generateGiftCardLink(giftCard: GiftCard): Promise<string> {
 	const token = await locator.giftCardFacade.encodeGiftCardToken(giftCard)
-	const giftCardBaseUrl = locator.domainConfigProvider().getCurrentDomainConfig().giftCardBaseUrl
+	const giftCardBaseUrl = EnvProviderSingleton.envProvider.activeDomainConfig.giftCardBaseUrl
 	const giftCardUrl = new URL(giftCardBaseUrl)
 	giftCardUrl.hash = token
 	return giftCardUrl.href

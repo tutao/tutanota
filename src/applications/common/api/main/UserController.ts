@@ -1,4 +1,4 @@
-import { EnvProvider, FeatureType, SessionType, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, FeatureType, SessionType } from "@tutao/app-env"
 import { assertNotNull, downcast, first, mapAndFilterNull, newPromise, ofClass } from "@tutao/utils"
 import { elementIdPart, elementIdToId, idToElementId, isSameId, isSameSingleId, listIdPart, NULL_ENTITY } from "@tutao/meta"
 import { NotFoundError } from "@tutao/rest-client/error"
@@ -8,7 +8,7 @@ import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { IServiceExecutor } from "../../../../platform-kit/network/ServiceRequest.js"
 import { isCustomizationEnabledForCustomer } from "../common/utils/CustomerUtils.js"
 import { isGlobalAdmin, isInternalUser } from "../common/utils/UserUtils.js"
-import { MediaType } from "../../../../platform-kit/rest-client/types"
+import { MediaType } from "@tutao/http-client"
 import {
 	AccountingInfo,
 	AccountingInfoTypeRef,
@@ -44,7 +44,7 @@ import {
 } from "@tutao/entities/tutanota"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
-import { OperationType } from "../../../../platform-kit/meta/EntityConstants"
+import { OperationType } from "@tutao/meta"
 import { HttpUtils } from "@tutao/http-client"
 
 EnvProvider.assertMainOrNode()
@@ -299,7 +299,7 @@ export class UserController {
 
 			if (sendBeacon) {
 				try {
-					const apiUrl = new URL(locator.domainConfigProvider().getCurrentDomainConfig().apiUrl)
+					const apiUrl = new URL(EnvProviderSingleton.envProvider.activeDomainConfig.apiUrl)
 					apiUrl.pathname += CloseSessionService_POST.serviceRestPath
 					apiUrl.searchParams.append("v", sysTypeModels[SessionTypeRef.typeId].version)
 					apiUrl.searchParams.append("cv", env.versionNumber)
@@ -321,7 +321,7 @@ export class UserController {
 			} else {
 				// Fall back to sync XHR if Beacon API is not available (which it should be everywhere by now but maybe it is suppressed somehow)
 				const apiUrl = new URL(
-					HttpUtils.rewriteSchemeForIos(locator.domainConfigProvider().getCurrentDomainConfig().apiUrl, EnvProviderSingleton.envProvider.isIOSApp()),
+					HttpUtils.rewriteSchemeForIos(EnvProviderSingleton.envProvider.activeDomainConfig.apiUrl, EnvProviderSingleton.envProvider.isIOSApp()),
 				)
 				apiUrl.pathname += `/rest/sys/session/${listIdPart(this.sessionId)}/${elementIdPart(this.sessionId)}`
 				const xhr = new XMLHttpRequest()

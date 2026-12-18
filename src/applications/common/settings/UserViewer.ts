@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider, UnsubscribeFailureReason } from "../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, UnsubscribeFailureReason } from "../../../platform-kit/app-env"
 import { Dialog } from "../../../ui/base/Dialog.js"
 import { formatDateWithMonth, formatStorageSize } from "../../../ui/utils/Formatter.js"
 import { lang } from "../../../ui/utils/LanguageViewModel.js"
@@ -53,7 +53,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 
 		this.secondFactorsForm = new SecondFactorsEditForm(
 			this.user,
-			locator.domainConfigProvider(),
+			EnvProviderSingleton.envProvider.activeDomainConfig,
 			locator.loginFacade,
 			this.isAdmin,
 			!!this.userGroupInfo.deleted,

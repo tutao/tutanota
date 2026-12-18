@@ -1,13 +1,12 @@
 import { assertNotNull, first, isEmpty } from "../../../../platform-kit/utils"
 import { NativeMailImportFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { CredentialsProvider } from "../../../common/misc/credentials/CredentialsProvider"
-import { DomainConfigProvider } from "../../../common/api/common/DomainConfigProvider"
 import { LoginController } from "../../../common/api/main/LoginController"
 import m from "mithril"
 import { MailboxDetail, MailboxModel } from "../../../common/mailFunctionality/MailboxModel.js"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient.js"
 import { EstimatingProgressMonitor } from "../../../common/api/common/utils/EstimatingProgressMonitor.js"
-import { EnvProvider, ProgrammingError, EnvProviderSingleton } from "../../../../platform-kit/app-env"
+import { DomainConfig, EnvProviderSingleton, ProgrammingError } from "@tutao/app-env"
 import { ImportFileMailState, ImportFileMailStateTypeRef, MailBox, MailSet, MailSetTypeRef } from "@tutao/entities/tutanota"
 import { FileImportStatus, MailSetKind } from "../../../../entities/tutanota/Utils"
 import { EventController } from "../../../common/api/main/EventController"
@@ -18,7 +17,7 @@ import { Dialog } from "../../../../ui/base/Dialog"
 import { FolderSystem } from "../../../common/api/common/mail/FolderSystem"
 import { mailLocator } from "../../mailLocator"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { elementIdPart, elementIdToId, GENERATED_MIN_ID, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
+import { elementIdPart, elementIdToId, GENERATED_MIN_ID, isSameId, isSameSingleId } from "@tutao/meta"
 import { HttpUtils } from "@tutao/http-client"
 
 // keep in sync with napi binding.d.cts
@@ -57,7 +56,7 @@ export class FileMailImportController {
 	}
 
 	constructor(
-		private readonly domainConfigProvider: DomainConfigProvider,
+		private readonly activeDomainConfig: DomainConfig,
 		private readonly loginController: LoginController,
 		private readonly mailboxModel: MailboxModel,
 		private readonly entityClient: EntityClient,
@@ -111,7 +110,7 @@ export class FileMailImportController {
 			const mailOwnerGroupId = assertNotNull(mailbox._ownerGroup)
 			const userId = this.loginController.getUserController().userId
 			const unencryptedCredentials = assertNotNull(await this.credentialsProvider?.getDecryptedCredentialsByUserId(userId))
-			const apiUrl = HttpUtils.rewriteSchemeForIos(this.domainConfigProvider.getCurrentDomainConfig().apiUrl, EnvProviderSingleton.envProvider.isIOSApp())
+			const apiUrl = HttpUtils.rewriteSchemeForIos(this.activeDomainConfig.apiUrl, EnvProviderSingleton.envProvider.isIOSApp())
 
 			try {
 				activeImportId = await importFacade.getResumableImport(elementIdToId(mailbox._id), mailOwnerGroupId, unencryptedCredentials, apiUrl)
@@ -268,7 +267,7 @@ export class FileMailImportController {
 		if (isEmpty(fileUris)) return
 		if (!this.shouldRenderStartButton()) throw new ProgrammingError("can't change state to starting")
 
-		const apiUrl = HttpUtils.rewriteSchemeForIos(this.domainConfigProvider.getCurrentDomainConfig().apiUrl, EnvProviderSingleton.envProvider.isIOSApp())
+		const apiUrl = HttpUtils.rewriteSchemeForIos(this.activeDomainConfig.apiUrl, EnvProviderSingleton.envProvider.isIOSApp())
 		const mailbox = assertNotNull(this.selectedMailBoxDetail).mailbox
 		const mailboxId = elementIdToId(mailbox._id)
 		const mailOwnerGroupId = assertNotNull(mailbox._ownerGroup)

@@ -123,23 +123,6 @@ export const domainConfigs = {
 		websiteBaseUrl: "https://tuta.com",
 		driveFileShareBaseUrl: "http://localhost:9000/drivefile",
 	},
-	"{hostname}": {
-		firstPartyDomain: false,
-		partneredDomainTransitionUrl: "{protocol}//{hostname}",
-		apiUrl: "{protocol}//{hostname}",
-		websocketUrl: "{protocol}//{hostname}",
-		paymentUrl: "https://pay.tutanota.com/braintree.html",
-		webauthnUrl: "{protocol}//{hostname}/webauthn",
-		legacyWebauthnUrl: "{protocol}//{hostname}/webauthn",
-		webauthnMobileUrl: "{protocol}//{hostname}/webauthnmobile",
-		legacyWebauthnMobileUrl: "{protocol}//{hostname}/webauthnmobile",
-		webauthnRpId: "{hostname}",
-		u2fAppId: "{protocol}//{hostname}/u2f-appid.json",
-		giftCardBaseUrl: "https://app.tuta.com/giftcard",
-		referralBaseUrl: "https://app.tuta.com/signup",
-		websiteBaseUrl: "https://tuta.com",
-		driveFileShareBaseUrl: "{protocol}//{hostname}/drivefile",
-	},
 }
 
 /**

@@ -1,4 +1,5 @@
 import { Tuple } from "./primitives"
+import { Nullable } from "./utility"
 
 export const TsMath = {
 	pow(base: number, raise: number): number {
@@ -61,5 +62,18 @@ export const IteratorUtils = {
 }
 
 export type RecordKey = string | number
+
+export class Url {
+	public readonly port: Nullable<Readonly<string>>
+	public readonly hostname: Readonly<string>
+	public readonly protocol: Readonly<string>
+
+	constructor(urlString: string) {
+		const url = new URL(urlString)
+		this.port = url.port
+		this.protocol = url.protocol
+		this.hostname = url.hostname
+	}
+}
 
 export { tsStructuredClone as structuredClone }

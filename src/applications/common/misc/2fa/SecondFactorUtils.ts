@@ -1,15 +1,14 @@
-import { DomainConfigProvider } from "../../api/common/DomainConfigProvider.js"
-import { TutanotaConstants } from "@tutao/app-env"
+import { DomainConfig, EnvProvider, TutanotaConstants } from "@tutao/app-env"
 
 /**
  * Given appId (from the U2fKey), figure out which url should the user use for the login with that appId.
  */
-export function appIdToLoginUrl(appId: string, domainConfigProvider: DomainConfigProvider): string {
+export function appIdToLoginUrl(appId: string, activeDomainConfig: DomainConfig): string {
 	// Webauthn keys for our domains are special case because local, test and prod keys are registered for the same superdomain.
 	if (appId === TutanotaConstants.Const.WEBAUTHN_RP_ID) {
-		return webauthnUrlToLoginUrl(domainConfigProvider.getCurrentDomainConfig().webauthnUrl)
+		return webauthnUrlToLoginUrl(activeDomainConfig.webauthnUrl)
 	} else if (appId === TutanotaConstants.Const.LEGACY_WEBAUTHN_RP_ID) {
-		return webauthnUrlToLoginUrl(domainConfigProvider.getCurrentDomainConfig().legacyWebauthnUrl)
+		return webauthnUrlToLoginUrl(activeDomainConfig.legacyWebauthnUrl)
 	}
 
 	// If we get here, there are two options:
@@ -21,7 +20,7 @@ export function appIdToLoginUrl(appId: string, domainConfigProvider: DomainConfi
 	// This might be undefined, but that's okay.
 	const port = parts[1]
 	// If we use webauthn, we can assume https because no browser allows webauthn over http.
-	const domainConfig = domainConfigProvider.getDomainConfigForHostname(domain, "https:", port)
+	const domainConfig = EnvProvider.getDomainConfigForHostname(domain, "https:", port)
 	return webauthnUrlToLoginUrl(domainConfig.webauthnUrl)
 }
 

@@ -149,7 +149,7 @@ function verifyCreditCard(accountingInfo: AccountingInfo, braintree3ds: Braintre
 			braintree3ds.bin,
 		)}&price=${encodeURIComponent(price)}&message=${encodeURIComponent(lang.get("creditCardVerification_msg"))}&clientType=${EnvProviderSingleton.envProvider.getClientType()}&app=${app}`
 		Dialog.message("creditCardVerificationNeededPopup_msg").then(() => {
-			const paymentUrlString = locator.domainConfigProvider().getCurrentDomainConfig().paymentUrl
+			const paymentUrlString = EnvProviderSingleton.envProvider.activeDomainConfig.paymentUrl
 			const paymentUrl = new URL(paymentUrlString)
 			paymentUrl.hash += params
 			WindowFacadeSingleton.windowFacade.openLink(paymentUrl.href)

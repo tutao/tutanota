@@ -45,7 +45,7 @@ export class LoginSettingsViewer implements UpdatableSettingsViewer {
 	private _sessions: Session[] = []
 	private readonly _secondFactorsForm = new SecondFactorsEditForm(
 		new LazyLoaded(() => Promise.resolve(locator.logins.getUserController().user)),
-		locator.domainConfigProvider(),
+		EnvProviderSingleton.envProvider.activeDomainConfig,
 		locator.loginFacade,
 		true,
 		false,

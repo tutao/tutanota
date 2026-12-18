@@ -6,7 +6,7 @@ import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient.js"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate.js"
-import { EnvProvider, EnvProviderSingleton, ProgrammingError, TutanotaConstants } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { ContactTypeRef, ImportFileMailStateTypeRef, MailboxMigrationFolderSyncStateTypeRef, MailTypeRef } from "@tutao/entities/tutanota"
 import { UserTypeRef } from "@tutao/entities/sys"
 import type { CalendarFacade } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
@@ -33,7 +33,6 @@ import { LateInitializedCacheStorageImpl } from "../../../../app-kit/local-store
 import type { BookingFacade } from "../../../common/api/worker/facades/lazy/BookingFacade.js"
 import type { BlobFacade } from "../../../common/api/worker/facades/lazy/BlobFacade.js"
 import { WorkerFacade } from "../../../common/api/worker/facades/WorkerFacade.js"
-import { DomainConfigProvider } from "../../../common/api/common/DomainConfigProvider.js"
 import type { PdfWriter } from "../../../common/api/worker/pdf/PdfWriter.js"
 import { ContactFacade } from "../../../common/api/worker/facades/lazy/ContactFacade.js"
 import { KeyVerificationTableDefinitions, type LocalIdentityKeyTrustDatabase } from "../../../../app-kit/local-store/LocalIdentityKeyTrustDatabase"
@@ -67,7 +66,7 @@ import { EphemeralCacheStorage } from "../../../../app-kit/local-store/Ephemeral
 import { LocalTimeDateProvider } from "../../../common/api/worker/DateProvider.js"
 import { CacheManagementFacade } from "../../../common/api/worker/facades/lazy/CacheManagementFacade.js"
 import { LastProcessedEventBatchProvider } from "../../../../platform-kit/network/LastProcessedEventBatchProvider"
-import { NamedClientModel } from "../../../../platform-kit/instance-pipeline"
+import { NamedClientModel } from "@tutao/instance-pipeline"
 import { BrowserData } from "../../../../ui/boot/ClientConstants"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { assertNotNull, DateProvider, lazyAsync, lazyMemoized } from "../../../../platform-kit/utils"
@@ -87,7 +86,6 @@ import { OfflineMapper } from "../../../../platform-kit/instance-pipeline/Offlin
 import { CustomMailboxMigrationFolderSyncStateCacheHandler } from "./CustomMailboxMigrationFolderSyncStateCacheHandler"
 import { random, SymmetricCipherUtils } from "@tutao/crypto"
 import { IndexedDbConfigurationDatabase } from "../../../common/api/worker/facades/lazy/IndexedDbConfigurationDatabase"
-import { OfflineConfigurationDatabaseDefinitions } from "../../../common/api/worker/facades/lazy/OfflineConfigurationDatabase"
 import { getEtId } from "@tutao/meta"
 import { DriveFileSharingFacade } from "../../../common/api/worker/facades/lazy/DriveFileSharingFacade"
 
@@ -406,7 +404,6 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		lastProcessedEventBatchStorageFacade,
 		cacheManagement: locator.cacheManagement,
 		identityKeyTrustDatabase: locator.identityKeyTrustDatabase,
-		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
 		rsa: await createRsaImplementation(worker, random, EnvProviderSingleton.envProvider),
 		fileFacade: EnvProviderSingleton.envProvider.isDesktopOrApp() ? new FileFacadeSendDispatcher(worker) : null,
 		nativeCryptoFacade: new NativeCryptoFacadeSendDispatcher(worker),
@@ -700,7 +697,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		},
 	}
 
-	const domainConfig = new DomainConfigProvider().getCurrentDomainConfig()
+	const domainConfig = locator.base.envProvider.activeDomainConfig
 	locator.mailboxImporter = lazyMemoized(async () => {
 		const { ImportMailFacade } = await import("../../../common/api/worker/facades/lazy/ImportMailFacade.js")
 		const { MailboxMigrationFacade } = await import("../../../common/api/worker/facades/lazy/MailboxMigrationFacade.js")

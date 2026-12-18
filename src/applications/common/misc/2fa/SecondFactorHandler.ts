@@ -3,7 +3,7 @@ import { isSameId, OperationType } from "@tutao/meta"
 import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { Challenge, createSecondFactorAuthData, Session, SessionTypeRef } from "@tutao/entities/sys"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { EnvProvider, SessionState } from "@tutao/app-env"
+import { DomainConfig, EnvProvider, SessionState } from "@tutao/app-env"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { neverNull } from "@tutao/utils"
 import { NotFoundError } from "@tutao/rest-client/error"
@@ -12,7 +12,6 @@ import type { EntityClient } from "../../../../platform-kit/network/EntityClient
 import { WebauthnClient } from "./webauthn/WebauthnClient"
 import { SecondFactorAuthDialog } from "./SecondFactorAuthDialog"
 import type { LoginFacade } from "../../../../platform-kit/base/facades/LoginFacade"
-import { DomainConfigProvider } from "../../api/common/DomainConfigProvider.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -33,7 +32,7 @@ export class SecondFactorHandler {
 		private readonly entityClient: EntityClient,
 		private readonly webauthnClient: WebauthnClient,
 		private readonly loginFacade: LoginFacade,
-		private readonly domainConfigProvider: DomainConfigProvider,
+		private readonly activeDomainConfig: DomainConfig,
 	) {}
 
 	setupAcceptOtherClientLoginListener() {
@@ -182,7 +181,7 @@ export class SecondFactorHandler {
 		this.waitingForSecondFactorDialog = SecondFactorAuthDialog.show(
 			this.webauthnClient,
 			this.loginFacade,
-			this.domainConfigProvider,
+			this.activeDomainConfig,
 			{
 				sessionId,
 				challenges,

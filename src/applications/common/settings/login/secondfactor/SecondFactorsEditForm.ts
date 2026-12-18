@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider, SecondFactorType } from "@tutao/app-env"
+import { DomainConfig, EnvProvider, SecondFactorType } from "@tutao/app-env"
 import { assertNotNull, LazyLoaded, neverNull, noOp } from "@tutao/utils"
 import { Icons } from "../../../../../ui/base/icons/Icons.js"
 import { InfoLink, lang } from "../../../../../ui/utils/LanguageViewModel.js"
@@ -14,7 +14,6 @@ import { SecondFactorTypeToNameTextId } from "./SecondFactorEditModel.js"
 import { IconButtonAttrs } from "../../../../../ui/base/IconButton.js"
 import { ButtonSize } from "../../../../../ui/base/ButtonSize.js"
 import { appIdToLoginUrl } from "../../../misc/2fa/SecondFactorUtils.js"
-import { DomainConfigProvider } from "../../../api/common/DomainConfigProvider.js"
 import { MoreInfoLink } from "../../../misc/news/MoreInfoLink.js"
 import { showRequestPasswordDialog } from "../../../misc/passwords/PasswordRequestDialog"
 import { LoginFacade } from "../../../../../platform-kit/base/facades/LoginFacade"
@@ -30,7 +29,7 @@ export class SecondFactorsEditForm {
 
 	constructor(
 		private readonly user: LazyLoaded<User>,
-		private readonly domainConfigProvider: DomainConfigProvider,
+		private readonly activeDomainConfig: DomainConfig,
 		private readonly loginFacade: LoginFacade,
 		private askForPassword: boolean,
 		private isDeactivated: boolean,
@@ -66,7 +65,7 @@ export class SecondFactorsEditForm {
 		return [
 			m(".h4.mt-32", lang.get("secondFactorAuthentication_label")),
 			m(Table, secondFactorTableAttrs),
-			this.domainConfigProvider.getCurrentDomainConfig().firstPartyDomain
+			this.activeDomainConfig.firstPartyDomain
 				? [
 						ifAllowedTutaLinks(locator.logins, InfoLink.SecondFactor, (link) =>
 							m(MoreInfoLink, {
@@ -89,7 +88,7 @@ export class SecondFactorsEditForm {
 			const isU2F = f.type === SecondFactorType.u2f || f.type === SecondFactorType.webauthn
 
 			if (isU2F) {
-				const loginDomain = appIdToLoginUrl(assertNotNull(f.u2f).appId, this.domainConfigProvider)
+				const loginDomain = appIdToLoginUrl(assertNotNull(f.u2f).appId, this.activeDomainConfig)
 				loginDomains.add(loginDomain)
 			}
 		}
@@ -127,7 +126,7 @@ export class SecondFactorsEditForm {
 
 		if (requiresDomainDisambiguation) {
 			const prefix = factor.name.length > 0 ? " - " : ""
-			const loginUrlString = appIdToLoginUrl(neverNull(factor.u2f).appId, this.domainConfigProvider)
+			const loginUrlString = appIdToLoginUrl(neverNull(factor.u2f).appId, this.activeDomainConfig)
 			const loginDomain = new URL(loginUrlString).hostname
 			return factor.name + prefix + loginDomain
 		} else {

@@ -81,7 +81,6 @@ import { ExternalLoginViewModel } from "./mail/view/ExternalLoginView.js"
 import { MailAddressNameChanger, MailAddressTableInfo, MailAddressTableModel } from "../common/settings/mailaddress/MailAddressTableModel.js"
 import { DrawerMenuAttrs, isPartnerEnabled } from "../common/gui/nav/DrawerMenu.js"
 import type { GroupInfo } from "@tutao/entities/sys"
-import { DomainConfigProvider } from "../common/api/common/DomainConfigProvider.js"
 import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandler.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
 import { notifications } from "../../ui/Notifications.js"
@@ -763,11 +762,6 @@ class MailLocator implements CommonLocator {
 			isPartnerEnabled: isPartnerEnabled(this.logins),
 		})
 	}
-
-	domainConfigProvider(): DomainConfigProvider {
-		return new DomainConfigProvider()
-	}
-
 	async credentialsRemovalHandler(): Promise<CredentialRemovalHandler> {
 		const { NoopCredentialRemovalHandler, AppsCredentialRemovalHandler } = await import("../common/login/CredentialRemovalHandler.js")
 		return EnvProviderSingleton.envProvider.isBrowser()
@@ -791,10 +785,7 @@ class MailLocator implements CommonLocator {
 			? new MobileAppLock(assertNotNull(this.nativeInterfaces).mobileSystemFacade, assertNotNull(this.nativeInterfaces).nativeCredentialsFacade)
 			: new NoOpAppLock()
 		return () => {
-			const domainConfig = EnvProviderSingleton.envProvider.isBrowser()
-				? mailLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
-				: // in this case, we know that we have a staticUrl set that we need to use
-					mailLocator.domainConfigProvider().getCurrentDomainConfig()
+			const domainConfig = EnvProviderSingleton.envProvider.activeDomainConfig
 
 			return new LoginViewModel(
 				mailLocator.logins,
@@ -1107,16 +1098,12 @@ class MailLocator implements CommonLocator {
 				const desktopInterfaces = createDesktopInterfaces(this.native)
 				this.searchTextFacade = desktopInterfaces.searchTextFacade
 				this.interWindowEventSender = desktopInterfaces.interWindowEventSender
-				this.webAuthn = new WebauthnClient(
-					new WebAuthnFacadeSendDispatcher(this.native),
-					this.domainConfigProvider(),
-					EnvProviderSingleton.envProvider.isApp(),
-				)
+				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), EnvProviderSingleton.envProvider)
 				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					this.desktopSettingsFacade = desktopInterfaces.desktopSettingsFacade
 					this.desktopSystemFacade = desktopInterfaces.desktopSystemFacade
 					this.fileMailImportController = new FileMailImportController(
-						this.domainConfigProvider(),
+						EnvProviderSingleton.envProvider.activeDomainConfig,
 						this.logins,
 						this.mailboxModel,
 						this.entityClient,
@@ -1143,11 +1130,7 @@ class MailLocator implements CommonLocator {
 			} else if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isIOSApp()) {
 				const { SystemPermissionHandler } = await import("../common/native/SystemPermissionHandler.js")
 				this.systemPermissionHandler = new SystemPermissionHandler(this.systemFacade)
-				this.webAuthn = new WebauthnClient(
-					new WebAuthnFacadeSendDispatcher(this.native),
-					this.domainConfigProvider(),
-					EnvProviderSingleton.envProvider.isApp(),
-				)
+				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), EnvProviderSingleton.envProvider)
 
 				this.systemFacade.storeServerRemoteOrigin(assertNotNull(env.staticUrl)).catch((e) => console.log("Failed to store remote URL: ", e))
 			}
@@ -1157,9 +1140,8 @@ class MailLocator implements CommonLocator {
 
 		if (this.webAuthn == null) {
 			this.webAuthn = new WebauthnClient(
-				new BrowserWebauthn(navigator.credentials, this.domainConfigProvider().getCurrentDomainConfig()),
-				this.domainConfigProvider(),
-				EnvProviderSingleton.envProvider.isApp(),
+				new BrowserWebauthn(navigator.credentials, EnvProviderSingleton.envProvider.activeDomainConfig),
+				EnvProviderSingleton.envProvider,
 			)
 		}
 		this.secondFactorHandler = new SecondFactorHandler(
@@ -1167,7 +1149,7 @@ class MailLocator implements CommonLocator {
 			this.entityClient,
 			this.webAuthn,
 			this.loginFacade,
-			this.domainConfigProvider(),
+			EnvProviderSingleton.envProvider.activeDomainConfig,
 		)
 
 		this.loginListener = new PageContextLoginListener(this.secondFactorHandler, this.credentialsProvider)

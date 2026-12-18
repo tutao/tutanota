@@ -166,7 +166,6 @@ export type BaseLocatorConfig = {
 	cacheManagement: lazyAsync<CacheManager>
 	identityKeyTrustDatabase: IdentityKeyTrustDatabase
 	argon2idFacade: Nullable<Argon2idFacade>
-	domainConfig: DomainConfig
 	rsa: RsaImplementation
 	fileFacade: Nullable<SimpleFileFacade>
 	nativeCryptoFacade: Nullable<NativeCryptoFacade>
@@ -203,7 +202,6 @@ export async function createBaseLocator({
 	cacheManagement,
 	identityKeyTrustDatabase,
 	argon2idFacade: argon2idFacadeOverride,
-	domainConfig,
 	rsa,
 	fileFacade,
 	nativeCryptoFacade,
@@ -251,13 +249,9 @@ export async function createBaseLocator({
 		() => instanceKeyProviderMaker,
 		random,
 	)
-	const restClient = new RestClient(
-		envProvider,
-		suspensionHandler,
-		domainConfig,
-		String(clientPlatform),
-		new HttpClientJavascript(envProvider),
-	).addMiddleware(new UpdateAppTypesHashMiddleware(serverModelInfo))
+	const restClient = new RestClient(envProvider, suspensionHandler, String(clientPlatform), new HttpClientJavascript(envProvider)).addMiddleware(
+		new UpdateAppTypesHashMiddleware(serverModelInfo),
+	)
 
 	// Declared before serviceExecutor and entityRestClient because it's captured via lazyCrypto
 	let crypto: CryptoFacade

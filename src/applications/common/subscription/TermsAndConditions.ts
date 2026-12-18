@@ -8,8 +8,7 @@ import { Dialog } from "../../../ui/base/Dialog"
 import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 import { DialogHeaderBarAttrs } from "../../../ui/base/DialogHeaderBar"
 import { ButtonType } from "../../../ui/base/Button.js"
-import { locator } from "../api/main/CommonLocator.js"
-import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 /**
  * The most up-to-date versions of the terms and conditions, privacy statement, and gift card terms
@@ -66,7 +65,7 @@ export const enum TermsSection {
 
 export async function showServiceTerms(section: TermsSection, version: string) {
 	const path = `/${section}/${version}.json`
-	const termsFromWebsite = await requestFromWebsite(path, locator.domainConfigProvider().getCurrentDomainConfig()).then((res) => res.json())
+	const termsFromWebsite = await requestFromWebsite(path, EnvProviderSingleton.envProvider.activeDomainConfig).then((res) => res.json())
 	let visibleLang: "en" | "de" = lang.code.startsWith("de") ? "de" : "en"
 	let dialog: Dialog
 	let sanitizedTerms: string

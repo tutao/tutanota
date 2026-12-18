@@ -1,5 +1,5 @@
 import { COSEAlgorithmIdentifier } from "./WebauthnTypes.js"
-import { CancelledError, DomainConfig, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
+import { CancelledError, DomainConfig, EnvProviderSingleton, ProgrammingError } from "@tutao/app-env"
 import {
 	WebAuthnFacade,
 	WebAuthnRegistrationChallenge,

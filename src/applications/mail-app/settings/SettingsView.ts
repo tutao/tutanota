@@ -905,7 +905,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 	}
 
 	_bottomSection(): Children {
-		const isFirstPartyDomain = locator.domainConfigProvider().getCurrentDomainConfig().firstPartyDomain
+		const isFirstPartyDomain = EnvProviderSingleton.envProvider.activeDomainConfig.firstPartyDomain
 
 		// @ts-ignore
 		return m(".pb-16.pt-32.flex-no-shrink.flex.col.justify-end.gap-16", [

@@ -5,7 +5,7 @@ import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient.js"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate.js"
-import { EnvProvider, EnvProviderSingleton, ProgrammingError, TutanotaConstants } from "../../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import type { CalendarFacade } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
 import type { NativeInterface } from "../../../../app-kit/native-bridge/common/NativeInterface.js"
 import { NativeFileApp } from "../../../../app-kit/native-bridge/common/FileApp.js"
@@ -30,7 +30,6 @@ import { SqlCipherFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { DateProvider, lazyAsync, lazyMemoized, noOp } from "../../../../platform-kit/utils"
 import { EventBusEventCoordinator } from "../../../common/api/worker/EventBusEventCoordinator.js"
 import { WorkerFacade } from "../../../common/api/worker/facades/WorkerFacade.js"
-import { DomainConfigProvider } from "../../../common/api/common/DomainConfigProvider.js"
 import type { GiftCardFacade } from "../../../common/api/worker/facades/lazy/GiftCardFacade.js"
 import type { ConfigurationDatabase } from "../../../common/api/worker/facades/lazy/ConfigurationDatabase.js"
 import { ContactFacade } from "../../../common/api/worker/facades/lazy/ContactFacade.js"
@@ -197,7 +196,6 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 		lastProcessedEventBatchStorageFacade,
 		cacheManagement: locator.cacheManagement,
 		identityKeyTrustDatabase: locator.identityKeyTrustDatabase,
-		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
 		rsa: await createRsaImplementation(worker, random, EnvProviderSingleton.envProvider),
 		fileFacade: EnvProviderSingleton.envProvider.isDesktopOrApp() ? new FileFacadeSendDispatcher(worker) : null,
 		nativeCryptoFacade: new NativeCryptoFacadeSendDispatcher(worker),
@@ -403,7 +401,7 @@ export async function initLocator(worker: CalendarWorkerImpl, browserData: Brows
 		mainInterface.syncTracker,
 	)
 
-	const domainConfig = new DomainConfigProvider().getCurrentDomainConfig()
+	const domainConfig = locator.base.envProvider.activeDomainConfig
 	const serverDateProvider: DateProvider = {
 		now(): number {
 			return locator.base.restClient.getServerTimestampMs()

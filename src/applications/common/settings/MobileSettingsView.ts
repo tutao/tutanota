@@ -2,10 +2,9 @@ import { MobileSettingsViewAttrs, SettingsViewSection, UpdatableSettingsDetailsV
 import { LoginController } from "../api/main/LoginController"
 import { SettingsFolder } from "./SettingsFolder"
 import m, { Children, Vnode, VnodeDOM } from "mithril"
-import type { DomainConfigProvider } from "../api/common/DomainConfigProvider"
 import { SettingsList } from "./SettingsList"
 import { isNotEmpty } from "@tutao/utils"
-import { EnvProviderSingleton } from "@tutao/app-env"
+import { DomainConfig, EnvProviderSingleton } from "@tutao/app-env"
 import { SettingsSupportButton } from "./SettingsSupportButton"
 import { SettingsAboutLInk } from "./SettingsAboutLInk"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
@@ -40,13 +39,13 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 	private settingSections: readonly SettingsViewSection[]
 	private backUrl: string
 
-	constructor({ attrs: { header, logins, domainConfigProvider, settingSections, backUrl } }: Vnode<MobileSettingsViewAttrs>) {
+	constructor({ attrs: { header, logins, activeDomainConfig, settingSections, backUrl } }: Vnode<MobileSettingsViewAttrs>) {
 		super()
 		this.logins = logins
 		this.settingSections = settingSections
 		this.selectedFolder = settingSections[0].settings[0]
 
-		this.settingsCategoriesColumn = this.makeSettingsCategoriesColumn(header, domainConfigProvider, settingSections)
+		this.settingsCategoriesColumn = this.makeSettingsCategoriesColumn(header, activeDomainConfig, settingSections)
 		this.settingsColumn = this.makeSettingsColumn(header)
 		this.viewSlider = new ViewSlider([this.settingsCategoriesColumn, this.settingsColumn], WindowFacadeSingleton.windowFacade, false)
 
@@ -59,11 +58,7 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 		return (Styles.get().isSingleColumnLayout() && this.viewSlider && this.viewSlider.allColumnsVisible()) || !Styles.get().isSingleColumnLayout()
 	}
 
-	private makeSettingsCategoriesColumn(
-		header: AppHeaderAttrs,
-		domainConfigProvider: DomainConfigProvider,
-		settings: readonly SettingsViewSection[],
-	): ViewColumn {
+	private makeSettingsCategoriesColumn(header: AppHeaderAttrs, domainConfigProvider: DomainConfig, settings: readonly SettingsViewSection[]): ViewColumn {
 		return new ViewColumn(
 			{
 				view: () => {
@@ -155,10 +150,10 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 		)
 	}
 
-	private bottomSection(domainConfigProvider: DomainConfigProvider): Children {
+	private bottomSection(activeDomainConfig: DomainConfig): Children {
 		return m(".pb-16.pt-32.flex-no-shrink.flex.col.justify-end.items-center.gap-16.pb-safe-inset", [
 			m(SettingsSupportButton, { logins: this.logins }),
-			domainConfigProvider.getCurrentDomainConfig().firstPartyDomain ? m(SettingsAboutLInk) : null,
+			activeDomainConfig.firstPartyDomain ? m(SettingsAboutLInk) : null,
 		])
 	}
 

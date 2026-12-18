@@ -1,5 +1,5 @@
 import { showProgressDialog } from "../../../../../ui/dialogs/ProgressDialog.js"
-import { EnvProvider, ProgrammingError, SecondFactorType, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton, ProgrammingError, SecondFactorType } from "@tutao/app-env"
 import type { DropDownSelectorAttrs } from "../../../../../ui/base/DropDownSelector.js"
 import { DropDownSelector } from "../../../../../ui/base/DropDownSelector.js"
 import { lang } from "../../../../../ui/utils/LanguageViewModel.js"
@@ -209,7 +209,7 @@ export class SecondFactorEditDialog {
 			webauthnSupported,
 			locator.loginFacade,
 			location.hostname,
-			locator.domainConfigProvider().getCurrentDomainConfig(),
+			EnvProviderSingleton.envProvider.activeDomainConfig,
 			m.redraw,
 			token,
 		)

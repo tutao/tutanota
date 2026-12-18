@@ -53,7 +53,6 @@ import { UsageTestController } from "@tutao/usagetests"
 import { UsageTestModel } from "../../misc/UsageTestModel.js"
 import { WebMobileFacade } from "../../native/WebMobileFacade.js"
 import { OperationProgressTracker } from "./OperationProgressTracker.js"
-import { DomainConfigProvider } from "../common/DomainConfigProvider.js"
 import { MailAddressTableInfo, MailAddressTableModel } from "../../settings/mailaddress/MailAddressTableModel.js"
 import type { GroupInfo } from "@tutao/entities/sys"
 import { lazy, Nullable } from "@tutao/utils"
@@ -91,7 +90,6 @@ import { DialogAdapter } from "../../../../plugin-kit/sdk/PluginApi"
 import { Dialog } from "../../../../ui/base/Dialog"
 import { InboxRuleModel } from "../../../mail-app/mail/model/InboxRuleModel"
 import { DriveFacade } from "../worker/facades/lazy/DriveFacade"
-import { type WindowFacade } from "../../misc/WindowFacade"
 
 export interface CommonLocator {
 	clientModelInfo: ClientModelInfo
@@ -160,8 +158,6 @@ export interface CommonLocator {
 	operationProgressTracker: OperationProgressTracker
 	transferProgressDispatcher: TransferProgressDispatcher
 	Const: Record<string, any>
-
-	domainConfigProvider(): DomainConfigProvider
 
 	loginViewModelFactory(): Promise<lazy<LoginViewModel>>
 

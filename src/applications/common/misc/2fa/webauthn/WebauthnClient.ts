@@ -2,15 +2,13 @@ import { decode } from "cborg"
 import { downcast, getFirstOrThrow, partitionAsync, stringToUtf8Uint8Array } from "@tutao/utils"
 import { WebAuthnFacade, WebauthnKeyDescriptor } from "@tutao/native-bridge/generatedIpc/types"
 import { DomainConfig, EnvProvider, TutanotaConstants } from "@tutao/app-env"
-import { DomainConfigProvider } from "../../../api/common/DomainConfigProvider.js"
 import { createU2fRegisteredDevice, createWebauthnResponseData, U2fChallenge, U2fKey, U2fRegisteredDevice, WebauthnResponseData } from "@tutao/entities/sys"
 
 /** Web authentication entry point for the rest of the app. */
 export class WebauthnClient {
 	constructor(
 		private readonly webauthn: WebAuthnFacade,
-		private readonly domainConfigProvider: DomainConfigProvider,
-		private readonly isApp: boolean,
+		private readonly envProvider: EnvProvider,
 	) {}
 
 	isSupported(): Promise<boolean> {
@@ -50,7 +48,7 @@ export class WebauthnClient {
 	}
 
 	private selectRegistrationUrl() {
-		const domainConfig = this.domainConfigProvider.getCurrentDomainConfig()
+		const domainConfig = this.envProvider.activeDomainConfig
 		return this.getWebauthnUrl(domainConfig, "new")
 	}
 
@@ -83,7 +81,7 @@ export class WebauthnClient {
 		})
 		// take https://app.tuta.com/webauthn and convert it to apis://app.tuta.com
 		const authUrlObject = new URL(authenticationUrl)
-		const domainConfig = this.domainConfigProvider.getDomainConfigForHostname(authUrlObject.hostname, authUrlObject.protocol, authUrlObject.port)
+		const domainConfig = EnvProvider.getDomainConfigForHostname(authUrlObject.hostname, authUrlObject.protocol, authUrlObject.port)
 
 		return { responseData, apiBaseUrl: domainConfig.apiUrl }
 	}
@@ -96,7 +94,7 @@ export class WebauthnClient {
 		// We need to figure our for which page we need to open authentication based on the keys that user has added because users can register keys for our
 		// domains as well as for whitelabel domains.
 
-		const domainConfig = this.domainConfigProvider.getCurrentDomainConfig()
+		const domainConfig = this.envProvider.activeDomainConfig
 		if (challenge.keys.some((k) => k.appId === TutanotaConstants.Const.WEBAUTHN_RP_ID)) {
 			// This function is not needed for the webapp! We can safely assume that our clientWebRoot is a new domain.
 			return this.getWebauthnUrl(domainConfig, "new")
@@ -107,7 +105,7 @@ export class WebauthnClient {
 			// If it isn't there, look for any Webauthn key. Legacy U2F key ids ends with json subpath.
 			const webauthnKey = challenge.keys.find((k) => !this.isLegacyU2fKey(k))
 			if (webauthnKey) {
-				const domainConfigForHostname = this.domainConfigProvider.getDomainConfigForHostname(webauthnKey.appId, "https:")
+				const domainConfigForHostname = EnvProvider.getDomainConfigForHostname(webauthnKey.appId, "https:")
 				return this.getWebauthnUrl(domainConfigForHostname, "new")
 			} else if (challenge.keys.some((k) => k.appId === TutanotaConstants.Const.U2F_LEGACY_APPID)) {
 				// There are only legacy U2F keys but there is one for our domain, take it
@@ -116,7 +114,7 @@ export class WebauthnClient {
 				// Nothing else worked, select legacy U2F key for whitelabel domain
 				const keyToUse = getFirstOrThrow(challenge.keys)
 				const keyUrl = new URL(keyToUse.appId)
-				const domainConfigForHostname = this.domainConfigProvider.getDomainConfigForHostname(keyUrl.hostname, keyUrl.protocol, keyUrl.port)
+				const domainConfigForHostname = EnvProvider.getDomainConfigForHostname(keyUrl.hostname, keyUrl.protocol, keyUrl.port)
 				return this.getWebauthnUrl(domainConfigForHostname, "new")
 			}
 		}
@@ -124,9 +122,9 @@ export class WebauthnClient {
 
 	private getWebauthnUrl(domainConfig: DomainConfig, type: "legacy" | "new") {
 		if (type === "legacy") {
-			return this.isApp ? domainConfig.legacyWebauthnMobileUrl : domainConfig.legacyWebauthnUrl
+			return this.envProvider.isApp() ? domainConfig.legacyWebauthnMobileUrl : domainConfig.legacyWebauthnUrl
 		} else {
-			return this.isApp ? domainConfig.webauthnMobileUrl : domainConfig.webauthnUrl
+			return this.envProvider.isApp() ? domainConfig.webauthnMobileUrl : domainConfig.webauthnUrl
 		}
 	}
 

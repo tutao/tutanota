@@ -1,4 +1,4 @@
-import { DomainConfig, EnvProvider } from "@tutao/app-env"
+import { EnvProvider } from "@tutao/app-env"
 import { assertNotNull, isNotNull, Nullable, typedEntries } from "@tutao/utils"
 import * as restSuspension from "./SuspensionHandler.js"
 import { handleRestError, PayloadTooLargeError } from "./error.js"
@@ -50,7 +50,6 @@ export class RestClient implements RestClientInterface {
 	constructor(
 		public readonly envProvider: EnvProvider,
 		private readonly suspensionHandler: restSuspension.SuspensionHandler,
-		private readonly domainConfig: DomainConfig,
 		private readonly clientPlatform: string,
 		private readonly httpClient: HttpClient,
 	) {}
@@ -79,7 +78,7 @@ export class RestClient implements RestClientInterface {
 				}
 			}
 
-			const origin = options.baseUrl ?? this.domainConfig.apiUrl
+			const origin = options.baseUrl ?? this.envProvider.activeDomainConfig.apiUrl
 			const resourceURL = new URL(origin)
 			if (resourceURL.pathname === "/") {
 				resourceURL.pathname = path

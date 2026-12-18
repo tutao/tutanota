@@ -4,7 +4,7 @@ import Stream from "mithril/stream"
 import { Dialog } from "../../../ui/base/Dialog"
 import { Autocomplete, LegacyTextField } from "../../../ui/base/LegacyTextField.js"
 import { SelectMailAddressForm, SelectMailAddressFormAttrs } from "../settings/SelectMailAddressForm"
-import { TutanotaConstants } from "@tutao/app-env"
+import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 
 import type { CheckboxAttrs } from "../../../ui/base/Checkbox.js"
 import { Checkbox } from "../../../ui/base/Checkbox.js"
@@ -62,7 +62,7 @@ export class SignupForm implements Component<SignupFormAttrs> {
 	private dom: HTMLElement | null = null
 	private isNextButtonDisabled = false
 
-	private readonly availableDomains: readonly EmailDomainData[] = (locator.domainConfigProvider().getCurrentDomainConfig().firstPartyDomain
+	private readonly availableDomains: readonly EmailDomainData[] = (EnvProviderSingleton.envProvider.activeDomainConfig.firstPartyDomain
 		? TutanotaConstants.TUTA_MAIL_ADDRESS_SIGNUP_DOMAINS
 		: getWhitelabelRegistrationDomains()
 	).map((domain) => ({ domain, isPaid: isPaidPlanDomain(domain) }))

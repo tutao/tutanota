@@ -9,7 +9,7 @@ import { ButtonSize } from "../../../../../ui/base/ButtonSize.js"
 import { Icons } from "../../../../../ui/base/icons/Icons.js"
 import { UserController } from "../../../api/main/UserController.js"
 import { MoreInfoLink } from "../MoreInfoLink.js"
-import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
+import { EnvProviderSingleton } from "@tutao/app-env"
 import { ifAllowedTutaLinks } from "../../../gui/base/TutaLinkUtils"
 import { createReferralCodePostIn, ReferralCodeService_POST } from "@tutao/entities/sys"
 
@@ -107,7 +107,7 @@ export class ReferralLinkViewer implements Component<ReferralLinkAttrs> {
 export async function getReferralLink(userController: UserController, isCalledBySatisfactionDialog: boolean = false): Promise<string> {
 	const customer = await userController.reloadCustomer()
 	const referralCode = customer.referralCode ? customer.referralCode : await requestNewReferralCode()
-	const referralBaseUrl = locator.domainConfigProvider().getCurrentDomainConfig().referralBaseUrl
+	const referralBaseUrl = EnvProviderSingleton.envProvider.activeDomainConfig.referralBaseUrl
 	const referralUrl = new URL(referralBaseUrl)
 	referralUrl.searchParams.set("ref", referralCode)
 	referralUrl.searchParams.set("s", isCalledBySatisfactionDialog ? "1" : "0")

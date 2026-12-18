@@ -75,12 +75,11 @@ import { NativePushServiceApp } from "../common/native/NativePushServiceApp.js"
 import { MailAddressNameChanger, MailAddressTableInfo, MailAddressTableModel } from "../common/settings/mailaddress/MailAddressTableModel.js"
 import type { GroupInfo } from "@tutao/entities/sys"
 import { DrawerMenuAttrs, isPartnerEnabled } from "../common/gui/nav/DrawerMenu.js"
-import { DomainConfigProvider } from "../common/api/common/DomainConfigProvider.js"
 import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandler.js"
 import { LoginViewModel } from "../common/login/LoginViewModel.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
 import { notifications } from "../../ui/Notifications.js"
-import { WindowFacade, WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { BrowserWebauthn } from "../common/misc/2fa/webauthn/BrowserWebauthn.js"
 import { FileControllerBrowser } from "../common/file/FileControllerBrowser.js"
 import { FileControllerNative } from "../common/file/FileControllerNative.js"
@@ -506,10 +505,6 @@ class CalendarLocator implements CommonLocator {
 		})
 	}
 
-	domainConfigProvider(): DomainConfigProvider {
-		return new DomainConfigProvider()
-	}
-
 	async credentialsRemovalHandler(): Promise<CredentialRemovalHandler> {
 		const { NoopCredentialRemovalHandler, AppsCredentialRemovalHandler } = await import("../common/login/CredentialRemovalHandler.js")
 		return EnvProviderSingleton.envProvider.isBrowser()
@@ -528,10 +523,7 @@ class CalendarLocator implements CommonLocator {
 			? new MobileAppLock(assertNotNull(this.nativeInterfaces).mobileSystemFacade, assertNotNull(this.nativeInterfaces).nativeCredentialsFacade)
 			: new NoOpAppLock()
 		return () => {
-			const domainConfig = EnvProviderSingleton.envProvider.isBrowser()
-				? calendarLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
-				: // in this case, we know that we have a staticUrl set that we need to use
-					calendarLocator.domainConfigProvider().getCurrentDomainConfig()
+			const domainConfig = EnvProviderSingleton.envProvider.activeDomainConfig
 
 			return new LoginViewModel(
 				calendarLocator.logins,
@@ -742,11 +734,7 @@ class CalendarLocator implements CommonLocator {
 				const desktopInterfaces = createDesktopInterfaces(this.native)
 				this.searchTextFacade = desktopInterfaces.searchTextFacade
 				this.interWindowEventSender = desktopInterfaces.interWindowEventSender
-				this.webAuthn = new WebauthnClient(
-					new WebAuthnFacadeSendDispatcher(this.native),
-					this.domainConfigProvider(),
-					EnvProviderSingleton.envProvider.isApp(),
-				)
+				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), EnvProviderSingleton.envProvider)
 				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					this.desktopSettingsFacade = desktopInterfaces.desktopSettingsFacade
 					this.desktopSystemFacade = desktopInterfaces.desktopSystemFacade
@@ -754,11 +742,7 @@ class CalendarLocator implements CommonLocator {
 			} else if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isIOSApp()) {
 				const { SystemPermissionHandler } = await import("../common/native/SystemPermissionHandler.js")
 				this.systemPermissionHandler = new SystemPermissionHandler(this.systemFacade)
-				this.webAuthn = new WebauthnClient(
-					new WebAuthnFacadeSendDispatcher(this.native),
-					this.domainConfigProvider(),
-					EnvProviderSingleton.envProvider.isApp(),
-				)
+				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), EnvProviderSingleton.envProvider)
 
 				this.systemFacade.storeServerRemoteOrigin(assertNotNull(env.staticUrl)).catch((e) => console.log("Failed to store remote URL: ", e))
 			}
@@ -766,9 +750,8 @@ class CalendarLocator implements CommonLocator {
 
 		if (this.webAuthn == null) {
 			this.webAuthn = new WebauthnClient(
-				new BrowserWebauthn(navigator.credentials, this.domainConfigProvider().getCurrentDomainConfig()),
-				this.domainConfigProvider(),
-				EnvProviderSingleton.envProvider.isApp(),
+				new BrowserWebauthn(navigator.credentials, EnvProviderSingleton.envProvider.activeDomainConfig),
+				EnvProviderSingleton.envProvider,
 			)
 		}
 		this.secondFactorHandler = new SecondFactorHandler(
@@ -776,7 +759,7 @@ class CalendarLocator implements CommonLocator {
 			this.entityClient,
 			this.webAuthn,
 			this.loginFacade,
-			this.domainConfigProvider(),
+			EnvProviderSingleton.envProvider.activeDomainConfig,
 		)
 		this.credentialsProvider = await this.createCredentialsProvider()
 		this.loginListener = new PageContextLoginListener(this.secondFactorHandler, this.credentialsProvider)

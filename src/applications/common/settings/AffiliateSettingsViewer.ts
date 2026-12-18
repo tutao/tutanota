@@ -8,20 +8,20 @@ import { formatPrice } from "../subscription/utils/PriceUtils.js"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { ListColumnWrapper } from "../../../ui/ListColumnWrapper.js"
 import { lang } from "../../../ui/utils/LanguageViewModel.js"
-import { locator } from "../api/main/CommonLocator"
 import { copyToClipboard } from "../../../ui/utils/ClipboardUtils.js"
 import { mailLocator } from "../../mail-app/mailLocator.js"
 import { showInfoSnackbar } from "../../../ui/base/SnackBar.js"
-import { LazyLoaded } from "../../../platform-kit/utils"
+import { LazyLoaded } from "@tutao/utils"
 import { AffiliateViewModel } from "./AffiliateViewModel.js"
 import { EntityUpdateData } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 /**
  * Section in user settings to display the referral link and let users share it.
  */
 export class AffiliateSettingsViewer implements UpdatableSettingsViewer {
 	private readonly affiliateViewModel = new LazyLoaded<AffiliateViewModel>(async () => await mailLocator.affiliateViewModel())
-	private readonly domainConfig = locator.domainConfigProvider().getCurrentDomainConfig()
+	private readonly domainConfig = EnvProviderSingleton.envProvider.activeDomainConfig
 
 	constructor(
 		private readonly getIsShowingKpis: () => boolean,

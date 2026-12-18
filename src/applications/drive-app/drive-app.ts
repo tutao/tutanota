@@ -2,7 +2,7 @@ import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { disableErrorHandlingDuringLogout, handleUncaughtError } from "../common/misc/ErrorHandler.js"
 import { AppType, DomainConfig, EnvProvider, EnvProviderSingleton, PaymentSetup, ProgrammingError } from "@tutao/app-env"
-import { assertNotNull } from "../../platform-kit/utils"
+import { assertNotNull } from "@tutao/lang-api"
 import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { deviceConfig } from "../common/misc/DeviceConfig.js"
 import { Logger, replaceNativeLogger } from "../common/api/common/Logger.js"
@@ -292,7 +292,7 @@ import("../../ui/translations/en.js")
 					prepareAttrs: (cache) => ({
 						header: cache.header,
 						logins: driveLocator.logins,
-						domainConfigProvider: driveLocator.domainConfigProvider(),
+						activeDomainConfig: EnvProviderSingleton.envProvider.activeDomainConfig,
 						eventController: driveLocator.eventController,
 						settingSections: cache.settingSections,
 						backUrl: DRIVE_PREFIX,
@@ -338,7 +338,7 @@ import("../../ui/translations/en.js")
 		// 	driveLocator.logins.addPostLoginAction(async () => exposeNativeInterface(driveLocator.native).postLoginActions)
 		// }
 		// after we set up prefixWithoutFile
-		const domainConfig = driveLocator.domainConfigProvider().getCurrentDomainConfig()
+		const domainConfig = EnvProviderSingleton.envProvider.activeDomainConfig
 		const serviceworker = await import("../common/serviceworker/ServiceWorkerClient.js")
 		serviceworker.init(domainConfig)
 
