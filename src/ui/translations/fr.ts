@@ -678,7 +678,7 @@ export default {
 		"driveLoadFailed_msg": "Échec du chargement de Tuta Drive",
 		"driveNotEmpty_msg": "Il reste encore des fichiers ou des dossiers dans votre Drive. Veuillez d’abord les supprimer.",
 		"driveNotEnabled_msg": "Tuta Drive n’est pas activé pour ce compte",
-		"driveOpenBeta_label": "Tuta Drive est en version bêta ouverte",
+		"driveOpenBeta_label": "Drive est en version bêta ouverte",
 		"driveOpenBetaEnroll_label": "Votre cloud privé est arrivé !",
 		"driveOpenBetaFeedback_label": "Vous avez rencontré un problème ou vous avez une idée ? Nous serions ravis de vous lire !",
 		"driveRequiresAcknowledgement1_msg": "Bienvenue dans la version bêta ouverte de Tuta Drive.",
