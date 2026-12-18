@@ -1,7 +1,37 @@
-type CoordinatePair = {
-	x: number
-	y: number
+import { assertNotNull, clamp, createResizeObserver } from "@tutao/utils"
+import { px } from "./size"
+import { CoordinatePair, DOUBLE_TAP_MAXIMUM_DISTANCE_PX, DOUBLE_TAP_TIME_MS, DRAG_THRESHOLD_PIXELS, LONG_PRESS_MIN_MS } from "./base/GuiUtils"
+
+/**
+ * Represents a transformation state
+ */
+interface Transformation {
+	/**
+	 * Scale, clamped between the current min and max zoom
+	 */
+	scale: number
+
+	/**
+	 * Amount of pixels to move the draggable object
+	 */
+	translation: CoordinatePair
+
+	/**
+	 * Indicates that the scrollable object containing the viewport should be prevented from scrolling when doing this
+	 * transformation.
+	 */
+	blockVerticalScroll: boolean
 }
+
+// We don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
+const MIN_ZOOM_FACTOR: number = 0.001
+const MAX_ZOOM_FACTOR: number = 3
+
+// The transform-origin property applies the direction we scale.
+//
+// If we don't set it, we end up scaling from the center, and it becomes annoying to calculate the actual
+// translations. So, to keep calculations simple, we use (0, 0), which is the top-left corner.
+const TOP_LEFT_TRANSFORM_ORIGIN: string = `${px(0)} ${px(0)}`
 
 /**
  * This class handles pinch of a given HTMLElement (zoomable) inside another HTMLElement (viewport). If that zoomable HTMLElement is zoomed in it is possible to drag it (with a new finger gesture)
@@ -16,27 +46,21 @@ type CoordinatePair = {
  *
  * Not supported:
  * * Dragging while pinch zooming
- * * Resizing of the zoomable HTMLElement. If the size changes it is required to create a new PinchZoom object.
  *
  * __Important__:
  * * call remove() before creating a new PinchZoom object and throwing away the reference of the old one to deregister the listeners!
  */
 export class PinchZoom {
 	/// listener
-	private readonly onTouchEndListener: EventListener | null = null
-	private readonly onTouchStartListener: EventListener | null = null
-	private readonly onTouchCancelListener: EventListener | null = null
-	private readonly onTouchMoveListener: EventListener | null = null
+	private readonly onTouchEndListener: EventListener
+	private readonly onTouchStartListener: EventListener
+	private readonly onTouchCancelListener: EventListener
+	private readonly onTouchMoveListener: EventListener
+	private readonly viewportResizeObserver: ResizeObserver
 
 	/// provide the current state of the pinch zoom object for external access
 	private draggingOrZooming: boolean = false
-	private currentTouchStart: {
-		x: number
-		y: number
-		startTime: number
-	} = { x: 0, y: 0, startTime: 0 }
-	// dragging below this threshold is not considered dragging, but noise
-	static DRAG_THRESHOLD = 10
+	private currentTouchStart: CoordinatePair & { startTime: number } = { x: 0, y: 0, startTime: 0 }
 
 	/// zooming
 	private pinchTouchIDs: Set<number> = new Set<number>()
@@ -44,11 +68,7 @@ export class PinchZoom {
 		pointer1: { x: 0, y: 0 },
 		pointer2: { x: 0, y: 0 },
 	}
-	private initialZoomablePosition = { x: 0, y: 0 }
-	private initialViewportPosition = { x: 0, y: 0 }
-	private pinchSessionTranslation: CoordinatePair = { x: 0, y: 0 }
-	private initialZoomableSize = { width: 0, height: 0 }
-	private zoomBoundaries = { min: 1, max: 3 }
+
 	// values of this variable should only be the result of the calculateSafeScaleValue function (except from the initial value the value must never be 1 due to division by 1-scale). Never set values directly!
 	private currentScale = 1
 
@@ -56,61 +76,50 @@ export class PinchZoom {
 	// null if there was no previous touch position related to dragging
 	private lastDragTouchPosition: CoordinatePair | null = null
 
-	// Apple considers that a press event is a long press after 500ms
-	// Google considers after 400ms
-	// https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer/1616423-minimumpressduration
-	// https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/ViewConfiguration.java
-	private readonly LONG_PRESS_MIN_MS = 400
-
-	/// double tap
-	// Two consecutive taps are recognized as double tap if they occur within this time span
-	private DOUBLE_TAP_TIME_MS = 350
-	// the radius in which we recognize a second tap or single click (and not drag)
-	private SAME_POSITION_RADIUS = 40
-	private lastDoubleTapTouchStart: {
-		x: number
-		y: number
-	} = { x: 0, y: 0 }
+	private lastDoubleTapTouchStart: CoordinatePair = { x: 0, y: 0 }
 	private firstTapTime = 0
+
+	// The element we are zooming (body of the iframe)
+	private readonly zoomable: HTMLElement
+
+	// Minimum and maximum zoom bounds; min can be between [MIN_ZOOM_FACTOR, 1],
+	// and it will be less than 1 if the mail body would be cut off at 1x scale
+	private zoomBounds = { min: 1, max: MAX_ZOOM_FACTOR }
+
+	// Keeps track of the max width of the document in case we need to update
+	// the zoom bounds
+	private maxWidth: number
 
 	/**
 	 * Creates a PinchZoom object and immediately starts recognizing and reacting to zoom, drag and tab gestures.
 	 * @precondition zoomable.x <= viewport.x && zoomable.y <= viewport.y && zoomable.x2 >= viewport.x2 && zoomable.y2 >= viewport.y2
 	 * @precondition zoomable must have been rendered already at least once.
-	 * @param zoomable The HTMLElement that shall be zoomed inside the viewport.
-	 * @param viewport The HTMLElement in which the zoomable is zoomed and dragged.
-	 * @param initiallyZoomToViewportWidth If true and the width of the zoomable is bigger than the viewport width, the zoomable is zoomed out to match the viewport __width__ and not the height! the viewport height is adapted to match the zoomed zoomable height (calling PinchZoom.remove() resets the height)
+	 * @param viewport The HTMLIFrameElement in which the zoomable is zoomed and dragged.
+	 * @param scrollable The scrollable HTMLElement in which the viewport is located.
 	 * @param singleClickAction This function is called whenever a single click on the zoomable is detected, e.g. on a link. Since the PinchZoom class prevents all default actions these clicks need to be handled outside of this class.
+	 * @param onBoundsReset Callback that is fired on zoom bounds recomputing
 	 */
 	constructor(
-		private readonly zoomable: HTMLElement,
-		private readonly viewport: HTMLElement,
-		private readonly initiallyZoomToViewportWidth: boolean,
-		private readonly singleClickAction: (e: Event, target: EventTarget | null) => void,
+		private readonly viewport: HTMLIFrameElement,
+		private readonly scrollable: HTMLElement,
+		singleClickAction: (e: Event, target: EventTarget | null) => void,
+		private readonly onBoundsReset: () => void,
 	) {
-		if (this.isOverScalingThreshold(zoomable, viewport)) {
+		this.maxWidth = this.viewport.scrollWidth
+		this.zoomable = assertNotNull(this.viewport.contentDocument).body
+
+		if (this.isOverScalingThreshold()) {
 			this.zoomable.style.overflowWrap = "anywhere"
 		}
 
-		this.viewport.style.overflow = "hidden" // disable default scroll behavior
-		this.update({ x: 0, y: 0 }) // transform origin needs to be initially set. can lead to wrong transform origins otherwise
 		this.zoomable.style.touchAction = "pan-y pan-x" // makes zooming smooth
 		this.zoomable.style.minWidth = "100%" // for correct zooming behavior the content of the zoomable should match the zoomable
 		this.zoomable.style.width = "fit-content" // prevents overflowing issues
 
-		const initialZoomableCoords = this.getCoords(this.zoomable) // already needs to be rendered
-		// the content of the zoomable rect can be bigger than the rect itself due to overflow
-		this.initialZoomableSize = {
-			width: this.zoomable.scrollWidth,
-			height: this.zoomable.scrollHeight,
-		}
-		this.initialZoomablePosition = { x: initialZoomableCoords.x, y: initialZoomableCoords.y }
-
-		const initialViewportCoords = this.getCoords(this.viewport)
-		this.initialViewportPosition = { x: initialViewportCoords.x, y: initialViewportCoords.y }
-
 		// for the double tap
 		this.onTouchEndListener = this.zoomable.ontouchend = (e) => {
+			this.scrollable.style.overflowY = ""
+
 			this.removeTouches(e)
 			const eventTarget = e.target // it is necessary to save the target because otherwise it changes and is not accurate anymore after the bubbling phase
 			if (e.touches.length === 0 && e.changedTouches.length === 1) {
@@ -120,24 +129,22 @@ export class PinchZoom {
 					eventTarget,
 					(e, target) => singleClickAction(e, target),
 					(e) => {
-						let scale = 1
-						if (this.currentScale > this.zoomBoundaries.min) {
-							scale = this.zoomBoundaries.min // zoom out
-						} else {
-							scale = (this.zoomBoundaries.min + this.zoomBoundaries.max) / 2
+						// Zoom out if zoomed in
+						if (this.isZoomed()) {
+							this.reset()
+							return
 						}
-						const translationAndOrigin = this.calculateSessionsTranslationAndTransformOrigin({
-							x: e.changedTouches[0].clientX,
-							y: e.changedTouches[0].clientY,
-						})
 
-						const newTransformOrigin = this.setCurrentSafePosition(
-							translationAndOrigin.newTransformOrigin,
-							translationAndOrigin.sessionTranslation,
-							this.getCurrentZoomablePositionWithoutTransformation(),
+						const scale = (this.zoomBounds.min + this.zoomBounds.max) / 2
+						const newTransform = this.computeNewTransform(
+							{
+								x: e.changedTouches[0].clientX,
+								y: e.changedTouches[0].clientY,
+							},
 							scale,
-						).newTransformOrigin
-						this.update(newTransformOrigin)
+						)
+
+						this.update(newTransform)
 					},
 				)
 			}
@@ -164,17 +171,17 @@ export class PinchZoom {
 			this.removeTouches(e)
 		}
 
-		if (this.initiallyZoomToViewportWidth) {
-			this.rescale()
-		}
-	}
+		// reset if the width of the iframe should ever change
+		this.viewportResizeObserver = createResizeObserver(() => {
+			const newMaxWidth = this.viewport.scrollWidth
+			if (newMaxWidth !== this.maxWidth) {
+				this.maxWidth = newMaxWidth
+				this.reset()
+			}
+		})
+		this.viewportResizeObserver.observe(this.viewport)
 
-	getViewport() {
-		return this.viewport
-	}
-
-	getZoomable() {
-		return this.zoomable
+		this.reset()
 	}
 
 	isDraggingOrZooming() {
@@ -186,21 +193,14 @@ export class PinchZoom {
 	 * changes to the viewport needs to be reverted. Otherwise, future operations would be influenced
 	 */
 	remove() {
-		if (this.onTouchEndListener) {
-			this.zoomable.removeEventListener("ontouchend", this.onTouchEndListener)
-		}
-		if (this.onTouchStartListener) {
-			this.zoomable.removeEventListener("ontouchstart", this.onTouchStartListener)
-		}
-		if (this.onTouchCancelListener) {
-			this.zoomable.removeEventListener("ontouchcancel", this.onTouchCancelListener)
-		}
-		if (this.onTouchMoveListener) {
-			this.zoomable.removeEventListener("ontouchmove", this.onTouchMoveListener)
-		}
-		this.currentScale = this.zoomBoundaries.min
-		this.update({ x: 0, y: 0 })
-		this.viewport.style.height = "auto"
+		this.zoomable.removeEventListener("ontouchend", this.onTouchEndListener)
+		this.zoomable.removeEventListener("ontouchstart", this.onTouchStartListener)
+		this.zoomable.removeEventListener("ontouchcancel", this.onTouchCancelListener)
+		this.zoomable.removeEventListener("ontouchmove", this.onTouchMoveListener)
+
+		this.currentScale = this.zoomBounds.min
+		this.viewportResizeObserver.disconnect()
+		this.reset()
 	}
 
 	private touchmove_handler(ev: TouchEvent) {
@@ -223,186 +223,149 @@ export class PinchZoom {
 		this.pinchTouchIDs.clear()
 	}
 
-	private pointDistance(point1: CoordinatePair, point2: CoordinatePair): number {
-		return Math.round(Math.sqrt(Math.pow(point2.x - point1.x, 2) + Math.pow(point2.y - point1.y, 2)))
+	private pointDistanceSquared(point1: CoordinatePair, point2: CoordinatePair): number {
+		const x = point2.x - point1.x
+		const y = point2.y - point1.y
+		return x * x + y * y
 	}
 
 	private centerOfPoints(...points: CoordinatePair[]): CoordinatePair {
 		let x = 0
 		let y = 0
-		for (let point of points) {
+		for (const point of points) {
 			x += point.x
 			y += point.y
 		}
 		return { x: Math.round(x / points.length), y: Math.round(y / points.length) }
 	}
 
-	/**
-	 * returns the absolute coordinates of the rendered object (includes CSS transformations)
-	 */
-	private getCoords(elem: HTMLElement) {
-		// crossbrowser version
-		let box = elem.getBoundingClientRect()
-
-		let body = document.body
-		let docEl = document.documentElement
-
-		let scrollTop = window.pageYOffset || docEl.scrollTop || body.scrollTop
-		let scrollLeft = window.pageXOffset || docEl.scrollLeft || body.scrollLeft
-
-		let clientTop = docEl.clientTop || body.clientTop || 0
-		let clientLeft = docEl.clientLeft || body.clientLeft || 0
-
-		let top = box.top + scrollTop - clientTop
-		let left = box.left + scrollLeft - clientLeft
-		let bottom = box.bottom + scrollTop - clientTop
-		let right = box.right + scrollLeft - clientLeft
-
-		// return { x: Math.round(left), y: Math.round(top), x2: Math.round(right), y2: Math.round(bottom) }
-		return { x: left, y: top, x2: right, y2: bottom }
-	}
-
-	private getCurrentlyAppliedTransformOriginOfZoomable(): CoordinatePair {
-		const computedStyle = getComputedStyle(this.zoomable)
-		let transformOrigin = computedStyle.transformOrigin
-
-		let numberPattern = /-?\d+\.?\d*/g
-		let transformOriginValues = transformOrigin.match(numberPattern) //relative
-		if (transformOriginValues) {
-			return { x: Number(transformOriginValues[0]), y: Number(transformOriginValues[1]) }
-		}
-		return { x: 0, y: 0 }
-	}
-
-	/**
-	 * Returns the current position of the original (without CSS transformation) zoomable
-	 * the transformOrigin is relative to this point
-	 */
-	private getCurrentZoomablePositionWithoutTransformation() {
-		let currentScrollOffset = this.getOffsetFromInitialToCurrentViewportPosition()
-		return {
-			x: this.initialZoomablePosition.x - currentScrollOffset.x,
-			y: this.initialZoomablePosition.y - currentScrollOffset.y,
-		}
-	}
-
-	/**
-	 * Returns the current offset of the viewport compared to the original position. E.g. if the viewport was scrolled this scroll offset is returned.
-	 **/
-	private getOffsetFromInitialToCurrentViewportPosition() {
-		let currentViewport = this.getCoords(this.viewport)
-		return {
-			x: this.initialViewportPosition.x - currentViewport.x,
-			y: this.initialViewportPosition.y - currentViewport.y,
-		}
-	}
+	/// zooming
 
 	/**
 	 * Returns whether scaling would cause text to be too small to read
 	 */
-	private isOverScalingThreshold(zoomable: HTMLElement, viewport: HTMLElement): boolean {
+	private isOverScalingThreshold(): boolean {
 		// assuming a fontSize of 16px, 0.65 scaling would result in a fontSize of 10.4px
-		return viewport.offsetWidth / zoomable.scrollWidth < 0.65
+		return this.computeMinZoomBound() < 0.65
 	}
 
-	/// zooming
+	/**
+	 * Reset all transformations.
+	 */
+	private reset() {
+		this.recomputeZoomBounds()
+		const transformation = this.getSafeTransform({ x: 0, y: 0 }, this.zoomBounds.min)
+		this.update(transformation)
+	}
+
+	private getZoomableDimensionsUnscaled(): { width: number; height: number } {
+		// This song and dance ensures we get an accurate scroll width/height.
+		const oldHeight = this.viewport.style.height
+		const oldOverflow = this.viewport.style.overflow
+		const oldTransform = this.zoomable.style.transform
+		const oldTransformOrigin = this.zoomable.style.transformOrigin
+		const oldScrollTop = this.scrollable.scrollTop
+
+		this.viewport.style.height = px(0)
+		this.viewport.style.overflow = "auto"
+		this.zoomable.style.transform = ""
+		this.zoomable.style.transformOrigin = ""
+		const { scrollWidth: width, scrollHeight: height } = this.zoomable
+
+		this.viewport.style.height = oldHeight
+		this.viewport.style.overflow = oldOverflow
+		this.zoomable.style.transform = oldTransform
+		this.zoomable.style.transformOrigin = oldTransformOrigin
+		this.scrollable.scrollTop = oldScrollTop
+		return { width, height }
+	}
 
 	/**
-	 * Scales the zoomable to match the viewport width if the zoomable width is bigger.
+	 * Some emails, especially heavily HTML formatted emails with lots of div blocks as well as emails with really
+	 * large images (as opposed to handwritten emails that are mostly text), will go beyond the default width of the
+	 * screen on a mobile device.
+	 *
+	 * We want the default view to be fully zoomed out (which would be less than 1x zoom in such cases) so that the
+	 * entire email is visible.
 	 */
-	private rescale() {
-		const containerWidth = this.viewport.offsetWidth
+	private computeMinZoomBound(): number {
+		const maxWidth = this.viewport.getBoundingClientRect().width
+		const { width } = this.getZoomableDimensionsUnscaled()
+		const ratio = maxWidth / width
 
-		if (containerWidth >= this.zoomable.scrollWidth) {
-			this.zoomable.style.transform = ""
-			this.zoomable.style.marginBottom = ""
-		} else {
-			// zoom out to match the size
-			const width = this.zoomable.scrollWidth
-			const scale = containerWidth / width
+		return isFinite(ratio) ? clamp(ratio, MIN_ZOOM_FACTOR, 1) : 1
+	}
 
-			this.viewport.style.height = `${this.viewport.scrollHeight * scale}px`
+	private recomputeZoomBounds() {
+		this.zoomBounds = {
+			min: this.computeMinZoomBound(),
+			max: MAX_ZOOM_FACTOR,
+		}
 
-			this.zoomBoundaries = { min: scale, max: this.zoomBoundaries.max } // allow value <1 for minimum scale
-			const newTransformOrigin = this.setCurrentSafePosition(
-				{ x: 0, y: 0 },
-				{
+		this.onBoundsReset()
+	}
+
+	/**
+	 * Compute the new transformation
+	 * @param zoomPosition The position between the user's fingers from where the user is zooming in/out
+	 * @param newScale The new scale value (will be clamped between min/max scale)
+	 * @private
+	 */
+	private computeNewTransform(zoomPosition: CoordinatePair, newScale: number): Transformation {
+		const currentZoomable = this.zoomable.getBoundingClientRect()
+		const scaleDelta = newScale / this.currentScale
+
+		// zoom position relative to zoomable after scaling
+		const relativeZoomPosition = {
+			x: (zoomPosition.x - currentZoomable.x) * scaleDelta,
+			y: (zoomPosition.y - currentZoomable.y) * scaleDelta,
+		}
+
+		const newTransformOrigin = {
+			x: zoomPosition.x - relativeZoomPosition.x,
+			y: zoomPosition.y - relativeZoomPosition.y,
+		}
+
+		return this.getSafeTransform(newTransformOrigin, newScale)
+	}
+
+	private getSafeTransform(newTranslation: CoordinatePair, newScale: number): Transformation {
+		const scale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
+
+		// Not zoomed in; do not do any translations
+		if (scale <= this.zoomBounds.min) {
+			return {
+				scale,
+				blockVerticalScroll: false,
+				translation: {
 					x: 0,
 					y: 0,
 				},
-				this.getCurrentZoomablePositionWithoutTransformation(),
-				scale,
-			).newTransformOrigin
-			this.update(newTransformOrigin)
-		}
-	}
-
-	/**
-	 * Calculate the nw sessionTranslation and transformOrigin dependent on the new finger position for flawless zooming behavior.
-	 * Dependent on the new position of the fingers the sessionTranslation is calculated so that the transformOrigin is in the center of the touch points
-	 * The session translation is the offset by which the original/initial zoomable is moved inside the viewport in a non-scaled state, so that when scaling to the current scale factor (this.currentScale) at the
-	 * calculated transform origin we get the current position and size of the zoomable inside the viewport.
-	 * The transform origin is the position relative to the original/initial zoomable position (non-scaled) at which we need to zoom in so that we get the current  position and size of the zoomable inside the viewport (with applied session translation).
-	 * @param absoluteZoomPosition The position in which the user wants to zoom, i.e. the center between the two fingers. This position is relative to the screen coordinates.
-	 */
-	private calculateSessionsTranslationAndTransformOrigin(absoluteZoomPosition: CoordinatePair): {
-		sessionTranslation: CoordinatePair
-		newTransformOrigin: CoordinatePair
-	} {
-		let currentZoomable = this.getCoords(this.zoomable)
-		let scrollOffset = this.getOffsetFromInitialToCurrentViewportPosition()
-
-		// We want to use the new absoluteZoomPosition as the new transformOrigin. This is needed for expected zooming behavior.
-		// Since we know the current position and the new desired transformOrigin we can calculate the new zoomable position from which the
-		// transformation would be correct.
-		// intuitive formula
-		// currentZoomable = absoluteTransformOrigin - (relativeTransformOrigin * this.currentScale)	| substitute unknown values
-		// currentZoomable = absoluteZoomPosition - ((absoluteZoomPosition - newPosition) * this.currentScale)	| solve for newPosition
-		//
-		// newPosition = (currentZoomable.x + absoluteZoomPosition.x * (this.currentScale - 1)) / this.currentScale
-		let transformedInitialZoomable = {
-			x: (currentZoomable.x + absoluteZoomPosition.x * (this.currentScale - 1)) / this.currentScale,
-			y: (currentZoomable.y + absoluteZoomPosition.y * (this.currentScale - 1)) / this.currentScale,
+			}
 		}
 
-		// the vector to get to the desired new position from the original position
-		// newPosition - originalPosition
-		let sessionTranslation = {
-			x: transformedInitialZoomable.x - this.initialZoomablePosition.x + scrollOffset.x,
-			y: transformedInitialZoomable.y - this.initialZoomablePosition.y + scrollOffset.y,
+		// Zooming affects our effective scroll width and height.
+		const { width, height } = this.getZoomableDimensionsUnscaled()
+		const zoomableScaledWidth = width * scale
+		const zoomableScaledHeight = height * scale
+
+		// Prevent panning the document out-of-bounds.
+		const leftBound = this.viewport.scrollWidth - zoomableScaledWidth + 1
+		const topBound = this.viewport.scrollHeight - zoomableScaledHeight + 1
+		const transformOrigin = {
+			x: clamp(newTranslation.x, Math.min(0, leftBound), 0),
+			y: clamp(newTranslation.y, Math.min(0, topBound), 0),
 		}
 
-		// transform origin
-		// is relative to the new transformed zoomable
-		let transformOrigin = {
-			x: absoluteZoomPosition.x - transformedInitialZoomable.x,
-			y: absoluteZoomPosition.y - transformedInitialZoomable.y,
-		}
-
-		return { sessionTranslation: sessionTranslation, newTransformOrigin: transformOrigin }
-	}
-
-	/**
-	 * Calculate the transform origin that is needed to the desired targetCoordinates of the zoomable, given the session translation, the targetCoordinates and the scale
-	 */
-	private calculateTransformOriginFromTarget(
-		targetCoordinates: CoordinatePair,
-		currentZoomablePositionWithoutTransformation: CoordinatePair,
-		sessionTranslation: CoordinatePair,
-		scale: number,
-	): CoordinatePair {
 		return {
-			x: (currentZoomablePositionWithoutTransformation.x + sessionTranslation.x - targetCoordinates.x) / (scale - 1),
-			y: (currentZoomablePositionWithoutTransformation.y + sessionTranslation.y - targetCoordinates.y) / (scale - 1),
+			scale,
+			blockVerticalScroll: transformOrigin.y === newTranslation.y,
+			translation: transformOrigin,
 		}
 	}
 
 	private pinchHandling(ev: TouchEvent) {
 		this.draggingOrZooming = true
-
-		// new pinch gesture?
-		let transformOrigin = this.getCurrentlyAppliedTransformOriginOfZoomable()
-		let pinchSessionTranslation = this.pinchSessionTranslation
 
 		const newTouches = !(this.pinchTouchIDs.has(ev.touches[0].identifier) && this.pinchTouchIDs.has(ev.touches[1].identifier))
 
@@ -414,19 +377,27 @@ export class PinchZoom {
 		}
 
 		// Calculate the scaleDifference (1 = no scaleDifference, 0 = maximum pinched in, <1 pinching in -> zoom out, >1 pinching out -> zoom in
-		const scaleDifference =
-			this.pointDistance(
-				{ x: ev.touches[0].clientX, y: ev.touches[0].clientY },
-				{
-					x: ev.touches[1].clientX,
-					y: ev.touches[1].clientY,
-				},
-			) / this.pointDistance(this.lastPinchTouchPositions.pointer1, this.lastPinchTouchPositions.pointer2)
+		const newTouchDistanceSquared = this.pointDistanceSquared(
+			{ x: ev.touches[0].clientX, y: ev.touches[0].clientY },
+			{
+				x: ev.touches[1].clientX,
+				y: ev.touches[1].clientY,
+			},
+		)
+		const lastTouchDistanceSquared = this.pointDistanceSquared(this.lastPinchTouchPositions.pointer1, this.lastPinchTouchPositions.pointer2)
+		const scaleDifference = Math.sqrt(newTouchDistanceSquared / lastTouchDistanceSquared)
 		const newAbsoluteScale = this.currentScale + (scaleDifference - 1)
 
 		this.lastPinchTouchPositions = {
 			pointer1: { x: ev.touches[0].clientX, y: ev.touches[0].clientY },
 			pointer2: { x: ev.touches[1].clientX, y: ev.touches[1].clientY },
+		}
+
+		// update current touches
+		this.pinchTouchIDs = new Set<number>([ev.touches[0].identifier, ev.touches[1].identifier])
+
+		if (newAbsoluteScale >= MAX_ZOOM_FACTOR) {
+			return
 		}
 
 		// calculate new session (in theory it is not necessary to calculate a new sessionsTranslation every time, but there are a few edge cases ->
@@ -438,72 +409,42 @@ export class PinchZoom {
 			},
 			{ x: ev.touches[1].clientX, y: ev.touches[1].clientY },
 		)
-		const startedPinchSession = this.calculateSessionsTranslationAndTransformOrigin(pinchCenter)
-		transformOrigin = startedPinchSession.newTransformOrigin
-		pinchSessionTranslation = startedPinchSession.sessionTranslation
+		const transformation = this.computeNewTransform(pinchCenter, newAbsoluteScale)
 
-		//update current touches
-		this.pinchTouchIDs = new Set<number>([ev.touches[0].identifier, ev.touches[1].identifier])
-
-		const newTransformOrigin = this.setCurrentSafePosition(
-			transformOrigin,
-			pinchSessionTranslation,
-			this.getCurrentZoomablePositionWithoutTransformation(),
-			newAbsoluteScale,
-		).newTransformOrigin
-		this.update(newTransformOrigin)
+		this.update(transformation)
 	}
 
 	private dragHandling(ev: TouchEvent) {
-		if (this.currentScale > this.zoomBoundaries.min && this.lastDragTouchPosition) {
+		if (this.isZoomed() && this.lastDragTouchPosition) {
 			if (
-				Math.abs(ev.touches[0].clientX - this.currentTouchStart.x) >= PinchZoom.DRAG_THRESHOLD ||
-				Math.abs(ev.touches[0].clientY - this.currentTouchStart.y) >= PinchZoom.DRAG_THRESHOLD
+				Math.abs(ev.touches[0].clientX - this.currentTouchStart.x) >= DRAG_THRESHOLD_PIXELS ||
+				Math.abs(ev.touches[0].clientY - this.currentTouchStart.y) >= DRAG_THRESHOLD_PIXELS
 			) {
 				this.draggingOrZooming = true
 			}
-			let delta = {
+			const delta = {
 				x: ev.touches[0].clientX - this.lastDragTouchPosition.x,
 				y: ev.touches[0].clientY - this.lastDragTouchPosition.y,
 			}
 			this.lastDragTouchPosition = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }
 
-			let currentRect = this.getCoords(this.zoomable)
-			let currentOriginalRect = this.getCurrentZoomablePositionWithoutTransformation()
+			const currentRect = this.zoomable.getBoundingClientRect()
 
-			// intuitive formula:
-			// newPosition = transformOriginAbsolutePosition - relativeTransformOrigin * scaling	| substitute unknown values
-			// currentRect.x + delta.x = (currentOriginalRect + this.pinchSessionTranslation + newTransformOrigin) - (newTransformOrigin * this.currentScale)	| solve for newTransformOrigin
-			//
-			// newTransformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
-			let newTransformOrigin = {
-				x: (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale), // zoom is never 1
-				y: (currentRect.y + delta.y - (currentOriginalRect.y + this.pinchSessionTranslation.y)) / (1 - this.currentScale),
+			const newTranslation = {
+				x: currentRect.x + delta.x,
+				y: currentRect.y + delta.y,
 			}
-			let newPinchSessionTranslation = this.pinchSessionTranslation
-			// for too large emails and scale 1 we manually need to set the sessionTranslation to allow dragging
-			// dragging via adjusting the transform origin does not work for scale=1
-			if (this.currentScale === 1) {
-				newTransformOrigin = { x: 0, y: 0 } // otherwise NaN but the value does not have any impact
-				newPinchSessionTranslation = {
-					x: newPinchSessionTranslation.x + delta.x,
-					y: newPinchSessionTranslation.y + delta.y,
-				}
+			const transformation = this.getSafeTransform(newTranslation, this.currentScale)
+
+			if (!transformation.blockVerticalScroll) {
+				// If we've hit the top or bottom and can't pan any further, scroll the scrollable, instead
+				this.scrollable.style.overflowY = ""
+			} else {
+				// Otherwise, prevent the scrollable from moving around, too!
+				this.scrollable.style.overflowY = "hidden"
 			}
 
-			let result = this.setCurrentSafePosition(
-				newTransformOrigin,
-				newPinchSessionTranslation,
-				this.getCurrentZoomablePositionWithoutTransformation(),
-				this.currentScale,
-			)
-			// default behavior is allowed if vertical dragging is not detected/ possible
-			// horizontal behavior is ignored
-			if (ev.cancelable && result.verticalTransformationAllowed) {
-				ev.preventDefault() // should prevent the default behavior of the parent elements (e.g. scrolling)
-			}
-
-			this.update(result.newTransformOrigin)
+			this.update(transformation)
 		}
 	}
 
@@ -521,12 +462,17 @@ export class PinchZoom {
 			return
 		}
 
+		// If something is selected, don't handle double tap
+		if (!assertNotNull(this.viewport.contentDocument).getSelection()?.isCollapsed) {
+			return
+		}
+
 		event.preventDefault()
 
 		if (
-			now - this.firstTapTime < this.DOUBLE_TAP_TIME_MS &&
-			Math.abs(touch.clientX - this.lastDoubleTapTouchStart.x) < this.SAME_POSITION_RADIUS && // make sure that the double tap stays within the right radius
-			Math.abs(touch.clientY - this.lastDoubleTapTouchStart.y) < this.SAME_POSITION_RADIUS
+			now - this.firstTapTime < DOUBLE_TAP_TIME_MS &&
+			Math.abs(touch.clientX - this.lastDoubleTapTouchStart.x) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX && // make sure that the double tap stays within the right radius
+			Math.abs(touch.clientY - this.lastDoubleTapTouchStart.y) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX
 		) {
 			this.firstTapTime = 0
 			doubleClickAction(event)
@@ -534,119 +480,39 @@ export class PinchZoom {
 			setTimeout(() => {
 				if (
 					this.firstTapTime === now && // same touch, if a second tap was performed this condition is false
-					Math.abs(touch.clientX - this.currentTouchStart.x) < this.SAME_POSITION_RADIUS && // otherwise single fast drag is recognized as a click
-					Math.abs(touch.clientY - this.currentTouchStart.y) < this.SAME_POSITION_RADIUS
+					Math.abs(touch.clientX - this.currentTouchStart.x) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX && // otherwise single fast drag is recognized as a click
+					Math.abs(touch.clientY - this.currentTouchStart.y) < DOUBLE_TAP_MAXIMUM_DISTANCE_PX
 				) {
 					// at this point we are sure that there is no second tap for a double tap
 
 					// We need to verify if it was a long press, so we don't clear the text selection in this case
-					if (now - this.currentTouchStart.startTime < this.LONG_PRESS_MIN_MS) window.getSelection()?.empty() // deselect any selected text
+					if (now - this.currentTouchStart.startTime < LONG_PRESS_MIN_MS) window.getSelection()?.empty() // deselect any selected text
 
 					singleClickAction(event, target)
 				}
-			}, this.DOUBLE_TAP_TIME_MS)
+			}, DOUBLE_TAP_TIME_MS)
 		}
 		this.lastDoubleTapTouchStart = this.currentTouchStart
 		this.firstTapTime = now
 	}
 
 	/**
-	 * Applies the current session translation and scale to the zoomable, so it becomes visible.
+	 * Apply the new transformation
 	 */
-	private update(newTransformOrigin: CoordinatePair) {
-		this.zoomable.style.transformOrigin = `${newTransformOrigin.x}px ${newTransformOrigin.y}px`
-		this.zoomable.style.transform = `translate3d(${this.pinchSessionTranslation.x}px, ${this.pinchSessionTranslation.y}px, 0) scale(${this.currentScale})`
-	}
-
-	/**
-	 * Checks whether the zoomable is still in the allowed are (viewport) after applying the transformations
-	 * if not allowed -> adjust the transformOrigin to keep the transformed zoomable in an allowed state
-	 * apply changes to sessionTranslation, zoom and transformOrigin
-	 */
-	private setCurrentSafePosition(
-		newTransformOrigin: CoordinatePair,
-		newPinchSessionTranslation: CoordinatePair,
-		currentZoomablePositionWithoutTransformation: CoordinatePair,
-		newScale: number,
-	) {
-		this.getOffsetFromInitialToCurrentViewportPosition()
-		let currentViewport = this.getCoords(this.viewport)
-		// Since we don't round the screen coordinates, without adding a small tolerance (+-1) unwanted behavior shows up (e.g. tiny differences in the coordinates)
-		let borders = {
-			x: currentViewport.x + 1,
-			y: currentViewport.y + 1,
-			x2: currentViewport.x2 - 1,
-			y2: currentViewport.y2 - 1,
-		}
-
-		// keep the zooming factor within the defined boundaries
-		newScale = Math.max(this.zoomBoundaries.min, Math.min(this.zoomBoundaries.max, newScale))
-		const targetedOutcome = this.simulateTransformation(
-			currentZoomablePositionWithoutTransformation,
-			this.initialZoomableSize.width,
-			this.initialZoomableSize.height,
-			newTransformOrigin,
-			newPinchSessionTranslation,
-			newScale,
-		)
-		const targetedHeight = targetedOutcome.y2 - targetedOutcome.y
-		const targetedWidth = targetedOutcome.x2 - targetedOutcome.x
-
-		const horizontal1Allowed = targetedOutcome.x <= borders.x
-		const horizontal2Allowed = targetedOutcome.x2 >= borders.x2
-
-		const vertical1Allowed = targetedOutcome.y <= borders.y
-		const vertical2Allowed = targetedOutcome.y2 >= borders.y2
-
-		const horizontalTransformationAllowed = horizontal1Allowed && horizontal2Allowed
-		const verticalTransformationAllowed = vertical1Allowed && vertical2Allowed
-
-		// find out which operation would be illegal and calculate the adjusted transformOrigin
-		const targetX = !horizontal1Allowed ? borders.x : !horizontal2Allowed ? borders.x2 - targetedWidth : targetedOutcome.x
-		const targetY = !vertical1Allowed ? borders.y : !vertical2Allowed ? borders.y2 - targetedHeight : targetedOutcome.y
-		if (targetX !== targetedOutcome.x || targetY !== targetedOutcome.y) {
-			newTransformOrigin = this.calculateTransformOriginFromTarget(
-				{
-					x: targetX,
-					y: targetY,
-				},
-				currentZoomablePositionWithoutTransformation,
-				newPinchSessionTranslation,
-				newScale,
-			)
-		}
-		if (newScale === 1 && this.zoomBoundaries.min === 1) {
-			// not initially scaled email is back in the original state
-			this.pinchSessionTranslation = { x: 0, y: 0 }
+	private update(newTransformation: Transformation) {
+		const { scale, translation } = newTransformation
+		this.currentScale = scale
+		if (translation.x === 0 && translation.y === 0 && this.currentScale === 1) {
+			// No transformations are being applied (default)
+			this.zoomable.style.transformOrigin = ""
+			this.zoomable.style.transform = ""
 		} else {
-			this.pinchSessionTranslation = newPinchSessionTranslation
-		}
-		this.currentScale = newScale
-
-		return {
-			verticalTransformationAllowed,
-			horizontalTransformationAllowed,
-			newTransformOrigin,
+			this.zoomable.style.transformOrigin = TOP_LEFT_TRANSFORM_ORIGIN
+			this.zoomable.style.transform = `translate3d(${px(translation.x)}, ${px(translation.y)}, 0) scale(${this.currentScale})`
 		}
 	}
 
-	/**
-	 * calculate the outcome of the css transformation
-	 * this is used to check the boundaries before actually applying the transformation
-	 */
-	private simulateTransformation(
-		currentOriginalPosition: CoordinatePair,
-		originalWidth: number,
-		originalHeight: number,
-		transformOrigin: CoordinatePair,
-		translation: CoordinatePair,
-		scale: number,
-	): { x: number; y: number; x2: number; y2: number } {
-		return {
-			x: currentOriginalPosition.x + transformOrigin.x - transformOrigin.x * scale + translation.x,
-			y: currentOriginalPosition.y + transformOrigin.y - transformOrigin.y * scale + translation.y,
-			x2: currentOriginalPosition.x + transformOrigin.x + (originalWidth - transformOrigin.x) * scale + translation.x,
-			y2: currentOriginalPosition.y + transformOrigin.y + (originalHeight - transformOrigin.y) * scale + translation.y,
-		}
+	isZoomed(): boolean {
+		return this.currentScale !== this.zoomBounds.min
 	}
 }
