@@ -2356,6 +2356,7 @@ export type MailboxGroupRootParams = {
 	outOfOfficeNotificationRecipientList: null | OutOfOfficeNotificationRecipientList
 	mailboxProperties: null | Id
 	inboxRules: null | ExpandedInboxRuleList
+	smtpTokens: null | Id
 }
 
 export type MailboxGroupRoot = {
@@ -2375,6 +2376,7 @@ export type MailboxGroupRoot = {
 	outOfOfficeNotificationRecipientList: null | OutOfOfficeNotificationRecipientList
 	mailboxProperties: null | Id
 	inboxRules: null | ExpandedInboxRuleList
+	smtpTokens: null | Id
 
 	//== some entities have these and some don't
 
@@ -8947,5 +8949,170 @@ export type CompanyEmailSignatureValues = {
 	// === these are not present in metamodel
 	_type: TypeRef<CompanyEmailSignatureValues>
 	_original: Nullable<CompanyEmailSignatureValues>
+	isAdapter: false
+}
+export const SmtpTokenTypeRef: TypeRef<SmtpToken> = new TypeRef("tutanota", 2284)
+
+export function createSmtpToken(values: SmtpTokenParams): SmtpToken {
+	return Object.assign(create(typeModels[SmtpTokenTypeRef.typeId], SmtpTokenTypeRef), values)
+}
+
+export type SmtpTokenParams = {
+	name: string
+	senderAddress: string
+	creationTime: Date
+	lastUsedTime: null | Date
+}
+
+export type SmtpToken = {
+	// == values
+
+	_id: ListElementId
+	_permissions: Id
+	_format: NumberString
+	_ownerGroup: null | Id
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+	senderAddress: string
+	creationTime: Date
+	lastUsedTime: null | Date
+
+	// == associations
+
+	//== some entities have these and some don't
+
+	bucketKey: null
+
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<SmtpToken>
+	_errors: Object
+	_original: Nullable<SmtpToken>
+	isAdapter: false
+}
+export const SmtpTokenTransferAggregatedTypeTypeRef: TypeRef<SmtpTokenTransferAggregatedType> = new TypeRef("tutanota", 2297)
+
+export function createSmtpTokenTransferAggregatedType(values: SmtpTokenTransferAggregatedTypeParams): SmtpTokenTransferAggregatedType {
+	return Object.assign(create(typeModels[SmtpTokenTransferAggregatedTypeTypeRef.typeId], SmtpTokenTransferAggregatedTypeTypeRef), values)
+}
+
+export type SmtpTokenTransferAggregatedTypeParams = {
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+	senderAddress: string
+}
+
+export type SmtpTokenTransferAggregatedType = {
+	// == values
+
+	_id: Id
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+	senderAddress: string
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<SmtpTokenTransferAggregatedType>
+	_original: Nullable<SmtpTokenTransferAggregatedType>
+	isAdapter: false
+}
+export const SmtpTokenPostInTypeRef: TypeRef<SmtpTokenPostIn> = new TypeRef("tutanota", 2304)
+
+export function createSmtpTokenPostIn(values: SmtpTokenPostInParams): SmtpTokenPostIn {
+	return Object.assign(create(typeModels[SmtpTokenPostInTypeRef.typeId], SmtpTokenPostInTypeRef), values)
+}
+
+export type SmtpTokenPostInParams = {
+	secretHash: Uint8Array<ArrayBuffer>
+	authVerifier: string
+
+	smtpToken: SmtpTokenTransferAggregatedType
+}
+
+export type SmtpTokenPostIn = {
+	// == values
+
+	_format: NumberString
+	secretHash: Uint8Array<ArrayBuffer>
+	authVerifier: string
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	smtpToken: SmtpTokenTransferAggregatedType
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<SmtpTokenPostIn>
+	_errors: Object
+	_original: Nullable<SmtpTokenPostIn>
+	isAdapter: false
+}
+export const SmtpTokenDeleteInTypeRef: TypeRef<SmtpTokenDeleteIn> = new TypeRef("tutanota", 2309)
+
+export function createSmtpTokenDeleteIn(values: SmtpTokenDeleteInParams): SmtpTokenDeleteIn {
+	return Object.assign(create(typeModels[SmtpTokenDeleteInTypeRef.typeId], SmtpTokenDeleteInTypeRef), values)
+}
+
+export type SmtpTokenDeleteInParams = {
+	authVerifier: string
+
+	smtpToken: IdTuple
+}
+
+export type SmtpTokenDeleteIn = {
+	// == values
+
+	_format: NumberString
+	authVerifier: string
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	smtpToken: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<SmtpTokenDeleteIn>
+	_original: Nullable<SmtpTokenDeleteIn>
 	isAdapter: false
 }

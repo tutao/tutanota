@@ -1721,6 +1721,8 @@ pub struct MailboxGroupRoot {
 	pub mailboxProperties: Option<GeneratedId>,
 	#[serde(rename = "2019")]
 	pub inboxRules: Option<ExpandedInboxRuleList>,
+	#[serde(rename = "2314")]
+	pub smtpTokens: Option<GeneratedId>,
 }
 
 impl Entity for MailboxGroupRoot {
@@ -5998,6 +6000,124 @@ impl Entity for CompanyEmailSignatureValues {
 		TypeRef {
 			app: AppName::Tutanota,
 			type_id: TypeId::from(2268),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpToken {
+	#[serde(rename = "2286")]
+	pub _id: Option<IdTupleCustom>,
+	#[serde(rename = "2287")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "2288")]
+	pub _format: i64,
+	#[serde(rename = "2289")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "2290")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "2291")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "2292")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2293")]
+	pub name: String,
+	#[serde(rename = "2294")]
+	pub senderAddress: String,
+	#[serde(rename = "2295")]
+	pub creationTime: DateTime,
+	#[serde(rename = "2296")]
+	pub lastUsedTime: Option<DateTime>,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for SmtpToken {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2284),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenTransferAggregatedType {
+	#[serde(rename = "2298")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "2299")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "2300")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "2301")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2302")]
+	pub name: String,
+	#[serde(rename = "2303")]
+	pub senderAddress: String,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for SmtpTokenTransferAggregatedType {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2297),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenPostIn {
+	#[serde(rename = "2305")]
+	pub _format: i64,
+	#[serde(rename = "2306")]
+	#[serde(with = "serde_bytes")]
+	pub secretHash: Vec<u8>,
+	#[serde(rename = "2307")]
+	pub authVerifier: String,
+	#[serde(rename = "2308")]
+	pub smtpToken: SmtpTokenTransferAggregatedType,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for SmtpTokenPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2304),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct SmtpTokenDeleteIn {
+	#[serde(rename = "2310")]
+	pub _format: i64,
+	#[serde(rename = "2311")]
+	pub authVerifier: String,
+	#[serde(rename = "2312")]
+	pub smtpToken: IdTupleCustom,
+}
+
+impl Entity for SmtpTokenDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2309),
 		}
 	}
 }
