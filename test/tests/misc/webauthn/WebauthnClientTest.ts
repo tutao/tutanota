@@ -4,13 +4,12 @@ import { stringToUtf8Uint8Array } from "../../../../src/platform-kit/utils"
 import { WebauthnClient } from "../../../../src/applications/common/misc/2fa/webauthn/WebauthnClient.js"
 import { WebAuthnFacade } from "../../../../src/app-kit/native-bridge/common/generatedipc/types/WebAuthnFacade.js"
 import { createTestEntity, domainConfigStub } from "../../TestUtils.js"
-import { DomainConfigProvider } from "../../../../src/applications/common/api/common/DomainConfigProvider.js"
 import { U2fChallengeTypeRef, U2fKeyTypeRef } from "@tutao/entities/sys"
+import { EnvProviderSingleton } from "../../../../src/platform-kit/app-env"
 
 o.spec("WebauthnClient", function () {
 	let webauthn: WebAuthnFacade
 	let client: WebauthnClient
-	let domainConfigProvider: DomainConfigProvider
 	const tutanotaWebauthnUrl = "https://mail.tutanota.com/webauthn"
 	const tutanotaApiBaseUrl = "https://mail.tutanota.com"
 	const tutanotaWebauthnMobileUrl = "https://mail.tutanota.com/webauthnmobile"
@@ -49,15 +48,7 @@ o.spec("WebauthnClient", function () {
 
 	o.beforeEach(function () {
 		webauthn = object()
-		domainConfigProvider = object()
-		when(domainConfigProvider.getDomainConfigForHostname("mail.tutanota.com", "https:", matchers.anything())).thenReturn({
-			...domainConfigStub,
-			legacyWebauthnUrl: tutanotaWebauthnUrl,
-			webauthnUrl: tutanotaWebauthnUrl,
-			apiUrl: tutanotaApiBaseUrl,
-			webauthnMobileUrl: tutanotaWebauthnMobileUrl,
-		})
-		client = new WebauthnClient(webauthn, domainConfigProvider, isApp)
+		client = new WebauthnClient(webauthn, EnvProviderSingleton.envProvider)
 	})
 
 	o.spec("not running as a mobile app", function () {
@@ -67,10 +58,6 @@ o.spec("WebauthnClient", function () {
 		o.spec("auth", function () {
 			o.spec("keys for different domains", function () {
 				o("tutanota webauthn key", async function () {
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn({
-						...domainConfigStub,
-						legacyWebauthnUrl: tutanotaWebauthnUrl,
-					})
 					const result = await testSelectedKey(
 						["tutanota.com", "another.domain.com", "https://tutanota.com/u2f-appid.json", "https://legacy.another.domain/u2f-appid.json"],
 						tutanotaWebauthnUrl,
@@ -84,9 +71,8 @@ o.spec("WebauthnClient", function () {
 						webauthnUrl: "https://another.domain.com/webauthn",
 						apiUrl: "https://another.domain.com",
 					}
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn(domainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("another.domain.com", "https:", matchers.anything())).thenReturn(domainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("another.domain.com", "https:")).thenReturn(domainConfig)
+					Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, domainConfig)
+
 					const result = await testSelectedKey(
 						["another.domain.com", "https://tutanota.com/u2f-appid.json", "https://legacy.another.domain/u2f-appid.json"],
 						"https://another.domain.com/webauthn",
@@ -95,10 +81,6 @@ o.spec("WebauthnClient", function () {
 				})
 
 				o("tutanota legacy key", async function () {
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn({
-						...domainConfigStub,
-						legacyWebauthnUrl: tutanotaWebauthnUrl,
-					})
 					const result = await testSelectedKey(
 						["https://tutanota.com/u2f-appid.json", "https://legacy.another.domain/u2f-appid.json"],
 						tutanotaWebauthnUrl,
@@ -113,8 +95,7 @@ o.spec("WebauthnClient", function () {
 						webauthnUrl: "https://legacy.another.domain/webauthn",
 						apiUrl: "https:///legacy.another.domain",
 					}
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn(domainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("legacy.another.domain", "https:", matchers.anything())).thenReturn(domainConfig)
+					Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, domainConfig)
 					const result = await testSelectedKey(
 						["https://legacy.another.domain/u2f-appid.json", "https://legacy.more.domain/u2f-appid.json"],
 						"https://legacy.another.domain/webauthn", // just the first one
@@ -129,9 +110,7 @@ o.spec("WebauthnClient", function () {
 						webauthnUrl: "https://app.tuta.com/webauthn",
 						apiUrl: "https:///app.tuta.com",
 					}
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn(domainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("app.tuta.com", "https:", matchers.anything())).thenReturn(domainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("app.tuta.com", "https:")).thenReturn(domainConfig)
+					Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, domainConfig)
 					const result = await testSelectedKey(
 						["app.tuta.com"],
 						"https://app.tuta.com/webauthn", // just the first one
@@ -146,8 +125,7 @@ o.spec("WebauthnClient", function () {
 						webauthnUrl: "https://app.tuta.com/webauthn",
 						apiUrl: "https:///app.tuta.com",
 					}
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn(tutaDomainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("app.tuta.com", "https:", matchers.anything())).thenReturn(tutaDomainConfig)
+					Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, tutaDomainConfig)
 					const result = await testSelectedKey(
 						["tuta.com"],
 						"https://app.tuta.com/webauthn", // just the first one
@@ -162,8 +140,7 @@ o.spec("WebauthnClient", function () {
 						webauthnUrl: "https://app.tuta.com/webauthn",
 						apiUrl: "https:///app.tuta.com",
 					}
-					when(domainConfigProvider.getCurrentDomainConfig()).thenReturn(tutaDomainConfig)
-					when(domainConfigProvider.getDomainConfigForHostname("app.tuta.com")).thenReturn(tutaDomainConfig)
+					Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, tutaDomainConfig)
 					const result = await testSelectedKey(
 						["tutanota.com"],
 						tutanotaWebauthnUrl, // just the first one
@@ -179,7 +156,7 @@ o.spec("WebauthnClient", function () {
 			isApp = true
 		})
 		o("tutanota webauthn key", async function () {
-			when(domainConfigProvider.getCurrentDomainConfig()).thenReturn({
+			Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, {
 				...domainConfigStub,
 				legacyWebauthnMobileUrl: tutanotaWebauthnMobileUrl,
 			})
@@ -191,7 +168,7 @@ o.spec("WebauthnClient", function () {
 		})
 
 		o("tuta webauthn key", async function () {
-			when(domainConfigProvider.getCurrentDomainConfig()).thenReturn({
+			Object.assign(EnvProviderSingleton.envProvider.activeDomainConfig, {
 				...domainConfigStub,
 				webauthnMobileUrl: tutanotaWebauthnMobileUrl,
 			})

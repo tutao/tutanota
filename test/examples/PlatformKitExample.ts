@@ -9,7 +9,7 @@ import type { MainInterface } from "../../src/applications/common/api/worker/wor
 import type { NativeInterface } from "../../src/app-kit/native-bridge/common/NativeInterface.js"
 import { NamedClientModel } from "../../src/platform-kit/instance-pipeline"
 import { initClientModels } from "../../src/applications/common/api/common/ClientModelInfoInitializer.js"
-import { EnvProviderSingleton, SessionType } from "../../src/platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, SessionType } from "../../src/platform-kit/app-env"
 import { MailboxGroupRootTypeRef, MailBoxTypeRef, MailTypeRef } from "../../src/entities/tutanota/TypeRefs.js"
 import { tutanotaModelInfo, tutanotaTypeModels } from "../../src/entities/tutanota"
 import { baseModelInfo, baseTypeModels } from "../../src/entities/base"
@@ -32,7 +32,6 @@ import { type Argon2IDExports, generateKeyFromPassphraseArgon2id, random } from 
 import { RsaWeb } from "../../src/app-kit/native-bridge/worker/RsaImplementation.js"
 import { TutanotaEntityMigrator } from "../../src/applications/common/api/worker/TutanotaEntityMigrator.js"
 import { DefaultEntityRestCache } from "../../src/applications/common/api/worker/rest/DefaultEntityRestCache.js"
-import { DomainConfigProvider } from "../../src/applications/common/api/common/DomainConfigProvider.js"
 import { IdentityKeyTrustDatabase } from "../../src/platform-kit/base/base-crypto/persistence/IdentityKeyTrustDatabase"
 import { ClientPlatform } from "../../src/platform-kit/app-env/ClientPlatform"
 
@@ -141,7 +140,7 @@ export async function runPlatformKitExample() {
 		lastProcessedEventBatchStorageFacade,
 		cacheManagement,
 		identityKeyTrustDatabase,
-		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
+		domainConfig: new EnvProvider().activeDomainConfig,
 		argon2idFacade,
 		rsa: new RsaWeb(random),
 		fileFacade: null,

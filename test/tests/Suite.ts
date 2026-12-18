@@ -286,7 +286,7 @@ import "./drive/DriveUtilsTest.js"
 
 import * as td from "testdouble"
 import { EntropySource } from "../../src/platform-kit/crypto"
-import { EnvProvider, Mode } from "../../src/platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, Mode } from "../../src/platform-kit/app-env"
 import { assert } from "../../src/lang-api/common"
 
 export async function run({
@@ -399,6 +399,7 @@ async function setupSuite({ integration }: { integration?: boolean }) {
 	})
 
 	o.beforeEach(() => {
+		EnvProviderSingleton.removeSingletonForTest()
 		assert(EnvProvider.isTest(), `Expected to be test. Got: ${globalThis.env.mode}`)
 	})
 
