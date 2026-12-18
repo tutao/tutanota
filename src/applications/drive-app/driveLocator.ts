@@ -42,7 +42,7 @@ import { DomainConfigProvider } from "../common/api/common/DomainConfigProvider.
 import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandler.js"
 import { LoginViewModel } from "../common/login/LoginViewModel.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
-import { WindowFacade, WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { BrowserWebauthn } from "../common/misc/2fa/webauthn/BrowserWebauthn.js"
 import { FileControllerBrowser } from "../common/file/FileControllerBrowser.js"
 import { FileControllerNative } from "../common/file/FileControllerNative.js"
@@ -113,7 +113,6 @@ import { ClientModelInfo } from "@tutao/instance-pipeline"
 import { Router, ScopedThrottledRouter, ThrottledRouter } from "../../ui/ScopedThrottledRouter"
 import { CalendarEvent, CalendarEventAttendee, Contact, Mail, MailboxProperties } from "@tutao/entities/tutanota"
 import { getEventWithDefaultTimes, setNextHalfHour } from "../common/api/common/utils/CommonCalendarUtils"
-import { CALENDAR_PREFIX } from "../../ui/utils/RouteChange"
 import { HtmlSanitizer } from "../common/misc/HtmlSanitizer"
 import { theme } from "../../ui/theme"
 import { CALENDAR_MIME_TYPE } from "../../platform-kit/utils/FileConstants"
@@ -133,6 +132,7 @@ import { DriveFileSharingFacade } from "../common/api/worker/facades/lazy/DriveF
 import { PluginManager } from "../../plugin-kit/plugin-manager/PluginManager"
 import { PluginConfigurationProvider } from "../common/plugin/PluginConfigurationProvider"
 import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
+import { DRIVE_PREFIX } from "../../ui/utils/RouteChange"
 
 EnvProvider.assertMainOrNode()
 
@@ -686,7 +686,7 @@ class DriveLocator implements CommonLocator {
 
 			// TODO: it would be nice to move this facade out of the ApplicationWindow
 			this.mailboxImporter = {} as MigrationSyncFacade
-			this.webMobileFacade = new WebMobileFacade(this.connectivityModel, CALENDAR_PREFIX)
+			this.webMobileFacade = new WebMobileFacade(this.connectivityModel, DRIVE_PREFIX)
 			this.nativeInterfaces = createNativeInterfaces(
 				this.webMobileFacade,
 				new WebDesktopFacade(

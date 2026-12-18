@@ -214,6 +214,15 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 		}
 	}
 
+	handleBackButton(): boolean {
+		if (this.driveViewModel.currentFolder?.type === DriveFolderType.Regular) {
+			this.driveViewModel.goToParentFolder()
+			return true
+		}
+
+		return false
+	}
+
 	private async onPaste() {
 		await this.driveViewModel.paste()
 	}
