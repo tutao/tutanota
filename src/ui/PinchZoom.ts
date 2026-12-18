@@ -329,7 +329,7 @@ export class PinchZoom {
 		return this.getSafeTransform(newTransformOrigin, newScale)
 	}
 
-	private getSafeTransform(newTransformOrigin: CoordinatePair, newScale: number): Transformation {
+	private getSafeTransform(newTranslation: CoordinatePair, newScale: number): Transformation {
 		const scale = clamp(newScale, this.zoomBounds.min, this.zoomBounds.max)
 
 		// Not zoomed in; do not do any translations
@@ -353,13 +353,13 @@ export class PinchZoom {
 		const leftBound = this.viewport.scrollWidth - zoomableScaledWidth + 1
 		const topBound = this.viewport.scrollHeight - zoomableScaledHeight + 1
 		const transformOrigin = {
-			x: clamp(newTransformOrigin.x, Math.min(0, leftBound), 0),
-			y: clamp(newTransformOrigin.y, Math.min(0, topBound), 0),
+			x: clamp(newTranslation.x, Math.min(0, leftBound), 0),
+			y: clamp(newTranslation.y, Math.min(0, topBound), 0),
 		}
 
 		return {
 			scale,
-			blockVerticalScroll: transformOrigin.y === newTransformOrigin.y,
+			blockVerticalScroll: transformOrigin.y === newTranslation.y,
 			translation: transformOrigin,
 		}
 	}
@@ -430,18 +430,11 @@ export class PinchZoom {
 
 			const currentRect = this.zoomable.getBoundingClientRect()
 
-			// FIXME update comment
-			// intuitive formula:
-			// newPosition = transformOriginAbsolutePosition - relativeTransformOrigin * scaling	| substitute unknown values
-			// currentRect.x + delta.x = (currentOriginalRect + this.pinchSessionTranslation + transformOrigin) - (transformOrigin * this.currentScale)	| solve for transformOrigin
-			//
-			// transformOrigin = (currentRect.x + delta.x - (currentOriginalRect.x + this.pinchSessionTranslation.x)) / (1 - this.currentScale)
-			let newTransformOrigin = {
+			const newTranslation = {
 				x: currentRect.x + delta.x,
 				y: currentRect.y + delta.y,
 			}
-
-			const transformation = this.getSafeTransform(newTransformOrigin, this.currentScale)
+			const transformation = this.getSafeTransform(newTranslation, this.currentScale)
 
 			if (!transformation.blockVerticalScroll) {
 				// If we've hit the top or bottom and can't pan any further, scroll the scrollable, instead
