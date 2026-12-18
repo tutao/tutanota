@@ -41,7 +41,7 @@ class PageController extends Controller {
 		$csp->addAllowedImageDomain('*');
 
         if ( PageController::isDebugMode() ) {
-        	$csp->addAllowedConnectDomain('https://app.local.tuta.com:9000');
+        	$csp->addAllowedConnectDomain('https://app.local.tuta.com');
             $csp->addAllowedConnectDomain('http://localhost:9000');
         }
 
