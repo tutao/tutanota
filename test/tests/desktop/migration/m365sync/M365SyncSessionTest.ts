@@ -4,12 +4,12 @@ import { M365SyncSession } from "../../../../../src/applications/common/desktop/
 import { GraphMailApi } from "../../../../../src/applications/common/desktop/migration/m365sync/GraphApiClient"
 import { MigrationSyncEventListener } from "../../../../../src/applications/common/desktop/migration/MigrationSyncEventListener"
 import {
-	MigrationCredentials,
+	MigrationCredential,
 	MigrationMailboxState,
 	MigrationSyncContext,
 } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationMailboxSpecialUse } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationError, MigrationErrorCause } from "../../../../../src/applications/common/api/common/error/MigrationError"
 import { MailboxMigrationFolderSyncStatus, MigrationSyncEventType } from "../../../../../src/entities/tutanota/Utils"
 
@@ -24,16 +24,18 @@ o.spec("M365SyncSession", () => {
 	let listenerMock: MigrationSyncEventListener
 	let session: M365SyncSession
 
-	const imapCredentialsWithToken: MigrationCredentials = {
+	const imapCredentialsWithToken: MigrationCredential = {
 		host: "outlook.office365.com",
 		port: 993,
 		username: "user@test.com",
 		ignoreCertificateErrors: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Outlook,
+		provider: MigrationProvider.Outlook,
 		useSSL: true,
 		isLegacy: false,
 		tokenEndpointResponse: { access_token: "token123", token_type: "Bearer" } as any,
+		m365ConnectionCount: 1,
+		googleConnectionCount: 0,
 	}
 
 	let downloadedMessageIds: string[]
@@ -93,7 +95,7 @@ o.spec("M365SyncSession", () => {
 
 	function inboxContext(): MigrationSyncContext {
 		return {
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [{ sourceId: "id-inbox", importedSourceIdToMailIdsMap: new Map(), noSync: false }],
 			isGmail: false,
 		}
@@ -153,7 +155,7 @@ o.spec("M365SyncSession", () => {
 
 	o.test("getMigrationMailboxes - throws AUTH_FAILED when no access token is available", async () => {
 		session = sessionWithFakeGraphClient(new Map())
-		const credentialsWithoutToken: MigrationCredentials = { ...imapCredentialsWithToken, tokenEndpointResponse: undefined }
+		const credentialsWithoutToken: MigrationCredential = { ...imapCredentialsWithToken, tokenEndpointResponse: undefined }
 
 		const e = await assertThrows(MigrationError, async () => await session.getMigrationMailboxes(credentialsWithoutToken))
 		o.check(e.data.cause).equals(MigrationErrorCause.AUTH_FAILED)
@@ -174,7 +176,7 @@ o.spec("M365SyncSession", () => {
 
 		const mailboxState: MigrationMailboxState = { sourceId: "id-inbox", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 		const imapSyncContext: MigrationSyncContext = {
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [mailboxState],
 			isGmail: false,
 		}
@@ -235,7 +237,7 @@ o.spec("M365SyncSession", () => {
 			noSync: false,
 		}
 
-		await session.startSync({ migrationCredentials: imapCredentialsWithToken, migrationMailboxStates: [mailboxState], isGmail: false })
+		await session.startSync({ migrationCredential: imapCredentialsWithToken, migrationMailboxStates: [mailboxState], isGmail: false })
 		await flushBackgroundSync()
 
 		o.check(downloadedMessageIds).deepEquals(["new-1", "new-2"])
@@ -275,7 +277,7 @@ o.spec("M365SyncSession", () => {
 		}
 
 		await new M365SyncSession(listenerMock, () => client).startSync({
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [mailboxState],
 			isGmail: false,
 		})
@@ -300,7 +302,7 @@ o.spec("M365SyncSession", () => {
 			noSync: false,
 		}
 
-		await session.startSync({ migrationCredentials: imapCredentialsWithToken, migrationMailboxStates: [mailboxState], isGmail: false })
+		await session.startSync({ migrationCredential: imapCredentialsWithToken, migrationMailboxStates: [mailboxState], isGmail: false })
 		await flushBackgroundSync()
 
 		o.check(downloadedMessageIds.length).equals(0)
@@ -316,7 +318,7 @@ o.spec("M365SyncSession", () => {
 		session = sessionWithFakeGraphClient(responses)
 
 		const imapSyncContext: MigrationSyncContext = {
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [],
 			isGmail: false,
 		}
@@ -359,7 +361,7 @@ o.spec("M365SyncSession", () => {
 			noSync: true,
 		}
 		const imapSyncContext: MigrationSyncContext = {
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [excludedParentState],
 			isGmail: false,
 		}
@@ -396,7 +398,7 @@ o.spec("M365SyncSession", () => {
 		const draftsState: MigrationMailboxState = { sourceId: "id-drafts", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 		const inboxState: MigrationMailboxState = { sourceId: "id-inbox", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 		const imapSyncContext: MigrationSyncContext = {
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [draftsState, inboxState],
 			isGmail: false,
 		}
@@ -491,7 +493,7 @@ o.spec("M365SyncSession", () => {
 		const inboxState: MigrationMailboxState = { sourceId: "id-inbox", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 		const archiveState: MigrationMailboxState = { sourceId: "id-archive", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 		const imapSyncContext: MigrationSyncContext = {
-			migrationCredentials: imapCredentialsWithToken,
+			migrationCredential: imapCredentialsWithToken,
 			migrationMailboxStates: [inboxState, archiveState],
 			isGmail: false,
 		}
@@ -538,7 +540,7 @@ o.spec("M365SyncSession", () => {
 		const inboxState: MigrationMailboxState = { sourceId: "id-inbox", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 		const archiveState: MigrationMailboxState = { sourceId: "id-archive", importedSourceIdToMailIdsMap: new Map(), noSync: false }
 
-		await session.startSync({ migrationCredentials: imapCredentialsWithToken, migrationMailboxStates: [inboxState, archiveState], isGmail: false })
+		await session.startSync({ migrationCredential: imapCredentialsWithToken, migrationMailboxStates: [inboxState, archiveState], isGmail: false })
 		await flushBackgroundSync()
 
 		verify(listenerMock.onError(argThat((e: MigrationError) => e.data.cause === MigrationErrorCause.POSTPONE)), { times: 1 })

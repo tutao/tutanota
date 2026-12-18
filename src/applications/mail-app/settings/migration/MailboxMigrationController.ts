@@ -6,10 +6,10 @@ import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { assertNotNull, first } from "@tutao/utils"
 import { MailBox, MailboxMigrationSyncState, MailboxMigrationSyncStateTypeRef } from "@tutao/entities/tutanota"
 import { UserMigrationInfo, UserMigrationInfoTypeRef } from "@tutao/entities/sys"
-import { MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { collapseId, getElementId, OperationType } from "@tutao/meta"
 import { MailboxMigrationSyncStatus } from "../../../../entities/tutanota/Utils"
-import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { getSpecialUseAsSystemFolderType, MigrationMailbox } from "../../../common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { OauthFacade } from "@tutao/native-bridge/generatedIpc/types"
 import m from "mithril"
@@ -27,7 +27,7 @@ import { mailLocator } from "../../mailLocator"
 EnvProvider.assertMainOrNode()
 
 export type MailboxMigrationUiSession = {
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	mailboxMigrationSyncStateId: IdTuple
 	mailGroupId: Id
 	username: string
@@ -43,7 +43,7 @@ export type MailboxMigrationUiSession = {
 export type MigrationUiGetMailboxResult = {
 	result?: {
 		migrationMailboxes: ReadonlyArray<MigrationMailbox>
-		migrationCredentials: MigrationCredentials
+		migrationCredentials: MigrationCredential
 	}
 	error?: ReadableMigrationError
 }
@@ -199,7 +199,7 @@ export class MailboxMigrationController {
 		try {
 			return await this.mailboxImporter.continueImport(mailboxMigrationSyncStateId, isForceRetry)
 		} catch (e) {
-			console.log(`failed to continue migration sync for mailboxMigrationSyncState: ${mailboxMigrationSyncStateId}`, e)
+			console.log(`failed to continue migration sync for mailboxMigrationSyncState: ${mailboxMigrationSyncStateId}, message: ${e.message}`)
 
 			if (this.migrationErrorHandler.isAuthError(e) && retryAttempts < 1) {
 				await this.pauseImport(mailboxMigrationSyncStateId)
@@ -344,7 +344,7 @@ export class MailboxMigrationController {
 		return this.mailboxDetails.find((mailboxDetail) => mailboxDetail.mailGroupInfo.group === session.mailGroupId)
 	}
 
-	async doInitialFetchMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationUiGetMailboxResult> {
+	async doInitialFetchMailboxes(migrationCredentials: MigrationCredential): Promise<MigrationUiGetMailboxResult> {
 		const migrationUiGetMailboxResult: MigrationUiGetMailboxResult = {}
 		try {
 			const migrationMailboxes = await this.mailboxImporter.getMigrationMailboxesFromServer(migrationCredentials)
@@ -428,7 +428,7 @@ export class MailboxMigrationController {
 			syncLabelData: null,
 			migrationMailboxes: [],
 			folderSystem: new FolderSystem([]),
-			provider: MailboxMigrationProvider.Other,
+			provider: MigrationProvider.Other,
 			isExchange: false,
 			customCertificateData: null,
 			ignoreCertificateErrors: false,

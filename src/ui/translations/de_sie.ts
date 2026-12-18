@@ -680,7 +680,7 @@ export default {
 		"driveLoadFailed_msg": "Tuta Drive konnte nicht geladen werden",
 		"driveNotEmpty_msg": "Ihr Drive enthält noch Dateien oder Ordner. Bitte entfernen Sie diese zuerst.",
 		"driveNotEnabled_msg": "Tuta Drive ist für dieses Konto nicht aktiviert",
-		"driveOpenBeta_label": "Tuta Drive ist in Open Beta",
+		"driveOpenBeta_label": "Drive ist in Open Beta",
 		"driveOpenBetaEnroll_label": "Ihr privater Cloud-Speicher ist hier!",
 		"driveOpenBetaFeedback_label": "Sie haben ein Problem entdeckt oder haben eine Idee? Wir freuen uns, von Ihnen zu hören!",
 		"driveRequiresAcknowledgement1_msg": "Willkommen zu Tuta Drive in Open Beta.",
@@ -2721,6 +2721,7 @@ export default {
 		"yourFolders_action": "Ihre ORDNER",
 		"yourMessage_label": "Ihre Nachricht",
 		"zoomIn_action": "Hereinzoomen",
-		"zoomOut_action": "Herauszoomen"
+		"zoomOut_action": "Herauszoomen",
+		"resubscribeDialog_msg": "Ihr Abonnement ändert sich ab heute zu Ihrem alten Plan: {plan} {period}.\n\nAlle Abo-Details werden Ihnen von Ihrem Abo-Anbieter (App Store oder Google Play) in den im Anschluss folgenden Pop-Up Fenster angezeigt.\n\nBitte lesen Sie diese sorgfältig durch, bevor Sie bestätigen."
 	}
 }

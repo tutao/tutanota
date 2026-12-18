@@ -1,10 +1,10 @@
 import m, { Children } from "mithril"
-import { ApprovalStatus, EnvProvider, PaymentSetup, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
+import { ApprovalStatus, EnvProvider, EnvProviderSingleton, PaymentSetup, TutanotaConstants } from "@tutao/app-env"
 import { GENERATED_MAX_ID, getEtId, idToElementId } from "@tutao/meta"
 import { assertNotNull, base64ExtToBase64, base64ToUint8Array, downcast, getDayShifted, neverNull, promiseMap, stringToBase64 } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { Icons } from "../../../../ui/base/icons/Icons"
-import { asPaymentInterval, formatPriceDataWithInfo, PaymentInterval } from "../../subscription/utils/PriceUtils"
+import { asPaymentInterval, formatPriceDataWithInfo, PaymentInterval, PaymentIntervalToName } from "../../subscription/utils/PriceUtils"
 import { formatDate, formatStorageSize } from "../../../../ui/utils/Formatter"
 import { UpgradeView, UpgradeViewAttrs } from "../../subscription/UpgradeView"
 import { UpgradeViewModel } from "../../subscription/UpgradeViewModel"
@@ -43,6 +43,7 @@ import {
 import {
 	externalStorePlanName,
 	getCurrentCount,
+	getCurrentPaymentInterval,
 	getExternalSubscriptionError,
 	getPaymentMethodType,
 	getTotalStorageCapacityPerCustomer,
@@ -83,10 +84,11 @@ import { SubscriptionStateCellAttrs } from "../../subscription/components/Subscr
 import { MessageBanner } from "../../../../ui/base/MessageBanner"
 import { shouldOfferSubscriptionRevocation } from "./RevocationEligibility"
 import { UpdatableSettingsViewer } from "../Interfaces"
-import { openExternalSubscriptionPage, showDowngradeOrResubscribeDialog } from "../../misc/SubscriptionDialogs"
+import { openExternalSubscriptionPage } from "../../misc/SubscriptionDialogs"
 import { InfoIconAttrs } from "../../../../ui/base/InfoIcon"
 import { showPostUpgradeFeedbackDialog } from "../../ratings/UserUpgradedDeclinedDialog"
 import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { getCurrentDate } from "../../../mail-app/mail/MailUtils"
 
 EnvProvider.assertMainOrNode()
 export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
@@ -521,7 +523,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 
 	//Gets the current state of a subscription
 	private getCurrentStateOfSubscription(booking: Booking): SubscriptionStatus {
-		if (booking.endDate && booking.endDate?.getTime() < Date.now()) {
+		if (booking.endDate && booking.endDate < getCurrentDate()) {
 			return "expired"
 		} else if (this._customerInfo?.revocationRequest) {
 			return "revoked"
@@ -620,7 +622,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			return await Dialog.message("appStoreSubscriptionError_msg")
 		}
 		const userStatus = customer.approvalStatus
-		const isActiveSubscription = lastBooking.endDate && lastBooking.endDate?.getTime() > Date.now()
+		const isActiveSubscription = lastBooking.endDate && lastBooking.endDate > getCurrentDate()
 
 		if (isActiveSubscription && !(await this.canManageExternalSubscriptionInApp(externalSubscriptionOwnership))) {
 			return
@@ -647,9 +649,18 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			// User has no ongoing subscription, the old subscription is expired.
 			// We should allow them to downgrade their accounts or resubscribe and
 			// restart an Apple/Google subscription flow
-			const term =
-				getPaymentMethodType(accountingInfo) === PaymentMethodType.AppStore ? "storeDowngradeOrResubscribe_msg" : "storeDowngradeOrResubscribe_msg"
-			const isResubscribe = await showDowngradeOrResubscribeDialog(term, { "{AppStoreDowngrade}": InfoLink.AppStorePayment })
+			const planType = await locator.logins.getUserController().getPlanType()
+			const interval = getCurrentPaymentInterval(accountingInfo)
+			const isResubscribe = await Dialog.choice(
+				lang.getTranslation("resubscribeDialog_msg", {
+					"{plan}": PlanTypeToName[planType],
+					"{period}": interval ? PaymentIntervalToName[interval] : "",
+				}),
+				[
+					{ text: lang.getTranslation("cancel_action"), value: false },
+					{ text: lang.getTranslation("confirm_action"), value: true },
+				],
+			)
 			// User decided to resubscribe to the old plan
 			if (isResubscribe) {
 				const planType = await locator.logins.getUserController().getPlanType()
@@ -671,8 +682,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 					}
 				}
 			} else {
-				// User decided to downgrade to free
-				return showConfirmDowngradingToFreeDialog()
+				// Do nothing
 			}
 		} else {
 			// Show normal switch to another plan dialog

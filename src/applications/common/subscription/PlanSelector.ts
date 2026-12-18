@@ -35,6 +35,7 @@ export type PlanSelectorAttr = {
 	newSignupFlow?: boolean
 	personalPlansAvailable: boolean
 	forceMobileBusinessLayout?: boolean
+	isResubscribe: boolean
 }
 
 export class PlanSelector implements Component<PlanSelectorAttr> {
@@ -70,6 +71,7 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 			newSignupFlow = false,
 			personalPlansAvailable = true,
 			forceMobileBusinessLayout,
+			isResubscribe,
 		},
 	}: Vnode<PlanSelectorAttr>): Children {
 		const isYearly = options.paymentInterval() === PaymentInterval.Yearly
@@ -127,8 +129,12 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 						const targetInterval = value === "left" ? PaymentInterval.Yearly : PaymentInterval.Monthly
 						options.paymentInterval(targetInterval)
 						// Switch the selectedPlan to another plan to do not select the current plan with the current interval
-						if (targetInterval === currentPaymentInterval && this.selectedPlan() === currentPlan) {
-							this.selectedPlan(currentPlan === PlanType.Revolutionary ? PlanType.Legend : PlanType.Revolutionary)
+						if (targetInterval === currentPaymentInterval && this.selectedPlan() === currentPlan && !isResubscribe) {
+							if (options.businessUse()) {
+								this.selectedPlan(currentPlan === PlanType.Advanced ? PlanType.Unlimited : PlanType.Advanced)
+							} else {
+								this.selectedPlan(currentPlan === PlanType.Revolutionary ? PlanType.Legend : PlanType.Revolutionary)
+							}
 						}
 					},
 					ariaLabel: lang.get("emptyString_msg"),
@@ -164,6 +170,7 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 					showMultiUser,
 					discountDetails,
 					forceMobileLayout: forceMobileBusinessLayout,
+					isResubscribe: isResubscribe,
 				}),
 				m(
 					`#continue-wrapper.flex-v-start.items-center.pt-16${newSignupFlow ? "" : ".plr-16"}`,

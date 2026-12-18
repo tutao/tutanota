@@ -279,9 +279,18 @@ class AlarmNotificationsManager(
 		val eventStart = alarmNotification.eventStart
 		val eventEnd = alarmNotification.eventEnd
 		val frequency = repeatRule.frequency
-		val interval = repeatRule.interval
-		val endType = repeatRule.endType
-		val endValue = repeatRule.endValue
+		var interval = repeatRule.interval
+		if (interval <= 0) {
+			Log.w(TAG, "Invalid repeat rule interval=${interval} <= 1! Recovering by using interval=1.`")
+			interval = 1
+		}
+		var endType = repeatRule.endType
+		var endValue = repeatRule.endValue
+		if (endType == EndType.COUNT && (endValue == null || endValue <= 0)) {
+			Log.w(TAG, "Invalid repeat rule count=${endValue} <= 0! Recovering by dropping count.")
+			endType = EndType.NEVER
+			endValue = null
+		}
 		val excludedDates = repeatRule.excludedDates
 		val alarmTrigger: AlarmInterval = alarmNotification.alarmInfo.trigger
 		val byRules: List<ByRule> = alarmNotification.repeatRule?.advancedRules ?: listOf()

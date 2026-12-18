@@ -49,10 +49,6 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 					replacementKey: "customDomains",
 				},
 				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
-				},
-				{
 					label: "pricing.comparisonSupportPremium_msg",
 					icon: Icons.SmileyfaceOutline,
 				},
@@ -77,10 +73,6 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 					label: "pricing.comparisonCustomDomains_msg",
 					icon: Icons.GlobeOutline,
 					replacementKey: "customDomains",
-				},
-				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
 				},
 				{
 					label: "pricing.comparisonSupportPro_msg",
@@ -109,16 +101,16 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 					replacementKey: "customDomains",
 				},
 				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
-				},
-				{
 					label: "pricing.comparisonSupportPro_msg",
 					icon: Icons.SmileyfaceOutline,
 				},
 				{
 					label: "pricing.custom_title",
 					icon: Icons.ColorwandFilled,
+				},
+				{
+					label: "mailImportSettings_label",
+					icon: Icons.CloudUploadOutline,
 				},
 				{
 					label: "pricing.comparisonDrive_msg",
@@ -175,7 +167,7 @@ export class BusinessPlanContainer implements Component<PlanBoxContainerAttrs> {
 				})
 
 				const isCurrentPlanAndInterval =
-					currentPlan === planConfig.type && attrs.currentPaymentInterval === selectedSubscriptionOptions.paymentInterval()
+					currentPlan === planConfig.type && attrs.currentPaymentInterval === selectedSubscriptionOptions.paymentInterval() && !attrs.isResubscribe
 
 				return m(BusinessPlanBox, {
 					planConfig,

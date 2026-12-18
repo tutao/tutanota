@@ -1,4 +1,4 @@
-import { MigrationCredentials, MigrationMailboxState } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential, MigrationMailboxState } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../api/common/utils/migrationImportUtils/MigrationMailbox.js"
 import { MigrationError, MigrationErrorCause } from "../../../api/common/error/MigrationError.js"
 import { MigrationSyncEventType } from "../../../../../entities/tutanota/Utils.js"
@@ -19,22 +19,23 @@ const MICROSOFT_SYSTEM_FOLDERS: ReadonlyArray<{ name: string; specialUse: Migrat
 	{ name: "archive", specialUse: MigrationMailboxSpecialUse.ARCHIVE },
 ]
 
-export type GraphClientFactory = (username: string, accessToken: string) => GraphMailApi
+export type GraphClientFactory = (username: string, accessToken: string, numberOfConcurrentConnections: number) => GraphMailApi
 
 export class M365SyncSession extends ApiMigrationSyncSession<GraphMailApi> {
 	constructor(
 		migrationSyncEventListener: MigrationSyncEventListener,
-		private readonly graphClientFactory: GraphClientFactory = (username, accessToken) => new GraphApiClient(username, accessToken),
+		private readonly graphClientFactory: GraphClientFactory = (username, accessToken, numberOfConcurrentConnections) =>
+			new GraphApiClient(username, accessToken, numberOfConcurrentConnections),
 	) {
 		super(migrationSyncEventListener)
 	}
 
-	protected async createClient(migrationCredentials: MigrationCredentials): Promise<GraphMailApi> {
+	protected async createClient(migrationCredentials: MigrationCredential): Promise<GraphMailApi> {
 		const accessToken = migrationCredentials.tokenEndpointResponse?.access_token
 		if (!accessToken) {
 			throw new MigrationError("No Microsoft Graph access token available", MigrationErrorCause.AUTH_FAILED)
 		}
-		return this.graphClientFactory(migrationCredentials.username, accessToken)
+		return this.graphClientFactory(migrationCredentials.username, accessToken, migrationCredentials.m365ConnectionCount ?? 1)
 	}
 
 	protected async syncMailbox(client: GraphMailApi, migrationMailbox: MigrationMailbox, mailboxState: MigrationMailboxState): Promise<boolean> {
@@ -150,20 +151,24 @@ export class M365SyncSession extends ApiMigrationSyncSession<GraphMailApi> {
 			return e
 		}
 		const status = e?.status
+		const message = e?.message as string
 		switch (status) {
 			case 401:
-				return new MigrationError(e?.message ?? "Microsoft Graph authentication failed", MigrationErrorCause.AUTH_FAILED, "401")
+				return new MigrationError(message ?? "Microsoft Graph authentication failed", MigrationErrorCause.AUTH_FAILED, "401")
 			case 403:
-				return new MigrationError(e?.message ?? "Microsoft Graph denied access to the requested resource", MigrationErrorCause.AUTH_FAILED, "403")
+				return new MigrationError(message ?? "Microsoft Graph denied access to the requested resource", MigrationErrorCause.AUTH_FAILED, "403")
 			case 400:
 			case 404:
-				return new MigrationError(e?.message ?? "Microsoft Graph rejected the request", MigrationErrorCause.PERMANENT_ERROR, String(status))
+				return new MigrationError(message ?? "Microsoft Graph rejected the request", MigrationErrorCause.PERMANENT_ERROR, String(status))
 			case 429:
 			case 503:
 			case 504:
-				return new MigrationError(e?.message ?? "Microsoft Graph throttled the request", MigrationErrorCause.POSTPONE, String(status))
+				return new MigrationError(message ?? "Microsoft Graph throttled the request", MigrationErrorCause.POSTPONE, String(status))
 			default:
-				return new MigrationError(e?.message ?? "Unknown Microsoft Graph error", MigrationErrorCause.UNKNOWN, String(status ?? ""))
+				if (message && message.includes("Invalid token lifetime")) {
+					return new MigrationError(message, MigrationErrorCause.AUTH_FAILED)
+				}
+				return new MigrationError(message ?? "Unknown Microsoft Graph error", MigrationErrorCause.UNKNOWN, String(status ?? ""))
 		}
 	}
 }

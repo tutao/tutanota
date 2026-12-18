@@ -28,10 +28,6 @@ export class SignupInlinePlanSelector implements Component<SignupInlinePlanSelec
 					replacementKey: "storage",
 				},
 				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
-				},
-				{
 					label: "pricing.mailAddressAliasesShort_label",
 					icon: Icons.MailOutline,
 					replacementKey: "mailAddressAliases",
@@ -58,10 +54,6 @@ export class SignupInlinePlanSelector implements Component<SignupInlinePlanSelec
 					replacementKey: "storage",
 				},
 				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
-				},
-				{
 					label: "pricing.mailAddressAliasesShort_label",
 					icon: Icons.MailOutline,
 					replacementKey: "mailAddressAliases",
@@ -74,6 +66,14 @@ export class SignupInlinePlanSelector implements Component<SignupInlinePlanSelec
 				{
 					label: "pricing.comparisonSupportPro_msg",
 					icon: Icons.SmileyfaceOutline,
+				},
+				{
+					label: "mailImportSettings_label",
+					icon: Icons.CloudUploadOutline,
+				},
+				{
+					label: "pricing.comparisonDrive_msg",
+					icon: Icons.DriveOutline,
 				},
 			],
 		},

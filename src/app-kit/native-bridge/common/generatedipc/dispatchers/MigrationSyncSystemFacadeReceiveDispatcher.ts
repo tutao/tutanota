@@ -1,7 +1,7 @@
 /* generated file, don't edit. */
 
 import { MigrationSyncContext } from "../types/MigrationSyncContext"
-import { MigrationCredentials } from "../types/MigrationCredentials"
+import { MigrationCredential } from "../types/MigrationCredential"
 import { MigrationSyncSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
 
 export class MigrationSyncSystemFacadeReceiveDispatcher {
@@ -14,8 +14,8 @@ export class MigrationSyncSystemFacadeReceiveDispatcher {
 				return this.facade.startSync(mailboxMigrationSyncId, migrationSyncContext)
 			}
 			case "getMigrationMailboxes": {
-				const migrationCredentials: MigrationCredentials = arg[0]
-				return this.facade.getMigrationMailboxes(migrationCredentials)
+				const migrationCredential: MigrationCredential = arg[0]
+				return this.facade.getMigrationMailboxes(migrationCredential)
 			}
 			case "stopSync": {
 				const mailboxMigrationSyncId: IdTuple = arg[0]

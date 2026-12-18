@@ -171,13 +171,18 @@ impl EventFacade {
 		event_start_time: DateTime,
 		event_end_time: DateTime,
 		repeat_rule: EventRepeatRule,
-		repeat_interval: i64,
+		mut repeat_interval: i64,
 		end_type: EndType,
 		end_value: Option<u64>,
 		excluded_dates: Vec<DateTime>,
 		max_date: DateTime,
 		time_zone: String,
 	) -> Result<Vec<DateTime>, ApiCallError> {
+		if repeat_interval <= 0 {
+			log::error!("Invalid repeat rule interval={repeat_interval} <= 0! Recovering by using interval=1.");
+			repeat_interval = 1;
+		}
+
 		let is_all_day_event =
 			EventFacade::is_all_day_event_by_times(event_start_time, event_end_time);
 		let set_pos_rules: Vec<&ByRule> = repeat_rule
@@ -194,17 +199,46 @@ impl EventFacade {
 			},
 		};
 
-		let end_date = if end_type == EndType::UntilDate {
-			if is_all_day_event {
-				Some(EventFacade::get_all_day_time(&DateTime::from_millis(
-					end_value.unwrap(),
-				))?)
-			} else {
-				Some(DateTime::from_millis(end_value.unwrap()))
-			}
-		} else {
-			None
-		};
+		let max_occurrence_count: Option<u64>;
+		let end_date: Option<DateTime>;
+		match end_type {
+			EndType::Never => {
+				max_occurrence_count = None;
+				end_date = None;
+			},
+			EndType::Count => {
+				match end_value {
+					Some(count) => {
+						max_occurrence_count = if count > 0 {
+							Some(count)
+						} else {
+							log::warn!("Invalid repeat rule count={count} <= 0! Recovering by dropping count.");
+							None
+						};
+					},
+					None => max_occurrence_count = None,
+				}
+				end_date = None;
+			},
+			EndType::UntilDate => {
+				max_occurrence_count = None;
+				if is_all_day_event {
+					end_date = Some(EventFacade::get_all_day_time(&DateTime::from_millis(
+						end_value.unwrap(),
+					))?)
+				} else {
+					end_date = Some(DateTime::from_millis(end_value.unwrap()))
+				}
+			},
+		}
+		if end_type != EndType::Never && end_value.is_none() {
+			return Err(ApiCallError::InternalSdkError {
+				error_message: format!(
+					"Event with different from EndType::Never without EndValue {:?}",
+					event_start_time.as_millis()
+				),
+			});
+		}
 
 		let transformed_excluded_dates: Vec<DateTime> = if is_all_day_event {
 			excluded_dates
@@ -215,25 +249,28 @@ impl EventFacade {
 			excluded_dates
 		};
 
-		if end_type != EndType::Never && end_value.is_none() {
-			return Err(ApiCallError::InternalSdkError {
-				error_message: format!(
-					"Event with different from EndType::Never without EndValue {:?}",
-					event_start_time.as_millis()
-				),
-			});
-		}
-
 		let mut occurrences: u64 = 0;
 		let mut generated_events: Vec<DateTime> = Vec::new();
 
 		let initial_start_time = event_start_time;
 
+		// We set the maximum iteration to the number of days in 100 years. The choice of this maximum bound makes
+		// the following assumptions:
+		// 1. We are not working with historic data that may be more than 100 years in the past
+		// 2. The minimum repeat frequency is "daily"
+		// If these assumptions change in the future, this value will also need to be changed.
+		const MAX_ITERATIONS: i64 = 365_25;
 		// iteration=0 means we are at the progenitor itself, then 1, 2, 3...
 		let mut iteration: i64 = 0;
 		let mut current_occurrence_date = initial_start_time;
 
-		while end_type != EndType::Count || occurrences < end_value.unwrap() {
+		loop {
+			if let Some(max_occurrences) = max_occurrence_count {
+				if occurrences >= max_occurrences {
+					break;
+				}
+			}
+
 			let occurrences_for_date =
 				self.apply_by_rules(current_occurrence_date, &repeat_rule, event_start_time)?;
 
@@ -261,11 +298,15 @@ impl EventFacade {
 			}
 
 			for (index, occurrence) in occurrences_for_date.iter().enumerate() {
-				if (end_type == EndType::Count && occurrences >= end_value.unwrap())
-					|| (end_type == EndType::UntilDate
-						&& occurrence.as_millis() >= end_value.unwrap())
-				{
-					break;
+				if let Some(max_occurrences) = max_occurrence_count {
+					if occurrences >= max_occurrences {
+						break;
+					}
+				}
+				if let Some(end_date) = end_date {
+					if occurrence.as_millis() >= end_date.as_millis() {
+						break;
+					}
 				}
 
 				if !parsed_set_pos.is_empty() && !parsed_set_pos.contains(&(index as i64)) {
@@ -302,6 +343,7 @@ impl EventFacade {
 
 			// Advance to next occurrence date at the bottom, absolutely from initial_start_time
 			iteration += 1;
+			let old_occurrence_timestamp = current_occurrence_date.as_millis();
 			current_occurrence_date = self.calculate_next_occurrence_date(
 				&initial_start_time,
 				&is_all_day_event,
@@ -310,6 +352,20 @@ impl EventFacade {
 				iteration,
 				tz,
 			)?;
+			let new_occurrence_timestamp = current_occurrence_date.as_millis();
+			if old_occurrence_timestamp == new_occurrence_timestamp {
+				log::error!(
+					"The current occurrence timestamp={new_occurrence_timestamp} did not change after being incremented: no forward progress made! Exiting occurrence generation."
+				);
+				break;
+			}
+
+			if iteration >= MAX_ITERATIONS {
+				log::warn!(
+					"Too many iterations (where MAX_ITERATIONS={MAX_ITERATIONS}) in the event occurrence generator! Exiting occurrence generation."
+				);
+				break;
+			}
 		}
 
 		Ok(generated_events)

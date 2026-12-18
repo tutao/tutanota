@@ -225,9 +225,14 @@ export class PriceAndConfigProvider {
 	private getExternalPaymentsSubscriptionPrice(subscription: PlanType, paymentInterval: PaymentInterval) {
 		const planName = PlanTypeToName[subscription]
 		const externalSubscriptionPrices = this.getMobilePrices()?.get(planName.toLowerCase())
-
+		const platform =
+			EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Playstore
+				? "Google"
+				: EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Appstore
+					? "iOS"
+					: ""
 		if (!externalSubscriptionPrices) {
-			throw new Error(`no such iOS plan ${planName}`)
+			throw new Error(`no such ${platform} plan ${planName}`)
 		}
 
 		switch (paymentInterval) {

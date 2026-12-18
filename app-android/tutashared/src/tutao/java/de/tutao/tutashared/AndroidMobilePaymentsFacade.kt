@@ -11,6 +11,7 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import de.tutao.tutashared.error.MobilePaymentError
 import de.tutao.tutashared.ipc.DataWrapper
 import de.tutao.tutashared.ipc.MobilePaymentResult
 import de.tutao.tutashared.ipc.MobilePaymentSubscriptionOwnership
@@ -134,13 +135,18 @@ class AndroidMobilePaymentsFacade(val activity: Activity, val app: AppType) : Mo
 			.setProductType(BillingClient.ProductType.SUBS)
 			.includeSuspendedSubscriptions(true)
 			.build()
-		val productId = billingClient.queryPurchases(params)
+		val purchases = try {
+			billingClient.queryPurchases(params)
+		} catch (_: MobilePaymentError) {
+			null
+		}
+		val productId = purchases.orEmpty()
 			.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
 			.flatMap { it.products }
 			.distinct()
 			.singleOrNull()
 		val uri = "https://play.google.com/store/account/subscriptions".toUri().buildUpon()
-			.appendQueryParameter("package", activity.packageName)
+			.apply { if (purchases != null) appendQueryParameter("package", activity.packageName) }
 			.apply { if (productId != null) appendQueryParameter("sku", productId) }
 			.build()
 		try {

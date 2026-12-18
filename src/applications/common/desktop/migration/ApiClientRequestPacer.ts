@@ -4,17 +4,23 @@ const REQUEST_RETRY_BASE_DELAY = 1000
 const MAX_REQUEST_RETRY_DELAY = 2 * 60 * 1000
 
 export class ApiClientRequestPacer {
-	private quotaUnitsPerSecond
+	private quotaUnitsPerSecond: number
+	private readonly maxQuotaUnitsPerSecond: number
+	private readonly minQuotaUnitsPerSecond: number
 	private nextRequestStart = 0
 
 	constructor(
 		private readonly sleep: (ms: number) => Promise<void>,
 		private readonly now: () => number,
 		private readonly isRetryableApiError: (e: any) => boolean,
-		private readonly maxQuotaUnitsPerSecond: number,
-		private readonly minQuotaUnitsPerSecond: number,
+		maxQuotaUnitsPerSecond: number,
+		minQuotaUnitsPerSecond: number,
+		numberOfConcurrentConnections: number = 1,
 	) {
-		this.quotaUnitsPerSecond = maxQuotaUnitsPerSecond !== 0 ? maxQuotaUnitsPerSecond : 1
+		const connections = Math.max(numberOfConcurrentConnections, 1)
+		this.maxQuotaUnitsPerSecond = maxQuotaUnitsPerSecond / connections
+		this.minQuotaUnitsPerSecond = minQuotaUnitsPerSecond / connections
+		this.quotaUnitsPerSecond = this.maxQuotaUnitsPerSecond !== 0 ? this.maxQuotaUnitsPerSecond : 1
 	}
 
 	private async acquire(quotaCost: number): Promise<void> {

@@ -565,7 +565,7 @@ o.spec("CalendarParser", function () {
 							"METHOD:PUBLISH\r\n" +
 							"BEGIN:VEVENT\r\n" +
 							"DTSTART;TZID=Europe/Berlin:20000101T020000\r\n" +
-							"DTEND;TZID=Europe/Berlin:20100007T020000\r\n" +
+							"DTEND;TZID=Europe/Berlin:20100107T020000\r\n" +
 							"DTSTAMP:20190813T140100Z\r\n" +
 							"UID:test@tuta.com\r\n" +
 							"SEQUENCE:0\r\n" +
@@ -631,6 +631,136 @@ o.spec("CalendarParser", function () {
 				o(dateTime.day).equals(8)
 				o(dateTime.hour).equals(0)
 				o(dateTime.minute).equals(0)
+			})
+
+			o.spec("INTERVAL values", function () {
+				function createICalStringWithIntervalValue(intervalValue: string): string {
+					return (
+						"BEGIN:VCALENDAR\r\n" +
+						"BEGIN:VEVENT\r\n" +
+						"DTSTART:20001122T001122Z\r\n" +
+						"DTEND:20001122T112233Z\r\n" +
+						"UID:uid\r\n" +
+						"SEQUENCE:0\r\n" +
+						"SUMMARY:Event with invalid INTERVAL\r\n" +
+						`RRULE:FREQ=DAILY;INTERVAL=${intervalValue}\r\n` +
+						"END:VEVENT\r\n" +
+						"END:VCALENDAR"
+					)
+				}
+
+				o.test("INTERVAL=1 is parsed", function () {
+					const parsedEvent = parseCalendarStringData(createICalStringWithIntervalValue("1"), zone).contents[0]!.icsCalendarEvent
+					o.check(parsedEvent.repeatRule?.interval).equals("1")
+				})
+
+				o.test("INTERVAL values 2..1000 are parsed", function () {
+					for (let i = 2; i <= 1000; ++i) {
+						const intervalValue = i.toString()
+						const parsedEvent = parseCalendarStringData(createICalStringWithIntervalValue(intervalValue), zone).contents[0]!.icsCalendarEvent
+						o.check(parsedEvent.repeatRule?.interval).equals(intervalValue)
+					}
+				})
+
+				o.test("Recovers from non-RFC-conformant INTERVAL values in repeat rules by replacing interval with INTERVAL=1", function () {
+					for (const invalidIntervalValue of [
+						// RFC 5545 https://www.rfc-editor.org/info/rfc5545/ specifies the format for INTERVAL values
+						// as part of the "recur-rule-part" production rule:
+						//
+						// 		recur-rule-part = ... / ( "INTERVAL" "=" 1*DIGIT ) / ...
+						//
+						// See grammar definition on page 39 of RFC, written in Augmented Backus-Naur form (ABNF)
+						"", // Empty string
+						"3.0", // Fractional values
+						".1",
+						"NaN",
+						"Infinity",
+						"-Infinity",
+						"1e1", // Exponential form
+						"0x1", // Hexidecimal
+						"0X1",
+						"0o1", // Octal
+						"0O1",
+						"0b1", // Binary
+						"0B1",
+						"a", // Non-numeric
+						"1a", // Non-numeric suffix
+					]) {
+						const parsedEvent = parseCalendarStringData(createICalStringWithIntervalValue(invalidIntervalValue), zone).contents[0]!.icsCalendarEvent
+						o.check(parsedEvent.repeatRule?.interval).equals("1")
+					}
+				})
+				o.test("Recovers from INTERVAL=0 in repeat rules by replacing interval with INTERVAL=1", function () {
+					const parsedEvent = parseCalendarStringData(createICalStringWithIntervalValue("0"), zone).contents[0]!.icsCalendarEvent
+					o.check(parsedEvent.repeatRule?.interval).equals("1")
+				})
+				o.test("Recovers from negative INTERVAL in repeat rules by replacing interval with INTERVAL=1", function () {
+					const parsedEvent = parseCalendarStringData(createICalStringWithIntervalValue("-1"), zone).contents[0]!.icsCalendarEvent
+					o.check(parsedEvent.repeatRule?.interval).equals("1")
+				})
+				o.test("Recovers from too-large INTERVAL in repeat rules by replacing interval with INTERVAL=1", function () {
+					const tooLargeIntervalValue = (Number.MAX_SAFE_INTEGER + 1).toString()
+					const parsedEvent = parseCalendarStringData(createICalStringWithIntervalValue(tooLargeIntervalValue), zone).contents[0]!.icsCalendarEvent
+					o.check(parsedEvent.repeatRule?.interval).equals("1")
+				})
+			})
+
+			o.spec("COUNT values", function () {
+				function createICalStringWithCountValue(countValue: string): string {
+					return (
+						"BEGIN:VCALENDAR\r\n" +
+						"BEGIN:VEVENT\r\n" +
+						"DTSTART:20001122T001122Z\r\n" +
+						"DTEND:20001122T112233Z\r\n" +
+						"UID:uid\r\n" +
+						"SEQUENCE:0\r\n" +
+						"SUMMARY:Event with invalid INTERVAL\r\n" +
+						`RRULE:FREQ=DAILY;COUNT=${countValue}\r\n` +
+						"END:VEVENT\r\n" +
+						"END:VCALENDAR"
+					)
+				}
+
+				o.test("COUNT values 1..1000 are parsed", function () {
+					for (let i = 1; i <= 1000; ++i) {
+						const countValue = i.toString()
+						const parsedEvent = parseCalendarStringData(createICalStringWithCountValue(countValue), zone).contents[0]!.icsCalendarEvent
+						o.check(parsedEvent.repeatRule?.endType).equals(EndType.Count)
+						o.check(parsedEvent.repeatRule?.endValue).equals(countValue)
+					}
+				})
+
+				o.test("Recovers from non-RFC-conformant COUNT values in repeat rules by dropping count", function () {
+					for (const invalidCountValue of [
+						// RFC 5545 https://www.rfc-editor.org/info/rfc5545/ specifies the format for COUNT values
+						// as part of the "recur-rule-part" production rule:
+						//
+						// 		recur-rule-part = ... / ( "COUNT" "=" 1*DIGIT ) / ...
+						//
+						// See grammar definition on page 39 of RFC, written in Augmented Backus-Naur form (ABNF)
+						"3.0", // Fractional values
+						".1",
+						"NaN",
+						"Infinity",
+						"-Infinity",
+						"1e1", // Exponential form
+						"0x1", // Hexadecimal
+						"0X1",
+						"0o1", // Octal
+						"0O1",
+						"0b1", // Binary
+						"0B1",
+						"aa", // Non-numeric
+						"1a", // Non-numeric suffix
+						"-100",
+						"0",
+						(Number.MAX_SAFE_INTEGER + 1).toString(),
+					]) {
+						const parsedEvent = parseCalendarStringData(createICalStringWithCountValue(invalidCountValue), zone).contents[0]!.icsCalendarEvent
+						o.check(parsedEvent.repeatRule?.endType).equals(EndType.Never)(invalidCountValue)
+						o.check(parsedEvent.repeatRule?.endValue).equals(null)(invalidCountValue)
+					}
+				})
 			})
 		})
 
@@ -1512,13 +1642,13 @@ END:VCALENDAR`
 					"VERSION:2.0\n" +
 					"BEGIN:VEVENT\n" +
 					"UID:test-123\n" +
-					`DTSTART;TZID=${tzIdValue}:20260101T120000` +
+					`DTSTART;TZID=${tzIdValue}:20260101T120000\n` +
 					"DTEND:20260101T123000\n" +
 					"SUMMARY:Test TZID\n" +
 					"END:VEVENT\n" +
 					"END:VCALENDAR"
 
-				const usersTimeZone = "User/Time_Zone"
+				const usersTimeZone = "Europe/Berlin" // Must be a real zone that Luxon understands
 				const parseResult = parseCalendarStringData(calendar, usersTimeZone)
 				o.check(parseResult.contents.length).equals(1)
 				o.check(parseResult.contents[0].icsCalendarEvent.startTimeZone).equals(usersTimeZone)
