@@ -41,6 +41,8 @@ fdroid-metadata-workaround
 # temporary annoyance until further modularization
 /src/platform-kit/network/types.d.ts
 /src/platform-kit/network/types.js
+app-ios/transpiled
+app-android/transpiled
 
 integrations/nextcloud/tutamail/vendor
 integrations/nextcloud/tutamail/vendor-bin

@@ -8,8 +8,8 @@ export type ErrorInfo = {
 
 export function errToErrorInfo(err: Error): ErrorInfo {
 	return {
-		stack: err.stack ?? null,
 		...err,
+		stack: err.stack ?? null,
 	}
 }
 
