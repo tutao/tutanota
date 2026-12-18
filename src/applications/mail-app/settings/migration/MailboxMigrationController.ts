@@ -9,7 +9,7 @@ import { UserMigrationInfo, UserMigrationInfoTypeRef } from "@tutao/entities/sys
 import { MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { collapseId, getElementId, OperationType } from "@tutao/meta"
 import { MailboxMigrationSyncStatus } from "../../../../entities/tutanota/Utils"
-import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { getSpecialUseAsSystemFolderType, MigrationMailbox } from "../../../common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { OauthFacade } from "@tutao/native-bridge/generatedIpc/types"
 import m from "mithril"
@@ -43,7 +43,7 @@ export type MailboxMigrationUiSession = {
 export type MigrationUiGetMailboxResult = {
 	result?: {
 		migrationMailboxes: ReadonlyArray<MigrationMailbox>
-		migrationCredentials: MigrationCredentials
+		migrationCredentials: MigrationCredential
 	}
 	error?: ReadableMigrationError
 }
@@ -344,7 +344,7 @@ export class MailboxMigrationController {
 		return this.mailboxDetails.find((mailboxDetail) => mailboxDetail.mailGroupInfo.group === session.mailGroupId)
 	}
 
-	async doInitialFetchMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationUiGetMailboxResult> {
+	async doInitialFetchMailboxes(migrationCredentials: MigrationCredential): Promise<MigrationUiGetMailboxResult> {
 		const migrationUiGetMailboxResult: MigrationUiGetMailboxResult = {}
 		try {
 			const migrationMailboxes = await this.mailboxImporter.getMigrationMailboxesFromServer(migrationCredentials)

@@ -1,4 +1,4 @@
-import { MigrationCredentials, MigrationMailboxState } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential, MigrationMailboxState } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationMailbox } from "../../api/common/utils/migrationImportUtils/MigrationMailbox.js"
 import { MigrationError, MigrationErrorCause } from "../../api/common/error/MigrationError.js"
 import { MailboxMigrationFolderSyncStatus } from "../../../../entities/tutanota/Utils.js"
@@ -21,7 +21,7 @@ export abstract class ApiMigrationSyncSession<TApiClient> extends MigrationSyncS
 		super(migrationSyncEventListener)
 	}
 
-	protected abstract createClient(migrationCredentials: MigrationCredentials): Promise<TApiClient>
+	protected abstract createClient(migrationCredentials: MigrationCredential): Promise<TApiClient>
 
 	protected abstract fetchMailboxes(client: TApiClient): Promise<MigrationMailbox[]>
 
@@ -29,7 +29,7 @@ export abstract class ApiMigrationSyncSession<TApiClient> extends MigrationSyncS
 
 	protected abstract toMigrationError(e: any): MigrationError
 
-	async getMigrationMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]> {
+	async getMigrationMailboxes(migrationCredentials: MigrationCredential): Promise<MigrationMailbox[]> {
 		try {
 			const client = await this.createClient(migrationCredentials)
 			return await this.fetchMailboxes(client)
@@ -39,7 +39,7 @@ export abstract class ApiMigrationSyncSession<TApiClient> extends MigrationSyncS
 		}
 	}
 
-	protected async fetchSyncMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]> {
+	protected async fetchSyncMailboxes(migrationCredentials: MigrationCredential): Promise<MigrationMailbox[]> {
 		this.apiClient = await this.createClient(migrationCredentials)
 		return await this.fetchMailboxes(this.apiClient)
 	}

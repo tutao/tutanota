@@ -8,7 +8,7 @@ import {
 } from "../../../../../src/applications/common/desktop/migration/imapsync/ImapSyncSessionProcess"
 import { ImapFlow } from "imapflow"
 import { MigrationSyncEventListener } from "../../../../../src/applications/common/desktop/migration/MigrationSyncEventListener"
-import { MigrationCredentials } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { DifferentialUidLoader } from "../../../../../src/applications/common/desktop/migration/imapsync/DifferentialUidLoader"
 import { MigrationSyncEventType } from "../../../../../src/entities/tutanota/Utils"
 import { MigrationSessionMailbox } from "../../../../../src/applications/common/desktop/migration/MigrationSessionMailbox"
@@ -26,7 +26,7 @@ o.spec("ImapSyncSessionProcess", () => {
 	let sessionProcess: ImapSyncSessionProcess
 	let syncSessionMailboxMock: MigrationSessionMailbox
 	let uidLoaderMock: DifferentialUidLoader
-	let imapCredentialsMock: MigrationCredentials
+	let imapCredentialsMock: MigrationCredential
 
 	const mailboxPath = "INBOX"
 
@@ -41,7 +41,7 @@ o.spec("ImapSyncSessionProcess", () => {
 		imapSyncSessionMock = object<ImapSyncSession>()
 		differentialUidLoaderFactoryMock = () => uidLoaderMock
 		eventListenerMock = object<MigrationSyncEventListener>()
-		imapCredentialsMock = object<MigrationCredentials>()
+		imapCredentialsMock = object<MigrationCredential>()
 
 		syncSessionMailboxMock = new MigrationSessionMailbox({
 			sourceId: mailboxPath,
