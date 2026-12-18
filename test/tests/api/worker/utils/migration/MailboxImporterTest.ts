@@ -3,7 +3,7 @@ import { matchers, object, verify, when } from "testdouble"
 
 import { InitializeMigrationParams, MailboxImporter } from "../../../../../../src/applications/mail-app/workerUtils/migration/MailboxImporter"
 import { createTestEntity } from "../../../../TestUtils"
-import { MigrationCredentials } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationMailbox, MigrationMailboxStatus } from "../../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import {
 	MigrationMail,
@@ -60,7 +60,7 @@ o.spec("MailboxImporter", () => {
 		sharedPassword: "pass",
 		legacyOauthToken: null,
 	})
-	const migrationCredentials: MigrationCredentials = {
+	const migrationCredentials: MigrationCredential = {
 		host: "imap.test.com",
 		port: 993,
 		username: "user@test.com",

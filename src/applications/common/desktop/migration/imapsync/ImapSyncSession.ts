@@ -1,5 +1,5 @@
 import { MigrationSessionMailbox } from "../MigrationSessionMailbox.js"
-import { MigrationCredentials } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationSyncEventListener } from "../MigrationSyncEventListener.js"
 import { ImapSyncSessionProcess, SyncSessionProcessState } from "./ImapSyncSessionProcess.js"
 import { ProgrammingError } from "@tutao/app-env"
@@ -22,7 +22,7 @@ export interface ImapSyncConfig {
 	isEnableImapQresync: boolean
 }
 
-export type ImapFlowFactory = (imapCredentials: MigrationCredentials, imapSyncConfig: ImapSyncConfig, verifyOnly?: boolean) => Promise<ImapFlow>
+export type ImapFlowFactory = (imapCredentials: MigrationCredential, imapSyncConfig: ImapSyncConfig, verifyOnly?: boolean) => Promise<ImapFlow>
 
 export class ImapSyncSession extends MigrationSyncSession {
 	protected readonly mailboxFailurePostponeTime = 60 * 60 * 1000 // 1 hour
@@ -86,7 +86,7 @@ export class ImapSyncSession extends MigrationSyncSession {
 		return syncSessionMailboxes
 	}
 
-	protected async fetchSyncMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]> {
+	protected async fetchSyncMailboxes(migrationCredentials: MigrationCredential): Promise<MigrationMailbox[]> {
 		const imapClient = await this.imapFlowFactory(migrationCredentials, this.imapSyncConfig)
 		return await this.getMailboxesFromServer(imapClient)
 	}
@@ -159,7 +159,7 @@ export class ImapSyncSession extends MigrationSyncSession {
 		return this.toMigrationError(e)
 	}
 
-	public async getMigrationMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]> {
+	public async getMigrationMailboxes(migrationCredentials: MigrationCredential): Promise<MigrationMailbox[]> {
 		try {
 			await this.verifyImapConnection(migrationCredentials)
 
@@ -190,7 +190,7 @@ export class ImapSyncSession extends MigrationSyncSession {
 		}
 	}
 
-	private async verifyImapConnection(migrationCredentials: MigrationCredentials) {
+	private async verifyImapConnection(migrationCredentials: MigrationCredential) {
 		const connectionWorksImapClient = await this.imapFlowFactory(migrationCredentials, this.imapSyncConfig, true)
 		connectionWorksImapClient.on("error", (entry) => {
 			console.log(`[${entry.name}] ${entry.message}, ${entry.cause}`)
@@ -317,7 +317,7 @@ export class ImapSyncSession extends MigrationSyncSession {
 			const syncSessionProcess = new ImapSyncSessionProcess(syncSessionMailbox, this, this.imapSyncConfig, this.imapFlowFactory, this.toMigrationError)
 			this.runningSyncSessionProcess = syncSessionProcess
 
-			syncSessionProcess.startSyncSessionProcess(this.migrationSyncContext.migrationCredentials, this.migrationSyncEventListener).then((state) => {
+			syncSessionProcess.startSyncSessionProcess(this.migrationSyncContext.migrationCredential, this.migrationSyncEventListener).then((state) => {
 				if (state === SyncSessionProcessState.CONNECTION_FAILED_REJECTED) {
 					this.shutDownSyncSession(ShutdownSyncAction.POSTPONE, this.mailboxFailurePostponeTime)
 				} else if (state === SyncSessionProcessState.CONNECTION_FAILED_UNKNOWN) {

@@ -1,7 +1,7 @@
 /* generated file, don't edit. */
 
 import { MigrationSyncContext } from "../types/MigrationSyncContext"
-import { MigrationCredentials } from "../types/MigrationCredentials"
+import { MigrationCredential } from "../types/MigrationCredential"
 import { MigrationMailbox } from "../types/MigrationMailbox"
 /**
  * Facade implemented by the native desktop client starting and stopping a Migration sync.
@@ -15,7 +15,7 @@ export interface MigrationSyncSystemFacade {
 	/**
 	 * Fetches the folders from the Migration server, to be used for the folder mapping step
 	 */
-	getMigrationMailboxes(migrationCredentials: MigrationCredentials): Promise<ReadonlyArray<MigrationMailbox>>
+	getMigrationMailboxes(migrationCredential: MigrationCredential): Promise<ReadonlyArray<MigrationMailbox>>
 
 	/**
 	 * Stop a specific running Migration sync.

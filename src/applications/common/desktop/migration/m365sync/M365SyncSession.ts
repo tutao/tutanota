@@ -1,4 +1,4 @@
-import { MigrationCredentials, MigrationMailboxState } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential, MigrationMailboxState } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../api/common/utils/migrationImportUtils/MigrationMailbox.js"
 import { MigrationError, MigrationErrorCause } from "../../../api/common/error/MigrationError.js"
 import { MigrationSyncEventType } from "../../../../../entities/tutanota/Utils.js"
@@ -30,7 +30,7 @@ export class M365SyncSession extends ApiMigrationSyncSession<GraphMailApi> {
 		super(migrationSyncEventListener)
 	}
 
-	protected async createClient(migrationCredentials: MigrationCredentials): Promise<GraphMailApi> {
+	protected async createClient(migrationCredentials: MigrationCredential): Promise<GraphMailApi> {
 		const accessToken = migrationCredentials.tokenEndpointResponse?.access_token
 		if (!accessToken) {
 			throw new MigrationError("No Microsoft Graph access token available", MigrationErrorCause.AUTH_FAILED)

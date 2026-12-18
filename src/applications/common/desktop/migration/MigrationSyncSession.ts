@@ -1,4 +1,4 @@
-import { MigrationCredentials, MigrationSyncContext } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential, MigrationSyncContext } from "../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationMailbox } from "../../api/common/utils/migrationImportUtils/MigrationMailbox.js"
 import { MigrationError } from "../../api/common/error/MigrationError.js"
 import { MigrationSyncEventType } from "../../../../entities/tutanota/Utils.js"
@@ -55,9 +55,9 @@ export abstract class MigrationSyncSession implements SyncSessionEventListener {
 
 	protected readonly mailboxAuthErrorPostponeTime = 15 * 60 * 1000 // 15 minutes
 
-	abstract getMigrationMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]>
+	abstract getMigrationMailboxes(migrationCredential: MigrationCredential): Promise<MigrationMailbox[]>
 
-	protected abstract fetchSyncMailboxes(migrationCredentials: MigrationCredentials): Promise<MigrationMailbox[]>
+	protected abstract fetchSyncMailboxes(migrationCredential: MigrationCredential): Promise<MigrationMailbox[]>
 
 	protected abstract toMigrationError(e: any): MigrationError
 
@@ -120,7 +120,7 @@ export abstract class MigrationSyncSession implements SyncSessionEventListener {
 		})
 
 		try {
-			const fetchedRootMailboxes = await this.fetchSyncMailboxes(migrationSyncContext.migrationCredentials)
+			const fetchedRootMailboxes = await this.fetchSyncMailboxes(migrationSyncContext.migrationCredential)
 
 			return await this.getSyncSessionMailboxes(knownMailboxes, fetchedRootMailboxes)
 		} catch (error) {

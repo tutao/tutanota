@@ -1,5 +1,5 @@
 import {
-	MigrationCredentials,
+	MigrationCredential,
 	MigrationMailboxState,
 	MigrationMailId,
 	MigrationSyncContext,
@@ -247,7 +247,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 		const migrationMailboxStates = await this.getAllMigrationMailboxStates(session)
 		const isGmail = migrationCredentials.provider === MigrationProvider.Gmail
 		const migrationSyncContext: MigrationSyncContext = {
-			migrationCredentials: migrationCredentials,
+			migrationCredential: migrationCredentials,
 			migrationMailboxStates: migrationMailboxStates,
 			isGmail,
 		}
@@ -320,7 +320,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 		this.mailboxImportSessions.delete(this.getMailboxImportSessionsMapKey(mailboxMigrationSyncStateId))
 	}
 
-	async getMigrationMailboxesFromServer(migrationCredentials: MigrationCredentials): Promise<ReadonlyArray<MigrationMailbox>> {
+	async getMigrationMailboxesFromServer(migrationCredentials: MigrationCredential): Promise<ReadonlyArray<MigrationMailbox>> {
 		return await this.migrationSyncSystemFacade.getMigrationMailboxes(migrationCredentials)
 	}
 

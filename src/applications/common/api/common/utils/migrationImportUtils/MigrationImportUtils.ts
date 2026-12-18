@@ -3,7 +3,7 @@ import { MigrationMailboxSpecialUse } from "./MigrationMailbox.js"
 import { plainTextToHtml } from "./PlainTextToHtmlConverter"
 import { getServerMigrationConfigForDomain, MigrationProvider, ServerMigrationConfig } from "./MigrationKnownConfigs"
 
-import { MigrationCredentials } from "./MigrationSyncContext"
+import { MigrationCredential } from "./MigrationSyncContext"
 import type { TokenEndpointResponse } from "oauth4webapi"
 import {
 	createOAuthTokenEndpointResponseLegacy,
@@ -82,7 +82,7 @@ export function migrationSyncStateToMigrationCredentials(
 	userMigrationInfo: UserMigrationInfo | null,
 	m365ConnectionCount: number = 1,
 	googleConnectionCount: number = 1,
-): MigrationCredentials {
+): MigrationCredential {
 	const mailboxMigrationImapConfiguration = migrationSyncState.imapConfiguration
 	const migrationCredential = getMailboxMigrationCredential(migrationSyncState, userMigrationInfo)
 	return {
