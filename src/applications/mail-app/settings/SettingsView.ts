@@ -83,6 +83,7 @@ import MigrationSettingsViewer from "./migration/MigrationSettingsViewer.js"
 import { InboxRuleSettingsViewer } from "./InboxRuleSettingsViewer"
 import { SpamFilteringSettingsViewer } from "./SpamFilteringSettingsViewer"
 import { SignatureSettingsViewer } from "./SignatureSettingsViewer"
+import { SmtpSettingsViewer } from "./SmtpSettingsViewer"
 
 EnvProvider.assertMainOrNode()
 
@@ -144,6 +145,13 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 				() => Icons.SignatureFilled,
 				"signatures",
 				() => new SignatureSettingsViewer(mailLocator.entityClient, mailLocator.logins),
+				undefined,
+			),
+			new SettingsFolder(
+				() => "smtpSending_label",
+				() => Icons.SendFilled,
+				"smtp",
+				() => new SmtpSettingsViewer(mailLocator.mailboxModel, mailLocator.logins, mailLocator.smtpTokenFacade),
 				undefined,
 			),
 			new SettingsFolder(

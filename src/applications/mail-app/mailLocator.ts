@@ -26,6 +26,8 @@ import { BookingFacade } from "../common/api/worker/facades/lazy/BookingFacade.j
 import { MailAddressFacade } from "../common/api/worker/facades/lazy/MailAddressFacade.js"
 import { BlobFacade } from "../common/api/worker/facades/lazy/BlobFacade.js"
 import { UserManagementFacade } from "../common/api/worker/facades/lazy/UserManagementFacade.js"
+import { SmtpTokenFacade, SmtpTokenMailbox } from "../common/api/worker/facades/lazy/SmtpTokenFacade.js"
+import type { SmtpTokenModel } from "../common/settings/mailaddress/SmtpTokenModel.js"
 import { RecoverCodeFacade } from "../../platform-kit/base/facades/lazy/RecoverCodeFacade.js"
 import { ContactFacade } from "../common/api/worker/facades/lazy/ContactFacade.js"
 import { UsageTestController } from "@tutao/usagetests"
@@ -221,6 +223,7 @@ class MailLocator implements CommonLocator {
 	publicIdentityKeyProvider!: PublicIdentityKeyProvider
 	blobFacade!: BlobFacade
 	userManagementFacade!: UserManagementFacade
+	smtpTokenFacade!: SmtpTokenFacade
 	recoverCodeFacade!: RecoverCodeFacade
 	contactFacade!: ContactFacade
 	usageTestController!: UsageTestController
@@ -707,6 +710,8 @@ class MailLocator implements CommonLocator {
 			{ user: this.logins.getUserController().user, groupInfo: this.logins.getUserController().userGroupInfo },
 			nameChanger,
 			await this.redraw(),
+			// the user manages the tokens of their own mailboxes on the SMTP settings page
+			null,
 		)
 	}
 
@@ -722,6 +727,8 @@ class MailLocator implements CommonLocator {
 			{ user: null, groupInfo: mailGroupInfo },
 			nameChanger,
 			await this.redraw(),
+			// shared mailboxes are managed by admins in the group settings
+			await this.smtpTokenModel({ mailGroupId: mailGroupInfo.group, access: "admin", viaUser: null }),
 		)
 	}
 
@@ -737,7 +744,13 @@ class MailLocator implements CommonLocator {
 			userInfo,
 			nameChanger,
 			await this.redraw(),
+			await this.smtpTokenModel({ mailGroupId, access: "admin", viaUser: userId }),
 		)
+	}
+
+	private async smtpTokenModel(mailbox: SmtpTokenMailbox): Promise<SmtpTokenModel> {
+		const { SmtpTokenModel } = await import("../common/settings/mailaddress/SmtpTokenModel.js")
+		return new SmtpTokenModel(this.smtpTokenFacade, mailbox, this.logins, await this.redraw())
 	}
 
 	async ownMailAddressNameChanger(): Promise<MailAddressNameChanger> {
@@ -881,6 +894,7 @@ class MailLocator implements CommonLocator {
 			publicIdentityKeyProvider,
 			blobFacade,
 			userManagementFacade,
+			smtpTokenFacade,
 			recoverCodeFacade,
 			restInterface,
 			serviceExecutor,
@@ -921,6 +935,7 @@ class MailLocator implements CommonLocator {
 		this.publicIdentityKeyProvider = publicIdentityKeyProvider
 		this.blobFacade = blobFacade
 		this.userManagementFacade = userManagementFacade
+		this.smtpTokenFacade = smtpTokenFacade
 		this.recoverCodeFacade = recoverCodeFacade
 		this.contactFacade = contactFacade
 		this.driveFacade = driveFacade

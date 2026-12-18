@@ -20,6 +20,7 @@ import {
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { elementIdToId, OperationType } from "@tutao/meta"
 import { LimitReachedError } from "@tutao/rest-client/error"
+import { SmtpTokenModel } from "./SmtpTokenModel.js"
 
 export enum AddressStatus {
 	Primary,
@@ -66,7 +67,7 @@ export class MailAddressTableModel {
 
 		await this.loadNames()
 		this.redraw()
-		await this.loadAliasCount()
+		await Promise.all([this.loadAliasCount(), this.smtpTokens?.load()])
 		this.redraw()
 	})
 
@@ -79,6 +80,8 @@ export class MailAddressTableModel {
 		private mailAddressTableInfo: MailAddressTableInfo,
 		private readonly nameChanger: MailAddressNameChanger,
 		private readonly redraw: () => unknown,
+		/** null if SMTP tokens cannot be managed in this app */
+		readonly smtpTokens: SmtpTokenModel | null,
 	) {}
 
 	dispose() {
@@ -190,6 +193,7 @@ export class MailAddressTableModel {
 					await this.loadAliasCount()
 				}
 			}
+			await this.smtpTokens?.entityEventsReceived(updates)
 			this.redraw()
 		},
 		priority: ListenerPriority.NORMAL,

@@ -1,5 +1,5 @@
 import m, { Children, ClassComponent, Vnode } from "mithril"
-import { createDropdown, DropdownMultilineButtonAttrs } from "./Dropdown.js"
+import { createDropdown, DropdownChildAttrs, DropdownMultilineButtonAttrs } from "./Dropdown.js"
 import type { AllIcons } from "./Icon"
 import { type lazy, noOp } from "@tutao/utils"
 import { lang, MaybeTranslation } from "../utils/LanguageViewModel"
@@ -17,6 +17,8 @@ export type SelectorItem<T> = {
 	value: T
 	selectable?: boolean
 	icon?: AllIcons
+	/** items with the same group are listed below a heading with the group name, items of a group must be adjacent */
+	group?: string
 }
 export type SelectorItemList<T> = ReadonlyArray<SelectorItem<T>>
 
@@ -75,35 +77,44 @@ export class DropDownSelectorNew<T> implements ClassComponent<DropDownSelectorNe
 	createDropdown(a: DropDownSelectorNewAttrs<T>): ClickHandler {
 		return createDropdown({
 			lazyButtons: () => {
-				return a.items
-					.filter((item) => item.selectable !== false)
-					.map((item) => {
-						if (item.secondaryTextLine && item.icon) {
-							return {
-								label: lang.makeTranslation(item.name, item.name),
-								onclick: () => {
-									a.selectionChangedHandler?.(item.value)
-									m.redraw()
-								},
-								selected: a.selectedValue === item.value,
-								icon: item.icon,
-								text: lang.makeTranslation(item.name, item.name),
-								secondaryText: lang.makeTranslation(item.secondaryTextLine, item.secondaryTextLine),
-							} satisfies DropdownMultilineButtonAttrs
-						}
-
-						return {
-							label: lang.makeTranslation(item.name, item.name),
-							click: () => {
-								a.selectionChangedHandler?.(item.value)
-								m.redraw()
-							},
-							selected: a.selectedValue === item.value,
-						}
-					})
+				const dropdownItems: DropdownChildAttrs[] = []
+				let currentGroup: string | undefined
+				for (const item of a.items.filter((item) => item.selectable !== false)) {
+					if (item.group != null && item.group !== currentGroup) {
+						dropdownItems.push({ info: item.group, center: false, bold: true })
+					}
+					currentGroup = item.group
+					dropdownItems.push(this.createDropdownItem(a, item))
+				}
+				return dropdownItems
 			},
 			width: a.dropdownWidth,
 		})
+	}
+
+	private createDropdownItem(a: DropDownSelectorNewAttrs<T>, item: SelectorItem<T>): DropdownChildAttrs {
+		if (item.secondaryTextLine && item.icon) {
+			return {
+				label: lang.makeTranslation(item.name, item.name),
+				onclick: () => {
+					a.selectionChangedHandler?.(item.value)
+					m.redraw()
+				},
+				selected: a.selectedValue === item.value,
+				icon: item.icon,
+				text: lang.makeTranslation(item.name, item.name),
+				secondaryText: lang.makeTranslation(item.secondaryTextLine, item.secondaryTextLine),
+			} satisfies DropdownMultilineButtonAttrs
+		}
+
+		return {
+			label: lang.makeTranslation(item.name, item.name),
+			click: () => {
+				a.selectionChangedHandler?.(item.value)
+				m.redraw()
+			},
+			selected: a.selectedValue === item.value,
+		}
 	}
 
 	valueToText(a: DropDownSelectorNewAttrs<T>, value: T | null): string | null {

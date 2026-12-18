@@ -18,6 +18,7 @@ import { FAILURE_USER_DISABLED, showAddAliasDialog } from "./AddAliasDialog.js"
 import { locator } from "../../api/main/CommonLocator.js"
 import { UpgradeRequiredError } from "../../api/main/UpgradeRequiredError.js"
 import { NewPaidPlans } from "../../../../entities/sys/Utils"
+import { showCreateSmtpTokenDialog, showSmtpTokensDialog } from "./SmtpTokenDialogs.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -183,6 +184,33 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 	}
 }
 
+/** Tokens can only be created for enabled addresses of an active mailbox, existing ones can always be managed so that they can be deleted. */
+function smtpTokenDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: AddressInfo): DropdownButtonAttrs[] {
+	const smtpTokens = attrs.model.smtpTokens
+	if (smtpTokens == null || !smtpTokens.isAvailable()) return []
+	const tokenCount = smtpTokens.tokensForAddress(addressInfo.address).length
+	const canCreate = attrs.model.isGroupActive() && addressInfo.status !== AddressStatus.DisabledAlias
+	const buttons: DropdownButtonAttrs[] = []
+	if (canCreate) {
+		buttons.push({
+			label: "smtpCreateToken_action",
+			click: () => showCreateSmtpTokenDialog(smtpTokens, addressInfo.address),
+		})
+	}
+	if (tokenCount > 0) {
+		buttons.push({
+			label: lang.getTranslation("smtpManageTokens_action", { "{count}": tokenCount }),
+			click: () => showSmtpTokensDialog(smtpTokens, addressInfo.address),
+		})
+	}
+	return buttons
+}
+
+function smtpTokenInfo(attrs: MailAddressTableAttrs, addressInfo: AddressInfo): string[] {
+	const tokenCount = attrs.model.smtpTokens?.tokensForAddress(addressInfo.address).length ?? 0
+	return tokenCount > 0 ? [lang.getTranslationText("smtpTokenCount_label").replace("{count}", String(tokenCount))] : []
+}
+
 function statusLabel(addressInfo: AddressInfo): string {
 	switch (addressInfo.status) {
 		case AddressStatus.Primary:
@@ -197,7 +225,7 @@ function statusLabel(addressInfo: AddressInfo): string {
 
 export function getAliasLineAttrs(attrs: MailAddressTableAttrs): Array<TableLineAttrs> {
 	return attrs.model.addresses().map((addressInfo) => {
-		const dropdownButtons = addressDropdownButtons(attrs, addressInfo)
+		const dropdownButtons = [...addressDropdownButtons(attrs, addressInfo), ...smtpTokenDropdownButtons(attrs, addressInfo)]
 		// do not display the "more" button if there are no available actions
 		const actionButtonAttrs: IconButtonAttrs | null =
 			dropdownButtons.length === 0
@@ -213,7 +241,7 @@ export function getAliasLineAttrs(attrs: MailAddressTableAttrs): Array<TableLine
 						childAttrs: async () => dropdownButtons,
 					})
 		return {
-			cells: () => [{ main: addressInfo.address, info: [addressInfo.name] }, { main: statusLabel(addressInfo) }],
+			cells: () => [{ main: addressInfo.address, info: [addressInfo.name, ...smtpTokenInfo(attrs, addressInfo)] }, { main: statusLabel(addressInfo) }],
 			actionButtonAttrs: actionButtonAttrs,
 		}
 	})
