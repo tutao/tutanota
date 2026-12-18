@@ -223,8 +223,10 @@ export class PinchZoom {
 		this.pinchTouchIDs.clear()
 	}
 
-	private pointDistance(point1: CoordinatePair, point2: CoordinatePair): number {
-		return Math.round(Math.sqrt(Math.pow(point2.x - point1.x, 2) + Math.pow(point2.y - point1.y, 2)))
+	private pointDistanceSquared(point1: CoordinatePair, point2: CoordinatePair): number {
+		const x = point2.x - point1.x
+		const y = point2.y - point1.y
+		return x * x + y * y
 	}
 
 	private centerOfPoints(...points: CoordinatePair[]): CoordinatePair {
@@ -375,14 +377,15 @@ export class PinchZoom {
 		}
 
 		// Calculate the scaleDifference (1 = no scaleDifference, 0 = maximum pinched in, <1 pinching in -> zoom out, >1 pinching out -> zoom in
-		const scaleDifference =
-			this.pointDistance(
-				{ x: ev.touches[0].clientX, y: ev.touches[0].clientY },
-				{
-					x: ev.touches[1].clientX,
-					y: ev.touches[1].clientY,
-				},
-			) / this.pointDistance(this.lastPinchTouchPositions.pointer1, this.lastPinchTouchPositions.pointer2)
+		const newTouchDistanceSquared = this.pointDistanceSquared(
+			{ x: ev.touches[0].clientX, y: ev.touches[0].clientY },
+			{
+				x: ev.touches[1].clientX,
+				y: ev.touches[1].clientY,
+			},
+		)
+		const lastTouchDistanceSquared = this.pointDistanceSquared(this.lastPinchTouchPositions.pointer1, this.lastPinchTouchPositions.pointer2)
+		const scaleDifference = Math.sqrt(newTouchDistanceSquared / lastTouchDistanceSquared)
 		const newAbsoluteScale = this.currentScale + (scaleDifference - 1)
 
 		this.lastPinchTouchPositions = {
