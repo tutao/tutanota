@@ -259,7 +259,7 @@ impl EventFacade {
 		// 1. We are not working with historic data that may be more than 100 years in the past
 		// 2. The minimum repeat frequency is "daily"
 		// If these assumptions change in the future, this value will also need to be changed.
-		const MAX_ITERATIONS: i64 = 365_25;
+		const MAX_ITERATIONS: i64 = 36525;
 		// iteration=0 means we are at the progenitor itself, then 1, 2, 3...
 		let mut iteration: i64 = 0;
 		let mut current_occurrence_date = initial_start_time;
