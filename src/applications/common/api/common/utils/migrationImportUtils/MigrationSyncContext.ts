@@ -15,7 +15,7 @@ export type MigrationMailboxState = {
 	noSync: boolean
 }
 
-export type MigrationCredentials = {
+export type MigrationCredential = {
 	username: string
 	password?: string
 	tokenEndpointResponse?: TokenEndpointResponse
@@ -31,7 +31,7 @@ export type MigrationCredentials = {
 }
 
 export type MigrationSyncContext = {
-	migrationCredentials: MigrationCredentials
+	migrationCredential: MigrationCredential
 	migrationMailboxStates: MigrationMailboxState[]
 	isGmail: boolean
 }

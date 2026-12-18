@@ -4,7 +4,7 @@ import { GmailSyncSession } from "../../../../../src/applications/common/desktop
 import { GmailMailApi } from "../../../../../src/applications/common/desktop/migration/gmailsync/GmailApiClient"
 import { MigrationSyncEventListener } from "../../../../../src/applications/common/desktop/migration/MigrationSyncEventListener"
 import {
-	MigrationCredentials,
+	MigrationCredential,
 	MigrationMailboxState,
 	MigrationSyncContext,
 } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
@@ -25,7 +25,7 @@ o.spec("GmailSyncSession", () => {
 	let listenerMock: MigrationSyncEventListener
 	let requestedPaths: string[]
 
-	const credentials: MigrationCredentials = {
+	const credentials: MigrationCredential = {
 		host: "imap.gmail.com",
 		port: 993,
 		username: "user@gmail.com",
@@ -89,7 +89,7 @@ o.spec("GmailSyncSession", () => {
 
 	function context(state: Partial<MigrationMailboxState> = {}): MigrationSyncContext {
 		return {
-			migrationCredentials: credentials,
+			migrationCredential: credentials,
 			migrationMailboxStates: [
 				{ sourceId: "[Gmail]/All Mail", noSync: false, importedSourceIdToMailIdsMap: state.importedSourceIdToMailIdsMap ?? new Map() },
 			],

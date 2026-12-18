@@ -1,4 +1,4 @@
-import { MigrationCredentials, MigrationMailboxState } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential, MigrationMailboxState } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../api/common/utils/migrationImportUtils/MigrationMailbox.js"
 import { MigrationError, MigrationErrorCause } from "../../../api/common/error/MigrationError.js"
 import { isNotEmpty, promiseMap } from "@tutao/utils"
@@ -42,7 +42,7 @@ export class GmailSyncSession extends ApiMigrationSyncSession<GmailMailApi> {
 		super(migrationSyncEventListener)
 	}
 
-	protected async createClient(migrationCredentials: MigrationCredentials): Promise<GmailMailApi> {
+	protected async createClient(migrationCredentials: MigrationCredential): Promise<GmailMailApi> {
 		const accessToken = migrationCredentials.tokenEndpointResponse?.access_token
 		if (!accessToken) {
 			throw new MigrationError("No Gmail API access token available", MigrationErrorCause.AUTH_FAILED)

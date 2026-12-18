@@ -16,7 +16,7 @@ import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../p
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { showImapCertificateErrorDialog } from "../../../common/gui/dialogs/ImapCertificateErrorDialog"
 import { FileChooserMultiMode, showFileChooser } from "../../../common/file/FileController"
-import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { assertNotNull } from "@tutao/utils"
 import { ProgrammingError } from "@tutao/app-env"
 import { LoginController } from "../../../common/api/main/LoginController"
@@ -28,7 +28,7 @@ export type ReadableMigrationError = {
 
 export type MigrationErrorHandlerResult = {
 	shouldRetry: boolean
-	updatedMigrationCredentials?: MigrationCredentials
+	updatedMigrationCredentials?: MigrationCredential
 	readableMigrationError: ReadableMigrationError
 }
 
@@ -123,7 +123,7 @@ export class MigrationErrorHandler {
 	 */
 	public async handleMigrationError(
 		migrationError: MigrationError,
-		migrationCredentials?: MigrationCredentials,
+		migrationCredentials?: MigrationCredential,
 		mailboxMigrationSyncStateId?: IdTuple,
 	): Promise<MigrationErrorHandlerResult> {
 		console.error("migration error occurred", migrationError)

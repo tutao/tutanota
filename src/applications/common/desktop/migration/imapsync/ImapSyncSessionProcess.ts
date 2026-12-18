@@ -1,6 +1,6 @@
 import { migrationMailboxFromSyncSessionMailbox, MigrationSessionMailbox } from "../MigrationSessionMailbox.js"
 import type { MigrationSyncEventListener } from "../MigrationSyncEventListener.js"
-import { MigrationCredentials, MigrationMailId } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
+import { MigrationCredential, MigrationMailId } from "../../../api/common/utils/migrationImportUtils/MigrationSyncContext.js"
 import { MigrationMail } from "../../../api/common/utils/migrationImportUtils/MigrationMail.js"
 import { MigrationMailbox, MigrationMailboxStatus } from "../../../api/common/utils/migrationImportUtils/MigrationMailbox.js"
 import { DifferentialUidLoader, UID_FETCH_REQUEST_WAIT_TIME, UidFetchRequestType } from "./DifferentialUidLoader.js"
@@ -48,7 +48,7 @@ export class ImapSyncSessionProcess {
 	) {}
 
 	async startSyncSessionProcess(
-		migrationCredentials: MigrationCredentials,
+		migrationCredentials: MigrationCredential,
 		migrationSyncEventListener: MigrationSyncEventListener,
 	): Promise<SyncSessionProcessState> {
 		this.imapClient = await this.imapFlowFactory(migrationCredentials, this.imapSyncConfig)
