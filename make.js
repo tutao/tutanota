@@ -29,7 +29,7 @@ await program
 
 		if (stage === "localSecure") {
 			stage = "host"
-			host = "https://app.local.tuta.com:9000"
+			host = "https://app.local.tuta.com"
 		}
 
 		const { clean, watch, serve, app, networkDebugging, devTools, debuggable, startDesktop } = options

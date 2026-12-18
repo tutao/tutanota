@@ -135,7 +135,7 @@ class ProxyControllerTest extends TestCase
 		return [
 			'production' => ['https://app.tuta.com'],
 			'test' => ['https://app.test.tuta.com'],
-			'local with port' => ['https://app.local.tuta.com:9000'],
+			'local with port' => ['https://app.local.tuta.com'],
 			'localhost with port' => ['http://localhost:9000'],
 		];
 	}
