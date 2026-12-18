@@ -21,9 +21,9 @@ import {
 import {
 	CancelledError,
 	EncryptionAuthStatus,
+	EnvProviderSingleton,
 	MailAuthenticationStatus,
 	ProgrammingError,
-	EnvProviderSingleton,
 	TimeConstants,
 } from "../../../../platform-kit/app-env"
 import { getReportConfirmation } from "./MailReportDialog"
@@ -32,7 +32,7 @@ import { DownloadPostProcessing, DownloadReturn, FileController, handleDownloadE
 import { DomRectReadOnlyPolyfilled, Dropdown, DropdownChildAttrs } from "../../../../ui/base/Dropdown.js"
 import { modal } from "../../../../ui/base/Modal.js"
 import { ConversationViewModel } from "./ConversationViewModel.js"
-import { PinchZoom } from "../../../../ui/PinchZoom.js"
+import { DRAG_THRESHOLD } from "../../../../ui/PinchZoom.js"
 import { InlineImageReference, InlineImages } from "../../../common/mailFunctionality/inlineImagesUtils.js"
 import { MailModel, MoveMode } from "../model/MailModel.js"
 import { isTutaTeamMail } from "../../../common/mailFunctionality/SharedMailUtils.js"
@@ -522,10 +522,7 @@ export function replaceCidsWithInlineImages(
 						const touch = e.touches[0]
 						if (!touch || !startCoords || !timeoutId) return
 
-						if (
-							Math.abs(touch.clientX - startCoords.x) > PinchZoom.DRAG_THRESHOLD ||
-							Math.abs(touch.clientY - startCoords.y) > PinchZoom.DRAG_THRESHOLD
-						) {
+						if (Math.abs(touch.clientX - startCoords.x) > DRAG_THRESHOLD || Math.abs(touch.clientY - startCoords.y) > DRAG_THRESHOLD) {
 							clearTimeout(timeoutId)
 							timeoutId = null
 						}

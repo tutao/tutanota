@@ -26,7 +26,8 @@ const DOUBLE_TAP_TIME_MS = 350
 const SAME_POSITION_RADIUS = 40
 
 // dragging below this threshold is not considered dragging, but noise
-const DRAG_THRESHOLD = 10
+// FIXME: Refactor to something like a touch constants file or something
+export const DRAG_THRESHOLD = 10
 
 /**
  * This class handles pinch of a given HTMLElement (zoomable) inside another HTMLElement (viewport). If that zoomable HTMLElement is zoomed in it is possible to drag it (with a new finger gesture)
