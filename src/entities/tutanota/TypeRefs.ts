@@ -2356,6 +2356,7 @@ export type MailboxGroupRootParams = {
 	outOfOfficeNotificationRecipientList: null | OutOfOfficeNotificationRecipientList
 	mailboxProperties: null | Id
 	inboxRules: null | ExpandedInboxRuleList
+	mailSubmissionCredentials: null | Id
 }
 
 export type MailboxGroupRoot = {
@@ -2375,6 +2376,7 @@ export type MailboxGroupRoot = {
 	outOfOfficeNotificationRecipientList: null | OutOfOfficeNotificationRecipientList
 	mailboxProperties: null | Id
 	inboxRules: null | ExpandedInboxRuleList
+	mailSubmissionCredentials: null | Id
 
 	//== some entities have these and some don't
 
@@ -8947,5 +8949,187 @@ export type CompanyEmailSignatureValues = {
 	// === these are not present in metamodel
 	_type: TypeRef<CompanyEmailSignatureValues>
 	_original: Nullable<CompanyEmailSignatureValues>
+	isAdapter: false
+}
+export const MailSubmissionCredentialTypeRef: TypeRef<MailSubmissionCredential> = new TypeRef("tutanota", 2284)
+
+export function createMailSubmissionCredential(values: MailSubmissionCredentialParams): MailSubmissionCredential {
+	return Object.assign(create(typeModels[MailSubmissionCredentialTypeRef.typeId], MailSubmissionCredentialTypeRef), values)
+}
+
+export type MailSubmissionCredentialParams = {
+	name: string
+	secret: string
+	senderAddress: string
+	creationTime: Date
+	lastUsedTime: null | Date
+	saveToSentFolder: boolean
+
+	user: Id
+}
+
+export type MailSubmissionCredential = {
+	// == values
+
+	_id: ListElementId
+	_permissions: Id
+	_format: NumberString
+	_ownerGroup: null | Id
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+	secret: string
+	senderAddress: string
+	creationTime: Date
+	lastUsedTime: null | Date
+	saveToSentFolder: boolean
+
+	// == associations
+
+	user: Id
+
+	//== some entities have these and some don't
+
+	bucketKey: null
+
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailSubmissionCredential>
+	_errors: Object
+	_original: Nullable<MailSubmissionCredential>
+	isAdapter: false
+}
+export const MailSubmissionCredentialTransferAggregatedTypeTypeRef: TypeRef<MailSubmissionCredentialTransferAggregatedType> = new TypeRef("tutanota", 2300)
+
+export function createMailSubmissionCredentialTransferAggregatedType(
+	values: MailSubmissionCredentialTransferAggregatedTypeParams,
+): MailSubmissionCredentialTransferAggregatedType {
+	return Object.assign(
+		create(typeModels[MailSubmissionCredentialTransferAggregatedTypeTypeRef.typeId], MailSubmissionCredentialTransferAggregatedTypeTypeRef),
+		values,
+	)
+}
+
+export type MailSubmissionCredentialTransferAggregatedTypeParams = {
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+	secret: string
+	senderAddress: string
+	saveToSentFolder: boolean
+}
+
+export type MailSubmissionCredentialTransferAggregatedType = {
+	// == values
+
+	_id: Id
+	_ownerEncSessionKey: null | Uint8Array<ArrayBuffer>
+	_ownerKeyVersion: null | NumberString
+	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	name: string
+	secret: string
+	senderAddress: string
+	saveToSentFolder: boolean
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailSubmissionCredentialTransferAggregatedType>
+	_original: Nullable<MailSubmissionCredentialTransferAggregatedType>
+	isAdapter: false
+}
+export const MailSubmissionCredentialPostInTypeRef: TypeRef<MailSubmissionCredentialPostIn> = new TypeRef("tutanota", 2309)
+
+export function createMailSubmissionCredentialPostIn(values: MailSubmissionCredentialPostInParams): MailSubmissionCredentialPostIn {
+	return Object.assign(create(typeModels[MailSubmissionCredentialPostInTypeRef.typeId], MailSubmissionCredentialPostInTypeRef), values)
+}
+
+export type MailSubmissionCredentialPostInParams = {
+	secretHash: Uint8Array<ArrayBuffer>
+	authVerifier: string
+
+	mailSubmissionCredential: MailSubmissionCredentialTransferAggregatedType
+}
+
+export type MailSubmissionCredentialPostIn = {
+	// == values
+
+	_format: NumberString
+	secretHash: Uint8Array<ArrayBuffer>
+	authVerifier: string
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailSubmissionCredential: MailSubmissionCredentialTransferAggregatedType
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailSubmissionCredentialPostIn>
+	_errors: Object
+	_original: Nullable<MailSubmissionCredentialPostIn>
+	isAdapter: false
+}
+export const MailSubmissionCredentialDeleteInTypeRef: TypeRef<MailSubmissionCredentialDeleteIn> = new TypeRef("tutanota", 2314)
+
+export function createMailSubmissionCredentialDeleteIn(values: MailSubmissionCredentialDeleteInParams): MailSubmissionCredentialDeleteIn {
+	return Object.assign(create(typeModels[MailSubmissionCredentialDeleteInTypeRef.typeId], MailSubmissionCredentialDeleteInTypeRef), values)
+}
+
+export type MailSubmissionCredentialDeleteInParams = {
+	authVerifier: string
+
+	mailSubmissionCredential: IdTuple
+}
+
+export type MailSubmissionCredentialDeleteIn = {
+	// == values
+
+	_format: NumberString
+	authVerifier: string
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailSubmissionCredential: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailSubmissionCredentialDeleteIn>
+	_original: Nullable<MailSubmissionCredentialDeleteIn>
 	isAdapter: false
 }

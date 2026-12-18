@@ -1721,6 +1721,8 @@ pub struct MailboxGroupRoot {
 	pub mailboxProperties: Option<GeneratedId>,
 	#[serde(rename = "2019")]
 	pub inboxRules: Option<ExpandedInboxRuleList>,
+	#[serde(rename = "2319")]
+	pub mailSubmissionCredentials: Option<GeneratedId>,
 }
 
 impl Entity for MailboxGroupRoot {
@@ -5998,6 +6000,134 @@ impl Entity for CompanyEmailSignatureValues {
 		TypeRef {
 			app: AppName::Tutanota,
 			type_id: TypeId::from(2268),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailSubmissionCredential {
+	#[serde(rename = "2286")]
+	pub _id: Option<IdTupleCustom>,
+	#[serde(rename = "2287")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "2288")]
+	pub _format: i64,
+	#[serde(rename = "2289")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "2290")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "2291")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "2292")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2293")]
+	pub name: String,
+	#[serde(rename = "2294")]
+	pub secret: String,
+	#[serde(rename = "2295")]
+	pub senderAddress: String,
+	#[serde(rename = "2296")]
+	pub creationTime: TimestampMillis,
+	#[serde(rename = "2297")]
+	pub lastUsedTime: Option<TimestampMillis>,
+	#[serde(rename = "2298")]
+	pub saveToSentFolder: bool,
+	#[serde(rename = "2299")]
+	pub user: GeneratedId,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for MailSubmissionCredential {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2284),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailSubmissionCredentialTransferAggregatedType {
+	#[serde(rename = "2301")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "2302")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "2303")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "2304")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2305")]
+	pub name: String,
+	#[serde(rename = "2306")]
+	pub secret: String,
+	#[serde(rename = "2307")]
+	pub senderAddress: String,
+	#[serde(rename = "2308")]
+	pub saveToSentFolder: bool,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for MailSubmissionCredentialTransferAggregatedType {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2300),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailSubmissionCredentialPostIn {
+	#[serde(rename = "2310")]
+	pub _format: i64,
+	#[serde(rename = "2311")]
+	#[serde(with = "serde_bytes")]
+	pub secretHash: Vec<u8>,
+	#[serde(rename = "2312")]
+	pub authVerifier: String,
+	#[serde(rename = "2313")]
+	pub mailSubmissionCredential: MailSubmissionCredentialTransferAggregatedType,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for MailSubmissionCredentialPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2309),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailSubmissionCredentialDeleteIn {
+	#[serde(rename = "2315")]
+	pub _format: i64,
+	#[serde(rename = "2316")]
+	pub authVerifier: String,
+	#[serde(rename = "2317")]
+	pub mailSubmissionCredential: IdTupleCustom,
+}
+
+impl Entity for MailSubmissionCredentialDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2314),
 		}
 	}
 }

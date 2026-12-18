@@ -25,9 +25,9 @@ pub struct DriveFolder {
 	#[serde(rename = "9")]
 	pub name: String,
 	#[serde(rename = "10")]
-	pub createdDate: DateTime,
+	pub createdDate: TimestampMillis,
 	#[serde(rename = "11")]
-	pub updatedDate: DateTime,
+	pub updatedDate: TimestampMillis,
 	#[serde(rename = "121")]
 	#[serde(with = "serde_bytes")]
 	pub _kdfNonce: Option<Vec<u8>>,
@@ -74,9 +74,9 @@ pub struct DriveFile {
 	#[serde(rename = "24")]
 	pub mimeType: String,
 	#[serde(rename = "25")]
-	pub createdDate: DateTime,
+	pub createdDate: TimestampMillis,
 	#[serde(rename = "26")]
-	pub updatedDate: DateTime,
+	pub updatedDate: TimestampMillis,
 	#[serde(rename = "122")]
 	#[serde(with = "serde_bytes")]
 	pub _kdfNonce: Option<Vec<u8>>,
@@ -648,7 +648,7 @@ pub struct DriveFileShare {
 	#[serde(with = "serde_bytes")]
 	pub verifier: Option<Vec<u8>>,
 	#[serde(rename = "162")]
-	pub expirationDate: Option<DateTime>,
+	pub expirationDate: Option<TimestampMillis>,
 	#[serde(rename = "163")]
 	#[serde(with = "serde_bytes")]
 	pub shareKeyEncFileSessionKey: Vec<u8>,
@@ -679,7 +679,7 @@ pub struct DriveFileShareServicePostIn {
 	#[serde(rename = "169")]
 	pub _format: i64,
 	#[serde(rename = "171")]
-	pub expirationDate: Option<DateTime>,
+	pub expirationDate: Option<TimestampMillis>,
 	#[serde(rename = "172")]
 	#[serde(with = "serde_bytes")]
 	pub shareKeyEncFileSessionKey: Vec<u8>,
@@ -735,7 +735,7 @@ pub struct DriveFileShareServicePutIn {
 	#[serde(rename = "182")]
 	pub _format: i64,
 	#[serde(rename = "185")]
-	pub expirationDate: Option<DateTime>,
+	pub expirationDate: Option<TimestampMillis>,
 	#[serde(rename = "186")]
 	pub groupKeyVersion: i64,
 	#[serde(rename = "183")]
@@ -797,7 +797,7 @@ pub struct BlobServerAccessInfo {
 	#[serde(rename = "196")]
 	pub blobAccessToken: String,
 	#[serde(rename = "197")]
-	pub expires: DateTime,
+	pub expires: TimestampMillis,
 	#[serde(rename = "198")]
 	pub tokenKind: i64,
 	#[serde(rename = "199")]

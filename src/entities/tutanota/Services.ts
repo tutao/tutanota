@@ -38,6 +38,8 @@ import { CreateMailGroupData, CreateMailGroupDataTypeRef } from "./TypeRefs.js"
 import { MailGroupPostOut, MailGroupPostOutTypeRef } from "./TypeRefs.js"
 import { DeleteGroupData, DeleteGroupDataTypeRef } from "./TypeRefs.js"
 import { DeleteMailData, DeleteMailDataTypeRef } from "./TypeRefs.js"
+import { MailSubmissionCredentialPostIn, MailSubmissionCredentialPostInTypeRef } from "./TypeRefs.js"
+import { MailSubmissionCredentialDeleteIn, MailSubmissionCredentialDeleteInTypeRef } from "./TypeRefs.js"
 import { MailboxMigrationFolderPostIn, MailboxMigrationFolderPostInTypeRef } from "./TypeRefs.js"
 import { MailboxMigrationFolderPostOut, MailboxMigrationFolderPostOutTypeRef } from "./TypeRefs.js"
 import { MailboxMigrationFolderDeleteIn, MailboxMigrationFolderDeleteInTypeRef } from "./TypeRefs.js"
@@ -237,6 +239,19 @@ export const MailGroupService_POST = new PostService<CreateMailGroupData, MailGr
 export const MailGroupService_DELETE = new DeleteService<DeleteGroupData, NullEntity>("tutanota", "MailGroupService", DeleteGroupDataTypeRef, NullEntityTypeRef)
 
 export const MailService_DELETE = new DeleteService<DeleteMailData, NullEntity>("tutanota", "MailService", DeleteMailDataTypeRef, NullEntityTypeRef)
+
+export const MailSubmissionCredentialService_POST = new PostService<MailSubmissionCredentialPostIn, NullEntity>(
+	"tutanota",
+	"MailSubmissionCredentialService",
+	MailSubmissionCredentialPostInTypeRef,
+	NullEntityTypeRef,
+)
+export const MailSubmissionCredentialService_DELETE = new DeleteService<MailSubmissionCredentialDeleteIn, NullEntity>(
+	"tutanota",
+	"MailSubmissionCredentialService",
+	MailSubmissionCredentialDeleteInTypeRef,
+	NullEntityTypeRef,
+)
 
 export const MailboxMigrationFolderService_POST = new PostService<MailboxMigrationFolderPostIn, MailboxMigrationFolderPostOut>(
 	"tutanota",
