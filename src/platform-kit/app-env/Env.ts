@@ -5,9 +5,9 @@ import { ClientType } from "./TutanotaConstants"
 export const LOGIN_TITLE: string = "Mail. Done. Right. Tuta Mail Login & Sign up for an Ad-free Mailbox"
 
 export const NEXTCLOUD_PREFIX: string = "/index.php/apps/tutamail"
-export const IntegrationPlatform: Record<IntegrationPlatformName, IntegrationPlatformName> = Object.freeze({
-	Nextcloud: "Nextcloud",
-})
+export const enum IntegrationPlatform {
+	Nextcloud = "Nextcloud",
+}
 
 export type DomainConfigMap = Record<string, DomainConfig>
 export type EnvType = {
@@ -20,7 +20,7 @@ export type EnvType = {
 	domainConfigs: DomainConfigMap
 	networkDebugging: boolean
 	clientName: Nullable<string>
-	integrationPlatform: Nullable<IntegrationPlatformName>
+	integrationPlatform: Nullable<IntegrationPlatform>
 	shadowDomAppRoot: Nullable<string>
 }
 

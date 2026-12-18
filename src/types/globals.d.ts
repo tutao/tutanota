@@ -39,7 +39,6 @@ declare type NativeRequestType = "ipc" | "facade"
 /** Requests from native to web */
 declare type JsRequestType = "ipc"
 
-declare type IntegrationPlatformName = "Nextcloud"
 declare type EnvMode = Mode
 
 declare var env: EnvType
