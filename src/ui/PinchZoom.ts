@@ -2,16 +2,36 @@ import { assertNotNull, clamp, createResizeObserver } from "@tutao/utils"
 import { px } from "./size"
 import { CoordinatePair, DOUBLE_TAP_MAXIMUM_DISTANCE_PX, DOUBLE_TAP_TIME_MS, DRAG_THRESHOLD_PIXELS, LONG_PRESS_MIN_MS } from "./base/GuiUtils"
 
+/**
+ * Represents a transformation state
+ */
 interface Transformation {
+	/**
+	 * Scale, clamped between the current min and max zoom
+	 */
 	scale: number
-	transformOrigin: CoordinatePair
-	verticalTransformAllowed: boolean
-	horizontalTransformAllowed: boolean
+
+	/**
+	 * Amount of pixels to move the draggable object
+	 */
+	translation: CoordinatePair
+
+	/**
+	 * Indicates that the scrollable object containing the viewport should be prevented from scrolling when doing this
+	 * transformation.
+	 */
+	blockVerticalScroll: boolean
 }
 
-// we don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
+// We don't want the min zoom factor to be 0 because 0x zoom does not make sense (you would not see anything)
 const MIN_ZOOM_FACTOR: number = 0.001
 const MAX_ZOOM_FACTOR: number = 3
+
+// The transform-origin property applies the direction we scale.
+//
+// If we don't set it, we end up scaling from the center, and it becomes annoying to calculate the actual
+// translations. So, to keep calculations simple, we use (0, 0), which is the top-left corner.
+const TOP_LEFT_TRANSFORM_ORIGIN: string = `${px(0)} ${px(0)}`
 
 /**
  * This class handles pinch of a given HTMLElement (zoomable) inside another HTMLElement (viewport). If that zoomable HTMLElement is zoomed in it is possible to drag it (with a new finger gesture)
@@ -210,7 +230,7 @@ export class PinchZoom {
 	private centerOfPoints(...points: CoordinatePair[]): CoordinatePair {
 		let x = 0
 		let y = 0
-		for (let point of points) {
+		for (const point of points) {
 			x += point.x
 			y += point.y
 		}
@@ -281,7 +301,6 @@ export class PinchZoom {
 		}
 
 		this.onBoundsReset()
-		// this.viewport.style.height = px(this.getZoomableDimensionsUnscaled().height * this.zoomBounds.min)
 	}
 
 	/**
@@ -315,20 +334,20 @@ export class PinchZoom {
 		if (scale <= this.zoomBounds.min) {
 			return {
 				scale,
-				horizontalTransformAllowed: false,
-				verticalTransformAllowed: false,
-				transformOrigin: {
+				blockVerticalScroll: false,
+				translation: {
 					x: 0,
 					y: 0,
 				},
 			}
 		}
 
+		// Zooming affects our effective scroll width and height.
 		const { width, height } = this.getZoomableDimensionsUnscaled()
 		const zoomableScaledWidth = width * scale
 		const zoomableScaledHeight = height * scale
 
-		// FIXME maybe rename and document
+		// Prevent panning the document out-of-bounds.
 		const leftBound = this.viewport.scrollWidth - zoomableScaledWidth + 1
 		const topBound = this.viewport.scrollHeight - zoomableScaledHeight + 1
 		const transformOrigin = {
@@ -338,9 +357,8 @@ export class PinchZoom {
 
 		return {
 			scale,
-			horizontalTransformAllowed: transformOrigin.x === newTransformOrigin.x,
-			verticalTransformAllowed: transformOrigin.y === newTransformOrigin.y,
-			transformOrigin,
+			blockVerticalScroll: transformOrigin.y === newTransformOrigin.y,
+			translation: transformOrigin,
 		}
 	}
 
@@ -372,7 +390,7 @@ export class PinchZoom {
 			pointer2: { x: ev.touches[1].clientX, y: ev.touches[1].clientY },
 		}
 
-		//update current touches
+		// update current touches
 		this.pinchTouchIDs = new Set<number>([ev.touches[0].identifier, ev.touches[1].identifier])
 
 		if (newAbsoluteScale >= MAX_ZOOM_FACTOR) {
@@ -421,13 +439,13 @@ export class PinchZoom {
 			}
 
 			const transformation = this.getSafeTransform(newTransformOrigin, this.currentScale)
-			// default behavior is allowed if vertical dragging is not detected/ possible
-			// horizontal behavior is ignored
-			// FIXME this doesn't seem to work when using iframe
-			if (transformation.verticalTransformAllowed) {
-				this.scrollable.style.overflowY = "hidden"
-			} else {
+
+			if (!transformation.blockVerticalScroll) {
+				// If we've hit the top or bottom and can't pan any further, scroll the scrollable, instead
 				this.scrollable.style.overflowY = ""
+			} else {
+				// Otherwise, prevent the scrollable from moving around, too!
+				this.scrollable.style.overflowY = "hidden"
 			}
 
 			this.update(transformation)
@@ -486,14 +504,15 @@ export class PinchZoom {
 	 * Apply the new transformation
 	 */
 	private update(newTransformation: Transformation) {
-		const { scale, transformOrigin } = newTransformation
+		const { scale, translation } = newTransformation
 		this.currentScale = scale
-		if (transformOrigin.x === 0 && transformOrigin.y === 0 && this.currentScale === 1) {
-			this.zoomable.style.transform = ""
+		if (translation.x === 0 && translation.y === 0 && this.currentScale === 1) {
+			// No transformations are being applied (default)
 			this.zoomable.style.transformOrigin = ""
+			this.zoomable.style.transform = ""
 		} else {
-			this.zoomable.style.transformOrigin = "0px 0px"
-			this.zoomable.style.transform = `translate3d(${transformOrigin.x}px, ${transformOrigin.y}px, 0) scale(${this.currentScale})`
+			this.zoomable.style.transformOrigin = TOP_LEFT_TRANSFORM_ORIGIN
+			this.zoomable.style.transform = `translate3d(${px(translation.x)}, ${px(translation.y)}, 0) scale(${this.currentScale})`
 		}
 	}
 
