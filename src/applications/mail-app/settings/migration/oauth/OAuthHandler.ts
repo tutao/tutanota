@@ -31,7 +31,10 @@ export class OAuthHandler {
 	async setupOauthLoginParams(isLegacy: boolean, extraParams?: Record<any, string>): Promise<void> {
 		const { server, clientId } = this.OauthConfig
 		const requiresClientSecret = this.OauthConfig.requiresClientSecret ?? false
-		if (requiresClientSecret) {
+		if (this.OauthConfig.clientSecret != null) {
+			const auth = this.client.ClientSecretPost(this.OauthConfig.clientSecret)
+			this.config = await this.client.discovery(new URL(server), clientId, undefined, auth)
+		} else if (requiresClientSecret) {
 			const mailboxMigrationOauthConfigGetOut = await this.serviceExecutor.execute(
 				MailboxMigrationOauthConfigService_GET,
 				createMailboxMigrationOauthConfigGetIn({ clientId }),

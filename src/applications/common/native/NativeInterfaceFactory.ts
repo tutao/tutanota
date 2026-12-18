@@ -16,6 +16,7 @@ import {
 	NativeCredentialsFacade,
 	NativeMailImportFacade,
 	OauthFacade,
+	GoogleCalendarSyncFacade,
 	SearchTextInAppFacade,
 	ThemeFacade,
 } from "@tutao/native-bridge/generatedIpc/types"
@@ -34,6 +35,7 @@ import {
 	NativeMailImportFacadeSendDispatcher,
 	NativePushFacadeSendDispatcher,
 	OauthFacadeSendDispatcher,
+	GoogleCalendarSyncFacadeSendDispatcher,
 	SearchTextInAppFacadeSendDispatcher,
 	SettingsFacadeSendDispatcher,
 	ThemeFacadeSendDispatcher,
@@ -72,6 +74,7 @@ export type DesktopInterfaces = {
 	exportFacade: ExportFacade
 	migrationSyncSystemFacade: MigrationSyncSystemFacade
 	desktopOauthWindowFacade: OauthFacade
+	googleCalendarSyncFacade: GoogleCalendarSyncFacade
 }
 
 /**
@@ -145,5 +148,6 @@ export function createDesktopInterfaces(native: NativeInterfaceMain): DesktopInt
 		exportFacade: new ExportFacadeSendDispatcher(native),
 		migrationSyncSystemFacade: new MigrationSyncSystemFacadeSendDispatcher(native),
 		desktopOauthWindowFacade: new OauthFacadeSendDispatcher(native),
+		googleCalendarSyncFacade: new GoogleCalendarSyncFacadeSendDispatcher(native),
 	}
 }

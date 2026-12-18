@@ -39,6 +39,10 @@ await program
 	.option("-d,--disable-minify", "disable minification", false)
 	.option("-u,--unpacked", "don't pack the app into an installer", false)
 	.option("-o,--out-dir <outDir>", "where to copy the client")
+	.option(
+		"-n,--name-suffix <suffix>",
+		"suffix for app name, app id and install directory, to install the build next to other Tuta clients, e.g. -google-calendar-sync. Must start with a dash.",
+	)
 	.action(async (stage, host, opts) => {
 		if ((stage === "host" && host == null) || (stage !== "host" && host != null)) {
 			program.outputHelp()
@@ -54,6 +58,10 @@ await program
 			}
 			const updateDescription = opts.customDesktopRelease === "localhost" ? "updates from localhost" : "no updates"
 			console.log(`Custom desktop release (${updateDescription}, signed ${opts.signed})`)
+		}
+
+		if (opts.nameSuffix != null && !/^-[a-z0-9-]+$/.test(opts.nameSuffix)) {
+			throw new Error(`Invalid name suffix "${opts.nameSuffix}": must start with a dash and only contain lower case letters, digits and dashes`)
 		}
 
 		opts.platform = getCanonicalPlatformName(opts.platform)
@@ -90,6 +98,7 @@ await program
  * @property [customDesktopRelease] {"" | "localhost"}
  * @property [disableMinify] {boolean}
  * @property [outDir] {string}
+ * @property [nameSuffix] {string}
  */
 
 /** @param opts {Opts} */
@@ -131,7 +140,7 @@ async function doBuild(opts) {
  * @param version {string}
  * @param opts {Opts}
  */
-async function buildDesktopClient(version, { stage, host, platform, architecture, customDesktopRelease, unpacked, outDir, disableMinify, signed }) {
+async function buildDesktopClient(version, { stage, host, platform, architecture, customDesktopRelease, unpacked, outDir, disableMinify, signed, nameSuffix }) {
 	const { buildDesktop } = await import("./DesktopBuilder.js")
 	const updateUrlObject = new URL(tutaAppUrl)
 	updateUrlObject.pathname = "desktop"
@@ -183,6 +192,11 @@ async function buildDesktopClient(version, { stage, host, platform, architecture
 	} else {
 		desktopBaseOpts.updateUrl = customDesktopRelease
 		desktopBaseOpts.notarize = false
+	}
+
+	if (nameSuffix != null) {
+		// overrides the suffix of the stage
+		desktopBaseOpts.nameSuffix = nameSuffix
 	}
 
 	await buildDesktop(desktopBaseOpts)

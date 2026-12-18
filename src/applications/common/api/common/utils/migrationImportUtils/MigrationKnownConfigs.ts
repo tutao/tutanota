@@ -17,6 +17,8 @@ export type OauthConfigParams = {
 	server: string
 	providerSpecificParams: Record<string, string>
 	requiresClientSecret?: boolean
+	/** client secret supplied by the caller (e.g. entered by the user). Takes precedence over fetching it from the server. */
+	clientSecret?: string
 	legacyScope?: string
 }
 

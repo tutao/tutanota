@@ -83,6 +83,7 @@ import MigrationSettingsViewer from "./migration/MigrationSettingsViewer.js"
 import { InboxRuleSettingsViewer } from "./InboxRuleSettingsViewer"
 import { SpamFilteringSettingsViewer } from "./SpamFilteringSettingsViewer"
 import { SignatureSettingsViewer } from "./SignatureSettingsViewer"
+import { GoogleCalendarSyncSettingsViewer } from "./googleCalendarSync/GoogleCalendarSyncSettingsViewer"
 
 EnvProvider.assertMainOrNode()
 
@@ -146,6 +147,17 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 				() => new SignatureSettingsViewer(mailLocator.entityClient, mailLocator.logins),
 				undefined,
 			),
+			...(EnvProviderSingleton.envProvider.isDesktop()
+				? [
+						new SettingsFolder(
+							() => "googleCalendarSync_label",
+							() => Icons.CalendarFilled,
+							"googlecalendarsync",
+							() => new GoogleCalendarSyncSettingsViewer(mailLocator.googleCalendarSyncController),
+							undefined,
+						),
+					]
+				: []),
 			new SettingsFolder(
 				() => "contacts_label",
 				() => Icons.PeopleFilled,

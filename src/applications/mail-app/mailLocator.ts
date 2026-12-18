@@ -44,6 +44,7 @@ import {
 	MobileSystemFacade,
 	NativeCredentialsFacade,
 	OauthFacade,
+	GoogleCalendarSyncFacade,
 	SearchTextInAppFacade,
 	SettingsFacade,
 	SqlCipherFacade,
@@ -57,6 +58,7 @@ import { WebsocketConnectivityModel } from "../common/misc/WebsocketConnectivity
 import { OperationProgressTracker } from "../common/api/main/OperationProgressTracker.js"
 import { InfoMessageHandler } from "../common/gui/InfoMessageHandler.js"
 import { EntropyFacade } from "../../platform-kit/base/facades/EntropyFacade.js"
+import type { GoogleCalendarSyncController } from "./settings/googleCalendarSync/GoogleCalendarSyncController.js"
 import { assert, assertNotNull, defer, DeferredObject, lazy, lazyAsync, LazyLoaded, lazyMemoized, noOp, onceAsync } from "@tutao/utils"
 import { RecipientsModel } from "../common/api/main/RecipientsModel.js"
 import { NoZoneDateProvider } from "../../platform-kit/utils/NoZoneDateProvider.js"
@@ -261,6 +263,27 @@ class MailLocator implements CommonLocator {
 	private entropyFacade!: EntropyFacade
 	private sqlCipherFacade!: SqlCipherFacade
 	private oauthFacade: OauthFacade | null = null
+	private googleCalendarSyncFacade: GoogleCalendarSyncFacade | null = null
+
+	/** desktop only. Loaded lazily because it depends on the date chunk. */
+	readonly googleCalendarSyncController: lazyAsync<GoogleCalendarSyncController> = lazyMemoized(async () => {
+		const syncFacade = this.googleCalendarSyncFacade
+		const oauthFacade = this.oauthFacade
+		if (syncFacade == null || oauthFacade == null) {
+			throw new ProgrammingError("Tried to use googleCalendarSyncController in web or mobile")
+		}
+		const { GoogleCalendarSyncController } = await import("./settings/googleCalendarSync/GoogleCalendarSyncController.js")
+		const { OAuthHandler } = await import("./settings/migration/oauth/OAuthHandler.js")
+		return new GoogleCalendarSyncController(
+			syncFacade,
+			oauthFacade,
+			this.logins,
+			this.eventController,
+			() => this.calendarModel(),
+			this.calendarFacade,
+			async (config) => new OAuthHandler(config, this.serviceExecutor),
+		)
+	})
 	pluginManager!: PluginManager
 	pluginConfigurationProvider!: PluginConfigurationProvider
 
@@ -1127,6 +1150,7 @@ class MailLocator implements CommonLocator {
 					)
 					this.exportFacade = desktopInterfaces.exportFacade
 					this.oauthFacade = desktopInterfaces.desktopOauthWindowFacade
+					this.googleCalendarSyncFacade = desktopInterfaces.googleCalendarSyncFacade
 
 					const { MailboxMigrationController } = await import("./settings/migration/MailboxMigrationController.js")
 					const { MigrationErrorHandler } = await import("./settings/migration/MigrationErrorHandler.js")

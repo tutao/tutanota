@@ -19,10 +19,16 @@ export enum DesktopConfigKey {
 	webConfigLocation = "webConfigLocation",
 	extendedNotificationMode = "extendedNotificationMode",
 	mailboxExportState = "mailboxExportState",
+	/** Google Calendar availability sync: OAuth client id configured on this device */
+	googleCalendarSyncClientId = "googleCalendarSyncClientId",
 }
 
 export enum DesktopConfigEncKey {
 	sseInfo = "sseInfo",
+	/** Google Calendar availability sync: tokens and settings per Tuta user id */
+	googleCalendarSync = "googleCalendarSync",
+	/** Google Calendar availability sync: OAuth client secret configured on this device */
+	googleCalendarSyncClientSecret = "googleCalendarSyncClientSecret",
 }
 
 export enum BuildConfigKey {

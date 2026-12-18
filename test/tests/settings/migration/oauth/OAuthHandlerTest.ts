@@ -71,6 +71,30 @@ o.spec("OAuthHandler", () => {
 		verify(serviceExecutorMock.execute(matchers.anything(), matchers.anything(), matchers.anything()), { times: 0 })
 	})
 
+	o.test("setupOauthLoginParams - with a client secret given in the config uses it without asking the server", async () => {
+		oauthConfigMock.clientSecret = "userSecret"
+		oauthConfigMock.requiresClientSecret = true
+		handler = new OAuthHandler(oauthConfigMock, serviceExecutorMock, clientMock)
+		const authMock = noOp
+		when(clientMock.ClientSecretPost("userSecret")).thenReturn(authMock)
+		when(
+			clientMock.discovery(
+				matchers.argThat((url: URL) => url.href === oauthConfigMock.server),
+				oauthConfigMock.clientId,
+				undefined,
+				authMock,
+			),
+		).thenResolve(configMock)
+		when(clientMock.randomPKCECodeVerifier()).thenReturn(codeVerifierMock)
+		when(clientMock.calculatePKCECodeChallenge(codeVerifierMock)).thenResolve(codeChallengeMock)
+		when(clientMock.randomState()).thenReturn(stateMock)
+
+		await handler.setupOauthLoginParams(false)
+
+		verify(clientMock.discovery(matchers.anything(), oauthConfigMock.clientId, undefined, authMock), { times: 1 })
+		verify(serviceExecutorMock.execute(matchers.anything(), matchers.anything(), matchers.anything()), { times: 0 })
+	})
+
 	o.test("setupOauthLoginParams - with clientSecret uses ClientSecretPost auth", async () => {
 		oauthConfigMock.requiresClientSecret = true
 		handler = new OAuthHandler(oauthConfigMock, serviceExecutorMock, clientMock)

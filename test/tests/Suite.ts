@@ -18,6 +18,8 @@ import "./api/worker/utils/migration/MailboxImporterTest"
 import "./settings/migration/MailboxMigrationControllerTest.js"
 import "./settings/migration/oauth/OAuthHandlerTest.js"
 import "./settings/migration/oauth/MigrationErrorHandlerTest.js"
+import "./settings/googleCalendarSync/GoogleCalendarAvailabilityTest.js"
+import "./settings/googleCalendarSync/GoogleCalendarSyncControllerTest.js"
 import "./api/main/EntropyCollectorTest.js"
 import "./api/main/SyncTrackerTest.js"
 import "./instance-pipeline/CompressionTest.js"
@@ -367,6 +369,7 @@ async function setupSuite({ integration }: { integration?: boolean }) {
 		await import("./desktop/migration/gmailsync/GmailSyncSessionTest.js")
 		await import("./desktop/migration/gmailsync/GmailApiClientTest.js")
 		await import("./desktop/migration/ApiClientRequestPacerTest.js")
+		await import("./desktop/googlecalendarsync/DesktopGoogleCalendarSyncFacadeTest.js")
 		await import("./desktop/files/TempFsTest.js")
 		await import("./desktop/files/TempFsTest.js")
 		await import("./desktop/integration/DesktopIntegratorTest.js")

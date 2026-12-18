@@ -12,6 +12,8 @@ import { ExternalCalendarFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { ExternalCalendarFacadeReceiveDispatcher } from "./ExternalCalendarFacadeReceiveDispatcher.js"
 import { FileFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { FileFacadeReceiveDispatcher } from "./FileFacadeReceiveDispatcher.js"
+import { GoogleCalendarSyncFacade } from "@tutao/native-bridge/generatedIpc/types"
+import { GoogleCalendarSyncFacadeReceiveDispatcher } from "./GoogleCalendarSyncFacadeReceiveDispatcher.js"
 import { InterWindowEventFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { InterWindowEventFacadeReceiveDispatcher } from "./InterWindowEventFacadeReceiveDispatcher.js"
 import { MigrationSyncSystemFacade } from "@tutao/native-bridge/generatedIpc/types"
@@ -44,6 +46,7 @@ export class DesktopGlobalDispatcher {
 	private readonly exportFacade: ExportFacadeReceiveDispatcher
 	private readonly externalCalendarFacade: ExternalCalendarFacadeReceiveDispatcher
 	private readonly fileFacade: FileFacadeReceiveDispatcher
+	private readonly googleCalendarSyncFacade: GoogleCalendarSyncFacadeReceiveDispatcher
 	private readonly interWindowEventFacade: InterWindowEventFacadeReceiveDispatcher
 	private readonly migrationSyncSystemFacade: MigrationSyncSystemFacadeReceiveDispatcher
 	private readonly nativeCredentialsFacade: NativeCredentialsFacadeReceiveDispatcher
@@ -63,6 +66,7 @@ export class DesktopGlobalDispatcher {
 		exportFacade: ExportFacade,
 		externalCalendarFacade: ExternalCalendarFacade,
 		fileFacade: FileFacade,
+		googleCalendarSyncFacade: GoogleCalendarSyncFacade,
 		interWindowEventFacade: InterWindowEventFacade,
 		migrationSyncSystemFacade: MigrationSyncSystemFacade,
 		nativeCredentialsFacade: NativeCredentialsFacade,
@@ -82,6 +86,7 @@ export class DesktopGlobalDispatcher {
 		this.exportFacade = new ExportFacadeReceiveDispatcher(exportFacade)
 		this.externalCalendarFacade = new ExternalCalendarFacadeReceiveDispatcher(externalCalendarFacade)
 		this.fileFacade = new FileFacadeReceiveDispatcher(fileFacade)
+		this.googleCalendarSyncFacade = new GoogleCalendarSyncFacadeReceiveDispatcher(googleCalendarSyncFacade)
 		this.interWindowEventFacade = new InterWindowEventFacadeReceiveDispatcher(interWindowEventFacade)
 		this.migrationSyncSystemFacade = new MigrationSyncSystemFacadeReceiveDispatcher(migrationSyncSystemFacade)
 		this.nativeCredentialsFacade = new NativeCredentialsFacadeReceiveDispatcher(nativeCredentialsFacade)
@@ -110,6 +115,8 @@ export class DesktopGlobalDispatcher {
 				return this.externalCalendarFacade.dispatch(methodName, args)
 			case "FileFacade":
 				return this.fileFacade.dispatch(methodName, args)
+			case "GoogleCalendarSyncFacade":
+				return this.googleCalendarSyncFacade.dispatch(methodName, args)
 			case "InterWindowEventFacade":
 				return this.interWindowEventFacade.dispatch(methodName, args)
 			case "MigrationSyncSystemFacade":

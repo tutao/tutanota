@@ -96,6 +96,8 @@ import { accountingModelInfo, accountingTypeModels } from "@tutao/entities/accou
 import { initClientModels } from "../api/common/ClientModelInfoInitializer"
 import { loadWasmFromFileOrNetwork } from "../../../platform-kit/utils/WebAssembly"
 import { DesktopOauthWindowFacade } from "./DesktopOauthWindowFacade"
+import { DesktopGoogleCalendarSyncFacade } from "./googlecalendarsync/DesktopGoogleCalendarSyncFacade"
+import { createHash } from "node:crypto"
 import { MigrationSyncEventListener } from "./migration/MigrationSyncEventListener"
 import { DesktopMigrationSyncSystemFacade, MigrationInitFolderSyncFactory, MigrationSyncFactory } from "./migration/DesktopMigrationSyncSystemFacade"
 import { CertificateProvider } from "./CertificateProvider"
@@ -387,6 +389,10 @@ async function createComponents(): Promise<Components> {
 	const settingsFacade = new DesktopSettingsFacade(conf, desktopUtils, integrator, updater, lang)
 	const desktopImportFacade = new DesktopMailImportFacade(electron, notifier, lang)
 
+	// shared by all windows so that syncs are serialized across windows
+	const googleCalendarSyncFacade = new DesktopGoogleCalendarSyncFacade(conf, (userId) =>
+		createHash("sha256").update(`tuta-availability:${userId}`).digest("hex").slice(0, 32),
+	)
 	const dispatcherFactory: DispatcherFactory = (window: ApplicationWindow) => {
 		// @ts-ignore
 		const logger: Logger = global.logger
@@ -449,6 +455,7 @@ async function createComponents(): Promise<Components> {
 			new DesktopExportFacade(tfs, electron, conf, window, dragIcons, mailboxExportPersistence, fs, dateProvider, desktopExportLock),
 			new DesktopExternalCalendarFacade(electron.app.userAgentFallback),
 			new DesktopFileFacade(window, conf, dateProvider, customFetch, electron, tfs, fs, path, commandExecutor, process, progressTracker),
+			googleCalendarSyncFacade,
 			new DesktopInterWindowEventFacade(window, wm),
 			new DesktopMigrationSyncSystemFacade(migrationSyncFactory, migrationInitFolderSyncFactory),
 			nativeCredentialsFacade,

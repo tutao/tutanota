@@ -1,0 +1,7 @@
+{
+	"name": "GoogleOauthClient",
+	"type": "typeref",
+	"location": {
+		"typescript": "../src/applications/common/api/common/googleCalendarSync/GoogleCalendarSyncTypes.js"
+	}
+}

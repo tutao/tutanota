@@ -343,6 +343,14 @@ import("../../ui/translations/en.js")
 				const { MigrationPreLogoutAction } = await import("./mail/migration/MigrationPreLogoutAction")
 				return new MigrationPreLogoutAction(mailLocator.getMailboxMigrationController())
 			})
+			mailLocator.logins.addPostLoginAction(async () => {
+				const { GoogleCalendarSyncPostLoginAction } = await import("./settings/googleCalendarSync/GoogleCalendarSyncLoginActions.js")
+				return new GoogleCalendarSyncPostLoginAction(mailLocator.googleCalendarSyncController)
+			})
+			mailLocator.logins.addPreLogoutAction(async () => {
+				const { GoogleCalendarSyncPreLogoutAction } = await import("./settings/googleCalendarSync/GoogleCalendarSyncLoginActions.js")
+				return new GoogleCalendarSyncPreLogoutAction(mailLocator.googleCalendarSyncController)
+			})
 		}
 
 		mailLocator.logins.addPostLoginAction(async () => {
