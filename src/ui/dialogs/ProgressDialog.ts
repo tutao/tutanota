@@ -1,5 +1,5 @@
 import m from "mithril"
-import { EnvProvider, TabIndex } from "../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex } from "../../platform-kit/app-env"
 import { Dialog, DialogType } from "../base/Dialog"
 import { DefaultAnimationTime } from "../animation/Animations"
 import type { MaybeTranslation } from "../utils/LanguageViewModel"
@@ -27,7 +27,7 @@ export async function showProgressDialog<T>(
 		progressStream,
 		headerBarAttrs,
 		delayDisplayMillis = 0,
-		minDialogVisibilityMillis = EnvProvider.get().isAdminClient() ? 0 : 1000,
+		minDialogVisibilityMillis = EnvProviderSingleton.envProvider.isAdminClient() ? 0 : 1000,
 	}: ProgressDialogAttrs = {},
 ): Promise<T> {
 	if (progressStream != null) {

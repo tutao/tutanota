@@ -37,6 +37,7 @@ export type PlanBoxContainerAttrs = {
 	showMultiUser: boolean
 	discountDetails?: DiscountDetails
 	forceMobileLayout?: boolean
+	isResubscribe: boolean
 }
 
 export type PlanBoxPosition = "left" | "right" | "bottom"

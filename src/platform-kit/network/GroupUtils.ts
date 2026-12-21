@@ -30,9 +30,9 @@ export function getUserGroupMemberships(user: User, groupType: GroupType): Group
  * Provides the name if available, otherwise the email address if available, otherwise an empty string.
  */
 export function getGroupInfoDisplayName(groupInfo: GroupInfo): string {
-	if (groupInfo.name != null && groupInfo.name !== "") {
+	if (isNotNull(groupInfo.name) && groupInfo.name !== "") {
 		return groupInfo.name
-	} else if (groupInfo.mailAddress != null && groupInfo.mailAddress !== "") {
+	} else if (isNotNull(groupInfo.mailAddress) && groupInfo.mailAddress !== "") {
 		return groupInfo.mailAddress
 	} else {
 		return ""

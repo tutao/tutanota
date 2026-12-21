@@ -20,17 +20,19 @@ import {
 	isVersionedRsaOrRsaX25519PublicKey,
 	isVersionedRsaX25519PublicKey,
 	keyToUint8Array,
+	KeyVersion,
 	PQPublicKeys,
 	PublicKey,
 	PublicKeyIdentifier,
 	RsaPrivateKey,
+	Versioned,
 	uint8ArrayToKey,
 	X25519KeyPair,
 	X25519PublicKey,
 } from "@tutao/crypto"
 import { PQFacade } from "./PQFacade.js"
 import { CryptoError } from "@tutao/crypto/error"
-import { arrayEquals, assertNotNull, KeyVersion, lazy, Nullable, Versioned } from "@tutao/utils"
+import { arrayEquals, assertNotNull, isNotNull, lazy, Nullable } from "@tutao/utils"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
 import { IServiceExecutor } from "../../network/ServiceRequest.js"
 import PublicEncryptionKeyProvider from "./PublicEncryptionKeyProvider.js"
@@ -46,13 +48,13 @@ EnvProvider.assertWorkerOrNode()
 
 export type Decapsulated<T extends AesKey> = {
 	decryptedAesKey: T
-	senderIdentityPubKey: X25519PublicKey | null // for authentication: null for rsa only
+	senderIdentityPubKey: Nullable<X25519PublicKey> // for authentication: null for rsa only
 }
 
 export type PubEncSymKey = {
 	pubEncSymKeyBytes: Uint8Array<ArrayBuffer>
 	cryptoProtocolVersion: CryptoProtocolVersion
-	senderKeyVersion: KeyVersion | null
+	senderKeyVersion: Nullable<KeyVersion>
 	recipientKeyVersion: KeyVersion
 }
 
@@ -76,7 +78,7 @@ export class AsymmetricCryptoFacade {
 		private readonly adminKeyLoaderFacade: lazy<AdminKeyLoaderFacade>,
 	) {}
 
-	getSenderEccKey(publicKey: Versioned<PublicKey>): X25519PublicKey | null {
+	getSenderEccKey(publicKey: Versioned<PublicKey>): Nullable<X25519PublicKey> {
 		if (isVersionedPqPublicKey(publicKey)) {
 			return publicKey.object.x25519PublicKey
 		} else if (isVersionedRsaX25519PublicKey(publicKey)) {
@@ -104,7 +106,7 @@ export class AsymmetricCryptoFacade {
 		try {
 			const publicKey = await this.publicKeyProvider.loadPublicEncryptionKey(identifier, senderKeyVersion)
 			const publicEccKey = this.getSenderEccKey(publicKey.publicEncryptionKey)
-			if (publicEccKey != null && arrayEquals(publicEccKey, senderIdentityPubKey)) {
+			if (isNotNull(publicEccKey) && arrayEquals(publicEccKey, senderIdentityPubKey)) {
 				authenticated = true
 
 				if (publicKey.verificationState === EncryptionKeyVerificationState.VERIFIED_MANUAL) {

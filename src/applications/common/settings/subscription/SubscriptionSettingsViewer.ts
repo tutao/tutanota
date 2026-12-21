@@ -1,10 +1,10 @@
 import m, { Children } from "mithril"
-import { ApprovalStatus, Const, EnvProvider, PaymentSetup } from "@tutao/app-env"
+import { ApprovalStatus, EnvProvider, EnvProviderSingleton, PaymentSetup, TutanotaConstants } from "@tutao/app-env"
 import { GENERATED_MAX_ID, getEtId, idToElementId } from "@tutao/meta"
 import { assertNotNull, base64ExtToBase64, base64ToUint8Array, downcast, getDayShifted, neverNull, promiseMap, stringToBase64 } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { Icons } from "../../../../ui/base/icons/Icons"
-import { asPaymentInterval, formatPriceDataWithInfo, PaymentInterval } from "../../subscription/utils/PriceUtils"
+import { asPaymentInterval, formatPriceDataWithInfo, PaymentInterval, PaymentIntervalToName } from "../../subscription/utils/PriceUtils"
 import { formatDate, formatStorageSize } from "../../../../ui/utils/Formatter"
 import { UpgradeView, UpgradeViewAttrs } from "../../subscription/UpgradeView"
 import { UpgradeViewModel } from "../../subscription/UpgradeViewModel"
@@ -43,6 +43,7 @@ import {
 import {
 	externalStorePlanName,
 	getCurrentCount,
+	getCurrentPaymentInterval,
 	getExternalSubscriptionError,
 	getPaymentMethodType,
 	getTotalStorageCapacityPerCustomer,
@@ -66,7 +67,7 @@ import { MobilePaymentsFacade } from "@tutao/native-bridge/generatedIpc/types"
 import { MobilePaymentSubscriptionOwnership } from "@tutao/native-bridge/generatedIpc/enums"
 import { NotFoundError } from "@tutao/rest-client/error"
 import { theme } from "../../../../ui/theme"
-import { TitleSection } from "../../../../ui/TitleSection"
+import { TitledCard } from "../../../../ui/TitledCard"
 import { px } from "../../../../ui/size"
 import { SubscriptionStateCard, SubscriptionStateCardAttrs, SubscriptionStatus } from "../../subscription/components/SubscriptionStateCard"
 import { SubscriptionPaidFeaturesCard } from "../../subscription/components/SubscriptionPaidFeaturesCard"
@@ -82,11 +83,12 @@ import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/i
 import { SubscriptionStateCellAttrs } from "../../subscription/components/SubscriptionStateCell"
 import { MessageBanner } from "../../../../ui/base/MessageBanner"
 import { shouldOfferSubscriptionRevocation } from "./RevocationEligibility"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { UpdatableSettingsViewer } from "../Interfaces"
-import { openExternalSubscriptionPage, showDowngradeOrResubscribeDialog } from "../../misc/SubscriptionDialogs"
+import { openExternalSubscriptionPage } from "../../misc/SubscriptionDialogs"
 import { InfoIconAttrs } from "../../../../ui/base/InfoIcon"
 import { showPostUpgradeFeedbackDialog } from "../../ratings/UserUpgradedDeclinedDialog"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { getCurrentDate } from "../../../mail-app/mail/MailUtils"
 
 EnvProvider.assertMainOrNode()
 export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
@@ -110,6 +112,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	private _lastBooking: Booking | null = null
 	private _orderAgreement: OrderProcessingAgreement | null = null
 	private currentPlanType: PlanType | null = null
+	private currentPlanConfiguration: PlanConfiguration | null = null
 	private _shownSatisfactionDialog = false
 	private upgradeView: UpgradeViewAttrs | null = null
 
@@ -118,13 +121,15 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	constructor(private readonly mobilePaymentsFacade: MobilePaymentsFacade | null) {
-		locator.logins
-			.getUserController()
-			.getPlanType()
-			.then((currentPlanType) => {
+		const userController = locator.logins.getUserController()
+
+		userController.getPlanType().then((currentPlanType) => {
+			userController.getPlanConfig().then((currentPlanConfiguration) => {
 				this.currentPlanType = currentPlanType
+				this.currentPlanConfiguration = currentPlanConfiguration
 				m.redraw()
 			})
+		})
 
 		this.view = (): Children => {
 			if (this.upgradeView) {
@@ -140,7 +145,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 				[
 					m(
 						".flex.col.gap-32",
-						m(TitleSection, {
+						m(TitledCard, {
 							icon: Icons.TrophyOutline,
 							title: lang.getTranslationText("adminSubscription_label"),
 							subTitle: lang.getTranslationText("subscriptionSettingsSubtitle_label"),
@@ -254,8 +259,9 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 		const booking = this._lastBooking
 		const accountingInfo = this._accountingInfo
 		const planType = this.currentPlanType
+		const planConfiguration = this.currentPlanConfiguration
 
-		if (booking == null || accountingInfo == null || planType == null) {
+		if (booking == null || accountingInfo == null || planType == null || planConfiguration == null) {
 			return
 		}
 		const currentStateSubscription = this.getCurrentStateOfSubscription(booking)
@@ -338,6 +344,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			currentStateSubscription !== "active" &&
 				currentStateSubscription !== "planned" &&
 				m(SubscriptionPaidFeaturesCard, {
+					planConfiguration: planConfiguration,
 					subscriptionStatus: currentStateSubscription,
 				}),
 		]
@@ -361,7 +368,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 							},
 						},
 						m(DynamicColorSvg, {
-							path: `${EnvProvider.get().getPathPrefix()}/images/leaving-wizard/feature.svg`,
+							path: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/leaving-wizard/feature.svg`,
 						}),
 					),
 					m("", lang.getTranslationText("subscriptionSettingsFreePlan_label")),
@@ -468,7 +475,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 					".flex.justify-end.gap-8",
 					m(SecondaryButton, {
 						label:
-							EnvProvider.get().getPaymentSetup() === PaymentSetup.Appstore
+							EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Appstore
 								? "subscriptionSettingManageSubscription_action"
 								: "subscriptionSettingManageSubscriptionGoogle_action",
 						width: "flex",
@@ -516,7 +523,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 
 	//Gets the current state of a subscription
 	private getCurrentStateOfSubscription(booking: Booking): SubscriptionStatus {
-		if (booking.endDate && booking.endDate?.getTime() < Date.now()) {
+		if (booking.endDate && booking.endDate < getCurrentDate()) {
 			return "expired"
 		} else if (this._customerInfo?.revocationRequest) {
 			return "revoked"
@@ -570,7 +577,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private async handleUpgradeSubscription(): Promise<boolean> {
-		if (EnvProvider.get().getPaymentSetup() !== PaymentSetup.Default) {
+		if (EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			const term = await getExternalSubscriptionError()
 			if (term) {
 				await Dialog.message(term)
@@ -615,7 +622,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			return await Dialog.message("appStoreSubscriptionError_msg")
 		}
 		const userStatus = customer.approvalStatus
-		const isActiveSubscription = lastBooking.endDate && lastBooking.endDate?.getTime() > Date.now()
+		const isActiveSubscription = lastBooking.endDate && lastBooking.endDate > getCurrentDate()
 
 		if (isActiveSubscription && !(await this.canManageExternalSubscriptionInApp(externalSubscriptionOwnership))) {
 			return
@@ -642,9 +649,18 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 			// User has no ongoing subscription, the old subscription is expired.
 			// We should allow them to downgrade their accounts or resubscribe and
 			// restart an Apple/Google subscription flow
-			const term =
-				getPaymentMethodType(accountingInfo) === PaymentMethodType.AppStore ? "storeDowngradeOrResubscribe_msg" : "storeDowngradeOrResubscribe_msg"
-			const isResubscribe = await showDowngradeOrResubscribeDialog(term, { "{AppStoreDowngrade}": InfoLink.AppStorePayment })
+			const planType = await locator.logins.getUserController().getPlanType()
+			const interval = getCurrentPaymentInterval(accountingInfo)
+			const isResubscribe = await Dialog.choice(
+				lang.getTranslation("resubscribeDialog_msg", {
+					"{plan}": PlanTypeToName[planType],
+					"{period}": interval ? PaymentIntervalToName[interval] : "",
+				}),
+				[
+					{ text: lang.getTranslation("cancel_action"), value: false },
+					{ text: lang.getTranslation("confirm_action"), value: true },
+				],
+			)
 			// User decided to resubscribe to the old plan
 			if (isResubscribe) {
 				const planType = await locator.logins.getUserController().getPlanType()
@@ -666,8 +682,7 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 					}
 				}
 			} else {
-				// User decided to downgrade to free
-				return showConfirmDowngradingToFreeDialog()
+				// Do nothing
 			}
 		} else {
 			// Show normal switch to another plan dialog
@@ -693,9 +708,9 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 
 		const isMailSubscription = this._lastBooking?.subscriptionReference.subscriptionApp === SubscriptionApp.Mail
 
-		if (ClientDetector.get().isCalendarApp() && isMailSubscription) {
+		if (ClientDetectorSingleton.clientDetector.isCalendarApp() && isMailSubscription) {
 			return await this.handleAppOpen(SubscriptionApp.Mail)
-		} else if (!ClientDetector.get().isCalendarApp() && !isMailSubscription) {
+		} else if (!ClientDetectorSingleton.clientDetector.isCalendarApp() && !isMailSubscription) {
 			return await this.handleAppOpen(SubscriptionApp.Calendar)
 		}
 
@@ -848,7 +863,9 @@ export class SubscriptionSettingsViewer implements UpdatableSettingsViewer {
 	private async updateStorageField(customer: Customer, customerInfo: CustomerInfo): Promise<void> {
 		const usedStorage = await locator.customerFacade.readUsedCustomerStorage(getEtId(customer))
 		const usedStorageFormatted = formatStorageSize(Number(usedStorage))
-		const totalStorageFormatted = formatStorageSize(getTotalStorageCapacityPerCustomer(customer, customerInfo, this._lastBooking) * Const.MEMORY_GB_FACTOR)
+		const totalStorageFormatted = formatStorageSize(
+			getTotalStorageCapacityPerCustomer(customer, customerInfo, this._lastBooking) * TutanotaConstants.Const.MEMORY_GB_FACTOR,
+		)
 
 		this._storageFieldValue(
 			lang.get("amountUsedOf_label", {

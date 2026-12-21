@@ -12,6 +12,7 @@ import {
 	IdentityKeySourceOfTrust,
 	IdentityKeyVerificationMethod,
 	ProgrammingError,
+	EnvProviderSingleton,
 } from "../../../../platform-kit/app-env"
 import { getCleanedMailAddress } from "../../misc/parsing/MailAddressParser"
 import { PublicKeyIdentifierType } from "../../../../platform-kit/crypto/CryptoTypes"
@@ -155,7 +156,7 @@ export class KeyVerificationModel {
 
 	public async requestCameraPermission(): Promise<boolean> {
 		let hasPermission = true
-		if (EnvProvider.get().isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			hasPermission = await this.mobileSystemFacade.hasPermission(PermissionType.Camera)
 			if (!hasPermission) {
 				try {
@@ -165,7 +166,7 @@ export class KeyVerificationModel {
 					hasPermission = false
 				}
 			}
-		} else if (EnvProvider.get().isDesktop() && EnvProvider.get().isAppleDevice()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop() && EnvProviderSingleton.envProvider.isAppleDevice()) {
 			hasPermission = await this.desktopSystemFacade.requestVideoPermission()
 		}
 

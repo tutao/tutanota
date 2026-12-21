@@ -128,6 +128,7 @@ export { AesKey, Aes256Key, Aes128Key, AesKeyLength, getKeyLengthInBytes, assert
 export { blake3Hash, blake3Mac, blake3MacVerify, blake3Kdf } from "./hashes/Blake3.js"
 export { AeadFacade, PADDING_BYTE } from "./encryption/symmetric/AeadFacade.js"
 export * as cryptoUtils from "./CryptoUtils.js"
+export * from "./CryptoUtils.js"
 export {
 	SymmetricKeyDeriver,
 	SymmetricSubKeys,
@@ -153,3 +154,4 @@ export * from "./instance-pipeline-crypto/encryption/SubKeyProvider.js"
 export * from "./instance-pipeline-crypto/encryption/SessionKeyDecryptor.js"
 export { type RsaImplementation } from "./encryption/RsaImplementation.js"
 export { EncryptedKeyPairs, EncryptedRsaX25519KeyPairs, EncryptedRsaKeyPairs, EncryptedPqKeyPairs } from "./encryption/EncryptedKeyPairs"
+export { type SessionKeyProvider, sessionKeyProviderFromAvailableSessionKey } from "./encryption/symmetric/AesKey"

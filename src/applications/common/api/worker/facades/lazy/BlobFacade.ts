@@ -22,7 +22,7 @@ import {
 	uint8ArrayToBase64,
 	uint8ArrayToString,
 } from "@tutao/utils"
-import { CancelledError, EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { CancelledError, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { BlobElementEntity, getTypeString, PersistentEntity, TypeRef } from "@tutao/meta"
 import { Aes, AesKey, sha256Hash } from "@tutao/crypto"
 import type { FileUri, NativeFileApp } from "../../../../../../app-kit/native-bridge/common/FileApp.js"
@@ -355,12 +355,12 @@ export class BlobFacade {
 			const refTokenWrapper = await this.uploadEncryptedChunk(chunk, blobServerAccessInfo, abortController.signal, (bytes) => {
 				// this is a chunk uploading progress callback
 				// for this transfer we uploaded all the bytesUploadedSoFar (complete chunk data) plus the progress we just made for this chunk
-				this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar + bytes, totalBytes: file.size })
+				this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar + bytes, totalBytes: fileSize })
 			})
 			// at this point the chunk is fully uploaded, we  can add its size to total transfer progress
 			bytesUploadedSoFar += chunk.byteLength
 			// notify upload listeners that the chunk is fully uploaded in case upload progress event comes too late
-			this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar, totalBytes: file.size })
+			this.progressDispatcher.onChunkUploaded({ transferId, uploadedBytes: bytesUploadedSoFar, totalBytes: fileSize })
 			return refTokenWrapper
 		}
 		const doEvictToken = () => this.blobAccessTokenFacade.evictWriteToken(archiveDataType, ownerGroupId)
@@ -407,7 +407,7 @@ export class BlobFacade {
 		sessionKey: AesKey,
 		transferId: TransferId,
 	): Promise<BlobReferenceTokenWrapper[]> {
-		if (!EnvProvider.get().isApp() && !EnvProvider.get().isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isApp() && !EnvProviderSingleton.envProvider.isDesktop()) {
 			throw new ProgrammingError("Environment is not app or Desktop!")
 		}
 		const fileHandle = await this.fileApp.openFileForReading(fileUri)
@@ -468,7 +468,9 @@ export class BlobFacade {
 					(unencryptedChunk) => this.fileApp.deleteFile(unencryptedChunk.chunkUri),
 					async (encryptedChunk) => {
 						// notify upload listeners that the chunk is fully uploaded in case upload progress event comes too late
-						this.nativeUploadProgress(encryptedChunk.chunkId, encryptedChunk.unencryptedChunkSize)
+						// We add 65 bytes as an approximate encryption overhead to the unencryptedChunkSize
+						const encryptedChunkSize = encryptedChunk.unencryptedChunkSize + 65
+						this.nativeUploadProgress(encryptedChunk.chunkId, encryptedChunkSize)
 						this.nativeUploadProgressState.delete(encryptedChunk.chunkId)
 						await this.fileApp.deleteFile(encryptedChunk.chunkUri)
 					},
@@ -783,7 +785,7 @@ export class BlobFacade {
 		mimeType: string,
 		transferId: TransferId,
 	): Promise<FileReference> {
-		if (!EnvProvider.get().isApp() && !EnvProvider.get().isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isApp() && !EnvProviderSingleton.envProvider.isDesktop()) {
 			throw new ProgrammingError("Environment is not app or Desktop!")
 		}
 		const sessionKey = await this.resolveSessionKey(referencingInstance.entity)
@@ -1171,7 +1173,7 @@ export class BlobFacade {
 			v: String(storageTypeModels[BlobGetInTypeRef.typeId].version),
 			cv: env.versionNumber,
 		}
-		if (env.networkDebugging) {
+		if (EnvProviderSingleton.envProvider.networkDebuggingEnabled()) {
 			headers["Network-Debugging"] = "enable-network-debugging"
 		}
 		return headers

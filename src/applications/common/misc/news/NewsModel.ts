@@ -4,6 +4,8 @@ import { NewsListItem } from "./NewsListItem.js"
 import { createNewsIn, NewsId, NewsOut, NewsService_GET, NewsService_POST } from "@tutao/entities/tutanota"
 import { NULL_ENTITY } from "@tutao/meta"
 
+import { EnvProviderSingleton } from "@tutao/app-env"
+
 /**
  * Interface for storing information about displayed news items on the device.
  */

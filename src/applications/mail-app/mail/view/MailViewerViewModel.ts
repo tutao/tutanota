@@ -18,7 +18,6 @@ import {
 	Nullable,
 	ofClass,
 	startsWith,
-	urlEncodeHtmlTags,
 	utf8Uint8ArrayToString,
 } from "@tutao/utils"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
@@ -59,8 +58,8 @@ import {
 	getDefaultSender,
 	getEnabledMailAddressesWithUser,
 	getMailboxName,
-	isSharedMailbox,
 	isTutaTeamMail,
+	isUserMailbox,
 } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { getDisplayedSender, getMailBodyText, MailAddressAndName } from "../../../common/api/common/CommonMailUtils.js"
 import { MailModel, MoveMode } from "../model/MailModel.js"
@@ -87,7 +86,17 @@ import { locator } from "../../../common/api/main/CommonLocator"
 import { CALENDAR_MIME_TYPE } from "../../../../platform-kit/utils/FileConstants"
 import { SanitizedFragment } from "../../../../ui/utils/HtmlSanitizerInterface"
 import { ArchiveDataType } from "../../../../entities/sys/Utils"
-import { createMailAddress, EncryptedMailAddress, File, Mail, MailAddress, MailDetails, MailTypeRef } from "@tutao/entities/tutanota"
+import {
+	createMailAddress,
+	EncryptedMailAddress,
+	File,
+	Mail,
+	MailAddress,
+	MailboxProperties,
+	MailboxPropertiesTypeRef,
+	MailDetails,
+	MailTypeRef,
+} from "@tutao/entities/tutanota"
 import {
 	ConversationType,
 	ExternalImageRule,
@@ -108,15 +117,18 @@ import {
 	isUpdateForTypeRef,
 	ListenerPriority,
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { EncryptionAuthStatus, EnvProvider, FeatureType, MailAuthenticationStatus, ProgrammingError } from "@tutao/app-env"
+import { EncryptionAuthStatus, FeatureType, MailAuthenticationStatus, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { OperationProgressTracker } from "../../../common/api/main/OperationProgressTracker"
 import { SyncListener, SyncTracker } from "../../../common/api/main/SyncTracker"
 import { PosRect } from "../../../../ui/utils/PosRect"
-import { isDriveEnabled } from "../../../common/misc/DriveUtils"
 import { PluginDataFile } from "../../../../plugin-kit/sdk/AttachmentButtonExtensionPoint"
 import { PluginManager } from "../../../../plugin-kit/plugin-manager/PluginManager"
 import { InboxRuleModel } from "../model/InboxRuleModel"
 import { ExpandedInboxRuleHandler } from "../model/ExpandedInboxRuleHandler"
+import { urlEncodeHtmlTags } from "../../../../ui/utils/FormatUtils"
+import { SETTINGS_PREFIX } from "../../../../ui/utils/RouteChange"
+import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
+import { DriveModel } from "../../../drive-app/drive/model/DriveModel"
 
 export const enum ContentBlockingStatus {
 	Block = "0",
@@ -191,6 +203,7 @@ export class MailViewerViewModel {
 
 	private mailDetails: MailDetails | null = null
 	private mailboxDetails: MailboxDetail | null = null
+	private mailboxProperties: MailboxProperties | null = null
 
 	constructor(
 		private _mail: Mail,
@@ -217,6 +230,7 @@ export class MailViewerViewModel {
 		private readonly syncTracker: SyncTracker,
 		public readonly pluginManager: PluginManager,
 		readonly inboxRuleModel: InboxRuleModel,
+		private readonly driveModel: DriveModel,
 	) {
 		this.folderMailboxText = null
 		if (showFolder) {
@@ -243,6 +257,10 @@ export class MailViewerViewModel {
 								throw e
 							}
 						}
+					}
+				} else if (isUpdateForTypeRef(MailboxPropertiesTypeRef, update)) {
+					if (this.mailboxDetails?.mailboxGroupRoot) {
+						this.mailboxProperties = await this.mailboxModel.getMailboxProperties(this.mailboxDetails?.mailboxGroupRoot)
 					}
 				}
 			}
@@ -298,8 +316,8 @@ export class MailViewerViewModel {
 			})
 		}
 	}
-	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+	areDriveActionsAvailable(): boolean {
+		return this.driveModel.areDriveActionsAvailable()
 	}
 
 	deinit() {
@@ -794,13 +812,18 @@ export class MailViewerViewModel {
 		return (
 			this.logins.isInternalUserLoggedIn() &&
 			isNotNull(this.mailboxDetails) &&
-			!isSharedMailbox(this.mailboxDetails) &&
+			this.supportsInboxRules(this.mailboxDetails) &&
 			this.getFolderInfo()?.folderType === MailSetKind.INBOX
 		)
 	}
 
 	canCreateInboxRule(): boolean {
-		return this.logins.isInternalUserLoggedIn() && isNotNull(this.mailboxDetails) && !isSharedMailbox(this.mailboxDetails)
+		return this.logins.isInternalUserLoggedIn() && isNotNull(this.mailboxDetails) && this.supportsInboxRules(this.mailboxDetails)
+	}
+
+	private supportsInboxRules(mailboxDetails: MailboxDetail): boolean {
+		// inbox rules for shared mailboxes are supported for non-legacy inbox rules
+		return !this.inboxRuleModel.isUsingLegacyInboxRules() || isUserMailbox(mailboxDetails)
 	}
 
 	canShowHeaders(): boolean {
@@ -808,7 +831,7 @@ export class MailViewerViewModel {
 	}
 
 	canPersistBlockingStatus(): boolean {
-		return EnvProvider.get().isOfflineStorageAvailable() || this.mailModel.indexingSupported
+		return EnvProviderSingleton.envProvider.isOfflineStorageAvailable() || this.mailModel.indexingSupported
 	}
 
 	async exportMail(): Promise<void> {
@@ -952,7 +975,7 @@ export class MailViewerViewModel {
 		}
 
 		const unsubscribePostUrl = assertNotNull(unsubscribeAction.requestUrl)
-		if (EnvProvider.get().isBrowser()) {
+		if (EnvProviderSingleton.envProvider.isBrowser()) {
 			// In case we are on the webApp we can not execute the POST request directly
 			// from the client. However, the user is informed that the list unsubscribe url will
 			// be sent to our server in this case.
@@ -989,6 +1012,9 @@ export class MailViewerViewModel {
 		try {
 			this.mailDetails = await loadMailDetails(this.mailFacade, this.mail)
 			this.mailboxDetails = await this.getMailboxDetails()
+			if (this.mailboxDetails?.mailboxGroupRoot) {
+				this.mailboxProperties = await this.mailboxModel.getMailboxProperties(this.mailboxDetails?.mailboxGroupRoot)
+			}
 			this.errorOccurredWhileLoadingMailDetails = typeof downcast(this.mailDetails)._errors !== "undefined"
 		} catch (e) {
 			if (e instanceof NotFoundError) {
@@ -1208,8 +1234,9 @@ export class MailViewerViewModel {
 
 		const mailSubject = this.getSubject() || ""
 		infoLine += lang.get("subject_label") + ": " + urlEncodeHtmlTags(mailSubject)
-		const body = infoLine + '<br><br><blockquote class="tutanota_quote">' + this.getMailBody() + "</blockquote>"
-		const { prependEmailSignature } = await import("../signature/Signature")
+		const { prependEmailSignature, loadCustomEmailSignatures, EmailSignatureContext, markQuoteInfoLine } = await import("../signature/Signature")
+		const body = markQuoteInfoLine(infoLine) + '<br><blockquote class="tutanota_quote">' + this.getMailBody() + "</blockquote>"
+		const customEmailSignatures = await loadCustomEmailSignatures(this.entityClient, this.logins.getUserController())
 		const senderMailAddress = await this.getSenderOfResponseMail()
 		return {
 			previousMail: this.mail,
@@ -1218,7 +1245,7 @@ export class MailViewerViewModel {
 			recipients,
 			attachments: this.attachments.slice(),
 			subject: "FWD: " + mailSubject,
-			bodyText: addSignature ? prependEmailSignature(body, this.logins) : body,
+			bodyText: addSignature ? prependEmailSignature(body, this.logins, customEmailSignatures, EmailSignatureContext.ReplyOrForward) : body,
 			replyTos,
 		}
 	}
@@ -1248,7 +1275,8 @@ export class MailViewerViewModel {
 			const mailSubject = this.getSubject()
 			const subject = mailSubject ? (startsWith(mailSubject.toUpperCase(), prefix.toUpperCase()) ? mailSubject : prefix + mailSubject) : ""
 			const infoLine = formatDateTime(this.getDate()) + " " + lang.get("by_label") + " " + sender.address + ":"
-			const body = infoLine + '<br><blockquote class="tutanota_quote">' + this.getMailBody() + "</blockquote>"
+			const { markQuoteInfoLine } = await import("../signature/Signature.js")
+			const body = markQuoteInfoLine(infoLine) + '<blockquote class="tutanota_quote">' + this.getMailBody() + "</blockquote>"
 			const toRecipients: MailAddress[] = []
 			const ccRecipients: MailAddress[] = []
 			const bccRecipients: MailAddress[] = []
@@ -1283,7 +1311,8 @@ export class MailViewerViewModel {
 				}
 			}
 
-			const { prependEmailSignature } = await import("../signature/Signature.js")
+			const { prependEmailSignature, loadCustomEmailSignatures, EmailSignatureContext } = await import("../signature/Signature.js")
+			const customEmailSignatures = await loadCustomEmailSignatures(this.entityClient, this.logins.getUserController())
 			const { newMailEditorAsResponse } = await import("../editor/MailEditor")
 
 			const isReloadNeeded = !this.sanitizeResult || this.mail.attachments.length !== this.attachments.length
@@ -1309,7 +1338,7 @@ export class MailViewerViewModel {
 						},
 						attachments: attachmentsForReply,
 						subject,
-						bodyText: prependEmailSignature(body, this.logins),
+						bodyText: prependEmailSignature(body, this.logins, customEmailSignatures, EmailSignatureContext.ReplyOrForward),
 						replyTos: [],
 					},
 					this.isBlockingExternalImages() || !this.isShowingExternalContent(),
@@ -1656,5 +1685,14 @@ export class MailViewerViewModel {
 		}
 
 		return actions
+	}
+
+	openSpamFilterSettings() {
+		const router = mailLocator.throttledRouter()
+		router.routeTo(`${SETTINGS_PREFIX}/spamfiltering`, {})
+	}
+
+	getSpamFilterBehaviorSetting() {
+		return (this.mailboxProperties?.spamFilterBehavior ?? SpamFilterBehavior.DEFAULT) as SpamFilterBehavior
 	}
 }

@@ -402,7 +402,7 @@ fn create_test_entity_dict_with_provider(
 				},
 				ValueType::Number => ElementValue::Number(Default::default()),
 				ValueType::Bytes => ElementValue::Bytes(Default::default()),
-				ValueType::Date => ElementValue::Date(DateTime::from_millis(0)),
+				ValueType::Date => ElementValue::Date(TimestampMillis::from_millis(0)),
 				ValueType::Boolean => ElementValue::Bool(Default::default()),
 				ValueType::GeneratedId => {
 					if value_name == ID_FIELD
@@ -514,7 +514,7 @@ fn create_encrypted_test_entity_dict_with_provider(
 						},
 						ValueType::Number => ElementValue::Number(Default::default()),
 						ValueType::Bytes => ElementValue::Bytes(Default::default()),
-						ValueType::Date => ElementValue::Date(DateTime::from_millis(0)),
+						ValueType::Date => ElementValue::Date(TimestampMillis::from_millis(0)),
 						ValueType::Boolean => ElementValue::Bool(Default::default()),
 						ValueType::GeneratedId => {
 							if value_name == ID_FIELD
@@ -612,7 +612,7 @@ macro_rules! collection {
     }
 
 use crate::crypto::key::AsymmetricKeyPair;
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::entities::generated::tutanota::Contact;
 use crate::entities::Entity;
 use crate::metamodel::TypeModel;
@@ -788,7 +788,7 @@ pub struct HelloEncOutput {
 	#[serde(rename = "459")]
 	pub answer: String,
 	#[serde(rename = "460")]
-	pub timestamp: DateTime,
+	pub timestamp: TimestampMillis,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -802,7 +802,7 @@ pub struct HelloUnEncOutput {
 	#[serde(rename = "159")]
 	pub answer: String,
 	#[serde(rename = "160")]
-	pub timestamp: DateTime,
+	pub timestamp: TimestampMillis,
 }
 
 const SERVER_TYPES_JSON_HASH: &str = "default-server-type-model-hash";

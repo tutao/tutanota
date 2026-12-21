@@ -1,12 +1,5 @@
 import { deviceConfig } from "../misc/DeviceConfig.js"
-import {
-	completeEvaluationStage,
-	completeTriggerStage,
-	createEvent,
-	evaluateRatingEligibility,
-	shouldShowSatisfactionDialog,
-	TriggerType,
-} from "./UserSatisfactionUtils.js"
+import { completeEvaluationStage, completeTriggerStage, createEvent, shouldShowSatisfactionDialog, TriggerType } from "./UserSatisfactionUtils.js"
 import { MultiPageDialog } from "../../../ui/dialogs/MultiPageDialog.js"
 import { EvaluationPage } from "./pages/EvaluationPage.js"
 import m from "mithril"
@@ -20,23 +13,22 @@ import { lang } from "../../../ui/utils/LanguageViewModel.js"
 import Stream from "mithril/stream"
 import { SupportDialogState } from "../support/SupportDialog.js"
 import { showSnackBar } from "../../../ui/base/SnackBar.js"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector.js"
-import { windowFacade } from "../misc/WindowFacade.js"
-import { EnvProvider, TUTA_MAIL_APP_STORE_URL, TUTA_MAIL_GOOGLE_PLAY_URL } from "@tutao/app-env"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
+import { EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { noOp } from "@tutao/utils"
 import { Dialog } from "../../../ui/base/Dialog.js"
 import { createUserSettingsGroupRoot, SupportCategory, SupportTopic } from "@tutao/entities/tutanota"
-import { getCurrentDate } from "../../mail-app/mail/MailUtils"
 import { locator } from "../api/main/CommonLocator.js"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog.js"
 import { ImageWithOptionsDialog } from "../../../ui/dialogs/ImageWithOptionsDialog.js"
 import { px } from "../../../ui/size.js"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 export type UserSatisfactionDialogPage = "evaluation" | "dissatisfaction" | "rateUs" | "thankYou" | "supportTuta" | "suggestion" | "contactSupport"
 
 export async function showUserSatisfactionDialog(
 	triggerType: TriggerType,
-	initialPage: "evaluation" | "suggestion" = triggerType === "ManualFeedback" ? "suggestion" : "evaluation",
+	initialPage: "evaluation" | "suggestion" = triggerType === "ManualFeedback" || triggerType === "DriveBeta" ? "suggestion" : "evaluation",
 ): Promise<void> {
 	const { ContactSupportPage } = await import("../support/pages/ContactSupportPage.js")
 	if (triggerType !== "ManualFeedback" && locator.logins.getUserController().userSettingsGroupRoot.satisfactionDialogDisabled) {
@@ -105,7 +97,7 @@ export async function showUserSatisfactionDialog(
 			},
 			thankYou: {
 				content: m(ImageWithOptionsDialog, {
-					image: `${EnvProvider.get().getPathPrefix()}/images/dynamic-color-svg/rate-us.svg`,
+					image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/rate-us.svg`,
 					imageStyle: { maxWidth: px(320) },
 					titleText: "ratingGooglePlay_title",
 					messageText: () => {
@@ -173,7 +165,7 @@ export async function showUserSatisfactionDialog(
 				leftAction: { type: ButtonType.Secondary, click: () => goBack(), label: "back_action", title: "back_action" },
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 	).getDialog()
 
 	dialog.show()
@@ -185,7 +177,7 @@ export async function showUserSatisfactionDialog(
 export async function handleRatingByEvent(triggerType: TriggerType) {
 	createEvent(deviceConfig)
 
-	if (await shouldShowSatisfactionDialog(EnvProvider.get().isApp())) {
+	if (await shouldShowSatisfactionDialog(EnvProviderSingleton.envProvider.isApp())) {
 		void showUserSatisfactionDialog(triggerType)
 	}
 }
@@ -195,10 +187,15 @@ function onSupportRequestSend(dialog: Dialog) {
 
 	void showSnackBar({
 		message: "ratingSupportContactedSnackbar_msg",
-		button: ClientDetector.get().isCalendarApp()
+		button: ClientDetectorSingleton.clientDetector.isCalendarApp()
 			? {
 					label: lang.makeTranslation("", "Get Tuta Mail"),
-					click: () => windowFacade.openLink(EnvProvider.get().isIOSApp() ? TUTA_MAIL_APP_STORE_URL : TUTA_MAIL_GOOGLE_PLAY_URL),
+					click: () =>
+						WindowFacadeSingleton.windowFacade.openLink(
+							EnvProviderSingleton.envProvider.isIOSApp()
+								? TutanotaConstants.TUTA_MAIL_APP_STORE_URL
+								: TutanotaConstants.TUTA_MAIL_GOOGLE_PLAY_URL,
+						),
 				}
 			: {
 					label: "ok_action",

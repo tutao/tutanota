@@ -33,7 +33,7 @@ import { ProgressBar } from "../../../../ui/base/ProgressBar"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
 import { FeatureType } from "@tutao/app-env"
 import { ViewSlider } from "../../../../ui/nav/ViewSlider"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { ContactViewerActions } from "../../contacts/view/ContactViewerActions"
 import { Contact } from "@tutao/entities/tutanota"
 import { confirmMerge, deleteContacts, writeMail } from "../../contacts/view/ContactView"
@@ -51,9 +51,9 @@ import { CommonSearchListViewAttrs } from "../../../common/search/SearchUtils"
 import { AppPromo } from "../../../common/gui/AppPromo"
 import { SearchViewSearchBar } from "../../../common/search/SearchViewSearchBar"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { Styles } from "../../../../ui/styles"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface ContactSearchViewAttrs extends TopLevelAttrs {
 	drawerAttrs: DrawerMenuAttrs
@@ -132,7 +132,7 @@ export class ContactSearchView extends BaseTopLevelView implements TopLevelView<
 			},
 		)
 
-		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], WindowFacadeSingleton.windowFacade)
 	}
 
 	view({ attrs }: Vnode<ContactSearchViewAttrs>): Children {
@@ -277,7 +277,7 @@ export class ContactSearchView extends BaseTopLevelView implements TopLevelView<
 						},
 						icon: Icons.CalendarFilled,
 					},
-					!ClientDetector.get().isMailApp() && this.searchViewModel.isDriveEnabled()
+					!ClientDetectorSingleton.clientDetector.isMailApp() && this.searchViewModel.isDriveEnabled()
 						? {
 								label: "driveView_action",
 								click: () => {

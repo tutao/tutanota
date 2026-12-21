@@ -5,7 +5,7 @@ import m, { Children, Vnode, VnodeDOM } from "mithril"
 import type { DomainConfigProvider } from "../api/common/DomainConfigProvider"
 import { SettingsList } from "./SettingsList"
 import { isNotEmpty } from "@tutao/utils"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProviderSingleton } from "@tutao/app-env"
 import { SettingsSupportButton } from "./SettingsSupportButton"
 import { SettingsAboutLInk } from "./SettingsAboutLInk"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
@@ -19,10 +19,10 @@ import { BackgroundColumnLayout } from "../../../ui/BackgroundColumnLayout"
 import { theme } from "../../../ui/theme"
 import { MobileHeader } from "../../../ui/MobileHeader"
 import { component_size, layout_size, px, size } from "../../../ui/size"
-import { EntityUpdatesListener, EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { NavButtonAttrs, NavButtonColor } from "../../../ui/base/NavButton"
 import { CustomerTypeRef } from "@tutao/entities/sys"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { renderHeaderButtons } from "../../calendar-app/gui/HeaderButtons"
 
 export class MobileSettingsView extends BaseTopLevelView implements TopLevelView<MobileSettingsViewAttrs> {
@@ -48,7 +48,7 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 
 		this.settingsCategoriesColumn = this.makeSettingsCategoriesColumn(header, domainConfigProvider, settingSections)
 		this.settingsColumn = this.makeSettingsColumn(header)
-		this.viewSlider = new ViewSlider([this.settingsCategoriesColumn, this.settingsColumn], windowFacade, false)
+		this.viewSlider = new ViewSlider([this.settingsCategoriesColumn, this.settingsColumn], WindowFacadeSingleton.windowFacade, false)
 
 		this.targetFolder = m.route.param("folder")
 		this.targetRoute = m.route.get()
@@ -113,7 +113,9 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 				view: () =>
 					m(BackgroundColumnLayout, {
 						backgroundColor: theme.surface_container,
-						classes: (this.isTabletView() ? "pr-16 pl-8 " : "") + (EnvProvider.get().isAndroidApp() ? "bottom-safe-inset overflow-y-hidden" : ""),
+						classes:
+							(this.isTabletView() ? "pr-16 pl-8 " : "") +
+							(EnvProviderSingleton.envProvider.isAndroidApp() ? "bottom-safe-inset overflow-y-hidden" : ""),
 						columnLayout: m(
 							".mlr-safe-inset.fill-absolute.content-bg.border-radius-top-left-8.border-radius-top-right-8",
 							{
@@ -249,7 +251,7 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 		m.route.set(url + location.hash)
 	}
 
-	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>, _eventOwnerGroupId: Id): Promise<void> {
+	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>, eventOwnerGroupId: Id): Promise<void> {
 		for (const update of updates) {
 			if (isUpdateForTypeRef(CustomerTypeRef, update)) {
 				m.redraw()
@@ -259,8 +261,8 @@ export class MobileSettingsView extends BaseTopLevelView implements TopLevelView
 			this.setUrl(this.settingSections[0].settings[0].url)
 		}
 
-		await this.currentViewer?.onEntityUpdatesReceived(updates)
-		await this.detailsViewer?.onEntityUpdatesReceived(updates)
+		await this.currentViewer?.onEntityUpdatesReceived(updates, eventOwnerGroupId)
+		await this.detailsViewer?.onEntityUpdatesReceived(updates, eventOwnerGroupId)
 	}
 
 	getViewSlider(): ViewSlider | null {

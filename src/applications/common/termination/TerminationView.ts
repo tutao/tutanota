@@ -1,6 +1,6 @@
 import m, { Children, Vnode } from "mithril"
 import { EnvProvider } from "../../../platform-kit/app-env"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { AriaLandmarks, landmarkAttrs } from "../../../ui/AriaUtils.js"
 import { lang } from "../../../ui/utils/LanguageViewModel.js"
 import { TerminationViewModel } from "./TerminationViewModel.js"
@@ -12,9 +12,9 @@ import { TopLevelAttrs, TopLevelView } from "../../../ui/base/TopLevelView.js"
 import { LoginScreenHeader } from "../../../ui/LoginScreenHeader.js"
 import { LeavingUserSurveyData } from "../subscription/LeavingUserSurveyWizard.js"
 import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstants.js"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
 import { createSurveyData, CustomerAccountTerminationRequest } from "@tutao/entities/sys"
 import { px } from "../../../ui/size"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -44,8 +44,8 @@ export class TerminationView extends BaseTopLevelView implements TopLevelView<Te
 		return m(
 			"#termination-view.main-view.flex.col.nav-bg",
 			{
-				oncreate: () => windowFacade.addKeyboardSizeListener(this.keyboardListener),
-				onremove: () => windowFacade.removeKeyboardSizeListener(this.keyboardListener),
+				oncreate: () => WindowFacadeSingleton.windowFacade.addKeyboardSizeListener(this.keyboardListener),
+				onremove: () => WindowFacadeSingleton.windowFacade.removeKeyboardSizeListener(this.keyboardListener),
 				style: {
 					marginBottom: this.bottomMargin + "px",
 				},
@@ -95,7 +95,7 @@ export class TerminationView extends BaseTopLevelView implements TopLevelView<Te
 				details: surveyResult.details,
 				version: SURVEY_VERSION_NUMBER,
 				clientVersion: env.versionNumber,
-				clientPlatform: ClientDetector.get().getClientPlatform().valueOf().toString(),
+				clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 			})
 			await showProgressDialog("pleaseWait_msg", this.model.createAccountTerminationRequest(data))
 		} else {

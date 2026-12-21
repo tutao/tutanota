@@ -5,7 +5,7 @@ import { ProgrammingError } from "@tutao/app-env"
 import { BlobFacade } from "./BlobFacade"
 import { UserFacade } from "../../../../../../platform-kit/base/facades/UserFacade"
 import { AeadCipherVersion, CryptoWrapper, SymmetricCipherUtils, VersionedKey } from "@tutao/crypto"
-import { assertNotNull, first, groupBy, isEmpty, Nullable, partition, promiseMap, Require, stringToUtf8Uint8Array } from "@tutao/utils"
+import { assertNotNull, first, groupBy, isEmpty, isNotNull, Nullable, partition, promiseMap, Require, stringToUtf8Uint8Array } from "@tutao/utils"
 import { getElementId, getListId, idToElementId, isSameId, listIdPart } from "@tutao/meta"
 import { BlobReferenceTokenWrapper } from "@tutao/entities/sys"
 import { ArchiveDataType, GroupType } from "../../../../../../entities/sys/Utils"
@@ -180,17 +180,20 @@ export class DriveFacade {
 		return result.operationId
 	}
 
-	public async loadRootFolders(cacheMode: "cached" | "withNetwork"): Promise<DriveRootFolders> {
+	/**
+	 * @throws ConnectionError
+	 * @return DriveRootFolders or null if DriveGroupRoot does not exist (i.e. Drive is not set up for this user)
+	 */
+	public async loadRootFolders(cacheMode: "cached" | "withNetwork"): Promise<DriveRootFolders | null> {
 		const fileGroupId = this.userFacade.getGroupId(GroupType.File)
 
 		let driveGroupRoot: DriveGroupRoot
-
 		if (cacheMode === "withNetwork") {
 			try {
 				driveGroupRoot = await this.entityClient.load(DriveGroupRootTypeRef, idToElementId(fileGroupId))
 			} catch (e) {
 				if (e instanceof NotFoundError) {
-					driveGroupRoot = await this.createGroupRoot(fileGroupId)
+					return null
 				} else {
 					throw e
 				}
@@ -210,12 +213,12 @@ export class DriveFacade {
 	public async getFolderContents(folderId: IdTuple): Promise<FolderContents> {
 		const folder = await this.entityClient.load(DriveFolderTypeRef, folderId)
 		const refs = await this.entityClient.loadAll(DriveFileRefTypeRef, folder.files)
-		const isFileRef = (ref: DriveFileRef): ref is Require<"file", DriveFileRef> => ref.file != null
+		const isFileRef = (ref: DriveFileRef): ref is Require<"file", DriveFileRef> => isNotNull(ref.file)
 		const [fileRefs, folderRefs] = partition(refs, isFileRef)
 		const files = await loadMultipleFromLists(
 			DriveFileTypeRef,
 			this.entityClient,
-			fileRefs.map((ref) => ref.file),
+			fileRefs.map((ref) => assertNotNull(ref.file)),
 		)
 		const folders = await loadMultipleFromLists(
 			DriveFolderTypeRef,
@@ -451,7 +454,8 @@ export class DriveFacade {
 		return { fileGroupId, fileGroupKey }
 	}
 
-	private async createGroupRoot(fileGroupId: Id): Promise<DriveGroupRoot> {
+	public async createGroupRoot(): Promise<DriveGroupRoot> {
+		const fileGroupId = this.userFacade.getGroupId(GroupType.File)
 		const fileGroupKey = await this.keyLoaderFacade.getCurrentSymGroupKey(fileGroupId)
 		const rootFolderSessionKey = this.symmetricCipherUtils.aes256RandomKey()
 		const trashFolderSessionKey = this.symmetricCipherUtils.aes256RandomKey()

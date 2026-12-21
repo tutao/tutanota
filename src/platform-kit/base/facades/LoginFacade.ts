@@ -16,8 +16,8 @@ import {
 	uint8ArrayToBase64,
 	utf8Uint8ArrayToString,
 } from "@tutao/utils"
-import { elementIdToId, GENERATED_ID_BYTES_LENGTH, idToElementId, isSameId, isSameSingleId, NullEntity } from "../../meta"
-import { CancelledError, Const, DeactivationReason, EnvProvider, ProgrammingError, RolloutType, SessionType } from "@tutao/app-env"
+import { elementIdToId, GENERATED_ID_BYTES_LENGTH, idToElementId, isSameId, isSameSingleId, NullEntity } from "@tutao/meta"
+import { CancelledError, DeactivationReason, EnvProvider, ProgrammingError, RolloutType, SessionType, TutanotaConstants } from "@tutao/app-env"
 import { RestClient } from "@tutao/rest-client"
 import { HttpMethod, MediaType } from "../../rest-client/types"
 import { EntityClient } from "../../network/EntityClient"
@@ -47,7 +47,6 @@ import { IServiceExecutor } from "../../network/ServiceRequest"
 import { UserFacade } from "./UserFacade"
 import { EntropyFacade } from "./EntropyFacade.js"
 import { BlobAccessTokenFacade } from "../../network/BlobAccessTokenFacade.js"
-import { DatabaseKeyFactory } from "../base-crypto/DatabaseKeyFactory.js"
 import { ApplicationTypesFacade, InstancePipeline, LoggedInUserProvider } from "@tutao/instance-pipeline"
 import { KeyRotationFacade, KeyRotationRolloutAction } from "../base-crypto/KeyRotationFacade.js"
 import { RolloutFacade } from "./RolloutFacade"
@@ -113,7 +112,8 @@ import {
 } from "../../instance-pipeline/RestClientOptions"
 import { EntityUtils } from "../../instance-pipeline/EntityUtils"
 import { IncomingServerJson } from "../../instance-pipeline/TypeMapper"
-import { isNull } from "../../utils/Utils"
+import { isNull } from "@tutao/lang-api"
+import { DatabaseKeyFactory } from "../base-crypto/DatabaseKeyFactory"
 import { InstanceKeyFacade } from "../base-crypto/InstanceKeyFacade"
 import { InstanceKeySharingRolloutAction } from "../base-crypto/InstanceKeySharingRolloutAction"
 
@@ -124,13 +124,13 @@ export type NewSessionData = {
 	userGroupInfo: GroupInfo
 	sessionId: IdTuple
 	credentials: Credentials
-	databaseKey: Uint8Array<ArrayBuffer> | null
+	databaseKey: Nullable<Uint8Array<ArrayBuffer>>
 }
 
 export type CacheInfo = {
 	isPersistent: boolean
 	isNewOfflineDb: boolean
-	databaseKey: Uint8Array<ArrayBuffer> | null
+	databaseKey: Nullable<Uint8Array<ArrayBuffer>>
 }
 
 interface ResumeSessionResultData {
@@ -147,14 +147,14 @@ export const enum ResumeSessionState {
 
 export type InitCacheOptions = {
 	userId: Id
-	databaseKey: Uint8Array<ArrayBuffer> | null
+	databaseKey: Nullable<Uint8Array<ArrayBuffer>>
 	forceNewDatabase: boolean
 }
 
 export type ResumeSessionResult = {
 	state: ResumeSessionState
-	asyncResumeCompleted: Promise<void> | null
-	data: ResumeSessionResultData | null
+	asyncResumeCompleted: Nullable<Promise<void>>
+	data: Nullable<ResumeSessionResultData>
 }
 
 export enum AsyncLoginStateOptions {
@@ -205,7 +205,7 @@ export interface LoginListener {
 	/**
 	 * Shows a dialog with possibility to use second factor and with a message that the login can be approved from another client.
 	 */
-	onSecondFactorChallenge(sessionId: IdTuple, challenges: ReadonlyArray<Challenge>, mailAddress: string | null): Promise<void>
+	onSecondFactorChallenge(sessionId: IdTuple, challenges: ReadonlyArray<Challenge>, mailAddress: Nullable<string>): Promise<void>
 
 	onResetSession(): void
 }
@@ -221,13 +221,13 @@ export class LoginFacade implements SessionTypeProvider {
 	/**
 	 * Used for cancelling second factor and to not mix different attempts
 	 */
-	private loginRequestSessionId: IdTuple | null = null
+	private loginRequestSessionId: Nullable<IdTuple> = null
 	/**
 	 * Used for cancelling second factor immediately
 	 */
-	private loggingInPromiseWrapper: DeferredObject<void> | null = null
+	private loggingInPromiseWrapper: Nullable<DeferredObject<void>> = null
 	/** Keep track of the session type of the last partial/full log in */
-	private lastLoginSessionType: SessionType | null = null
+	private lastLoginSessionType: Nullable<SessionType> = null
 
 	constructor(
 		private readonly restClient: RestClient,
@@ -261,6 +261,7 @@ export class LoginFacade implements SessionTypeProvider {
 		private readonly symmetricCipherUtils: SymmetricCipherUtils,
 		private readonly random: Randomizer,
 		private readonly bcrypt: Bcrypt,
+		private readonly envProvider: EnvProvider,
 	) {}
 
 	async resetSession(): Promise<void> {
@@ -281,7 +282,7 @@ export class LoginFacade implements SessionTypeProvider {
 		passphrase: string,
 		clientIdentifier: string,
 		sessionType: SessionType,
-		databaseKey: Uint8Array<ArrayBuffer> | null,
+		databaseKey: Nullable<Uint8Array<ArrayBuffer>>,
 		createSessionOnly: boolean = false,
 	): Promise<NewSessionData> {
 		if (this.userFacade.isPartiallyLoggedIn()) {
@@ -303,7 +304,7 @@ export class LoginFacade implements SessionTypeProvider {
 			user: null,
 		})
 
-		let accessKey: AesKey | null = null
+		let accessKey: Nullable<AesKey> = null
 
 		if (sessionType === SessionType.Persistent) {
 			accessKey = this.cryptoWrapper.aes256RandomKey()
@@ -312,7 +313,7 @@ export class LoginFacade implements SessionTypeProvider {
 		const createSessionReturn = await this.serviceExecutor.execute(SessionService_POST, createSessionData, null)
 		const sessionData = await this.waitUntilSecondFactorApprovedOrCancelled(createSessionReturn, mailAddress)
 
-		const forceNewDatabase = sessionType === SessionType.Persistent && databaseKey == null
+		const forceNewDatabase = sessionType === SessionType.Persistent && isNull(databaseKey)
 		if (forceNewDatabase) {
 			console.log("generating new database key for persistent session")
 			databaseKey = await this.databaseKeyFactory.generateKey()
@@ -365,7 +366,7 @@ export class LoginFacade implements SessionTypeProvider {
 	 * @param user the user we are updating
 	 */
 	public async migrateKdfType(targetKdfType: KdfType, passphrase: string, user: User): Promise<void> {
-		if (!Const.EXECUTE_KDF_MIGRATION) {
+		if (!TutanotaConstants.Const.EXECUTE_KDF_MIGRATION) {
 			// Migration is not yet enabled on this version.
 			return
 		}
@@ -436,7 +437,7 @@ export class LoginFacade implements SessionTypeProvider {
 			recoverCodeVerifier: null,
 			user: userId,
 		})
-		let accessKey: Aes256Key | null = null
+		let accessKey: Nullable<Aes256Key> = null
 
 		if (persistentSession) {
 			accessKey = this.cryptoWrapper.aes256RandomKey()
@@ -516,7 +517,7 @@ export class LoginFacade implements SessionTypeProvider {
 	}
 
 	/** Finishes 2FA process either using second factor or approving session on another client. */
-	async authenticateWithSecondFactor(data: SecondFactorAuthData, host: string | null): Promise<void> {
+	async authenticateWithSecondFactor(data: SecondFactorAuthData, host: Nullable<string>): Promise<void> {
 		await this.serviceExecutor.execute(SecondFactorAuthService_POST, data, { ...DEFAULT_EXTRA_SERVICE_PARAMS, baseUrl: host })
 	}
 
@@ -528,10 +529,10 @@ export class LoginFacade implements SessionTypeProvider {
 	 */
 	async resumeSession(
 		credentials: Credentials,
-		externalUserKeyDeriver: ExternalUserKeyDeriver | null,
-		databaseKey: Uint8Array<ArrayBuffer> | null,
+		externalUserKeyDeriver: Nullable<ExternalUserKeyDeriver>,
+		databaseKey: Nullable<Uint8Array<ArrayBuffer>>,
 	): Promise<ResumeSessionResult> {
-		if (this.userFacade.getUser() != null) {
+		if (isNotNull(this.userFacade.getUser())) {
 			throw new ProgrammingError(
 				`Trying to resume the session for user ${credentials.userId} while already logged in for ${this.userFacade.getUser()?._id}`,
 			)
@@ -586,7 +587,7 @@ export class LoginFacade implements SessionTypeProvider {
 				}
 
 				await this.triggerPartialLoginSuccess(SessionType.Persistent, cacheInfo, credentials)
-				return { state: ResumeSessionState.Success, data, asyncResumeCompleted: EnvProvider.isTest() ? asyncResumeSession : null }
+				return { state: ResumeSessionState.Success, data, asyncResumeCompleted: this.envProvider.isTest() ? asyncResumeSession : null }
 			} else {
 				return await this.finishResumeSession(credentials, externalUserKeyDeriver, cacheInfo)
 			}
@@ -601,7 +602,7 @@ export class LoginFacade implements SessionTypeProvider {
 		}
 	}
 
-	public async getSessionType(): Promise<SessionType | null> {
+	public async getSessionType(): Promise<Nullable<SessionType>> {
 		// Consider the information invalid if we do not have an active session
 		if (!this.userFacade.isPartiallyLoggedIn()) {
 			return null
@@ -615,7 +616,7 @@ export class LoginFacade implements SessionTypeProvider {
 	 *
 	 * @param pushIdentifier identifier associated with this device, if any, to delete PushIdentifier on the server
 	 */
-	async deleteSession(accessToken: Base64Url, pushIdentifier: string | null = null): Promise<void> {
+	async deleteSession(accessToken: Base64Url, pushIdentifier: Nullable<string> = null): Promise<void> {
 		const typeModel = await this.typeModelResolver.resolveServerTypeReference(SessionTypeRef)
 		let path = EntityUtils.typeModelToRestPath(typeModel) + "/" + this.getSessionListId(accessToken) + "/" + this.getSessionElementId(accessToken)
 		const sessionTypeModel = await this.typeModelResolver.resolveClientTypeReference(SessionTypeRef)
@@ -624,7 +625,7 @@ export class LoginFacade implements SessionTypeProvider {
 			accessToken: neverNull(accessToken),
 			v: String(sessionTypeModel.version),
 		}
-		const queryParams: Dict = pushIdentifier == null ? {} : { pushIdentifier }
+		const queryParams: Dict = isNull(pushIdentifier) ? {} : { pushIdentifier }
 		return this.restClient
 			.request(path, HttpMethod.DELETE, {
 				...DEFAULT_REST_CLIENT_OPTIONS,
@@ -676,7 +677,7 @@ export class LoginFacade implements SessionTypeProvider {
 		this.userFacade.setUserDistKey(currentUserGroupKey.version, newUserPassphraseKey)
 		const accessToken = assertNotNull(this.userFacade.getAccessToken())
 		const sessionData = await this.loadSessionData(accessToken)
-		if (sessionData.accessKey != null) {
+		if (isNotNull(sessionData.accessKey)) {
 			// if we have an accessKey, this means we are storing the encrypted password locally, in which case we need to store the new one
 			const newEncryptedPassphrase = uint8ArrayToBase64(this.cryptoWrapper.encryptString(sessionData.accessKey, newPasswordKeyDataTemplate.passphrase))
 			const newEncryptedPassphraseKey = this.cryptoWrapper.encryptKey(sessionData.accessKey, newUserPassphraseKey)
@@ -686,7 +687,7 @@ export class LoginFacade implements SessionTypeProvider {
 		}
 	}
 
-	async deleteAccount(password: string, takeover: string, surveyData: SurveyData | null = null): Promise<void> {
+	async deleteAccount(password: string, takeover: string, surveyData: Nullable<SurveyData> = null): Promise<void> {
 		const userSalt = assertNotNull(this.userFacade.getLoggedInUser().salt)
 
 		const passphraseKeyData = {
@@ -738,12 +739,15 @@ export class LoginFacade implements SessionTypeProvider {
 			createAuthHeaders(): Dict {
 				return {}
 			}
+
 			isFullyLoggedIn(): boolean {
 				return false
 			}
+
 			getLoggedInUser(): User {
 				throw new Error("No LoggedIn User to return")
 			}
+
 			getCurrentUserGroupKey(): VersionedKey {
 				throw new Error("No loggedInUser to get userGroupKey")
 			}
@@ -754,6 +758,10 @@ export class LoginFacade implements SessionTypeProvider {
 
 			getDefaultSymmetricEncryptionScheme(): SymmetricEncryptionScheme {
 				throw new Error("No loggedInUser to have an encryption scheme")
+			}
+
+			hasGroup(groupId: Id): boolean {
+				throw new Error("No loggedInUser to have groups")
 			}
 		})()
 		const lazyCrypto = (): CryptoFacade => this.cryptoFacade
@@ -778,7 +786,7 @@ export class LoginFacade implements SessionTypeProvider {
 				accessToken,
 			},
 		})
-		if (user.auth == null || user.auth.recoverCode == null) {
+		if (isNull(user.auth) || isNull(user.auth.recoverCode)) {
 			throw new Error("missing recover code")
 		}
 		const recoverCodeExtraHeaders = {
@@ -837,7 +845,7 @@ export class LoginFacade implements SessionTypeProvider {
 	takeOverDeletedAddress(mailAddress: string, password: string, recoverCode: Hex, targetAccountMailAddress: string): Promise<void> {
 		return this.loadUserPassphraseKey(mailAddress, password).then((passphraseReturn) => {
 			const authVerifier = createAuthVerifierAsBase64Url(passphraseReturn.userPassphraseKey)
-			let recoverCodeVerifier: Base64 | null = null
+			let recoverCodeVerifier: Nullable<Base64> = null
 
 			if (recoverCode !== "") {
 				// The recovery code only needs to be entered if the account had 2FA on it, so it is often empty
@@ -900,13 +908,21 @@ export class LoginFacade implements SessionTypeProvider {
 			if (rolloutType === RolloutType.AdminOrUserGroupKeyRotation || rolloutType === RolloutType.OtherGroupKeyRotation) {
 				await this.rolloutFacade.configureRollout(
 					rolloutType,
-					new KeyRotationRolloutAction(this.keyRotationFacade, this.userFacade, rolloutType, userPassphraseKey, modernKdfType, sessionType),
+					new KeyRotationRolloutAction(
+						this.envProvider,
+						this.keyRotationFacade,
+						this.userFacade,
+						rolloutType,
+						userPassphraseKey,
+						modernKdfType,
+						sessionType,
+					),
 				)
 			}
 			if (rolloutType === RolloutType.InstanceKeySharing) {
 				await this.rolloutFacade.configureRollout(
 					rolloutType,
-					new InstanceKeySharingRolloutAction(this.instanceKeyFacade, this.userFacade, sessionType),
+					new InstanceKeySharingRolloutAction(this.envProvider, this.instanceKeyFacade, this.userFacade, sessionType),
 				)
 			}
 		}
@@ -925,7 +941,10 @@ export class LoginFacade implements SessionTypeProvider {
 	/**
 	 * If the second factor login has been cancelled a CancelledError is thrown.
 	 */
-	private waitUntilSecondFactorApprovedOrCancelled(createSessionReturn: CreateSessionReturn, mailAddress: string | null): Promise<SessionUserAndAccessToken> {
+	private waitUntilSecondFactorApprovedOrCancelled(
+		createSessionReturn: CreateSessionReturn,
+		mailAddress: Nullable<string>,
+	): Promise<SessionUserAndAccessToken> {
 		let p = Promise.resolve()
 		let sessionId = [this.getSessionListId(createSessionReturn.accessToken), this.getSessionElementId(createSessionReturn.accessToken)] as const
 		this.loginRequestSessionId = sessionId
@@ -1008,14 +1027,14 @@ export class LoginFacade implements SessionTypeProvider {
 
 	private async finishResumeSession(
 		credentials: Credentials,
-		externalUserKeyDeriver: ExternalUserKeyDeriver | null,
+		externalUserKeyDeriver: Nullable<ExternalUserKeyDeriver>,
 		cacheInfo: CacheInfo,
 	): Promise<ResumeSessionResult> {
 		const sessionId = this.getSessionId(credentials)
 		const sessionData = await this.loadSessionData(credentials.accessToken)
 
 		const accessKey = assertNotNull(sessionData.accessKey, "no access key on session data!")
-		const isExternalUser = externalUserKeyDeriver != null
+		const isExternalUser = isNotNull(externalUserKeyDeriver)
 
 		let userPassphraseKey: AesKey
 		let credentialsWithPassphraseKey: Credentials
@@ -1041,7 +1060,7 @@ export class LoginFacade implements SessionTypeProvider {
 		const { user, userGroupInfo } = await this.initSession(sessionData.userId, credentials.accessToken, userPassphraseKey)
 
 		let partialLoginPromise: Promise<void>
-		if (previousUser == null) {
+		if (isNull(previousUser)) {
 			// user was not set which means partial login could not have been called earlier, call it here
 			partialLoginPromise = this.triggerPartialLoginSuccess(SessionType.Persistent, cacheInfo, credentialsWithPassphraseKey)
 		} else {
@@ -1059,7 +1078,7 @@ export class LoginFacade implements SessionTypeProvider {
 
 		// We only need to migrate the kdf in case an internal user resumes the session.
 		const modernKdfType = this.isModernKdfType(asKdfType(user.kdfVersion))
-		if (!isExternalUser && credentials.encryptedPassword != null && !modernKdfType) {
+		if (!isExternalUser && isNotNull(credentials.encryptedPassword) && !modernKdfType) {
 			const passphrase = utf8Uint8ArrayToString(this.cryptoWrapper.aesDecrypt(accessKey, base64ToUint8Array(credentials.encryptedPassword)))
 			await this.migrateKdfType(KdfType.Argon2id, passphrase, user)
 		}
@@ -1117,7 +1136,7 @@ export class LoginFacade implements SessionTypeProvider {
 	 * @private
 	 */
 	private async initCache({ userId, databaseKey, forceNewDatabase }: InitCacheOptions): Promise<CacheInfo> {
-		if (databaseKey != null) {
+		if (isNotNull(databaseKey)) {
 			const { isPersistent, isNewOfflineDb } = await this.cacheInitializer.initialize(new OfflineStorageArgs(userId, databaseKey, forceNewDatabase))
 			return {
 				isPersistent,
@@ -1244,7 +1263,7 @@ type SessionUserAndAccessToken = {
 
 type UserIdAndAccessKey = {
 	userId: Id
-	accessKey: AesKey | null
+	accessKey: Nullable<AesKey>
 }
 type PassphraseKeyAndKdfType = {
 	kdfType: KdfType

@@ -1,8 +1,8 @@
 import m, { Children } from "mithril"
 import { Dialog, DialogType } from "../../../ui/base/Dialog"
-import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel"
+import { lang, MaybeTranslation, TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { EnvProvider, ProgrammingError, UpgradePromptType } from "@tutao/app-env"
-import { assertNotNull, isDomainName, isEmpty, isMailAddress, isNotNull, isRegularExpression } from "@tutao/utils"
+import { assertNotNull, isEmpty, isNotNull } from "@tutao/utils"
 import { clone, elementIdPart, isSameId, isSameIdTuple } from "@tutao/meta"
 import type { MailboxDetail } from "../../common/mailFunctionality/MailboxModel.js"
 import stream from "mithril/stream"
@@ -37,14 +37,17 @@ import { IconButton } from "../../../ui/base/IconButton"
 import { ButtonSize } from "../../../ui/base/ButtonSize"
 import { SelectorItem, SelectorItemList } from "../../../ui/base/DropDownSelector"
 import { getInboxRuleActionTypeNameMapping, getInboxRuleConditionTypeNameMapping } from "../mail/model/InboxRuleHandler"
+import { getMailboxName } from "../../common/mailFunctionality/SharedMailUtils"
 import { InboxRuleModel } from "../mail/model/InboxRuleModel"
-import { applyRuleWithProgress } from "./InboxRuleSettingsViewer"
+import { applyRulesWithProgress } from "./InboxRuleSettingsViewer"
 import { LabelsDropDownSelector } from "../mail/view/LabelsDropDownSelector"
 import { Label } from "../../../ui/base/Label"
 import { prependParentLabelNamesToLabel } from "../mail/view/MailSetTreeUtils"
 import { ExpandedInboxRuleHandler } from "../mail/model/ExpandedInboxRuleHandler"
 import { isNull } from "../../../platform-kit/utils/Utils"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
+import { isDomainName, isMailAddress, isRegularExpression } from "../../../ui/utils/FormatUtils"
+import { Styles } from "../../../ui/styles"
 
 EnvProvider.assertMainOrNode()
 
@@ -73,31 +76,38 @@ interface TargetMailSet {
 }
 
 export async function show(
-	mailBoxDetail: MailboxDetail,
+	initialMailboxDetail: MailboxDetail,
 	inboxRuleModel: InboxRuleModel,
 	originalInboxRule: ExpandedInboxRule | null,
 	defaultConditions?: Pick<InboxRuleCondition, "type" | "value">[],
 ) {
 	if (locator.logins.getUserController().isFreeAccount()) {
 		void showNotAvailableForFreeDialog(UpgradePromptType.INBOX_RULES)
-	} else if (mailBoxDetail) {
-		const folders = await mailLocator.mailModel.getMailboxFoldersForId(mailBoxDetail.mailbox.mailSets._id)
-		let targetFolders = folders.getIndentedList().map((folderInfo: IndentedMailSet) => {
-			return {
-				name: getIndentedFolderNameForDropdown(folderInfo),
-				value: folderInfo.mailSet,
-			}
-		})
+	} else if (initialMailboxDetail) {
+		let mailboxDetail = initialMailboxDetail
 
-		const labels = mailLocator.mailModel.getLabelsByGroupId(assertNotNull(mailBoxDetail.mailbox._ownerGroup))
-		const targetLabels =
-			mailLocator.mailModel
-				.getLabelFolderSystemByGroupId(assertNotNull(mailBoxDetail.mailbox._ownerGroup))
-				?.getIndentedList()
-				.map((label) => ({
-					name: getIndentedFolderNameForDropdown(label),
-					value: label.mailSet,
-				})) ?? []
+		const loadMailboxSets = async (mailboxDetail: MailboxDetail) => {
+			const folders = await mailLocator.mailModel.getMailboxFoldersForId(mailboxDetail.mailbox.mailSets._id)
+			const targetFolders = folders.getIndentedList().map((folderInfo: IndentedMailSet) => {
+				return {
+					name: getIndentedFolderNameForDropdown(folderInfo),
+					value: folderInfo.mailSet,
+				}
+			})
+
+			const labels = mailLocator.mailModel.getLabelsByGroupId(assertNotNull(mailboxDetail.mailbox._ownerGroup))
+			const targetLabels =
+				mailLocator.mailModel
+					.getLabelFolderSystemByGroupId(assertNotNull(mailboxDetail.mailbox._ownerGroup))
+					?.getIndentedList()
+					.map((label) => ({
+						name: getIndentedFolderNameForDropdown(label),
+						value: label.mailSet,
+					})) ?? []
+			return { folders, targetFolders, labels, targetLabels }
+		}
+		let { folders, targetFolders, labels, targetLabels } = await loadMailboxSets(mailboxDetail)
+		const allMailboxes = await mailLocator.mailboxModel.getMailboxDetails()
 
 		const inboxRuleName: stream<string> = stream(originalInboxRule?.name ?? "")
 
@@ -192,9 +202,36 @@ export async function show(
 		}
 
 		let nameValid = true
-		const renderName = () => {
+		const changeMailbox = async (newMailboxDetail: MailboxDetail) => {
+			;({ folders, targetFolders, labels, targetLabels } = await loadMailboxSets(newMailboxDetail))
+			mailboxDetail = newMailboxDetail
+			// folders and labels belong to the mailbox, so the previous values are not valid anymore
+			for (const action of inboxRuleActions) {
+				action.valueFolder(defaultActionOfType(action.type()))
+				action.valueLabels([])
+				action.valid = null
+			}
+			m.redraw()
+		}
+
+		const renderMailboxSelector = (): Children => {
 			return m(
-				".mt-16.max-width-m",
+				".flex-grow",
+				{ style: { "min-width": px(200) } },
+				m(DropDownSelectorNew<MailboxDetail>, {
+					label: "mailbox_label",
+					items: allMailboxes.map((mailboxDetail) => ({ name: getMailboxName(mailLocator.logins, mailboxDetail), value: mailboxDetail })),
+					selectedValue: mailboxDetail,
+					selectionChangedHandler: changeMailbox,
+					// the mailbox of an existing rule can not be changed
+					disabled: originalInboxRule !== null,
+				}),
+			)
+		}
+
+		const renderName = () => {
+			const nameField = m(
+				".flex-grow",
 				m(TextField, {
 					label: "name_label",
 					value: inboxRuleName(),
@@ -211,6 +248,14 @@ export async function show(
 					class: nameValid ? "" : "error-text-field",
 					helpLabel: nameValid ? null : () => lang.getTranslationText("enterName_msg"),
 				}),
+			)
+			// we need to render the mailbox dropdown if the user has shared mailboxes
+			if (allMailboxes.length < 2) {
+				return m(".mt-16.max-width-m", nameField)
+			}
+			return m(
+				".mt-16.flex.gap-16" + (Styles.get().isUsingBottomNavigation() ? ".flex-column" : ""),
+				Styles.get().isUsingBottomNavigation() ? [renderMailboxSelector(), nameField] : [nameField, renderMailboxSelector()],
 			)
 		}
 
@@ -235,7 +280,7 @@ export async function show(
 				},
 				[
 					m(
-						".flex.row-gap-8.mt-8",
+						".flex.items-start.row-gap-8.mt-8",
 						{
 							style: {
 								"flex-flow": isNotNull(input) ? "row wrap" : undefined,
@@ -301,29 +346,14 @@ export async function show(
 		}
 
 		const renderAddConditionRow = (): Children => {
-			return m(
-				".flex.center-vertically.row-gap-8.mt-8",
-				{
-					oncreate: (vnode) => oncreateExpandAnimation(vnode.dom as HTMLElement),
-					onbeforeremove: (vnode) => onbeforeremoveColapseAnimation(vnode.dom as HTMLElement),
-				},
-				[
-					m(".flex.center-vertically.mr-16.ml-8.smaller", lang.getTranslationText("and_label")),
-					m(SecondaryButton, {
-						width: "flex",
-						icon: Icons.Plus,
-						label: "addCondition_action",
-						onclick: () => {
-							inboxRuleConditions.push({
-								type: stream(InboxRuleConditionType.FROM_EQUALS),
-								value: stream(""),
-								key: currentRowKey++,
-								valid: null,
-							})
-						},
-					}),
-				],
-			)
+			return renderAddRow("addCondition_action", () => {
+				inboxRuleConditions.push({
+					type: stream(InboxRuleConditionType.FROM_EQUALS),
+					value: stream(""),
+					key: currentRowKey++,
+					valid: null,
+				})
+			})
 		}
 
 		const defaultActionOfType = (type: InboxRuleActionType): MailSet | null => {
@@ -369,10 +399,7 @@ export async function show(
 			return renderRow(ruleAction, actionInput, actionIndex, allActions.length > 1, selectionHandler, changeHandler, removeHandler, additionalLine)
 		}
 
-		const renderAddActionRow = (): Children => {
-			if (availableRuleActions.size === 0) {
-				return null
-			}
+		const renderAddRow = (text: MaybeTranslation, onclickAction: () => unknown): Children => {
 			return m(
 				".flex.center-vertically.row-gap-8.mt-8",
 				{
@@ -384,21 +411,28 @@ export async function show(
 					m(SecondaryButton, {
 						width: "flex",
 						icon: Icons.Plus,
-						label: "addAction_action",
-						onclick: () => {
-							const firstAvailable: SelectorItem<InboxRuleActionType> = assertNotNull(availableRuleActions.values().next().value)
-
-							inboxRuleActions.push({
-								type: stream(firstAvailable.value),
-								valueFolder: stream(defaultActionOfType(firstAvailable.value)),
-								valueLabels: stream([]),
-								key: currentRowKey++,
-								valid: null,
-							})
-						},
+						label: text,
+						onclick: onclickAction,
 					}),
 				],
 			)
+		}
+
+		const renderAddActionRow = (): Children => {
+			if (availableRuleActions.size === 0) {
+				return null
+			}
+			return renderAddRow("addAction_action", () => {
+				const firstAvailable: SelectorItem<InboxRuleActionType> = assertNotNull(availableRuleActions.values().next().value)
+
+				inboxRuleActions.push({
+					type: stream(firstAvailable.value),
+					valueFolder: stream(defaultActionOfType(firstAvailable.value)),
+					valueLabels: stream([]),
+					key: currentRowKey++,
+					valid: null,
+				})
+			})
 		}
 
 		const form = () => {
@@ -413,7 +447,14 @@ export async function show(
 							fill: theme.on_surface_variant,
 						},
 					}),
-					m(".smaller.mt-16", m.trust(lang.getTranslationText("inboxRuleExplainer_msg"))),
+					m(
+						".smaller.mt-16",
+						m.trust(
+							lang.getTranslation("inboxRuleExplainer_msg", {
+								"{link}": `<a target="_blank" rel="noopener noreferrer" href="https://tuta.com/support/howto#inbox-rules">${lang.getTranslationText("here_label")}</a>`,
+							}).text,
+						),
+					),
 				]),
 				renderName(),
 				m(".uppercase.b.mt-32.content-fg", lang.getTranslationText("inboxRuleConditions_label")),
@@ -516,12 +557,12 @@ export async function show(
 
 			isAlreadySaving = true
 			const rule = prepareRule(validatedName, ruleConditions, ruleActions)
-			const savePromise = isNewInboxRule ? inboxRuleModel.createInboxRule(rule) : inboxRuleModel.updateInboxRule(rule)
+			const savePromise = isNewInboxRule ? inboxRuleModel.createInboxRule(rule, mailboxDetail.mailboxGroupRoot) : inboxRuleModel.updateInboxRule(rule)
 
 			showProgressDialog("pleaseWait_msg", savePromise, { delayDisplayMillis: 200, minDialogVisibilityMillis: 0 })
 				.then(async () => {
 					if (applyRule) {
-						return applyRuleWithProgress([rule], <ExpandedInboxRuleHandler>await mailLocator.inboxRuleHandler())
+						return applyRulesWithProgress([{ mailboxDetail, rules: [rule] }], <ExpandedInboxRuleHandler>await mailLocator.inboxRuleHandler())
 					}
 				})
 				.then(() => {
@@ -545,7 +586,7 @@ export async function show(
 
 		const isNewInboxRule = originalInboxRule == null
 		const dialog = Dialog.showActionDialog({
-			type: DialogType.InboxRule,
+			type: DialogType.Popup_L,
 			title: isNewInboxRule ? "addInboxRule_action" : "editInboxRule_action",
 			child: form,
 			okAction: null,

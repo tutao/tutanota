@@ -1,5 +1,5 @@
 import m, { Children, Component, Vnode } from "mithril"
-import { TitleSection } from "../../../../../ui/TitleSection"
+import { TitledCard } from "../../../../../ui/TitledCard"
 import { Icons } from "../../../../../ui/base/icons/Icons"
 import { lang } from "../../../../../ui/utils/LanguageViewModel"
 import { Card } from "../../../../../ui/base/Card"
@@ -9,7 +9,7 @@ import { locator } from "../../../api/main/CommonLocator"
 import { createRenewalPreferenceServicePostIn, RenewalPreferenceService_POST } from "@tutao/entities/sys"
 import { CancelSubscriptionDialogState } from "../SubscriptionCancellationDialog"
 import { showProgressDialog } from "../../../../../ui/dialogs/ProgressDialog"
-import { formatDate } from "../../../../../ui/utils/Formatter"
+import { formatDateWithMonth } from "../../../../../ui/utils/Formatter"
 
 type CancelSubscriptionPageAttrs = {
 	onSuccess: Thunk
@@ -22,22 +22,27 @@ export class CancelSubscriptionPage implements Component<CancelSubscriptionPageA
 		return [
 			m(
 				".flex.col.gap-16.mt-16.mb-16",
-				m(TitleSection, {
+				m(TitledCard, {
 					icon: Icons.TrophyOutline,
 					title: lang.getTranslationText("subscriptionStateCardCancel_action"),
 					subTitle: "",
 				}),
 				m(
-					".flex.col.gap-8",
+					".flex.col.gap-8.pb-16",
+					m(
+						Card,
+						m.trust(
+							lang.getTranslation("cancelSubscriptionDateInfo_msg", {
+								"{date}": vnode.attrs.data.periodEndDate === null ? "undefined" : formatDateWithMonth(vnode.attrs.data.periodEndDate),
+							}).text,
+						),
+					),
 					m(
 						Card,
 						m(
-							".gap-8.subscription-explanation",
-							m.trust(
-								lang.getTranslation("subscriptionSettingCancelPageExplanation_msg", {
-									"{date}": vnode.attrs.data.periodEndDate === null ? "undefined" : formatDate(vnode.attrs.data.periodEndDate),
-								}).text,
-							),
+							"",
+							m.trust(lang.getTranslationText("cancelSubscriptionActionRequired_msg")),
+							m(".gap-8.subscription-explanation", m.trust(lang.getTranslationText("cancelSubscriptionActionRequiredList_msg"))),
 						),
 					),
 					m(

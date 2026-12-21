@@ -11,6 +11,7 @@ import {
 	WebAssemblyArgument,
 } from "./WebAssemblyArgument"
 import { TypeChecks } from "../app-env/TsTypeChecks"
+import { isNull, Nullable } from "@tutao/lang-api"
 
 /**
  * General interface for WASM exports, whether from native WASM or a fallback.
@@ -74,7 +75,7 @@ type ArgsToOverWrite = { arrayInWASM: Uint8Array; originalBufferYouPassedIn: Abs
  *
  * @return return value of the function
  */
-export function callWebAssemblyFunctionWithArguments<T>(func: (...args: number[]) => T, exports: WASMExports, ...args: (WebAssemblyArgument | null)[]): T {
+export function callWebAssemblyFunctionWithArguments<T>(func: (...args: number[]) => T, exports: WASMExports, ...args: Nullable<WebAssemblyArgument>[]): T {
 	const argsToPass: number[] = []
 	const toFree: Ptr[] = []
 	const toClear: Uint8Array[] = []
@@ -82,7 +83,7 @@ export function callWebAssemblyFunctionWithArguments<T>(func: (...args: number[]
 
 	try {
 		for (const arg of args) {
-			if (arg === null) {
+			if (isNull(arg)) {
 				// `NULL` in C is equal to 0
 				argsToPass.push(0)
 			} else if (arg instanceof NumberArgument) {

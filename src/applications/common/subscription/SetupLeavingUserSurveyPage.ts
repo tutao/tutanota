@@ -3,7 +3,7 @@ import { Styles } from "../../../ui/styles.js"
 import { PrimaryButton, SecondaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { DynamicColorSvg } from "../../../ui/base/DynamicColorSvg.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 
 export interface SetupLeavingUserSurveyPageAttrs {
 	closeAction: () => void
@@ -40,7 +40,7 @@ export class SetupLeavingUserSurveyPage implements Component<SetupLeavingUserSur
 						m(
 							".block.full-width.height-100p",
 							m(DynamicColorSvg, {
-								path: `${EnvProvider.get().getPathPrefix()}/images/leaving-wizard/${vnode.attrs.image}.svg`,
+								path: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/leaving-wizard/${vnode.attrs.image}.svg`,
 							}),
 						),
 					),
@@ -66,7 +66,7 @@ export class SetupLeavingUserSurveyPage implements Component<SetupLeavingUserSur
 							onclick: () => vnode.attrs.skipAction(),
 						}),
 					),
-					m(".mt-8.small", lang.get("cancellationConfirmation_msg")),
+					m(".mt-8.small", { style: { lineHeight: 1.2 } }, lang.get("cancellationConfirmation_msg")),
 				],
 			),
 		])

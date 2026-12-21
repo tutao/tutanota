@@ -16,7 +16,7 @@ import {
 } from "@tutao/meta"
 import { EnvProvider, InvalidModelError, ProgrammingError } from "@tutao/app-env"
 import { ApplicationTypesGetOut } from "./ApplicationTypesFacade"
-import { TypeChecks } from "../app-env/TsTypeChecks"
+import { isNull, TypeChecks } from "@tutao/lang-api"
 import { AccountingInfoTypeRef, OrderProcessingAgreementTypeRef } from "@tutao/entities/sys"
 
 export type ApplicationTypesHash = string
@@ -24,7 +24,7 @@ export type ApplicationVersionSum = number
 export type ApplicationVersion = number
 export type ServerTypeReferenceResolver = (typeRef: TypeRef<any>) => Promise<ServerTypeModel>
 export type ClientTypeReferenceResolver = (typeRef: TypeRef<any>) => Promise<ClientTypeModel>
-export type ServerTypeFetcher = (expectedHash: string | null) => Promise<ApplicationTypesGetOut>
+export type ServerTypeFetcher = (expectedHash: Nullable<string>) => Promise<ApplicationTypesGetOut>
 export type NamedClientModel = { app: AppName; clientModel: Record<string, ClientTypeModel>; modelInfo: ModelInfo }
 
 export type ModelInfo = { version: ApplicationVersion }
@@ -87,11 +87,11 @@ export class ClientModelInfo {
 	 */
 	public async resolveClientTypeReference(typeRef: TypeRef<any>): Promise<ClientTypeModel> {
 		const typeModel = this.typeModels[typeRef.app][typeRef.typeId]
-		if (typeModel == null) {
+		if (isNull(typeModel)) {
 			throw new Error("Cannot find TypeRef: " + typeRef.toString())
 		} else {
 			for (const association of Object.values(typeModel.associations)) {
-				if (association.dependency != null) {
+				if (isNotNull(association.dependency)) {
 					typeModel.dependsOnVersion = this.resolveDependsOnVersion(association.dependency)
 					return typeModel
 				}
@@ -101,10 +101,10 @@ export class ClientModelInfo {
 	}
 
 	public async isKnownClientTypeReference(application: string, typeId: number): Promise<boolean> {
-		if (this.typeModels[application as AppName] == null) {
+		if (isNull(this.typeModels[application as AppName])) {
 			return false
 		}
-		return this.typeModels[application as AppName][typeId] != null
+		return isNotNull(this.typeModels[application as AppName][typeId])
 	}
 
 	private resolveDependsOnVersion(dependency: AppName): ApplicationVersion {
@@ -118,9 +118,9 @@ type ParsedModel = {
 }
 
 export class ServerModelInfo {
-	private static instance: ServerModelInfo | null
-	public typeModels: ServerModels | null = null
-	private applicationTypesHash: ApplicationTypesHash | null = null
+	private static instance: Nullable<ServerModelInfo>
+	public typeModels: Nullable<ServerModels> = null
+	private applicationTypesHash: Nullable<ApplicationTypesHash> = null
 
 	private constructor(
 		private readonly clientModelInfo: ClientModelInfo,
@@ -132,7 +132,7 @@ export class ServerModelInfo {
 	 *  AVOID using it, you should inject this instead.
 	 */
 	public static getPossiblyUninitializedInstance(clientModelInfo: ClientModelInfo, fetcher: ServerTypeFetcher): ServerModelInfo {
-		if (ServerModelInfo.instance == null) {
+		if (isNull(ServerModelInfo.instance)) {
 			ServerModelInfo.instance = new ServerModelInfo(clientModelInfo, fetcher)
 		}
 		return ServerModelInfo.instance
@@ -151,9 +151,7 @@ export class ServerModelInfo {
 				applicationTypesJson: JSON.stringify(clientModelInfo.typeModels),
 			}),
 	): ServerModelInfo {
-		if (!EnvProvider.isTest()) {
-			throw new ProgrammingError()
-		}
+		assert(EnvProvider.isTest(), "This method is only intended for testing")
 		const serverModelInfo = new ServerModelInfo(clientModelInfo, fetcher)
 		serverModelInfo.applicationTypesHash = "hash"
 		return serverModelInfo
@@ -167,17 +165,17 @@ export class ServerModelInfo {
 		this.applicationTypesHash = newHash
 	}
 
-	public getApplicationTypesHash(): ApplicationTypesHash | null {
+	public getApplicationTypesHash(): Nullable<ApplicationTypesHash> {
 		return this.applicationTypesHash
 	}
 
 	public async resolveServerTypeReference(typeRef: TypeRef<any>): Promise<ServerTypeModel> {
-		if (this.typeModels == null || Object.keys(this.typeModels).length === 0) {
+		if (isNull(this.typeModels) || Object.keys(this.typeModels).length === 0) {
 			const getOut = await this.fetcher(this.applicationTypesHash)
 			this.init(getOut)
 		}
 		const typeModel = assertNotNull(this.typeModels)[typeRef.app].types[typeRef.typeId]
-		if (typeModel == null) {
+		if (isNull(typeModel)) {
 			throw new Error("Cannot find TypeRef: " + JSON.stringify(typeRef))
 		} else {
 			return typeModel
@@ -235,7 +233,7 @@ export class ServerModelInfo {
 		} as ServerTypeModel
 	}
 
-	private parseModelValues(valuesRecord: Record<number, unknown>, clientModelType: ClientTypeModel | null): Record<AttributeId, ModelValue> {
+	private parseModelValues(valuesRecord: Record<number, unknown>, clientModelType: Nullable<ClientTypeModel>): Record<AttributeId, ModelValue> {
 		let values = {}
 
 		for (const modelValueInfo of Object.values(valuesRecord)) {
@@ -297,7 +295,7 @@ export class ServerModelInfo {
 
 	private parseModelAssociations(
 		modelAssociations: Record<number, unknown>,
-		clientModelAssociation: ClientTypeModel | null,
+		clientModelAssociation: Nullable<ClientTypeModel>,
 	): Record<AttributeId, ModelAssociation> {
 		let associations = {}
 
@@ -357,17 +355,17 @@ export class ServerModelInfo {
 	}
 
 	private asString(value: any): string {
-		if (value != null && !TypeChecks.isObject(value)) return value.toString()
+		if (isNotNull(value) && !TypeChecks.isObject(value)) return value.toString()
 		else throw new Error(`value ${value} is not string compatible`)
 	}
 
 	private asNumber(value: any): number {
-		if (value != null && (TypeChecks.isString(value) || TypeChecks.isNumber(value))) return parseInt(value.toString())
+		if (isNotNull(value) && (TypeChecks.isString(value) || TypeChecks.isNumber(value))) return parseInt(value.toString())
 		else throw new Error(`value ${value} is not number compatible`)
 	}
 
 	private asNullableNumber(value: any): Nullable<number> {
-		if (value == null) return null
+		if (isNull(value)) return null
 		if (TypeChecks.isString(value) || TypeChecks.isNumber(value)) return parseInt(value.toString())
 		else throw new Error(`value ${value} is not number compatible`)
 	}
@@ -378,7 +376,7 @@ export class ServerModelInfo {
 		else throw new Error(`value: ${value} is not boolean compatible`)
 	}
 
-	private getClientModelType(appName: AppName, typeId: string): ClientTypeModel | null {
+	private getClientModelType(appName: AppName, typeId: string): Nullable<ClientTypeModel> {
 		const clientApp = this.clientModelInfo.typeModels[appName] ?? null
 		if (isNotNull(clientApp)) {
 			return clientApp[typeId] ?? null
@@ -400,7 +398,7 @@ export interface ClientTypeModelResolver {
 export interface ServerTypeModelResolver {
 	resolveServerTypeReference(typeRef: TypeRef<any>): Promise<ServerTypeModel>
 
-	getServerApplicationTypesModelHash(): ApplicationTypesHash | null
+	getServerApplicationTypesModelHash(): Nullable<ApplicationTypesHash>
 
 	setServerApplicationTypesModelHash(hash: ApplicationTypesHash): void
 }
@@ -423,7 +421,7 @@ export class TypeModelResolver implements ClientTypeModelResolver, ServerTypeMod
 		return this.serverModelInfo.resolveServerTypeReference(typeRef)
 	}
 
-	getServerApplicationTypesModelHash(): ApplicationTypesHash | null {
+	getServerApplicationTypesModelHash(): Nullable<ApplicationTypesHash> {
 		return this.serverModelInfo.getApplicationTypesHash()
 	}
 

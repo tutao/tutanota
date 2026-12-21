@@ -4,16 +4,7 @@ import { DbFacade, DbTransaction } from "../../src/applications/common/api/worke
 import { assertNotNull, base64ToUint8Array, deepEqual, defer, isNotNull, remove, Thunk, typedEntries, uint8ArrayToString } from "../../src/platform-kit/utils"
 import type { DesktopKeyStoreFacade } from "../../src/applications/common/desktop/DesktopKeyStoreFacade.js"
 import { mock } from "@tutao/otest"
-import {
-	Aes,
-	Aes256Key,
-	AesCbcFacade,
-	FIXED_INITIALIZATION_VECTOR,
-	KeyEncryption,
-	random,
-	Randomizer,
-	SymmetricCipherUtils,
-} from "../../src/platform-kit/crypto"
+import { Aes, Aes256Key, AesCbcFacade, FIXED_INITIALIZATION_VECTOR, random, Randomizer, SymmetricCipherUtils } from "../../src/platform-kit/crypto"
 import { ScheduledPeriodicId, ScheduledTimeoutId, Scheduler } from "../../src/applications/common/api/common/utils/Scheduler.js"
 import { matchers, object, when } from "testdouble"
 import {
@@ -57,7 +48,7 @@ import { KeyLoaderFacade } from "../../src/platform-kit/base/base-crypto/KeyLoad
 import { BrowserData } from "../../src/platform-kit/app-env/boot/ClientConstants"
 import { SymmetricCipherFacade } from "../../src/platform-kit/crypto/instance-pipeline-crypto/SymmetricCipherFacade"
 import { OfflineMapper } from "../../src/platform-kit/instance-pipeline/OfflineMapper"
-import { DomainConfig, EnvProvider, EnvType, ProgrammingError } from "../../src/platform-kit/app-env"
+import { DomainConfig, ProgrammingError } from "../../src/platform-kit/app-env"
 import { TypeChecks } from "../../src/platform-kit/app-env/TsTypeChecks"
 import { EventController } from "../../src/applications/common/api/main/EventController"
 import { EntityUpdateData, EntityUpdatesListener } from "../../src/platform-kit/instance-pipeline/utils/EntityUpdateUtils"
@@ -447,7 +438,6 @@ export function instancePipelineFromTypeModelResolver(
 	keyLoaderFacade: KeyLoaderFacade = object(),
 	instanceKeyProviderMaker: InstanceKeyProviderMaker = object(),
 ): InstancePipeline {
-	const keyEncryption = new KeyEncryption(symmetricCipherFacade, new Aes(symmetricCipherFacade))
 	return new InstancePipeline(
 		typeModelResolver,
 		() => keyLoaderFacade,
@@ -455,7 +445,6 @@ export function instancePipelineFromTypeModelResolver(
 		null,
 		() => instanceKeyProviderMaker,
 		random,
-		keyEncryption,
 	)
 }
 
@@ -469,17 +458,6 @@ export function modelMapperFromTypeModelResolver(typeModelResolver: TypeModelRes
 
 export function offlineMapperFromTypeModelResolver(typeModelResolver: TypeModelResolver): OfflineMapper {
 	return new OfflineMapper(typeModelResolver)
-}
-
-export async function withOverriddenEnv<F extends (...args: any[]) => any>(override: Partial<EnvType>, action: () => ReturnType<F>) {
-	const previousEnv = structuredClone(env)
-	const newEnv = { ...previousEnv, ...override }
-	EnvProvider.overrideEnv(newEnv)
-	try {
-		return await action()
-	} finally {
-		EnvProvider.overrideEnv(previousEnv)
-	}
 }
 
 function incrementId(id: Id, ms: number) {

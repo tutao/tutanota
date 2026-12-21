@@ -5,10 +5,10 @@ import type { ClickHandler } from "../../../ui/base/GuiUtils"
 import { locator } from "../api/main/CommonLocator"
 import type { UserController } from "../api/main/UserController.js"
 import { GENERATED_MAX_ID } from "@tutao/meta"
-import { Const, EnvProvider, PaymentSetup, ProgrammingError, UpgradePromptType } from "@tutao/app-env"
+import { EnvProviderSingleton, PaymentSetup, ProgrammingError, TutanotaConstants, UpgradePromptType } from "@tutao/app-env"
 import { BookingTypeRef } from "@tutao/entities/sys"
 import { AvailablePlanType, NewBusinessPlans, NewPaidPlans, NewPersonalPlans, PaymentMethodType } from "../../../entities/sys/Utils"
-import { windowFacade } from "./WindowFacade"
+import { WindowFacadeSingleton } from "./WindowFacade"
 
 let upgradeDialogShowing = false
 
@@ -86,7 +86,7 @@ export async function showMoreStorageNeededOrderDialog(messageIdOrMessageFunctio
 			const { getAvailableMatchingPlans } = await import("../subscription/utils/SubscriptionUtils.js")
 			const plansWithMoreStorage = await getAvailableMatchingPlans(
 				locator.serviceExecutor,
-				(config) => Number(config.storageGb) * Const.MEMORY_GB_FACTOR > usedStorage,
+				(config) => Number(config.storageGb) * TutanotaConstants.Const.MEMORY_GB_FACTOR > usedStorage,
 			)
 			if (isEmpty(plansWithMoreStorage)) {
 				await Dialog.message(userController.isGlobalAdmin() ? "insufficientStorageAdmin_msg" : "insufficientStorageUser_msg")
@@ -167,10 +167,16 @@ export async function showManageSubscriptionThroughExternalStoreDialog(paymentMe
 }
 
 export function openExternalSubscriptionPage(paymentMethod?: PaymentMethodType | null) {
-	if (paymentMethod === PaymentMethodType.AppStore || (paymentMethod == null && EnvProvider.get().getPaymentSetup() === PaymentSetup.Appstore)) {
-		windowFacade.openLink("https://apps.apple.com/account/subscriptions")
-	} else if (paymentMethod === PaymentMethodType.GooglePlay || (paymentMethod == null && EnvProvider.get().getPaymentSetup() === PaymentSetup.Playstore)) {
-		windowFacade.openLink("https://play.google.com/store/account/subscriptions")
+	if (
+		paymentMethod === PaymentMethodType.AppStore ||
+		(paymentMethod == null && EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Appstore)
+	) {
+		WindowFacadeSingleton.windowFacade.openLink("https://apps.apple.com/account/subscriptions")
+	} else if (
+		paymentMethod === PaymentMethodType.GooglePlay ||
+		(paymentMethod == null && EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Playstore)
+	) {
+		WindowFacadeSingleton.windowFacade.openLink("https://play.google.com/store/account/subscriptions")
 	}
 }
 

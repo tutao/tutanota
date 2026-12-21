@@ -1,6 +1,6 @@
 import { FileChooserMultiMode, showBrowserFolderChooser, showStandardsFileChooser } from "../../../common/file/FileController"
 import { NativeFileApp } from "../../../../app-kit/native-bridge/common/FileApp.js"
-import { CancelledError, EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { CancelledError, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { PosRect } from "../../../../ui/utils/PosRect.js"
 import { FileReference, WebFile } from "../../../../entities/tutanota/Utils"
 import { DiskFolder, walkTree } from "./DriveUtils"
@@ -25,9 +25,13 @@ export class WebFilePicker implements DriveFilePicker {
 }
 
 export class AppFilePicker implements DriveFilePicker {
-	constructor(private readonly fileApp: NativeFileApp) {
-		if (!EnvProvider.get().isApp() && !EnvProvider.get().isDesktop()) {
-			throw new ProgrammingError("Trying to use AppFilePicker in browser")
+	constructor(
+		private readonly fileApp: NativeFileApp,
+		isApp: boolean,
+		isDesktop: boolean,
+	) {
+		if (!isApp && !isDesktop) {
+			throw new ProgrammingError(`Trying to use AppFilePicker in browser. Mode: ${EnvProviderSingleton.envProvider.getMode()}`)
 		}
 	}
 

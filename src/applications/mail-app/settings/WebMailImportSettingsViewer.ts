@@ -3,7 +3,7 @@ import { lang } from "../../../ui/utils/LanguageViewModel"
 import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { UpdatableSettingsViewer } from "../../common/settings/Interfaces.js"
 import { mailLocator } from "../mailLocator.js"
-import { EnvProvider } from "../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../../platform-kit/app-env"
 import { EntityUpdateData } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 
 /**
@@ -19,7 +19,7 @@ export class WebMailImportSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderNoImportOnWebText() {
-		const pathPrefix = EnvProvider.get().getPathPrefix()
+		const pathPrefix = EnvProviderSingleton.envProvider.getPathPrefix()
 		return [
 			m(
 				".flex-column.mt-16",
@@ -34,7 +34,7 @@ export class WebMailImportSettingsViewer implements UpdatableSettingsViewer {
 						label: "mailImportDownloadDesktopClient_label",
 						onclick: () => {
 							const desktopClientDownloadUri = "https://tuta.com#download"
-							if (EnvProvider.get().isBrowser()) {
+							if (EnvProviderSingleton.envProvider.isBrowser()) {
 								open(desktopClientDownloadUri)
 							} else {
 								mailLocator.systemFacade.openLink(desktopClientDownloadUri)

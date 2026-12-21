@@ -1,13 +1,13 @@
 import { elementIdToId, OperationType, timestampToGeneratedId } from "../../../../../src/platform-kit/meta"
 import { DbFacade } from "../../../../../src/applications/common/api/worker/search/DbFacade.js"
-import { ENTITY_EVENT_BATCH_TTL_DAYS, NOTHING_INDEXED_TIMESTAMP, ProgrammingError, TimeConstants } from "../../../../../src/platform-kit/app-env"
+import { ProgrammingError, TimeConstants, TutanotaConstants } from "../../../../../src/platform-kit/app-env"
 import { IndexedDbIndexer, initSearchIndexObjectStores } from "../../../../../src/applications/mail-app/workerUtils/index/IndexedDbIndexer.js"
 import * as restError from "../../../../../src/platform-kit/rest-client/error"
 import o, { mock } from "@tutao/otest"
 import { createTestEntity, makePopulatedClientModelInfo } from "../../../TestUtils.js"
 import { EventQueue, QueuedBatch } from "../../../../../src/app-kit/local-store/event/EventQueue.js"
 import { MembershipRemovedError } from "../../../../../src/applications/common/api/common/error/MembershipRemovedError.js"
-import { defer, downcast, freshVersioned, promiseMap } from "../../../../../src/platform-kit/utils"
+import { defer, downcast, promiseMap } from "../../../../../src/platform-kit/utils"
 import {
 	Aes,
 	Aes256Key,
@@ -43,6 +43,7 @@ import { GroupType } from "../../../../../src/entities/sys/Utils"
 import { WebMailIndexer } from "../../../../../src/applications/mail-app/workerUtils/index/WebMailIndexer"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
+import { freshVersioned } from "../../../../../src/platform-kit/crypto/CryptoUtils"
 
 const SERVER_TIME = new Date("1994-06-08").getTime()
 const serverDateProvider: DateProvider = {
@@ -60,7 +61,7 @@ contactList.contacts = "contactListId"
 // Beware: these tests use partial mocking and other actionable practices. It would be nice to refactor the class to
 // not do this.
 o.spec("IndexedDbIndexer", () => {
-	const OUT_OF_DATE_SERVER_TIME = SERVER_TIME - TimeConstants.daysToMillis(ENTITY_EVENT_BATCH_TTL_DAYS) - 1000 * 60 * 60 * 24
+	const OUT_OF_DATE_SERVER_TIME = SERVER_TIME - TimeConstants.daysToMillis(TutanotaConstants.ENTITY_EVENT_BATCH_TTL_DAYS) - 1000 * 60 * 60 * 24
 
 	const noPatchesAndInstance: Pick<EntityUpdateData, "instance" | "patches" | "blobInstance" | "cachingStatus"> = {
 		instance: null,
@@ -483,7 +484,7 @@ o.spec("IndexedDbIndexer", () => {
 					groupId: "group-mail",
 					groupData: {
 						lastBatchIds: [lastProcessedBatchId],
-						indexTimestamp: NOTHING_INDEXED_TIMESTAMP,
+						indexTimestamp: TutanotaConstants.NOTHING_INDEXED_TIMESTAMP,
 						groupType: GroupType.Mail,
 					},
 				},
@@ -491,7 +492,7 @@ o.spec("IndexedDbIndexer", () => {
 					groupId: "group-contact",
 					groupData: {
 						lastBatchIds: [lastProcessedBatchId],
-						indexTimestamp: NOTHING_INDEXED_TIMESTAMP,
+						indexTimestamp: TutanotaConstants.NOTHING_INDEXED_TIMESTAMP,
 						groupType: GroupType.Contact,
 					},
 				},
@@ -499,7 +500,7 @@ o.spec("IndexedDbIndexer", () => {
 					groupId: "group-user",
 					groupData: {
 						lastBatchIds: [lastProcessedBatchId],
-						indexTimestamp: NOTHING_INDEXED_TIMESTAMP,
+						indexTimestamp: TutanotaConstants.NOTHING_INDEXED_TIMESTAMP,
 						groupType: GroupType.User,
 					},
 				},

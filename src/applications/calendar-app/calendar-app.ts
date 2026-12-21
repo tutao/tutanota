@@ -1,11 +1,10 @@
-import { ClientDetector } from "../../platform-kit/app-env/boot/ClientDetector.js"
 import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { lang, languageCodeToTag, languages } from "../../ui/utils/LanguageViewModel.js"
 import { root } from "../../ui/base/RootView.js"
 import { disableErrorHandlingDuringLogout, handleUncaughtError } from "../common/misc/ErrorHandler.js"
 import { assertNotNull, stringToBase64 } from "../../platform-kit/utils"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { Styles } from "../../ui/styles.js"
 import { deviceConfig } from "../common/misc/DeviceConfig.js"
 import { Logger, replaceNativeLogger } from "../common/api/common/Logger.js"
@@ -24,7 +23,7 @@ import { CalendarViewModel } from "./calendar/view/CalendarViewModel.js"
 import { LoginController } from "../common/api/main/LoginController.js"
 import { MobileSettingsViewAttrs, SettingsViewSection } from "../common/settings/Interfaces.js"
 import type { MobileSettingsView } from "../common/settings/MobileSettingsView.js"
-import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError } from "@tutao/app-env"
+import { AppType, DomainConfig, EnvProvider, EnvProviderSingleton, PaymentSetup, ProgrammingError } from "@tutao/app-env"
 import { CALENDAR_PREFIX } from "../../ui/utils/RouteChange"
 import { initUiSingletons, MakeViewResolverOptions } from "../common/app-common"
 import { NamedClientModel } from "@tutao/instance-pipeline"
@@ -40,33 +39,31 @@ import { accountingModelInfo, accountingTypeModels } from "@tutao/entities/accou
 import { initClientModels } from "../common/api/common/ClientModelInfoInitializer"
 import { RevocationView, RevocationViewAttrs } from "../common/revocation/RevocationView"
 import { RevocationViewModel } from "../common/revocation/RevocationViewModel"
+import { CheckBrowser } from "../../ui/CheckBrowser"
 import { CalendarSearchView, CalendarSearchViewAttrs } from "./calendar/search/view/CalendarSearchView"
 import { CalendarSearchViewModel } from "./calendar/search/view/CalendarSearchViewModel"
 import { KeyManager } from "../../ui/utils/KeyManager"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 EnvProvider.bootFinished()
 
 const urlQueryParams = m.parseQueryString(location.search)
 
-assignEnvPlatformId(urlQueryParams)
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
+await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, navigator.userAgent, navigator.platform, AppType.Calendar)
+CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
+WindowFacadeSingleton.createSingleton(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
-	client: ClientDetector.get(),
+	client: ClientDetectorSingleton.clientDetector,
 	m,
 	lang,
 	root,
 	currentView,
 	locator: null,
-}
-
-ClientDetector.get().init(navigator.userAgent, navigator.platform, AppType.Calendar)
-
-if (!ClientDetector.get().isSupported()) {
-	throw new Error("Unsupported")
 }
 
 // Setup exception handling after checking for client support, because in android the Error is caught by the unhandled rejection handler
@@ -98,14 +95,13 @@ import("../../ui/translations/en.js")
 			{ app: "usage", clientModel: usageTypeModels, modelInfo: usageModelInfo },
 			{ app: "accounting", clientModel: accountingTypeModels, modelInfo: accountingModelInfo },
 		]
+
 		await calendarLocator.init(initClientModels(apps))
-
 		initCommonLocator(calendarLocator)
-		await initUiSingletons(windowFacade, calendarLocator.themeController)
+		WindowFacadeSingleton.windowFacade.init(calendarLocator.logins, calendarLocator.connectivityModel)
+		await initUiSingletons(WindowFacadeSingleton.windowFacade, calendarLocator.themeController)
 
-		// this needs to stay after client.init
-		windowFacade.init(calendarLocator.logins, calendarLocator.connectivityModel)
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(calendarLocator.desktopSettingsFacade))
 		}
 
@@ -134,7 +130,7 @@ import("../../ui/translations/en.js")
 		calendarLocator.logins.addPostLoginAction(async () => {
 			return {
 				async onPartialLoginSuccess() {
-					if (EnvProvider.get().isApp()) {
+					if (EnvProviderSingleton.envProvider.isApp()) {
 						calendarLocator.fileApp.clearFileData().catch((e) => console.log("Failed to clean file data", e))
 					}
 				},
@@ -142,7 +138,7 @@ import("../../ui/translations/en.js")
 			}
 		})
 
-		if (!EnvProvider.get().isBrowser() && !EnvProvider.get().isAdminClient()) {
+		if (!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 			calendarLocator.logins.addPostLoginAction(async () => {
 				const { CalendarPostLoginAction } = await import("../common/offline/CalendarPostLoginAction.js")
 				return new CalendarPostLoginAction(
@@ -458,7 +454,7 @@ import("../../ui/translations/en.js")
 
 		// We need to initialize native once we start the mithril routing, specifically for the case of mailto handling in android
 		// If native starts telling the web side to navigate too early, mithril won't be ready and the requests will be lost
-		if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			await calendarLocator.native.init()
 		}
 		// if (isDesktop()) {
@@ -556,7 +552,7 @@ function makeViewResolver<FullAttrs extends TopLevelAttrs = never, ComponentType
 			} else if (!requireLogin && logins.isUserLoggedIn() && !args.keepSession) {
 				await disableErrorHandlingDuringLogout()
 				await logins.logout(false)
-				windowFacade.reload(args)
+				WindowFacadeSingleton.windowFacade.reload(args)
 				return null
 			} else {
 				const prepared = await prepareRoute(cache)
@@ -609,7 +605,7 @@ function makeOldViewResolver(
 			} else if (!requireLogin && logins.isUserLoggedIn()) {
 				await disableErrorHandlingDuringLogout()
 				await logins.logout(false)
-				windowFacade.reload(args)
+				WindowFacadeSingleton.windowFacade.reload(args)
 			} else {
 				let promise: Promise<TopLevelView>
 
@@ -635,22 +631,6 @@ function makeOldViewResolver(
 		render: (vnode) => {
 			return m(root, vnode)
 		},
-	}
-}
-
-// PlatformId is passed by the native part in the URL
-function assignEnvPlatformId(urlQueryParams: Mithril.Params) {
-	const platformId = urlQueryParams["platformId"]
-
-	if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
-		if (
-			(EnvProvider.get().isApp() && (platformId === "android" || platformId === "ios")) ||
-			(EnvProvider.get().isDesktop() && (platformId === "linux" || platformId === "win32" || platformId === "darwin"))
-		) {
-			env.platformId = platformId
-		} else {
-			throw new ProgrammingError(`Invalid platform id: ${String(platformId)}`)
-		}
 	}
 }
 

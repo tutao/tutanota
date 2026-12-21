@@ -11,7 +11,6 @@ import { lazy, Nullable } from "@tutao/utils"
 import {
 	AeadCipherVersion,
 	AesKey,
-	KeyEncryption,
 	makeNullableSubKeyInfoWithSessionKeyCbcThenHmac,
 	PartialSubKeyInfo,
 	PartialSubKeyInfoAeadWithInstanceKey,
@@ -19,13 +18,14 @@ import {
 	PartialSubKeyInfoAesCbcThenHmac,
 	Randomizer,
 	SessionKeyDecryptor,
+	SessionKeyProvider,
 	SubKeyInfo,
 	SymmetricCipherFacade,
 	SymmetricEncryptionScheme,
 	validateKdfNonceLength,
 	VersionedKey,
 } from "@tutao/crypto"
-import { EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { EnvProvider } from "@tutao/app-env"
 import { EntityAdapter } from "./EntityAdapter"
 import { ClientOnlyTypeModelResolver, TypeModelResolver } from "./EntityFunctions"
 import { Entity, TypeRef } from "@tutao/meta"
@@ -33,6 +33,7 @@ import { IncomingServerJson, OutgoingServerJson, TypeMapper } from "./TypeMapper
 import { InstancePath, RootPath } from "./EncryptionContextPath"
 import { InstanceTypeId } from "./InstanceTypeContext"
 import { CryptoError } from "@tutao/crypto/error"
+import { isNull, ProgrammingError } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -48,11 +49,14 @@ export class InstancePipeline {
 		private readonly loggedInUserProvider: Nullable<LoggedInUserProvider>,
 		private readonly instanceKeyProviderMaker: lazy<InstanceKeyProviderMakerInterface>,
 		private readonly random: Randomizer,
-		keyEncryption: KeyEncryption,
 	) {
 		this.modelMapper = new ModelMapper(typeModelResolver, this.random)
 		this.typeMapper = new TypeMapper(typeModelResolver)
-		this.cryptoMapper = new CryptoMapper(symmetricCipherFacade, symGroupKeyLoader, this.modelMapper, keyEncryption)
+		this.cryptoMapper = new CryptoMapper(symmetricCipherFacade, symGroupKeyLoader, this.modelMapper, this.loggedInUserProvider)
+	}
+
+	public enableNetworkDebugging(): void {
+		this.typeMapper.enableNetworkDebugging()
 	}
 
 	public static newNativeOnly(
@@ -61,9 +65,8 @@ export class InstancePipeline {
 		symmetricCipherFacade: SymmetricCipherFacade,
 		instanceKeyProviderMaker: lazy<InstanceKeyProviderMakerInterface>,
 		random: Randomizer,
-		keyEncryption: KeyEncryption,
 	): InstancePipeline {
-		return new InstancePipeline(typeModelResolver, symGroupKeyLoader, symmetricCipherFacade, null, instanceKeyProviderMaker, random, keyEncryption)
+		return new InstancePipeline(typeModelResolver, symGroupKeyLoader, symmetricCipherFacade, null, instanceKeyProviderMaker, random)
 	}
 
 	private getSubKeyInfoForDataTransferType(
@@ -73,10 +76,10 @@ export class InstancePipeline {
 		if (aeadCipherVersion === AeadCipherVersion.Unencrypted) {
 			return null
 		}
-		if (this.loggedInUserProvider == null) throw new ProgrammingError("missing loggedInUserProvider")
+		if (isNull(this.loggedInUserProvider)) throw new ProgrammingError("missing loggedInUserProvider")
 		switch (this.loggedInUserProvider.getDefaultSymmetricEncryptionScheme()) {
 			case SymmetricEncryptionScheme.AesCbc: {
-				if (sessionKeyDecryptor == null) return null
+				if (isNull(sessionKeyDecryptor)) return null
 				return new PartialSubKeyInfoAesCbcThenHmac(sessionKeyDecryptor)
 			}
 			case SymmetricEncryptionScheme.Aead:
@@ -84,7 +87,7 @@ export class InstancePipeline {
 					case AeadCipherVersion.WithInstanceKey:
 						return new PartialSubKeyInfoAeadWithInstanceKey()
 					case AeadCipherVersion.WithSessionKey: {
-						if (sessionKeyDecryptor == null) return null
+						if (isNull(sessionKeyDecryptor)) return null
 						return new PartialSubKeyInfoAeadWithSessionKey(sessionKeyDecryptor)
 					}
 					default:
@@ -138,32 +141,32 @@ export class InstancePipeline {
 	/**
 	 * Decrypts an object literal as received from the server and maps it to an entity instance (e.g. Mail)
 	 * @param instance The object literal as received from the DB
-	 * @param sk The session key, must be provided for encrypted instances
+	 * @param sessionKeyProvider The session key provider, must be provided for encrypted instances
 	 * @returns The decrypted and mapped instance
 	 */
-	async decryptAndMap<T extends Entity>(instance: IncomingServerJson, sk: AesKey | null): Promise<T> {
-		return this.decryptAndMapEncryptedInstance(await this.typeMapper.parseServerJson(instance), sk)
+	async decryptAndMap<T extends Entity>(instance: IncomingServerJson, sessionKeyProvider: Nullable<SessionKeyProvider>): Promise<T> {
+		return this.decryptAndMapEncryptedInstance(await this.typeMapper.parseServerJson(instance), sessionKeyProvider)
 	}
 
 	async decryptAndMapEncryptedInstance<T extends Entity>(
 		encryptedParsedInstance: EncryptedParsedInstance,
-		sessionKey: AesKey | null,
+		sessionKeyProvider: Nullable<SessionKeyProvider>,
 		instanceTypeId: InstanceTypeId = encryptedParsedInstance.getInstanceTypeId(),
 		instancePath: InstancePath = new RootPath(instanceTypeId.app),
 	): Promise<T> {
-		return (await this.decryptAndMapEncryptedInstanceParsed<T>(encryptedParsedInstance, sessionKey, instanceTypeId, instancePath)).instance
+		return (await this.decryptAndMapEncryptedInstanceParsed<T>(encryptedParsedInstance, sessionKeyProvider, instanceTypeId, instancePath)).instance
 	}
 
 	async decryptAndMapEncryptedInstanceParsed<T extends Entity>(
 		encryptedParsedInstance: EncryptedParsedInstance,
-		sessionKey: AesKey | null,
+		sessionKeyProvider: Nullable<SessionKeyProvider>,
 		instanceTypeId: InstanceTypeId = encryptedParsedInstance.getInstanceTypeId(),
 		instancePath: InstancePath = new RootPath(instanceTypeId.app),
 	): Promise<MappedDecryptedInstance<T>> {
 		const entityAdapter = await EntityAdapter.fromEncryptedParsedInstance(encryptedParsedInstance, this.modelMapper, this.cryptoMapper)
 		const decryptedInstance = await this.cryptoMapper.decryptParsedInstance(
 			encryptedParsedInstance,
-			sessionKey,
+			sessionKeyProvider,
 			validateKdfNonceLength(entityAdapter._kdfNonce),
 			this.cryptoMapper.makeOwnerKeyProvider(entityAdapter._ownerGroup),
 			await this.instanceKeyProviderMaker().makeInstanceKeyProvider(entityAdapter),

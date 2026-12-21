@@ -1,16 +1,16 @@
 import m, { Children, Component, Vnode } from "mithril"
 import { ColorPickerModel } from "./ColorPickerModel"
 import { isDarkTheme, theme } from "../../theme"
-import { hexToHSL, hslToHex, isValidCSSHexColor, MAX_HUE_ANGLE, normalizeHueAngle } from "../Color"
+import { hexToHSL, hslToHex, isLowContrastColor, isValidCSSHexColor, MAX_HUE_ANGLE, normalizeHueAngle } from "../Color"
 import { assertNotNull, clamp, filterInt } from "@tutao/utils"
 import { px, size } from "../../size"
 import { Checkbox } from "../Checkbox"
 import { lang } from "../../utils/LanguageViewModel"
 import { TextField } from "../TextField"
-import { EnvProvider, TabIndex } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex } from "@tutao/app-env"
 import { isKeyPressed } from "../../utils/KeyManager"
 import { Keys } from "../../utils/KeyboardKeys"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { CheckBrowser } from "../../CheckBrowser"
 
 const HUE_GRADIENT_BORDER_WIDTH = 1
 const HUE_GRADIENT_HEIGHT = 40
@@ -106,6 +106,7 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 				}),
 				this.isAdvanced ? m("", this.renderCustomColorContainer(attrs)) : null,
 			]),
+			isValidCSSHexColor(attrs.value) && isLowContrastColor(attrs.value) ? m(".small.mt-16", lang.getTranslationText("lowContrastColor_msg")) : null,
 		])
 	}
 
@@ -129,13 +130,14 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 	}
 
 	private renderCustomColorContainer(attrs: ColorPickerViewAttrs) {
-		return m(".custom-color-container.flex.items-start.gap-12", [
+		return m(".custom-color-container.flex.items-center.column-gap-12", [
 			m(".hex-code-text-field", [
 				m(TextField, {
+					style: { marginTop: px(0) },
 					value: this.customColorHex.replace("#", ""),
 					oninput: (v) => this.handleCustomHexInput(v, attrs),
 				}),
-				!isValidCSSHexColor(this.customColorHex) && m(".small", lang.get("invalidInputFormat_msg")),
+				!isValidCSSHexColor(this.customColorHex) && m(".small", lang.getTranslationText("invalidInputFormat_msg")),
 			]),
 			this.renderColorOption({
 				color: this.customColorHex,
@@ -145,7 +147,6 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 					this.postionSliderOnHue(assertNotNull(this.hueImgDom), assertNotNull(this.hueSliderDom))
 					attrs.onselect(color)
 				},
-				className: ".mt-24",
 			}),
 		])
 	}
@@ -227,7 +228,10 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 				m(".border-radius", {
 					tabIndex: TabIndex.Default,
 					role: "radio",
-					ariaLabel: index === PaletteIndex.customVariant ? lang.get("customColor_label") : `${lang.get("variant_label")} ${index}`,
+					ariaLabel:
+						index === PaletteIndex.customVariant
+							? lang.getTranslationText("customColor_label")
+							: `${lang.getTranslationText("variant_label")} ${index}`,
 					ariaChecked: isOptionSelected,
 					style: {
 						width: px(30),
@@ -293,7 +297,7 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 					step: a11yHueShiftStep,
 					tabIndex: TabIndex.Default,
 					role: "slider",
-					ariaLabel: lang.get("hue_label"),
+					ariaLabel: lang.getTranslationText("hue_label"),
 					style: {
 						opacity: 0,
 					},
@@ -321,7 +325,7 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 						},
 					},
 					m("img.block.full-width", {
-						src: `${EnvProvider.get().getPathPrefix()}/images/color-hue-picker/hue-gradient-${isDarkTheme() ? "dark" : "light"}.png`,
+						src: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/color-hue-picker/hue-gradient-${isDarkTheme() ? "dark" : "light"}.png`,
 						alt: "",
 						draggable: false,
 						style: {
@@ -337,12 +341,12 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 								this.postionSliderOnHue(hueImgDom, this.hueSliderDom)
 							}
 						},
-						[ClientDetector.get().isTouchSupported() ? "ontouchstart" : "onpointerdown"]: (e: PointerEvent | TouchEvent) => {
+						[CheckBrowser.isTouchSupported() ? "ontouchstart" : "onpointerdown"]: (e: PointerEvent | TouchEvent) => {
 							const abortController = new AbortController()
 							const hueImgDom = e.target as HTMLElement
 
 							hueImgDom.addEventListener(
-								ClientDetector.get().isTouchSupported() ? "touchmove" : "pointermove",
+								CheckBrowser.isTouchSupported() ? "touchmove" : "pointermove",
 								(e) => this.handleHueChange(e, hueImgDom),
 								{
 									signal: abortController.signal,
@@ -360,10 +364,10 @@ export class ColorPickerView implements Component<ColorPickerViewAttrs> {
 								m.redraw()
 							}
 
-							hueImgDom.addEventListener(ClientDetector.get().isTouchSupported() ? "touchcancel" : "pointercancel", endListener, {
+							hueImgDom.addEventListener(CheckBrowser.isTouchSupported() ? "touchcancel" : "pointercancel", endListener, {
 								signal: abortController.signal,
 							})
-							document.addEventListener(ClientDetector.get().isTouchSupported() ? "touchend" : "pointerup", endListener, {
+							document.addEventListener(CheckBrowser.isTouchSupported() ? "touchend" : "pointerup", endListener, {
 								signal: abortController.signal,
 							})
 

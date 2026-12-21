@@ -1,7 +1,8 @@
 /**
  * This file contains some utilities used from various build scripts in this directory.
  */
-import fs from "node:fs/promises"
+import fsAsync from "node:fs/promises"
+import { existsSync } from "node:fs"
 import path, { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import stream from "node:stream"
@@ -17,7 +18,11 @@ let measureStartTime
  * @returns {Promise<string>}
  */
 export async function getTutanotaAppVersion() {
-	const packageJson = JSON.parse(await fs.readFile(path.join(__dirname, "..", "package.json"), "utf8"))
+	let rootDir = path.join(__dirname)
+	while (!existsSync(path.join(rootDir, "package.json"))) {
+		rootDir = path.join(rootDir, "..")
+	}
+	const packageJson = JSON.parse(await fsAsync.readFile(path.join(rootDir, "package.json"), "utf8"))
 	return packageJson.version.trim()
 }
 
@@ -72,13 +77,13 @@ export class LogWriter extends stream.Writable {
  * @returns {Promise<boolean>}
  */
 export async function fileExists(filePath) {
-	return fs
+	return fsAsync
 		.stat(filePath)
 		.then((stats) => stats.isFile())
 		.catch(() => false)
 }
 
-/** @typedef {"darwin"|"win32"|"linux"} CanonicalPlatformName */
+/** @typedef {"Darwin"|"Win32"|"Linux"} CanonicalPlatformName */
 
 /**
  * There are various possibilities for how a given platform could be identified
@@ -87,15 +92,15 @@ export async function fileExists(filePath) {
  * @returns {CanonicalPlatformName}
  */
 export function getCanonicalPlatformName(platformName) {
-	switch (platformName) {
+	switch (platformName.toLowerCase()) {
 		case "mac":
 		case "darwin":
-			return "darwin"
+			return "Darwin"
 		case "win":
 		case "win32":
-			return "win32"
+			return "Win32"
 		case "linux":
-			return "linux"
+			return "Linux"
 		default:
 			throw new Error(`Unknown platform name ${platformName}`)
 	}
@@ -103,7 +108,7 @@ export function getCanonicalPlatformName(platformName) {
 
 /**
  * Checks whether the combination of OS & architecture is supported by the build system
- * @param platformName {NodeJS.Platform}
+ * @param platformName {CanonicalPlatformName}
  * @param architecture {NodeJS.Architecture|"universal"}
  * @returns {architecture is "x64"|"arm64"|"universal"}
  */
@@ -113,7 +118,7 @@ export function checkArchitectureIsSupported(platformName, architecture) {
 			return true
 		case "arm64":
 		case "universal":
-			return platformName === "darwin"
+			return platformName.toLowerCase() === "darwin"
 		default:
 			return false
 	}
@@ -121,7 +126,7 @@ export function checkArchitectureIsSupported(platformName, architecture) {
 
 /**
  *
- * @param platformName {NodeJS.Platform}
+ * @param platformName {CanonicalPlatformName}
  * @param architecture {NodeJS.Architecture|"universal"}
  * @return {"x64"|"arm64"|"universal"}
  */
@@ -150,7 +155,7 @@ export async function runStep(name, cmd) {
  * @return {Promise<void>}
  */
 export function writeFile(targetFile, content) {
-	return fs.mkdir(path.dirname(targetFile), { recursive: true }).then(() => fs.writeFile(targetFile, content, "utf-8"))
+	return fsAsync.mkdir(path.dirname(targetFile), { recursive: true }).then(() => fsAsync.writeFile(targetFile, content, "utf-8"))
 }
 
 /**

@@ -2,19 +2,7 @@ import { ListFilter, ListModel } from "../../../common/misc/ListModel"
 import Id from "../../../../ui/translations/id"
 import { createEmptyRestriction, emptyListModel, getSearchUrl, isNewSearch, LiveSearchResult, SearchQuery } from "../../../common/search/SearchUtils"
 import { SearchCategoryType } from "../../../common/api/worker/search/SearchTypes"
-import {
-	DateProvider,
-	debounce,
-	filterInt,
-	findBy,
-	getEndOfDay,
-	getFirstOrThrow,
-	getStartOfDay,
-	isNotEmpty,
-	isNotNull,
-	memoizedWithHiddenArgument,
-	YEAR_IN_MILLIS,
-} from "@tutao/utils"
+import { DateProvider, debounce, filterInt, findBy, getEndOfDay, getFirstOrThrow, getStartOfDay, isNotEmpty, isNotNull, YEAR_IN_MILLIS } from "@tutao/utils"
 import { SearchRouter } from "../../../common/search/view/SearchRouter"
 import { getStartOfTheWeekOffsetForUser } from "../../../common/misc/weekOffset"
 import { LoginController } from "../../../common/api/main/LoginController"
@@ -55,6 +43,7 @@ import { SearchToken } from "../../../../ui/utils/QueryTokenUtils"
 import { FileReference, WebFile } from "../../../../entities/tutanota/Utils"
 import { FileType, getDisplayType } from "../../drive/model/DriveMimeUtils"
 import { DuplicateFilesDialogDecision } from "../../drive/view/DriveDuplicateFileDialog"
+import { memoizedWithHiddenArgument } from "../../../../ui/utils/memoized"
 
 const SEARCH_PAGE_SIZE = 100
 
@@ -107,7 +96,6 @@ export class DriveSearchViewModel {
 	private sortingPreference: Readonly<SortingPreference> = { order: "asc", column: SortColumn.name }
 	private currentQuery: string = ""
 	private listStateSubscription: Stream<unknown> | null = null
-
 	roots: DriveRootFolders | null = null
 
 	constructor(
@@ -123,11 +111,15 @@ export class DriveSearchViewModel {
 	) {}
 
 	readonly init = async () => {
+		// note: this is not idempotent, there might be multiple loads at the same time, if you need something to
+		// run strictly once add another onceInit that's memoized
 		if (this.roots) {
 			return
 		}
-		this.roots = await this.driveFacade.loadRootFolders("withNetwork")
 		await this.driveModel.init()
+		if (this.driveModel.areDriveActionsAvailable()) {
+			this.roots = await this.driveFacade.loadRootFolders("withNetwork")
+		}
 	}
 
 	get clipboard(): DriveClipboard | null {
@@ -490,6 +482,10 @@ export class DriveSearchViewModel {
 	private searchAgain() {
 		this.updateSearchUrl()
 		this.updateUi()
+	}
+
+	areDriveActionsAvailable(): boolean {
+		return this.driveModel.areDriveActionsAvailable()
 	}
 
 	private onListStateChange(_state: ListState<FolderItem>) {

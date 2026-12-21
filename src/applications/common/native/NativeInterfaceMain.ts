@@ -1,4 +1,4 @@
-import { EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { MessageDispatcher } from "../../../app-kit/native-bridge/shared/MessageDispatcher.js"
 import type { DeferredObject } from "@tutao/utils"
 import { defer } from "@tutao/utils"
@@ -22,13 +22,13 @@ export class NativeInterfaceMain implements NativeInterface {
 	async init() {
 		let transport: Transport<NativeRequestType, JsRequestType>
 
-		if (EnvProvider.get().isAndroidApp()) {
+		if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 			const androidTransport = new AndroidNativeTransport(window)
 			androidTransport.start()
 			transport = androidTransport
-		} else if (EnvProvider.get().isIOSApp()) {
+		} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 			transport = new IosNativeTransport(window)
-		} else if (EnvProvider.get().isDesktop() || EnvProvider.get().isAdminClient()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient()) {
 			transport = new DesktopNativeTransport(window.nativeApp)
 		} else {
 			throw new ProgrammingError("Tried to create a native interface in the browser")

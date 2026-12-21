@@ -1,9 +1,11 @@
-import { Const, EnvProvider } from "@tutao/app-env"
-import { freshVersioned, getFirstOrThrow, neverNull } from "@tutao/utils"
+import { EnvProvider, TutanotaConstants } from "@tutao/app-env"
+import { getFirstOrThrow, neverNull } from "@tutao/utils"
 import type { GroupManagementFacade } from "../../../../../../platform-kit/base/facades/lazy/GroupManagementFacade.js"
 import { LoginFacade } from "../../../../../../platform-kit/base/facades/LoginFacade.js"
 import { CounterFacade } from "../../../../../../platform-kit/network/CounterFacade.js"
 import { AesKey, Bcrypt, createAuthVerifier, CryptoWrapper, KeyEncryption, Randomizer, SymmetricCipherUtils, VersionedKey } from "@tutao/crypto"
+import { EntityClient } from "../../../../../../platform-kit/network/EntityClient.js"
+import { DEFAULT_EXTRA_SERVICE_PARAMS } from "../../../../../../platform-kit/instance-pipeline/RestClientOptions.js"
 import { IServiceExecutor } from "../../../../../../platform-kit/network/ServiceRequest.js"
 import { UserFacade } from "../../../../../../platform-kit/base/facades/UserFacade.js"
 import { ExposedOperationProgressTracker, OperationId } from "../../../main/OperationProgressTracker.js"
@@ -13,11 +15,24 @@ import { RecoverCodeFacade, RecoverData } from "../../../../../../platform-kit/b
 import { AdminKeyLoaderFacade } from "../../../../../../platform-kit/base/base-crypto/AdminKeyLoaderFacade"
 import { IdentityKeyCreator } from "../../../../../../platform-kit/base/base-crypto/IdentityKeyCreator"
 import { CounterType } from "../../../../../../entities/monitor/Utils"
-import { createResetPasswordPostIn, createUserDataDelete, ResetPasswordService_POST, User, UserService_DELETE } from "@tutao/entities/sys"
+import {
+	CompanyEmailSignatureManagementService_DELETE,
+	CompanyEmailSignatureManagementService_POST,
+	CompanyEmailSignatureTemplate,
+	createCompanyEmailSignatureManagementDeleteIn,
+	createCompanyEmailSignatureManagementPostIn,
+	createCompanyEmailSignatureTemplateTransferAggregatedType,
+	createResetPasswordPostIn,
+	createUserDataDelete,
+	ResetPasswordService_POST,
+	User,
+	UserService_DELETE,
+} from "@tutao/entities/sys"
 import { GroupType } from "../../../../../../entities/sys/Utils"
 import { createUserAccountCreateData, createUserAccountUserData, UserAccountService_POST, UserAccountUserData } from "@tutao/entities/tutanota"
 import { DEFAULT_KDF_TYPE } from "../../../../../../platform-kit/base/base-crypto/Constants"
 import { elementIdToId } from "@tutao/meta"
+import { freshVersioned } from "../../../../../../platform-kit/crypto/CryptoUtils"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -39,6 +54,7 @@ export class UserManagementFacade {
 		private readonly keyEncryption: KeyEncryption,
 		private readonly cryptoWrapper: CryptoWrapper,
 		private readonly bcrypt: Bcrypt,
+		private readonly entityClient: EntityClient,
 	) {}
 
 	async changeUserPassword(user: User, newPassword: string): Promise<void> {
@@ -78,7 +94,7 @@ export class UserManagementFacade {
 		const data = createUserDataDelete({
 			user: elementIdToId(user._id),
 			restore,
-			date: Const.CURRENT_DATE,
+			date: TutanotaConstants.Const.CURRENT_DATE,
 		})
 		await this.serviceExecutor.execute(UserService_DELETE, data, null)
 	}
@@ -112,7 +128,7 @@ export class UserManagementFacade {
 		await this.operationProgressTracker.onProgress(operationId, ((userIndex + 0.8) / overallNbrOfUsersToCreate) * 100)
 
 		let data = createUserAccountCreateData({
-			date: Const.CURRENT_DATE,
+			date: TutanotaConstants.Const.CURRENT_DATE,
 			userGroupData: userGroupData,
 			userData: await this.generateUserAccountData(
 				userGroupKey,
@@ -136,6 +152,35 @@ export class UserManagementFacade {
 		)
 
 		return this.operationProgressTracker.onProgress(operationId, ((userIndex + 1) / overallNbrOfUsersToCreate) * 100)
+	}
+
+	async createCompanyEmailSignatureTemplate(signatureTemplate: string): Promise<void> {
+		const customerGroupId = this.userFacade.getGroupId(GroupType.Customer)
+		const customerGroupKey = await this.keyLoaderFacade.getCurrentSymGroupKey(customerGroupId)
+		const sessionKey = this.symmetricCipherUtils.aes256RandomKey()
+		const ownerEncSessionKey = this.cryptoWrapper.encryptKeyWithVersionedKey(customerGroupKey, sessionKey)
+		const postIn = createCompanyEmailSignatureManagementPostIn({
+			companyEmailSignatureTemplate: createCompanyEmailSignatureTemplateTransferAggregatedType({
+				_ownerEncSessionKey: ownerEncSessionKey.key,
+				_ownerKeyVersion: ownerEncSessionKey.encryptingKeyVersion.toString(),
+				_kdfNonce: this.symmetricCipherUtils.generateKdfNonce(),
+				signatureTemplate: signatureTemplate,
+			}),
+		})
+		await this.serviceExecutor.execute(CompanyEmailSignatureManagementService_POST, postIn, {
+			...DEFAULT_EXTRA_SERVICE_PARAMS,
+			...(await this.keyLoaderFacade.assembleServiceEncryptionParamsForPost(customerGroupId)),
+		})
+	}
+
+	async updateCompanyEmailSignatureTemplate(companyEmailSignatureTemplate: CompanyEmailSignatureTemplate, newSignatureTemplate: string): Promise<void> {
+		companyEmailSignatureTemplate.signatureTemplate = newSignatureTemplate
+		await this.entityClient.update(companyEmailSignatureTemplate)
+	}
+
+	async deleteCompanyEmailSignatureTemplate(): Promise<void> {
+		// the payload is empty, because we load the template from CustomerGroupRoot on the server, see SystemApplication
+		await this.serviceExecutor.execute(CompanyEmailSignatureManagementService_DELETE, createCompanyEmailSignatureManagementDeleteIn({}), null)
 	}
 
 	async generateUserAccountData(

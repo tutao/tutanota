@@ -3,7 +3,7 @@ import { SettingsViewSection } from "./Interfaces"
 import { LoginSettingsViewer } from "./login/LoginSettingsViewer"
 import { AppearanceSettingsViewer } from "./AppearanceSettingsViewer"
 import { WhitelabelSettingsViewer } from "./whitelabel/WhitelabelSettingsViewer"
-import { EnvProvider, FeatureType, PaymentSetup } from "@tutao/app-env"
+import { EnvProvider, FeatureType, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
 import { shouldHideBusinessPlans } from "../subscription/utils/SubscriptionUtils"
 import { SubscriptionSettingsViewer } from "./subscription/SubscriptionSettingsViewer"
 import { PaymentViewer } from "../subscription/PaymentViewer"
@@ -78,7 +78,7 @@ export function subscriptionSettingsSection(logins: LoginController, mobilePayme
 				() => "adminSubscription_label",
 				() => Icons.TrophyFilled,
 				"subscription",
-				() => new SubscriptionSettingsViewer(EnvProvider.get().getPaymentSetup() !== PaymentSetup.Default ? mobilePaymentsFacade : null),
+				() => new SubscriptionSettingsViewer(EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default ? mobilePaymentsFacade : null),
 				undefined,
 			).setIsVisibleHandler(() => shouldShowSubscriptionSetting()),
 			new SettingsFolder<void>(

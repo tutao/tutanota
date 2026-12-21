@@ -103,7 +103,7 @@ export function firstBiggerThanSecondBase64Ext(firstId: Id, secondId: Id): boole
 	}
 }
 
-export function get_IdValue(typeModel: Nullable<TypeModel> = null): ModelValue | null {
+export function get_IdValue(typeModel: Nullable<TypeModel> = null): Nullable<ModelValue> {
 	if (isNotNull(typeModel)) {
 		return Object.values(typeModel.values).find((valueType) => valueType.name === "_id") ?? null
 	}
@@ -148,8 +148,8 @@ export function sortCompareById<T extends ListElement>(entity1: T, entity2: T, e
  * @param id2
  * @returns True if the ids are the same, false otherwise
  */
-export function isSameId<I extends AnyEntityId>(id1: I | null, id2: I | null): boolean {
-	if (id1 === null || id2 === null) {
+export function isSameId<I extends AnyEntityId>(id1: Nullable<I>, id2: Nullable<I>): boolean {
+	if (isNull(id1) || isNull(id2)) {
 		return false
 	} else if (isNotNull(id1[0]) && isNotNull(id2[0])) {
 		return isSameIdTuple([id1[0], id1[1]], [id2[0], id2[1]])
@@ -158,13 +158,13 @@ export function isSameId<I extends AnyEntityId>(id1: I | null, id2: I | null): b
 	}
 }
 
-export function isSameSingleId(id1: Id | null, id2: Id | null): boolean {
-	if (id1 === null || id2 === null) return false
+export function isSameSingleId<T extends Nullable<Id>>(id1: T, id2: T): boolean {
+	if (isNull(id1) || isNull(id2)) return false
 	return id1 === id2
 }
 
-export function isSameIdTuple(id1: IdTuple | null, id2: IdTuple | null): boolean {
-	if (id1 === null || id2 === null) return false
+export function isSameIdTuple(id1: Nullable<IdTuple>, id2: Nullable<IdTuple>): boolean {
+	if (isNull(id1) || isNull(id2)) return false
 	else return id1[0] === id2[0] && id1[1] === id2[1]
 }
 
@@ -435,7 +435,7 @@ export const TECHNICAL_FIELDS = ["_original", "_errors", "isAdapter"]
 
 export function isCustomIdType(typeModel: TypeModel): boolean {
 	const _idValue = get_IdValue(typeModel)
-	return _idValue !== null && _idValue.type === ValueTypeEnum.CustomId
+	return isNotNull(_idValue) && _idValue.type === ValueTypeEnum.CustomId
 }
 
 /**
@@ -493,7 +493,7 @@ export function localToServerIdEncoding(typeModel: TypeModel, elementId: Id): Id
  * @returns {boolean} true if error was found (for the given key).
  */
 export function hasError<K>(instance: Nullable<Entity>, key: Nullable<K> = null): boolean {
-	if (instance == null) {
+	if (isNull(instance)) {
 		return true
 	}
 	const downCastedInstance = downcast(instance)

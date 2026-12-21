@@ -1,5 +1,5 @@
 import type { TokenEndpointResponse } from "oauth4webapi"
-import { MailboxMigrationProvider } from "./MigrationKnownConfigs"
+import { MigrationProvider } from "./MigrationKnownConfigs"
 
 export type MigrationMailId = {
 	sourceId: string
@@ -15,21 +15,23 @@ export type MigrationMailboxState = {
 	noSync: boolean
 }
 
-export type MigrationCredentials = {
+export type MigrationCredential = {
 	username: string
 	password?: string
 	tokenEndpointResponse?: TokenEndpointResponse
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	host?: string
 	port?: number
 	customCertificateData?: Uint8Array<ArrayBuffer> | null
 	ignoreCertificateErrors?: boolean
 	useSSL?: boolean | null
 	isLegacy: boolean
+	m365ConnectionCount?: number
+	googleConnectionCount?: number
 }
 
 export type MigrationSyncContext = {
-	migrationCredentials: MigrationCredentials
+	migrationCredential: MigrationCredential
 	migrationMailboxStates: MigrationMailboxState[]
 	isGmail: boolean
 }

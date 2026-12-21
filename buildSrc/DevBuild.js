@@ -2,8 +2,7 @@ import path, { dirname } from "node:path"
 import fs from "fs-extra"
 import { getCanonicalPlatformName, getTutanotaAppVersion, getValidArchitecture, runStep, writeFile } from "./buildUtils.js"
 import "zx/globals"
-import * as env from "./env.js"
-import { preludeEnvPlugin } from "./env.js"
+import { create as createEnv, preludeEnvPlugin } from "./env.js"
 import { fileURLToPath } from "node:url"
 import * as LaunchHtml from "./LaunchHtml.js"
 import os from "node:os"
@@ -19,16 +18,17 @@ const buildSrc = dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(path.join(buildSrc, ".."))
 
 /**
- * @param stage
- * @param host
- * @param desktop
- * @param clean
- * @param networkDebugging
- * @param debuggable
- * @param app {"mail"|"calendar"|"drive"}
+ * @param p {object}
+ * @param p.stage {string}
+ * @param p.host {string | null}
+ * @param p.clean {boolean}
+ * @param p.networkDebugging {boolean}
+ * @param p.debuggable {boolean}
+ * @param p.app {"mail"|"calendar"|"drive"}
+ * @param p.mode {import("../src/platform-kit/app-env/Env.ts").Mode}
  * @returns {Promise<void>}
  */
-export async function runDevBuild({ stage, host, desktop, clean, networkDebugging, debuggable, app }) {
+export async function runDevBuild({ stage, host, clean, networkDebugging, debuggable, app, mode }) {
 	const version = await getTutanotaAppVersion()
 	const liboqsIncludeDir = "libs/webassembly/include"
 	const buildDir = buildDirForApp(app)
@@ -83,12 +83,37 @@ export async function runDevBuild({ stage, host, desktop, clean, networkDebuggin
 
 	const extendedDomainConfigs = updateDomainConfigForHostname(host)
 
-	await buildWebPart({ stage, host, version, domainConfigs: extendedDomainConfigs, networkDebugging, debuggable, app })
+	await runStep("Build Webpart", async () => {
+		/** @type {EnvMode[]} */
+		const extraModes = []
+		const hostMode = getCanonicalPlatformName(process.platform)
+		if (hostMode === "Linux") extraModes.push("Android", "Browser")
+		else if (hostMode === "Darwin") extraModes.push("Ios", "Browser")
+		else if (hostMode === "Win32") extraModes.push("Android", "Browser")
+		for (const mode of extraModes) {
+			await prepareAssetsAndWriteWorkerBootstrap({ stage, mode, host, version, domainConfigs, networkDebugging, buildDir })
+		}
 
-	await buildPlugins(buildDir, debuggable)
+		await buildWebPart({ stage, host, version, domainConfigs: extendedDomainConfigs, app, mode, networkDebugging, debuggable })
+	})
 
-	if (desktop) {
-		await buildDesktopPart({ version, networkDebugging, debuggable, app })
+	await runStep("Build bundled plugins", async () => {
+		await buildPlugins(buildDir, debuggable)
+	})
+
+	const isBuildForDesktop = ["Linux", "Win32", "Darwin"].includes(mode)
+	if (isBuildForDesktop) {
+		await runStep("Run desktop build", async () => {
+			const desktopEnv = createEnv({
+				staticUrl: null,
+				dist: false,
+				version,
+				mode,
+				domainConfigs,
+				networkDebugging,
+			})
+			await buildDesktopPart({ version, desktopEnv })
+		})
 	}
 }
 
@@ -97,13 +122,14 @@ export async function runDevBuild({ stage, host, desktop, clean, networkDebuggin
  * @param p.stage {string}
  * @param p.host {string|null}
  * @param p.version {string}
- * @param p.domainConfigs {DomainConfigMap}
+ * @param p.domainConfigs {import("../src/platform-kit/app-env/Env.ts").DomainConfigMap}
+ * @param p.app {"mail"| "calendar" | "drive"}
+ * @param p.mode {import("../src/platform-kit/app-env/Env.ts").Mode}
  * @param p.networkDebugging {boolean}
  * @param p.debuggable {boolean}
- * @param p.app {"mail"|"calendar"}
  * @return {Promise<void>}
  */
-export async function buildWebPart({ stage, host, version, domainConfigs, networkDebugging, debuggable, app }) {
+export async function buildWebPart({ stage, host, version, domainConfigs, networkDebugging, debuggable, app, mode }) {
 	const buildDir = buildDirForApp(app)
 	const { entry, worker } = entryPointsForApp(app)
 	const resolvedBuildDir = path.resolve(buildDir)
@@ -158,13 +184,26 @@ export async function buildWebPart({ stage, host, version, domainConfigs, networ
 	})
 
 	// Do assets last so that server that listens to index.html changes does not reload too early
+	await prepareAssetsAndWriteWorkerBootstrap({ stage, mode, host, version, domainConfigs, networkDebugging, buildDir })
+}
+
+async function prepareAssetsAndWriteWorkerBootstrap({ stage, mode, host, version, domainConfigs, networkDebugging, buildDir }) {
+	const env = createEnv({
+		staticUrl: getStaticUrl(stage, mode, host),
+		version,
+		mode,
+		dist: false,
+		domainConfigs,
+		networkDebugging,
+	})
 
 	await runStep("Web: Assets", async () => {
-		await prepareAssets(stage, host, version, domainConfigs, buildDir, networkDebugging)
+		await prepareAssets(stage, host, version, domainConfigs, buildDir, networkDebugging, mode)
 		await fs.promises.writeFile(
-			`${buildDir}/worker-bootstrap.js`,
-			`import "./polyfill.js"
-	import "./worker.js"
+			`${buildDir}/worker-bootstrap-${mode}.js`,
+			`globalThis.env = ${JSON.stringify(env)};
+await import("./polyfill.js");
+await import("./worker.js");
 	`,
 		)
 	})
@@ -197,15 +236,16 @@ export async function buildPlugins(buildDir, debuggable) {
 	await bundle.write(outputOptions)
 }
 
-async function buildDesktopPart({ version, networkDebugging, debuggable }) {
+async function buildDesktopPart({ version, desktopEnv, debuggable }) {
 	const buildDir = buildDirForApp("mail")
 
 	await runStep("Desktop: Rolldown", async () => {
-		const platform = getCanonicalPlatformName(process.platform)
-		const architecture = getValidArchitecture(process.platform, process.arch)
+		const canonicalPlatform = getCanonicalPlatformName(process.platform)
+		const nodePlatform = canonicalPlatform.toLowerCase()
+		const architecture = getValidArchitecture(canonicalPlatform, process.arch)
 
 		const inputOptions = {
-			input: ["src/applications/common/desktop/DesktopMain.ts", "src/applications/common/desktop/sqlworker.ts"],
+			input: ["./src/applications/common/desktop/DesktopBootstrap.ts", "src/applications/common/desktop/sqlworker-bootstrap.ts"],
 			platform: "node",
 			external: [
 				"electron",
@@ -215,7 +255,7 @@ async function buildDesktopPart({ version, networkDebugging, debuggable }) {
 				resolveLibs(),
 				nodeGypPlugin({
 					rootDir: projectRoot,
-					platform,
+					platform: nodePlatform,
 					architecture,
 					nodeModule: "@signalapp/sqlcipher",
 					// we build for Electron, but it uses NAPI so it's fine to build for node
@@ -223,31 +263,22 @@ async function buildDesktopPart({ version, networkDebugging, debuggable }) {
 					targetName: "node_sqlcipher",
 				}),
 				napiPlugin({
-					platform,
+					platform: nodePlatform,
 					architecture,
 					modulePath: "src/app-kit/mimimi",
 				}),
 				// the build script for simple-windows-notifications does not build anything on non-win32 so we get errors when trying to copy files
-				platform === "win32"
+				canonicalPlatform === "Win32"
 					? nodeGypPlugin({
 							rootDir: projectRoot,
-							platform,
+							platform: nodePlatform,
 							architecture,
 							nodeModule: "@indutny/simple-windows-notifications",
 							environment: "node",
 							targetName: "simple-windows-notifications",
 						})
 					: undefined,
-				preludeEnvPlugin(
-					env.create({
-						staticUrl: null,
-						version,
-						mode: "Desktop",
-						dist: false,
-						domainConfigs,
-						networkDebugging,
-					}),
-				),
+				preludeEnvPlugin(desktopEnv),
 			],
 		}
 		if (debuggable) {
@@ -306,7 +337,8 @@ async function createBootstrap(env, buildDir) {
 	let jsFileName
 	let htmlFileName
 	switch (env.mode) {
-		case "App":
+		case "Android":
+		case "Ios":
 			jsFileName = "index-app.js"
 			htmlFileName = "index-app.html"
 			break
@@ -314,21 +346,23 @@ async function createBootstrap(env, buildDir) {
 			jsFileName = "index.js"
 			htmlFileName = "index.html"
 			break
-		case "Desktop":
+		case "Linux":
+		case "Darwin":
+		case "Win32":
 			jsFileName = "index-desktop.js"
 			htmlFileName = "index-desktop.html"
 	}
 	const imports = [{ src: "polyfill.js" }, { src: jsFileName }]
 
 	const template = `window.whitelabelCustomizations = null
-window.env = ${JSON.stringify(env, null, 2)}
+globalThis.env = ${JSON.stringify(env, null, 2)}
 if (env.staticUrl == null && window.tutaoDefaultApiUrl) {
     // overriden by js dev server
-    window.env.staticUrl = window.tutaoDefaultApiUrl
+    globalThis.env.staticUrl = window.tutaoDefaultApiUrl
 }
 if (document.getElementById("nextcloud-tutamail")) {
     // present only when this page is served embedded in the Nextcloud tutamail app
-    window.env.integrationPlatform = "Nextcloud"
+    globalThis.env.integrationPlatform = "Nextcloud"
 }
 import('./app.js')`
 	await writeFile(`./${buildDir}/${jsFileName}`, template)
@@ -336,13 +370,15 @@ import('./app.js')`
 	await writeFile(`./${buildDir}/${htmlFileName}`, html)
 }
 
-function getStaticUrl(stage, mode, host) {
+export function getStaticUrl(stage, mode, host) {
 	if (stage === "local" && mode === "Browser") {
 		// We would like to use web app build for both JS server and actual server. For that we should avoid hardcoding URL as server
 		// might be running as one of testing HTTPS domains. So instead we override URL when the app is served from JS server
 		// (see DevServer).
 		// This is only relevant for browser environment.
 		return null
+	} else if (stage === "localSecure") {
+		return "https://app.local.tuta.com:9000"
 	} else if (stage === "test") {
 		return "https://app.test.tuta.com"
 	} else if (stage === "prod") {
@@ -362,9 +398,10 @@ function getStaticUrl(stage, mode, host) {
  * @param domainConfigs {DomainConfigMap}
  * @param buildDir {string}
  * @param networkDebugging {boolean}
+ * @param mode {import("../src/platform-kit/app-env/Env.ts").Mode}
  * @return {Promise<void>}
  */
-export async function prepareAssets(stage, host, version, domainConfigs, buildDir, networkDebugging) {
+export async function prepareAssets(stage, host, version, domainConfigs, buildDir, networkDebugging, mode) {
 	await fs.emptyDir(path.join(root, `${buildDir}/images`))
 	await Promise.all([
 		fs.copy(path.join(root, "/resources/favicon"), path.join(root, `/${buildDir}/images`)),
@@ -378,22 +415,17 @@ export async function prepareAssets(stage, host, version, domainConfigs, buildDi
 	// write empty file
 	await fs.writeFile(`${buildDir}/polyfill.js`, "")
 
-	/** @type {EnvMode[]} */
-	const modes = ["Browser", "App", "Desktop"]
-	for (const mode of modes) {
-		await createBootstrap(
-			env.create({
-				staticUrl: getStaticUrl(stage, mode, host),
-				version,
-				mode,
-				dist: false,
-				domainConfigs,
-				networkDebugging,
-				integrationPlatform: null,
-			}),
-			buildDir,
-		)
-	}
+	await createBootstrap(
+		createEnv({
+			staticUrl: getStaticUrl(stage, mode, host),
+			version,
+			mode,
+			dist: false,
+			domainConfigs,
+			networkDebugging,
+		}),
+		buildDir,
+	)
 }
 
 export function buildDirForApp(app) {
@@ -404,6 +436,8 @@ export function buildDirForApp(app) {
 			return "build-calendar-app"
 		case "drive":
 			return "build-drive-app"
+		default:
+			throw new Error(`Unknown app: ${app}`)
 	}
 }
 
@@ -424,6 +458,8 @@ export function entryPointsForApp(app) {
 				entry: "src/applications/drive-app/drive-app.ts",
 				worker: "src/applications/drive-app/workerUtils/worker/drive-worker.ts",
 			}
+		default:
+			throw new Error(`Unknown app: ${app}`)
 	}
 }
 
@@ -436,5 +472,7 @@ export function appTypeForApp(app) {
 			return `"2"`
 		case "drive":
 			return `"3"`
+		default:
+			throw new Error(`Unknown app: ${app}`)
 	}
 }

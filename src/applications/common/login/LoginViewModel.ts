@@ -1,4 +1,11 @@
-import { AccessDeactivatedError, AccessExpiredError, BadRequestError, isOfflineError, NotAuthenticatedError } from "@tutao/rest-client/error"
+import {
+	AccessDeactivatedError,
+	AccessExpiredError,
+	BadRequestError,
+	isOfflineError,
+	NotAuthenticatedError,
+	NotAuthorizedError,
+} from "@tutao/rest-client/error"
 import { lang, MaybeTranslation } from "../../../ui/utils/LanguageViewModel.js"
 import { SecondFactorHandler } from "../misc/2fa/SecondFactorHandler.js"
 import { getLoginErrorMessage, handleExpectedLoginError } from "../misc/LoginUtils.js"
@@ -21,6 +28,8 @@ import { AppLockAuthenticationError } from "../api/common/error/AppLockAuthentic
 import { getWhitelabelRegistrationDomains } from "../../../ui/utils/WhitelabelUtils"
 import { ResumeSessionState } from "../../../platform-kit/base/facades/LoginFacade"
 import { AccessGoneError } from "@tutao/http-client/error"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { EMAIL_ADDR_REGEXP } from "../../../ui/utils/FormatUtils"
 
 EnvProvider.assertMainOrNode()
 
@@ -63,8 +72,11 @@ export const enum LoginState {
 	/* The user was deactivated by us */
 	AccessDeactivated = "AccessDeactivated",
 
-	/*The user requested their account deletion*/
+	/* The user account is deleted and can not be recovered */
 	AccessGone = "AccessGone",
+
+	/*The user requested their account deletion and is still recoverable*/
+	NotAuthorized = "NotAuthorized",
 }
 
 /**
@@ -301,7 +313,9 @@ export class LoginViewModel implements ILoginViewModel {
 	}
 
 	shouldShowSignup(): boolean {
-		return this.domainConfig.firstPartyDomain || getWhitelabelRegistrationDomains().length > 0
+		// Sign-up via Drive app is not yet possible, as plans aren't implemented
+		const isDriveApp = ClientDetectorSingleton.clientDetector.isDriveApp()
+		return !isDriveApp && (this.domainConfig.firstPartyDomain || getWhitelabelRegistrationDomains().length > 0)
 	}
 
 	shouldShowAppButtons(): boolean {
@@ -391,7 +405,7 @@ export class LoginViewModel implements ILoginViewModel {
 		const password = this.password()
 		const savePassword = this.savePassword()
 
-		if (mailAddress === "" || password === "") {
+		if (mailAddress === "" || password === "" || !mailAddress.match(EMAIL_ADDR_REGEXP)) {
 			this.state = LoginState.InvalidCredentials
 			this.helpText = "loginFailed_msg"
 			return
@@ -475,6 +489,8 @@ export class LoginViewModel implements ILoginViewModel {
 			this.state = LoginState.AccessDeactivated
 		} else if (error instanceof AccessGoneError) {
 			this.state = LoginState.AccessGone
+		} else if (error instanceof NotAuthorizedError) {
+			this.state = LoginState.NotAuthorized
 		} else {
 			this.state = LoginState.UnknownError
 		}

@@ -19,6 +19,7 @@ import {
 	isNotEmpty,
 	isNotNull,
 	lazy,
+	lazyMemoized,
 	Mapper,
 	Nullable,
 	ofClass,
@@ -178,10 +179,16 @@ export class EntityRestClient implements EntityRestInterface {
 		)
 		const migratedEntity = await this.entityMigrator().applyMigrations(typeRef, entityAdapter)
 		const sessionKeyResolver = this.sessionKeyResolver()
-		const sessionKey = opts.sessionKey ?? (await sessionKeyResolver.resolveSessionKeyWithOwnerKeyProvider(opts.ownerKeyProvider, migratedEntity))
+		const sessionKeyProvider = lazyMemoized(async (): Promise<AesKey> => {
+			const sessionKey = opts.sessionKey ?? (await sessionKeyResolver.resolveSessionKeyWithOwnerKeyProvider(opts.ownerKeyProvider, migratedEntity))
+			if (isNull(sessionKey)) {
+				throw new SessionKeyNotFoundError("session key not found")
+			}
+			return sessionKey
+		})
 		const decrypted = await this.instancePipeline.cryptoMapper.decryptParsedInstance(
 			migratedEntity.getWrappedEncryptedInstance(),
-			sessionKey,
+			sessionKeyProvider,
 			validateKdfNonceLength(migratedEntity._kdfNonce),
 			opts.ownerKeyProvider ?? this.instancePipeline.cryptoMapper.makeOwnerKeyProvider(migratedEntity._ownerGroup),
 			await sessionKeyResolver.makeInstanceKeyProvider(migratedEntity),
@@ -267,7 +274,7 @@ export class EntityRestClient implements EntityRestInterface {
 
 	async loadMultipleParsedInstances<T extends PersistentEntity>(
 		typeRef: TypeRef<T>,
-		listId: Id | null,
+		listId: Nullable<Id>,
 		elementIds: Array<Id>,
 		ownerEncSessionKeyProvider: Nullable<OwnerEncSessionKeyProvider> = null,
 		opts: EntityRestClientLoadOptions = DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
@@ -317,7 +324,7 @@ export class EntityRestClient implements EntityRestInterface {
 
 	async loadMultiple<T extends PersistentEntity>(
 		typeRef: TypeRef<T>,
-		listId: Id | null,
+		listId: Nullable<Id>,
 		elementIds: Array<Id>,
 		ownerEncSessionKeyProvider: Nullable<OwnerEncSessionKeyProvider> = null,
 		opts: EntityRestClientLoadOptions = DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
@@ -327,14 +334,14 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	private async loadMultipleBlobElements(
-		archiveId: Id | null,
+		archiveId: Nullable<Id>,
 		idsToLoad: string,
 		headers: Dict,
 		path: string,
 		typeRef: TypeRef<any>,
 		opts: EntityRestClientLoadOptions = DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS,
 	): Promise<string> {
-		if (archiveId == null) {
+		if (isNull(archiveId)) {
 			throw new Error("archiveId must be set to load BlobElementTypes")
 		}
 		const doBlobRequest = async (): Promise<any> => {
@@ -397,7 +404,7 @@ export class EntityRestClient implements EntityRestInterface {
 					entityAdapter,
 					ownerKeyProvider ?? this.instancePipeline.cryptoMapper.makeOwnerKeyProvider(entityAdapter._ownerGroup),
 					// if we already have a custom working ownerKeyProvider from EntityRestClientOptions we do not need an instanceKeyProvider
-					ownerKeyProvider == null ? await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter) : null,
+					isNull(ownerKeyProvider) ? await this.sessionKeyResolver().makeInstanceKeyProvider(entityAdapter) : null,
 					ownerEncSessionKeyProvider,
 				)
 			},
@@ -414,31 +421,38 @@ export class EntityRestClient implements EntityRestInterface {
 		instanceKeyProvider: Nullable<InstanceKeyProvider>,
 		ownerEncSessionKeyProvider: Nullable<OwnerEncSessionKeyProvider> = null,
 	): Promise<DecryptedParsedInstance> {
-		let sessionKey: AesKey | null
-		if (isNotNull(ownerEncSessionKeyProvider)) {
-			const { elementId } = expandId(entityAdapter._id)
+		const sessionKeyProvider = lazyMemoized(async (): Promise<AesKey> => {
+			if (isNotNull(ownerEncSessionKeyProvider)) {
+				const { elementId } = expandId(entityAdapter._id)
 
-			const ownerEncSessionKey = await ownerEncSessionKeyProvider(elementId, entityAdapter)
-			const ownerGroup = assertNotNull(entityAdapter._ownerGroup)
+				const ownerEncSessionKey = await ownerEncSessionKeyProvider(elementId, entityAdapter)
+				const ownerGroup = assertNotNull(entityAdapter._ownerGroup)
 
-			sessionKey = await this._crypto.decryptSessionKey(ownerGroup, ownerEncSessionKey)
-		} else {
-			try {
-				sessionKey = serverTypeModel.encrypted
-					? await this.sessionKeyResolver().resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider, entityAdapter)
-					: null
-			} catch (e) {
-				if (e instanceof SessionKeyNotFoundError) {
-					console.log("could not resolve session key", e, e.message, e.stack)
-					sessionKey = null // will result in _errors being set on the instance
-				} else {
+				return await this._crypto.decryptSessionKey(ownerGroup, ownerEncSessionKey)
+			} else {
+				let sessionKey: Nullable<AesKey>
+				try {
+					sessionKey = serverTypeModel.encrypted
+						? await this.sessionKeyResolver().resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider, entityAdapter)
+						: null
+				} catch (e) {
+					if (e instanceof SessionKeyNotFoundError) {
+						console.log("could not resolve session key", e, e.message, e.stack)
+					}
 					throw e
 				}
+
+				if (isNull(sessionKey)) {
+					throw new SessionKeyNotFoundError("session key not found")
+				}
+
+				return sessionKey
 			}
-		}
+		})
+
 		return await this.instancePipeline.cryptoMapper.decryptParsedInstance(
 			entityAdapter.getWrappedEncryptedInstance(),
-			sessionKey,
+			sessionKeyProvider,
 			validateKdfNonceLength(entityAdapter._kdfNonce),
 			ownerKeyProvider,
 			instanceKeyProvider,
@@ -446,11 +460,11 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	async setup<T extends PersistentEntity>(
-		listId: Id | null,
+		listId: Nullable<Id>,
 		instance: T,
 		extraHeaders: Nullable<Dict> = null,
 		options: Nullable<EntityRestClientSetupOptions> = null,
-	): Promise<Id | null> {
+	): Promise<Nullable<Id>> {
 		const typeRef = instance._type
 		const { clientTypeModel, path, headers, queryParams } = await this._validateAndPrepareRestRequest(
 			typeRef,
@@ -502,7 +516,7 @@ export class EntityRestClient implements EntityRestInterface {
 	 * @throws {ConnectionError} If an offline error is encountered during the process.
 	 * @throws {SetupMultipleError} If any other unrecoverable errors occur during setup.
 	 */
-	async setupMultiple<T extends PersistentEntity>(listId: Id | null, instances: Array<T>): Promise<Array<Id>> {
+	async setupMultiple<T extends PersistentEntity>(listId: Nullable<Id>, instances: Array<T>): Promise<Array<Id>> {
 		if (instances.length < 1) {
 			return []
 		}
@@ -533,7 +547,7 @@ export class EntityRestClient implements EntityRestInterface {
 			if (errors.some(isOfflineError)) {
 				throw new ConnectionError("Setup multiple entities failed")
 			}
-			throw new SetupMultipleError<T>("Setup multiple entities failed", errors, failedInstances)
+			throw new SetupMultipleError("Setup multiple entities failed", errors, failedInstances)
 		} else {
 			return createdIds
 		}
@@ -679,7 +693,7 @@ export class EntityRestClient implements EntityRestInterface {
 			if (retryResult.status === "fulfilled") {
 				createdIds.push(...retryResult.value.createdIds)
 
-				if (retryResult.value.errors !== null) {
+				if (isNotNull(retryResult.value.errors)) {
 					errors.push(...retryResult.value.errors)
 					failedInstances.push(...(retryResult.value.failedInstances ?? []))
 				}
@@ -728,7 +742,7 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	private async getSubKeyInfoOnSetup<T extends PersistentEntity>(
-		ownerKey: VersionedKey | null,
+		ownerKey: Nullable<VersionedKey>,
 		instance: T,
 		clientTypeModel: ClientTypeModel,
 	): Promise<Nullable<SubKeyInfo>> {
@@ -736,13 +750,13 @@ export class EntityRestClient implements EntityRestInterface {
 			const sessionKey: Nullable<AesKey> = await this._crypto.setNewOwnerEncSessionKey(clientTypeModel, instance, ownerKey)
 			return makeNullableSubKeyInfoWithSessionKeyCbcThenHmac(sessionKey)
 		} else {
-			if (ownerKey == null) {
-				if (instance._ownerGroup == null) {
+			if (isNull(ownerKey)) {
+				if (isNull(instance._ownerGroup)) {
 					throw new ProgrammingError("This instance has no owner group")
 				}
 				ownerKey = await this._crypto.getCurrentSymGroupKey(instance._ownerGroup)
 			}
-			if (instance._kdfNonce != null) {
+			if (isNotNull(instance._kdfNonce)) {
 				// why do you have a KDF nonce at this point? is the instance a deep copy?
 				console.log(`overwriting KDF nonce previously found on instance of type ${instance._type} with ID ${instance._id}`)
 			}
@@ -766,7 +780,7 @@ export class EntityRestClient implements EntityRestInterface {
 					version: ownerKeyVersion,
 				}
 			} else {
-				if (instance._ownerGroup == null) {
+				if (isNull(instance._ownerGroup)) {
 					throw new ProgrammingError("This instance has no owner group")
 				}
 				ownerKey = await this._crypto.getCurrentSymGroupKey(instance._ownerGroup)
@@ -827,19 +841,19 @@ export class EntityRestClient implements EntityRestInterface {
 
 	async _validateAndPrepareRestRequest(
 		typeRef: TypeRef<any>,
-		listId: Id | null,
-		elementId: Id | null,
+		listId: Nullable<Id>,
+		elementId: Nullable<Id>,
 		queryParams: Nullable<Dict>,
 		extraHeaders: Nullable<Dict>,
-		ownerKeyProvider: OwnerKeyProvider | null,
-		ownerKey: VersionedKey | null,
+		ownerKeyProvider: Nullable<OwnerKeyProvider>,
+		ownerKey: Nullable<VersionedKey>,
 		sessionKey: Nullable<AesKey>,
 	): Promise<PreparedRestRequestParams> {
 		const clientTypeModel = await this.typeModelResolver.resolveClientTypeReference(typeRef)
 
 		ensureIsPersistentType(clientTypeModel)
 
-		if (ownerKeyProvider == null && ownerKey == null && sessionKey == null && !this.authDataProvider.isFullyLoggedIn() && clientTypeModel.encrypted) {
+		if (isNull(ownerKeyProvider) && isNull(ownerKey) && isNull(sessionKey) && !this.authDataProvider.isFullyLoggedIn() && clientTypeModel.encrypted) {
 			// Short-circuit before we do an actual request which we can't decrypt
 			throw new LoginIncompleteError(`Trying to do a network request with encrypted entity but is not fully logged in yet, type: ${clientTypeModel.name}`)
 		}
@@ -895,7 +909,7 @@ export class EntityRestClient implements EntityRestInterface {
 	}
 
 	async ensureKdfNonce(instance: PersistentEntity): Promise<KdfNonce> {
-		if (instance._kdfNonce == null) {
+		if (isNull(instance._kdfNonce)) {
 			const instanceList = instance._id[0]
 			let instanceId: Nullable<Id> = instance._id[1]
 			const clientTypeModel = await this.typeModelResolver.resolveClientTypeReference(instance._type)
@@ -928,7 +942,7 @@ export class EntityRestClient implements EntityRestInterface {
  */
 export async function tryServers<T>(servers: BlobServerUrl[], mapper: Mapper<string, T>, errorMsg: string): Promise<T> {
 	let index = 0
-	let error: Error | null = null
+	let error: Nullable<Error> = null
 	for (const server of servers) {
 		try {
 			return await mapper(server.url, index)

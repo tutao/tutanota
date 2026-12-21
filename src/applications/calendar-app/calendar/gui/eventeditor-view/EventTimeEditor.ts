@@ -1,5 +1,5 @@
 import m, { Component, Vnode } from "mithril"
-import { EnvProvider, TimeFormat } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, TimeFormat } from "@tutao/app-env"
 import { lang, Translation } from "../../../../../ui/utils/LanguageViewModel.js"
 import { CalendarEventWhenModel } from "../eventeditor-model/CalendarEventWhenModel.js"
 import { Switch } from "../../../../../ui/base/Switch.js"
@@ -41,7 +41,7 @@ export class EventTimeEditor implements Component<EventTimeEditorAttrs> {
 			displayEndTimeZone = editModel.getEffectiveEndTimeZone()
 		}
 
-		const appClasses = EnvProvider.get().isApp() ? ["smaller"] : []
+		const appClasses = EnvProviderSingleton.envProvider.isApp() ? ["smaller"] : []
 
 		return m(".flex.col.flex-grow.gap-12", [
 			m(".flex.gap-8.items-center.justify-between", [

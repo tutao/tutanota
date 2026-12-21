@@ -1,4 +1,4 @@
-import { EnvProvider, FeatureType, SessionType } from "@tutao/app-env"
+import { EnvProvider, FeatureType, SessionType, EnvProviderSingleton } from "@tutao/app-env"
 import { assertNotNull, downcast, first, mapAndFilterNull, newPromise, ofClass } from "@tutao/utils"
 import { elementIdPart, elementIdToId, idToElementId, isSameId, isSameSingleId, listIdPart, NULL_ENTITY } from "@tutao/meta"
 import { NotFoundError } from "@tutao/rest-client/error"
@@ -14,6 +14,8 @@ import {
 	AccountingInfoTypeRef,
 	CloseSessionService_POST,
 	Customer,
+	CustomerGroupRoot,
+	CustomerGroupRootTypeRef,
 	CustomerInfo,
 	CustomerInfoTypeRef,
 	CustomerProperties,
@@ -32,7 +34,7 @@ import {
 	WhitelabelConfig,
 	WhitelabelConfigTypeRef,
 } from "@tutao/entities/sys"
-import { AccountType, GroupType, LegacyPlans, PlanType } from "../../../../entities/sys/Utils"
+import { AccountType, AvailablePlanType, GroupType, LegacyPlans, NewBusinessPlans, PlanType } from "../../../../entities/sys/Utils"
 import {
 	createUserSettingsGroupRoot,
 	TutanotaProperties,
@@ -43,6 +45,7 @@ import {
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { OperationType } from "../../../../platform-kit/meta/EntityConstants"
+import { HttpUtils } from "@tutao/http-client"
 
 EnvProvider.assertMainOrNode()
 
@@ -63,6 +66,7 @@ export class UserController {
 		private readonly entityClient: EntityClient,
 		private readonly serviceExecutor: IServiceExecutor,
 		private customer: Customer | null,
+		private customerGroupRoot: CustomerGroupRoot | null,
 	) {
 		this.planConfig = null
 	}
@@ -130,6 +134,10 @@ export class UserController {
 		return this.customer
 	}
 
+	getCustomerGroupRoot(): CustomerGroupRoot | null {
+		return this.customerGroupRoot
+	}
+
 	async loadCustomerInfo(): Promise<CustomerInfo> {
 		const customer = await this.reloadCustomer()
 		return await this.entityClient.load(CustomerInfoTypeRef, customer.customerInfo)
@@ -150,7 +158,7 @@ export class UserController {
 			const planServiceGetOut = await this.serviceExecutor.execute(PlanService_GET, NULL_ENTITY, null)
 			this.planConfig = planServiceGetOut.config
 		}
-		return downcast(this.planConfig)
+		return assertNotNull(this.planConfig)
 	}
 
 	isLegacyPlan(type: PlanType): boolean {
@@ -160,6 +168,11 @@ export class UserController {
 	async isNewPaidPlan(): Promise<boolean> {
 		const type = await this.getPlanType()
 		return !this.isLegacyPlan(type) && type !== PlanType.Free
+	}
+
+	async isNewPaidBusinessPlan(): Promise<boolean> {
+		const type = await this.getPlanType()
+		return !this.isLegacyPlan(type) && NewBusinessPlans.includes(downcast<AvailablePlanType>(type))
 	}
 
 	async useLegacyBookingItem(): Promise<boolean> {
@@ -255,6 +268,10 @@ export class UserController {
 			} else if (isUpdateForTypeRef(CustomerTypeRef, update)) {
 				// offline cache might still be outdated, so we're playing it safe with WriteOnly
 				this.customer = await this.reloadCustomer(CacheMode.WriteOnly).catch(() => this.customer)
+			} else if (isUpdateForTypeRef(CustomerGroupRootTypeRef, update)) {
+				this.customerGroupRoot = await this.entityClient.load(CustomerGroupRootTypeRef, idToElementId(update.instanceId))
+			} else if (isUpdateForTypeRef(AccountingInfoTypeRef, update)) {
+				this.planConfig = null
 			}
 		}
 	}
@@ -303,7 +320,9 @@ export class UserController {
 				}
 			} else {
 				// Fall back to sync XHR if Beacon API is not available (which it should be everywhere by now but maybe it is suppressed somehow)
-				const apiUrl = new URL(EnvProvider.get().rewriteSchemeForIos(locator.domainConfigProvider().getCurrentDomainConfig().apiUrl))
+				const apiUrl = new URL(
+					HttpUtils.rewriteSchemeForIos(locator.domainConfigProvider().getCurrentDomainConfig().apiUrl, EnvProviderSingleton.envProvider.isIOSApp()),
+				)
 				apiUrl.pathname += `/rest/sys/session/${listIdPart(this.sessionId)}/${elementIdPart(this.sessionId)}`
 				const xhr = new XMLHttpRequest()
 				xhr.open("DELETE", apiUrl, false) // sync requests increase reliability when invoked in onunload
@@ -338,7 +357,7 @@ export class UserController {
 
 	async isWhitelabelAccount(): Promise<boolean> {
 		// isTutanotaDomain always returns true on desktop
-		if (!EnvProvider.get().isDesktop()) {
+		if (!EnvProviderSingleton.envProvider.isDesktop()) {
 			return !!getWhitelabelCustomizations(window)
 		}
 
@@ -420,6 +439,17 @@ export async function initUserController({
 		// External users is not allowed to load Customer
 		isInternalUser(user) ? entityClient.load(CustomerTypeRef, idToElementId(assertNotNull(user.customer))) : null,
 	])
+	let customerGroupRoot: CustomerGroupRoot | null = null
+	if (customer !== null) {
+		try {
+			customerGroupRoot = await entityClient.load(CustomerGroupRootTypeRef, idToElementId(assertNotNull(customer._ownerGroup)))
+		} catch (e) {
+			if (!(e instanceof NotFoundError)) {
+				throw e
+			}
+		}
+	}
+
 	return new UserController(
 		user,
 		userGroupInfo,
@@ -432,5 +462,6 @@ export async function initUserController({
 		entityClient,
 		locator.serviceExecutor,
 		customer,
+		customerGroupRoot,
 	)
 }

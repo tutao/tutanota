@@ -6,7 +6,7 @@ import { convertKeyVersionToCustomId, FormerKeyResolver } from "../../../../../s
 import { matchers, object, verify, when } from "testdouble"
 import { GroupInfo, GroupInfoTypeRef, InstanceKey, InstanceKeysRefTypeRef, InstanceKeyTypeRef, Permission, PermissionTypeRef } from "@tutao/entities/sys"
 import { clientInitializedTypeModelResolver, createTestEntity, instancePipelineFromTypeModelResolver } from "../../../TestUtils"
-import { assertNotNull, KeyVersion } from "../../../../../src/platform-kit/utils"
+import { assertNotNull } from "../../../../../src/platform-kit/utils"
 import { AssociationTypeEnum, CardinalityEnum, ModelAssociation } from "../../../../../src/platform-kit/meta"
 import {
 	AeadFacade,
@@ -18,6 +18,7 @@ import {
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
 	SymmetricKeyDeriver,
+	KeyVersion,
 	VersionedAes256Key,
 } from "../../../../../src/platform-kit/crypto"
 import o, { assertThrows } from "@tutao/otest"

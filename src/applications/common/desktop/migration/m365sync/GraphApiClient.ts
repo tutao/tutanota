@@ -94,6 +94,7 @@ export class GraphApiClient implements GraphMailApi {
 	constructor(
 		private readonly mailAddress: string,
 		private readonly accessToken: string,
+		numberOfConcurrentConnections: number,
 		private readonly fetchFunction: typeof fetch = fetch,
 		private readonly pacer: ApiClientRequestPacer = new ApiClientRequestPacer(
 			(ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -101,6 +102,7 @@ export class GraphApiClient implements GraphMailApi {
 			isRetryableGraphApiError,
 			GRAPH_API_MAX_QUOTA_UNITS_PER_SECOND,
 			GRAPH_API_MIN_QUOTA_UNITS_PER_SECOND,
+			numberOfConcurrentConnections,
 		),
 	) {}
 

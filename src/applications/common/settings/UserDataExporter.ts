@@ -8,6 +8,7 @@ import { CancelledError } from "../../../platform-kit/app-env"
 import { CounterType } from "../../../entities/monitor/Utils"
 import { createDataFile } from "../api/worker/utils/DataFile"
 import { elementIdToId, idToElementId, isSameId } from "@tutao/meta"
+import { TsIterable } from "@tutao/lang-api"
 
 const GROUP_DOWNLOAD_SIZE = 50
 
@@ -64,7 +65,7 @@ export async function loadUserExportData(
 	let completed = 0
 	onProgress?.(completed, total)
 
-	const downloaded = await promiseMap(splitInChunks(GROUP_DOWNLOAD_SIZE, groupsAdministeredByUser), async (infos) => {
+	const downloaded = await promiseMap(TsIterable.fromArray(splitInChunks(GROUP_DOWNLOAD_SIZE, groupsAdministeredByUser)), async (infos) => {
 		if (isCancelled) {
 			throw new CancelledError("user export cancelled by user")
 		}

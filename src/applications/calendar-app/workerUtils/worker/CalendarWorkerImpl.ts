@@ -8,10 +8,10 @@ import type { NativeInterface } from "../../../../app-kit/native-bridge/common/N
 import { WebWorkerTransport } from "../../../../app-kit/native-bridge/common/threading/WebTransport.js"
 import { CommonWorkerInterface, MainInterface } from "../../../common/api/worker/workerInterfaces.js"
 import { CryptoError } from "../../../../platform-kit/crypto/error"
-import { errorToObj } from "../../../../platform-kit/utils"
 import { objToError } from "../../../common/api/common/utils/ErrorUtils"
 import { BrowserData } from "../../../../platform-kit/app-env/boot/ClientConstants"
 import { NamedClientModel } from "@tutao/instance-pipeline"
+import { errorToObj } from "../../../../app-kit/native-bridge/shared/ErrorUtils"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -32,7 +32,7 @@ export class CalendarWorkerImpl implements NativeInterface {
 
 		// only register oncaught error handler if we are in the *real* worker scope
 		// Otherwise uncaught error handler might end up in an infinite loop for test cases.
-		if (workerScope && !EnvProvider.get().isMainOrNode()) {
+		if (workerScope && !EnvProvider.isMainOrNode()) {
 			workerScope.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
 				this.sendError(event.reason)
 			})

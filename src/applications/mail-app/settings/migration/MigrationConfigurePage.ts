@@ -10,7 +10,7 @@ import { createManageLabelServiceLabelData, MailSet, MailSetTypeRef } from "@tut
 import { mailLocator } from "../../mailLocator"
 import { assertNotNull, promiseMap } from "@tutao/utils"
 import { isValidCSSHexColor } from "../../../../ui/base/Color"
-import { TitleSection } from "../../../../ui/TitleSection"
+import { TitledCard } from "../../../../ui/TitledCard"
 import { px, size } from "../../../../ui/size"
 import { Switch } from "../../../../ui/base/Switch"
 import { IconButton } from "../../../../ui/base/IconButton"
@@ -26,10 +26,10 @@ import { MailSetKind } from "../../../../entities/tutanota/Utils"
 import { elementIdPart, elementIdToId, GENERATED_MIN_ID, getElementId } from "@tutao/meta"
 import { showEditFolderDialog } from "../../mail/view/EditFolderDialog"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { getTranslationForMigrationProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { Checkbox } from "../../../../ui/base/Checkbox"
-import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { FolderSystem } from "../../../common/api/common/mail/FolderSystem"
 import { locator } from "../../../common/api/main/CommonLocator"
 import { HoverInfo } from "../../../../ui/base/HoverInfo"
@@ -52,7 +52,7 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 	async oninit(vnode: Vnode<WizardPageAttrs<MigrationData>>) {
 		const migrationData = vnode.attrs.data
 		const businessUse = locator.logins.getUserController().getCustomer()?.businessUse ?? false
-		this.isGmail = migrationData.provider === MailboxMigrationProvider.Gmail
+		this.isGmail = migrationData.provider === MigrationProvider.Gmail
 		this.titleSectionParams.subTitle = lang.getTranslation("migrationConfigLoading_msg", {
 			"{provider}": lang.getTranslationText(getTranslationForMigrationProvider(vnode.attrs.data.provider, businessUse, migrationData.isExchange)),
 		}).text
@@ -87,7 +87,7 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 		m.redraw()
 	}
 
-	private updateMigrationCredentials(migrationData: MigrationData, migrationCredentials: MigrationCredentials) {
+	private updateMigrationCredentials(migrationData: MigrationData, migrationCredentials: MigrationCredential) {
 		migrationData.imapHost = migrationCredentials.host
 		migrationData.imapPort = migrationCredentials.port
 		migrationData.username = migrationCredentials.username
@@ -98,7 +98,7 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 	}
 
 	private getMigrationCredentials(migrationData: MigrationData) {
-		const migrationCredentials: MigrationCredentials = {
+		const migrationCredentials: MigrationCredential = {
 			host: migrationData.imapHost,
 			port: migrationData.imapPort,
 			username: migrationData.username,
@@ -119,10 +119,10 @@ class MigrationConfigurePage implements WizardPageN<MigrationData> {
 		return m(".mt-24", { style: { maxHeight: "65vh" } }, [
 			m(
 				".mt-16",
-				m(TitleSection, {
+				m(TitledCard, {
 					...this.titleSectionParams,
 					title: "",
-					style: {
+					contentStyle: {
 						borderRadius: px(size.radius_16),
 					},
 				}),

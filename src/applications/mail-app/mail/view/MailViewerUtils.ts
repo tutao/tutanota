@@ -1,4 +1,3 @@
-import { EnvProvider } from "../../../../platform-kit/app-env"
 import { assertNotNull, groupByAndMap, isEmpty, isNotNull, neverNull, promiseMap } from "../../../../platform-kit/utils"
 import { InfoLink, lang, MaybeTranslation, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { Dialog, DialogType } from "../../../../ui/base/Dialog"
@@ -9,16 +8,16 @@ import { checkApprovalStatus } from "../../../common/misc/LoginUtils.js"
 import { locator } from "../../../common/api/main/CommonLocator.js"
 import { UserError } from "../../../common/api/main/UserError.js"
 import { showUserError } from "../../../common/misc/ErrorHandlerImpl.js"
-import { ContentBlockingStatus, MailViewerViewModel, UnsubscribeAction, UnsubscribeType } from "./MailViewerViewModel.js"
+import { MailViewerViewModel, UnsubscribeAction, UnsubscribeType } from "./MailViewerViewModel.js"
 import { DropdownButtonAttrs } from "../../../../ui/base/Dropdown.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog.js"
-import { LockedError, NotFoundError } from "../../../../platform-kit/rest-client/error"
+import { LockedError, NotFoundError } from "@tutao/http-client/error"
 import { ExternalLink } from "../../../../ui/base/ExternalLink.js"
 import { SourceCodeViewer } from "./SourceCodeViewer.js"
 import { getMailAddressDisplayText, hasValidEncryptionAuthForTeamOrSystemMail } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { mailLocator } from "../../mailLocator.js"
-import { elementIdPart, listIdPart } from "../../../../platform-kit/meta"
+import { elementIdPart, listIdPart } from "@tutao/meta"
 import { getDisplayedSender } from "../../../common/api/common/CommonMailUtils.js"
 import { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade.js"
 import { ConversationEntry, ConversationEntryTypeRef, Mail, MailDetails, MailTypeRef } from "@tutao/entities/tutanota"
@@ -42,6 +41,8 @@ import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { $Promisable } from "../../workerUtils/index/IndexerPromiseUtils"
 import { PosRect } from "../../../../ui/utils/PosRect"
 import { ClickHandler } from "../../../../ui/base/GuiUtils"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 // These are actions that generally show in the main toolbar for an email
 export type MailViewerToolbarActions = {
@@ -120,10 +121,8 @@ export async function showHeaderDialog(headersPromise: Promise<string | null>) {
 
 export async function loadMailDetails(mailFacade: MailFacade, mail: Mail): Promise<MailDetails> {
 	if (isDraft(mail)) {
-		const detailsDraftId = assertNotNull(mail.mailDetailsDraft)
 		return mailFacade.loadMailDetailsDraft(mail)
 	} else {
-		const mailDetailsId = neverNull(mail.mailDetails)
 		return mailFacade.loadMailDetailsBlob(mail)
 	}
 }
@@ -587,7 +586,7 @@ async function showUnsubscribeDialog(nextUnsubscribeActions: Array<UnsubscribeAc
 				"p.m-0.mt-8",
 				nextUnsubscribeAction.type !== UnsubscribeType.HTTP_POST_UNSUBSCRIBE
 					? nextUnsubscribeAction.requestUrl
-					: EnvProvider.get().isBrowser()
+					: EnvProviderSingleton.envProvider.isBrowser()
 						? lang.get("unsubscribeHttpPostInfoWeb_msg")
 						: lang.get("unsubscribeHttpPostInfoApp_msg"),
 			),
@@ -626,7 +625,7 @@ async function showUnsubscribeDialog(nextUnsubscribeActions: Array<UnsubscribeAc
 											newMailDialog.show()
 										}
 									} else if (nextUnsubscribeAction?.type === UnsubscribeType.HTTP_GET_UNSUBSCRIBE) {
-										if (EnvProvider.get().isApp()) {
+										if (EnvProviderSingleton.envProvider.isApp()) {
 											mailLocator.systemFacade.openLink(nextUnsubscribeAction.requestUrl)
 										} else {
 											open(nextUnsubscribeAction.requestUrl)
@@ -797,11 +796,11 @@ export function getMailFilterForType(filter: MailFilterType): ListFilter<Mail> {
 }
 
 export function canDoDragAndDropExport(): boolean {
-	return EnvProvider.get().isDesktop()
+	return EnvProviderSingleton.envProvider.isDesktop()
 }
 
 export function getPrintMailAction(): (() => void) | undefined {
-	if (EnvProvider.get().isApp()) {
+	if (EnvProviderSingleton.envProvider.isApp()) {
 		return () => locator.systemFacade.print()
 	} else if (typeof window.print === "function") {
 		return () => window.print()

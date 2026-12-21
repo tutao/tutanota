@@ -11,11 +11,11 @@ import {
 	EncryptedRsaKeyPairs,
 	EncryptedRsaX25519KeyPairs,
 	isRsaOrRsaX25519KeyPair,
-	KeyEncryption,
-	SessionKeyDecryptor,
+	KeyVersion,
+	Versioned,
 	VersionedKey,
 } from "@tutao/crypto"
-import { assertNotNull, downcast, isNotNull, KeyVersion, lazyAsync, Nullable, promiseMap, Versioned } from "@tutao/utils"
+import { assertNotNull, downcast, isNotNull, lazyAsync, Nullable, promiseMap } from "@tutao/utils"
 import { UserFacade } from "../facades/UserFacade.js"
 import { NotFoundError } from "@tutao/rest-client/error"
 import { elementIdToId, Entity, getElementId, idToElementId, isSameSingleId } from "../../meta"
@@ -24,11 +24,12 @@ import { CryptoError } from "@tutao/crypto/error"
 import { SymmetricGroupKeyLoader } from "@tutao/instance-pipeline"
 import { createKeyPair, Group, GroupKey, GroupKeyTypeRef, GroupTypeRef, KeyPair } from "@tutao/entities/sys"
 import { GroupType } from "../../../entities/sys/Utils"
-import { ProgrammingError } from "@tutao/app-env"
 import { CacheManager } from "./persistence/CacheManager"
-import { TypeId } from "../../meta/EntityConstants"
+import { TypeId } from "@tutao/meta"
 import { convertCustomIdToKeyVersion, convertKeyVersionToCustomId, FormerKeyResolver } from "./FormerKeyResolver"
 import { ServiceEncryptionParams } from "../../instance-pipeline/RestClientOptions"
+import { isNull, ProgrammingError } from "@tutao/lang-api"
+import { ServiceEncryptionParamProvider } from "./ServiceEncryptionParamProvider"
 
 export type ExternalGroupKeys = { currentExternalUserGroupKey: VersionedKey; currentExternalMailGroupKey: VersionedKey }
 
@@ -44,7 +45,7 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 		private readonly cacheManagementFacade: lazyAsync<CacheManager>,
 		private readonly cryptoWrapper: CryptoWrapper,
 		private readonly formerKeyResolver: FormerKeyResolver,
-		private readonly keyEncryption: KeyEncryption,
+		private readonly serviceEncryptionParamProvider: ServiceEncryptionParamProvider,
 	) {}
 
 	/**
@@ -116,7 +117,7 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 
 	async loadCurrentKeyPair(groupId: Id, currentGroupKey: Nullable<VersionedKey> = null): Promise<Versioned<AsymmetricKeyPair>> {
 		let group = await this.entityClient.load(GroupTypeRef, idToElementId(groupId))
-		if (currentGroupKey == null) {
+		if (isNull(currentGroupKey)) {
 			currentGroupKey = await this.getCurrentSymGroupKey(groupId)
 		}
 		if (cryptoUtils.parseKeyVersion(group.groupKeyVersion) !== currentGroupKey.version) {
@@ -138,7 +139,7 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 
 	private async loadKeyPairImpl(group: Group, requestedVersion: KeyVersion, currentGroupKey: VersionedKey, forTypeId: TypeId): Promise<AsymmetricKeyPair> {
 		const keyPairGroupId = elementIdToId(group._id)
-		let keyPair: KeyPair | null
+		let keyPair: Nullable<KeyPair>
 		let symGroupKey: VersionedKey
 		console.log(
 			`KeyLoaderFacade - loadKeyPairImpl for group:${group._id}. group.groupKeyVersion:${group.groupKeyVersion}, requestedVersion: ${requestedVersion}, currentGroupKey.version:${currentGroupKey.version}, forTypeId:${forTypeId}`,
@@ -173,15 +174,15 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 	}
 
 	async decryptPrivateIdentityKey(group: Group): Promise<Versioned<Ed25519PrivateKey>> {
-		if (group.identityKeyPair == null) {
+		if (isNull(group.identityKeyPair)) {
 			throw new Error(`Group ${group._id} does not have identity key pair`)
 		}
 		let encryptingGroupId: Id
 		if (group.type === GroupType.User) {
 			encryptingGroupId = elementIdToId(group._id)
-		} else if (group.type === GroupType.Mail && group.user == null) {
+		} else if (group.type === GroupType.Mail && isNull(group.user)) {
 			//shared mail group
-			if (group.admin == null) {
+			if (isNull(group.admin)) {
 				throw new Error("Admin group not set on shared mail group")
 			}
 			encryptingGroupId = group.admin
@@ -232,8 +233,8 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 		}
 	}
 
-	private validateAndDecryptKeyPair(keyPair: KeyPair | null, groupId: Id, groupKey: VersionedKey): AsymmetricKeyPair {
-		if (keyPair == null) {
+	private validateAndDecryptKeyPair(keyPair: Nullable<KeyPair>, groupId: Id, groupKey: VersionedKey): AsymmetricKeyPair {
+		if (isNull(keyPair)) {
 			throw new NotFoundError(`no key pair on group ${groupId}`)
 		}
 		// this cast is acceptable as those are the constraints we have on KeyPair. we just cannot know which one we have statically
@@ -289,41 +290,31 @@ export class KeyLoaderFacade implements SymmetricGroupKeyLoader {
 			object: await this.loadSymGroupKey(ownerGroup, ownerKeyVersion),
 			version: ownerKeyVersion,
 		}
-
-		let currentOwnerKey: Nullable<VersionedKey> = null
-		if (aeadCipherVersion === AeadCipherVersion.WithInstanceKey) {
-			currentOwnerKey = await this.getCurrentSymGroupKey(ownerGroup)
-		}
-
-		const sessionKeyDecryptor = new SessionKeyDecryptor(ownerKeyToDecryptSessionKey, this.keyEncryption)
-		return { ownerKey: currentOwnerKey, sessionKeyDecryptor, aeadCipherVersion }
+		return this.serviceEncryptionParamProvider.assembleServiceEncryptionParamsForVersionedGroupKey(
+			ownerKeyToDecryptSessionKey,
+			() => this.getCurrentSymGroupKey(ownerGroup),
+			aeadCipherVersion,
+		)
 	}
 
 	public async assembleServiceEncryptionParamsForPost(
 		ownerGroup: string,
 		aeadCipherVersion: AeadCipherVersion = AeadCipherVersion.WithInstanceKey,
 	): Promise<ServiceEncryptionParams> {
-		const ownerKeyToDecryptSessionKey = await this.getCurrentSymGroupKey(ownerGroup)
-
-		let currentOwnerKey: Nullable<VersionedKey> = null
-		if (aeadCipherVersion === AeadCipherVersion.WithInstanceKey) {
-			currentOwnerKey = ownerKeyToDecryptSessionKey
-		}
-
-		const sessionKeyDecryptor = new SessionKeyDecryptor(ownerKeyToDecryptSessionKey, this.keyEncryption)
-		return { ownerKey: currentOwnerKey, sessionKeyDecryptor, aeadCipherVersion }
+		const currentKey = await this.getCurrentSymGroupKey(ownerGroup)
+		return this.serviceEncryptionParamProvider.assembleServiceEncryptionParamsForCurrentGroupKey(currentKey, aeadCipherVersion)
 	}
 }
 
 export function toEncryptedKeyPairs(keyPair: KeyPair): EncryptedKeyPairs {
-	if (keyPair.pubRsaKey != null) {
-		if (keyPair.pubEccKey != null && keyPair.symEncPrivEccKey != null && keyPair.symEncPrivRsaKey != null) {
+	if (isNotNull(keyPair.pubRsaKey)) {
+		if (isNotNull(keyPair.pubEccKey) && isNotNull(keyPair.symEncPrivEccKey) && isNotNull(keyPair.symEncPrivRsaKey)) {
 			return new EncryptedRsaX25519KeyPairs(keyPair.pubEccKey, keyPair.pubRsaKey, keyPair.symEncPrivEccKey, keyPair.symEncPrivRsaKey, keyPair.signature)
-		} else if (keyPair.symEncPrivRsaKey != null) {
+		} else if (isNotNull(keyPair.symEncPrivRsaKey)) {
 			return new EncryptedRsaKeyPairs(keyPair.pubRsaKey, keyPair.symEncPrivRsaKey, keyPair.signature)
 		}
 	}
-	if (keyPair.pubKyberKey != null && keyPair.symEncPrivKyberKey != null && keyPair.pubEccKey != null && keyPair.symEncPrivEccKey != null) {
+	if (isNotNull(keyPair.pubKyberKey) && isNotNull(keyPair.symEncPrivKyberKey) && isNotNull(keyPair.pubEccKey) && isNotNull(keyPair.symEncPrivEccKey)) {
 		return new EncryptedPqKeyPairs(keyPair.pubEccKey, keyPair.pubKyberKey, keyPair.symEncPrivEccKey, keyPair.symEncPrivKyberKey, keyPair.signature)
 	}
 	throw new CryptoError("Invalid key pair")
@@ -369,11 +360,11 @@ export function toKeyPair(keyPair: EncryptedKeyPairs): KeyPair {
 
 export function isEncryptedPqKeyPairs(keyPair: KeyPair): boolean {
 	return (
-		keyPair.pubEccKey != null &&
-		keyPair.pubKyberKey != null &&
-		keyPair.symEncPrivEccKey != null &&
-		keyPair.symEncPrivKyberKey != null &&
-		keyPair.pubRsaKey == null &&
-		keyPair.symEncPrivRsaKey == null
+		isNotNull(keyPair.pubEccKey) &&
+		isNotNull(keyPair.pubKyberKey) &&
+		isNotNull(keyPair.symEncPrivEccKey) &&
+		isNotNull(keyPair.symEncPrivKyberKey) &&
+		isNull(keyPair.pubRsaKey) &&
+		isNull(keyPair.symEncPrivRsaKey)
 	)
 }

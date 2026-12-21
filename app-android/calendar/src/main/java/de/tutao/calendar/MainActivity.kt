@@ -52,8 +52,8 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import de.tutao.calendar.alarms.CalendarAppAlarmIntentFactory
 import de.tutao.calendar.push.AndroidNativePushFacade
-import de.tutao.calendar.push.CalendarLocalNotificationsFacade
 import de.tutao.calendar.push.CalendarAppPushNotificationService
+import de.tutao.calendar.push.CalendarLocalNotificationsFacade
 import de.tutao.calendar.webauthn.AndroidWebauthnFacade
 import de.tutao.calendar.widget.WidgetRefresher
 import de.tutao.tutashared.ActivityResult
@@ -85,6 +85,7 @@ import de.tutao.tutashared.ipc.MobileFacadeSendDispatcher
 import de.tutao.tutashared.ipc.SqlCipherFacade
 import de.tutao.tutashared.offline.AndroidSqlCipherFacade
 import de.tutao.tutashared.push.SseStorage
+import de.tutao.tutashared.requestLocalNetworkPermissionOnDebugBuilds
 import de.tutao.tutashared.toDp
 import de.tutao.tutashared.toPx
 import kotlinx.coroutines.Dispatchers
@@ -406,6 +407,8 @@ class MainActivity : AppCompatActivity(), ActivityUtils {
 		}
 
 		lifecycleScope.launch {
+			requestLocalNetworkPermissionOnDebugBuilds(this@MainActivity)
+
 			val queryParameters = mutableMapOf<String, String>()
 			// If opened from notifications, tell Web app to not login automatically, we will pass
 			// mailbox later when loaded (in handleIntent())

@@ -1,4 +1,4 @@
-import { AppType, Const, EnvProvider, FeatureType, Mode, ProgrammingError } from "@tutao/app-env"
+import { AppType, EnvProvider, EnvProviderSingleton, FeatureType, Mode, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { EventController } from "../common/api/main/EventController.js"
 import { type MailboxDetail, MailboxModel } from "../common/mailFunctionality/MailboxModel.js"
 import { ContactModel } from "../common/contactsFunctionality/ContactModel.js"
@@ -80,7 +80,7 @@ import { CredentialRemovalHandler } from "../common/login/CredentialRemovalHandl
 import { LoginViewModel } from "../common/login/LoginViewModel.js"
 import { EntropyCollector } from "../common/api/main/EntropyCollector.js"
 import { notifications } from "../../ui/Notifications.js"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacade, WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { BrowserWebauthn } from "../common/misc/2fa/webauthn/BrowserWebauthn.js"
 import { FileControllerBrowser } from "../common/file/FileControllerBrowser.js"
 import { FileControllerNative } from "../common/file/FileControllerNative.js"
@@ -128,6 +128,7 @@ import { CalendarSearchViewModel } from "./calendar/search/view/CalendarSearchVi
 import { CalendarSearchModel } from "./search/model/CalendarSearchModel"
 import { PluginManager } from "../../plugin-kit/plugin-manager/PluginManager"
 import { PluginConfigurationProvider } from "../common/plugin/PluginConfigurationProvider"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -331,7 +332,8 @@ class CalendarLocator implements CommonLocator {
 					return false
 				},
 				this.syncTracker,
-				null,
+				/*undoModel=*/ null,
+				/*driveModel=*/ null,
 			)
 	}
 
@@ -379,7 +381,7 @@ class CalendarLocator implements CommonLocator {
 	}
 
 	private async contactSuggestionProvider(): Promise<ContactSuggestionProvider> {
-		if (EnvProvider.get().isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			const { MobileContactSuggestionProvider } = await import("../common/native/MobileContactSuggestionProvider.js")
 			return new MobileContactSuggestionProvider(this.mobileContactsFacade)
 		} else {
@@ -510,7 +512,7 @@ class CalendarLocator implements CommonLocator {
 
 	async credentialsRemovalHandler(): Promise<CredentialRemovalHandler> {
 		const { NoopCredentialRemovalHandler, AppsCredentialRemovalHandler } = await import("../common/login/CredentialRemovalHandler.js")
-		return EnvProvider.get().isBrowser()
+		return EnvProviderSingleton.envProvider.isBrowser()
 			? new NoopCredentialRemovalHandler()
 			: new AppsCredentialRemovalHandler(this.pushService, this.configFacade, async () => {
 					// nothing needs to be specifically done for the calendar app right now.
@@ -522,11 +524,11 @@ class CalendarLocator implements CommonLocator {
 		const { LoginViewModel } = await import("../common/login/LoginViewModel.js")
 		const credentialsRemovalHandler = await calendarLocator.credentialsRemovalHandler()
 		const { MobileAppLock, NoOpAppLock } = await import("../common/login/AppLock.js")
-		const appLock = EnvProvider.get().isApp()
+		const appLock = EnvProviderSingleton.envProvider.isApp()
 			? new MobileAppLock(assertNotNull(this.nativeInterfaces).mobileSystemFacade, assertNotNull(this.nativeInterfaces).nativeCredentialsFacade)
 			: new NoOpAppLock()
 		return () => {
-			const domainConfig = EnvProvider.get().isBrowser()
+			const domainConfig = EnvProviderSingleton.envProvider.isBrowser()
 				? calendarLocator.domainConfigProvider().getDomainConfigForHostname(location.hostname, location.protocol, location.port)
 				: // in this case, we know that we have a staticUrl set that we need to use
 					calendarLocator.domainConfigProvider().getCurrentDomainConfig()
@@ -538,7 +540,7 @@ class CalendarLocator implements CommonLocator {
 				deviceConfig,
 				domainConfig,
 				credentialsRemovalHandler,
-				EnvProvider.get().isBrowser() ? null : this.pushService,
+				EnvProviderSingleton.envProvider.isBrowser() ? null : this.pushService,
 				appLock,
 			)
 		}
@@ -680,12 +682,12 @@ class CalendarLocator implements CommonLocator {
 
 		const pluginConfigurationProvider = new PluginConfigurationProvider(this.entityClient, this.logins)
 		this.logins.addPostLoginAction(async () => pluginConfigurationProvider)
-		this.pluginManager = new PluginManager(pluginConfigurationProvider, new DialogProvider())
+		this.pluginManager = new PluginManager(EnvProviderSingleton.envProvider, pluginConfigurationProvider, new DialogProvider())
 		this.eventController.addEntityUpdatesListener(this.pluginManager.entityUpdatesListener)
 		pluginConfigurationProvider.setPluginManager(this.pluginManager)
 
-		this.Const = Const
-		if (!EnvProvider.get().isBrowser()) {
+		this.Const = TutanotaConstants.Const
+		if (!EnvProviderSingleton.envProvider.isBrowser()) {
 			const { WebDesktopFacade } = await import("../common/native/WebDesktopFacade")
 			const { WebMobileFacade } = await import("../common/native/WebMobileFacade.js")
 			const { WebCommonNativeFacade } = await import("../common/native/WebCommonNativeFacade.js")
@@ -714,7 +716,7 @@ class CalendarLocator implements CommonLocator {
 					() => this.desktopSettingsFacade,
 				),
 				this.mailboxImporter,
-				new WebInterWindowEventFacade(this.logins, windowFacade, deviceConfig),
+				new WebInterWindowEventFacade(this.logins, WindowFacadeSingleton.windowFacade, deviceConfig),
 				new WebCommonNativeFacade(
 					this.logins,
 					this.mailboxModel,
@@ -736,19 +738,27 @@ class CalendarLocator implements CommonLocator {
 				AppType.Calendar,
 			)
 
-			if (EnvProvider.get().isDesktop() || EnvProvider.get().isAdminClient()) {
+			if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAdminClient()) {
 				const desktopInterfaces = createDesktopInterfaces(this.native)
 				this.searchTextFacade = desktopInterfaces.searchTextFacade
 				this.interWindowEventSender = desktopInterfaces.interWindowEventSender
-				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), this.domainConfigProvider(), EnvProvider.get().isApp())
-				if (EnvProvider.get().isDesktop()) {
+				this.webAuthn = new WebauthnClient(
+					new WebAuthnFacadeSendDispatcher(this.native),
+					this.domainConfigProvider(),
+					EnvProviderSingleton.envProvider.isApp(),
+				)
+				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					this.desktopSettingsFacade = desktopInterfaces.desktopSettingsFacade
 					this.desktopSystemFacade = desktopInterfaces.desktopSystemFacade
 				}
-			} else if (EnvProvider.get().isAndroidApp() || EnvProvider.get().isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isIOSApp()) {
 				const { SystemPermissionHandler } = await import("../common/native/SystemPermissionHandler.js")
 				this.systemPermissionHandler = new SystemPermissionHandler(this.systemFacade)
-				this.webAuthn = new WebauthnClient(new WebAuthnFacadeSendDispatcher(this.native), this.domainConfigProvider(), EnvProvider.get().isApp())
+				this.webAuthn = new WebauthnClient(
+					new WebAuthnFacadeSendDispatcher(this.native),
+					this.domainConfigProvider(),
+					EnvProviderSingleton.envProvider.isApp(),
+				)
 
 				this.systemFacade.storeServerRemoteOrigin(assertNotNull(env.staticUrl)).catch((e) => console.log("Failed to store remote URL: ", e))
 			}
@@ -758,7 +768,7 @@ class CalendarLocator implements CommonLocator {
 			this.webAuthn = new WebauthnClient(
 				new BrowserWebauthn(navigator.credentials, this.domainConfigProvider().getCurrentDomainConfig()),
 				this.domainConfigProvider(),
-				EnvProvider.get().isApp(),
+				EnvProviderSingleton.envProvider.isApp(),
 			)
 		}
 		this.secondFactorHandler = new SecondFactorHandler(
@@ -822,15 +832,22 @@ class CalendarLocator implements CommonLocator {
 			},
 		}
 		const selectedThemeFacade =
-			EnvProvider.get().isApp() || EnvProvider.get().isDesktop()
+			EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 				? new NativeThemeFacade(new LazyLoaded<ThemeFacade>(async () => calendarLocator.themeFacade))
 				: new WebThemeFacade(deviceConfig)
 		const lazySanitizer =
-			env.mode === Mode.Test
+			EnvProviderSingleton.envProvider.getMode() === Mode.Test
 				? () => Promise.resolve(sanitizerStub as HtmlSanitizer)
 				: () => import("../common/misc/HtmlSanitizer").then(({ getHtmlSanitizer }) => getHtmlSanitizer())
 
-		this.themeController = new ThemeController(theme, selectedThemeFacade, lazySanitizer, AppType.Calendar, this.whitelabelThemeGenerator)
+		this.themeController = new ThemeController(
+			theme,
+			selectedThemeFacade,
+			lazySanitizer,
+			AppType.Calendar,
+			this.whitelabelThemeGenerator,
+			ClientDetectorSingleton.clientDetector,
+		)
 
 		// For native targets WebCommonNativeFacade notifies themeController because Android and Desktop do not seem to work reliably via media queries
 		if (selectedThemeFacade instanceof WebThemeFacade) {
@@ -901,9 +918,9 @@ class CalendarLocator implements CommonLocator {
 			this.fileController,
 			this.contactModel,
 			timeZone,
-			!EnvProvider.get().isBrowser() ? this.externalCalendarFacade : null,
+			!EnvProviderSingleton.envProvider.isBrowser() ? this.externalCalendarFacade : null,
 			deviceConfig,
-			!EnvProvider.get().isBrowser() ? this.pushService : null,
+			!EnvProviderSingleton.envProvider.isBrowser() ? this.pushService : null,
 			this.syncTracker,
 			lang,
 		)
@@ -1030,7 +1047,7 @@ class CalendarLocator implements CommonLocator {
 	})
 
 	showSetupWizard = async () => {
-		if (EnvProvider.get().isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			const { showSetupWizard } = await import("../common/native/wizard/SetupWizard.js")
 			return showSetupWizard(
 				this.systemPermissionHandler,
@@ -1047,10 +1064,10 @@ class CalendarLocator implements CommonLocator {
 	}
 
 	async updateClients(): Promise<void> {
-		if (EnvProvider.get().isApp()) {
-			if (EnvProvider.get().isAndroidApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
+			if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 				this.nativeInterfaces?.mobileSystemFacade.openLink("market://details?id=de.tutao.calendar")
-			} else if (EnvProvider.get().isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 				this.nativeInterfaces?.mobileSystemFacade.openLink("itms-apps://itunes.apple.com/app/id6657977811")
 			}
 		}
@@ -1058,9 +1075,9 @@ class CalendarLocator implements CommonLocator {
 
 	readonly credentialFormatMigrator: () => Promise<CredentialFormatMigrator> = lazyMemoized(async () => {
 		const { CredentialFormatMigrator } = await import("../common/misc/credentials/CredentialFormatMigrator.js")
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			return new CredentialFormatMigrator(deviceConfig, this.nativeCredentialsFacade, null)
-		} else if (EnvProvider.get().isApp()) {
+		} else if (EnvProviderSingleton.envProvider.isApp()) {
 			return new CredentialFormatMigrator(deviceConfig, this.nativeCredentialsFacade, this.systemFacade)
 		} else {
 			return new CredentialFormatMigrator(deviceConfig, null, null)
@@ -1079,11 +1096,11 @@ class CalendarLocator implements CommonLocator {
 	 */
 	private async createCredentialsProvider(): Promise<CredentialsProvider> {
 		const { CredentialsProvider } = await import("../common/misc/credentials/CredentialsProvider.js")
-		if (EnvProvider.get().isDesktop() || EnvProvider.get().isApp()) {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp()) {
 			return new CredentialsProvider(
 				this.nativeCredentialsFacade,
 				this.sqlCipherFacade,
-				EnvProvider.get().isDesktop() ? this.interWindowEventSender : null,
+				EnvProviderSingleton.envProvider.isDesktop() ? this.interWindowEventSender : null,
 			)
 		} else {
 			const { WebCredentialsFacade } = await import("../common/misc/credentials/WebCredentialsFacade.js")

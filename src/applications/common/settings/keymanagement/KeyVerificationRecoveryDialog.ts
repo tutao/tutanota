@@ -14,7 +14,7 @@ import { SenderKeyVerificationRecoveryModel } from "../../misc/SenderKeyVerifica
 import { SenderKeyVerificationRecoverySuccessPage } from "./dialogpages/SenderKeyVerificationRecoverySuccessPage"
 import { SenderKeyVerificationRecoveryInfoPage } from "./dialogpages/SenderKeyVerificationRecoveryInfoPage"
 import { MultiRecipientsKeyVerificationRecoveryUserSelectionPage } from "./dialogpages/MultiRecipientsKeyVerificationRecoveryUserSelectionPage"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { px } from "../../../../ui/size"
 
@@ -104,7 +104,7 @@ export async function showMultiRecipientsKeyVerificationRecoveryDialog(recipient
 				},
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 		KEY_VERIFICATION_DIALOG_HEIGHT,
 	)
 		.getDialog()
@@ -180,7 +180,7 @@ export async function showSenderKeyVerificationRecoveryDialog(
 				},
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 		KEY_VERIFICATION_DIALOG_HEIGHT,
 	)
 		.getDialog()

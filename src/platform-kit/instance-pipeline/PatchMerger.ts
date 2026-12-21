@@ -1,39 +1,39 @@
-// read from the offline db according to the list and element id on the entityUpdate
-// decrypt encrypted fields using the OwnerEncSessionKey on the entry from the offline db
-// apply patch operations using a similar logic from the server
-// update the instance in the offline db
-
-import { AssociationReprType, Entity, getAssociationRepresentationType, isSameId, isSameSingleId, isSameTypeRef, PersistentEntity, TypeRef } from "../meta"
-import { ParsedValue } from "./ParsedValue"
-import { assertNotNull, deepEqual, isEmpty, isNotNull, lazy, Nullable } from "@tutao/utils"
 import {
-	DecryptedParsedInstance,
-	DecryptedParsedValue,
-	EncryptedParsedValue,
-	EntityAdapter,
-	InstancePipeline,
-	PatchOperationError,
-} from "@tutao/instance-pipeline"
+	AssociationReprType,
+	Entity,
+	getAssociationRepresentationType,
+	isSameId,
+	isSameSingleId,
+	isSameTypeRef,
+	PersistentEntity,
+	ServerTypeModel,
+	TypeRef,
+} from "@tutao/meta"
+import { ParsedValue } from "./ParsedValue"
+import { assertNotNull, deepEqual, isEmpty, isNotNull, lazy, lazyMemoized, Nullable } from "@tutao/utils"
 import {
 	AesKey,
 	InstanceDecryptor,
 	InstanceKeyProvider,
 	OwnerKeyProvider,
+	SessionKeyProvider,
 	SymmetricCipherFacade,
 	validateKdfNonceLength,
 	VersionedEncryptedKey,
 } from "@tutao/crypto"
-import { CryptoError } from "@tutao/crypto/error"
-import { ServerTypeModel } from "@tutao/meta"
+import { CryptoError, SessionKeyNotFoundError } from "@tutao/crypto/error"
 import { PatchOperationType } from "./PatchGenerator.js"
 import { TypeModelResolver } from "./EntityFunctions"
 import { Patch, UserTypeRef } from "@tutao/entities/sys"
 import { EntityUpdateData } from "./utils/EntityUpdateUtils"
 import { IncomingServerJson } from "./TypeMapper"
-import { EnvProvider } from "@tutao/app-env"
-import { isNull } from "../utils/Utils"
+import { isNull } from "@tutao/lang-api"
 import { AssociationPath, ValuePath } from "./EncryptionContextPath"
 import { InstanceTypeId, makeKeyDerivationContext } from "./InstanceTypeContext"
+import { EntityAdapter } from "./EntityAdapter"
+import { DecryptedParsedInstance, DecryptedParsedValue, EncryptedParsedValue } from "./CryptoMapper"
+import { InstancePipeline } from "./InstancePipeline"
+import { PatchOperationError } from "./PatchOperationError"
 
 export interface OwnerEncSessionKeyProvider {
 	(instanceElementId: Id, entity: Entity): Promise<VersionedEncryptedKey>
@@ -50,9 +50,9 @@ export interface SessionAndInstanceKeyResolver {
 	 */
 	resolveSessionKey(instance: Entity): Promise<Nullable<AesKey>>
 
-	resolveSessionKeyWithOwnerKey(ownerKeyProvider: AesKey | null, migratedEntity: Entity): Promise<Nullable<AesKey>>
+	resolveSessionKeyWithOwnerKey(ownerKeyProvider: Nullable<AesKey>, migratedEntity: Entity): Promise<Nullable<AesKey>>
 
-	resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider: OwnerKeyProvider | null, migratedEntity: Entity): Promise<Nullable<AesKey>>
+	resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider: Nullable<OwnerKeyProvider>, migratedEntity: Entity): Promise<Nullable<AesKey>>
 
 	/**
 	 * Returns the session key for the provided service response:
@@ -61,7 +61,7 @@ export interface SessionAndInstanceKeyResolver {
 	 * @param instance The unencrypted (client-side) or encrypted (server-side) instance
 	 *
 	 */
-	resolveServiceSessionKey(instance: EntityAdapter): Promise<AesKey | null>
+	resolveServiceSessionKey(instance: EntityAdapter): Promise<Nullable<AesKey>>
 
 	/**
 	 * Return an instance key provider if possible and needed for the instance.
@@ -79,7 +79,7 @@ export interface SessionAndInstanceKeyResolver {
  * we should extract the cacheStorage and/or offlineStorage into a separate package and reuse the ` CacheStorage ` interface
  */
 export interface GetOrPutInstance {
-	getParsed(typeRef: TypeRef<Entity>, listId: Id | null, id: Id): Promise<DecryptedParsedInstance | null>
+	getParsed(typeRef: TypeRef<Entity>, listId: Nullable<Id>, id: Id): Promise<Nullable<DecryptedParsedInstance>>
 
 	put(typeRef: TypeRef<Entity>, instance: DecryptedParsedInstance): Promise<void>
 }
@@ -90,7 +90,13 @@ type PathResult = {
 	typeModel: ServerTypeModel
 }
 
+// read from the offline db according to the list and element id on the entityUpdate
+// decrypt encrypted fields using the OwnerEncSessionKey on the entry from the offline db
+// apply patch operations using a similar logic from the server
+// update the instance in the offline db
 export class PatchMerger {
+	private networkDebugging: boolean = false
+
 	constructor(
 		private readonly cacheStorage: GetOrPutInstance,
 		public readonly instancePipeline: InstancePipeline,
@@ -99,19 +105,29 @@ export class PatchMerger {
 		private readonly symmetricCipherFacade: SymmetricCipherFacade,
 	) {}
 
+	public enableNetworkDebugging(): void {
+		this.networkDebugging = true
+	}
+
 	// visible for testing
 	public async getPatchedInstanceParsed(
 		instanceType: TypeRef<Entity>,
 		listId: Nullable<Id>,
 		elementId: Id,
 		patches: Array<Patch>,
-	): Promise<DecryptedParsedInstance | null> {
+	): Promise<Nullable<DecryptedParsedInstance>> {
 		const parsedInstance = await this.cacheStorage.getParsed(instanceType, listId, elementId)
-		if (parsedInstance != null) {
+		if (isNotNull(parsedInstance)) {
 			const typeModel = await this.typeModelResolver.resolveServerTypeReference(instanceType)
 
 			const instance = await this.instancePipeline.modelMapper.mapToInstance(parsedInstance)
-			const sk = await this.sessionKeyResolver().resolveSessionKey(instance)
+			const sessionKeyProvider: SessionKeyProvider = lazyMemoized(async (): Promise<AesKey> => {
+				const sessionKey = await this.sessionKeyResolver().resolveSessionKey(instance)
+				if (isNull(sessionKey)) {
+					throw new SessionKeyNotFoundError("session key not found")
+				}
+				return sessionKey
+			})
 			const ownerGroup = instance._ownerGroup ?? null
 			const kdfNonce = validateKdfNonceLength(instance._kdfNonce ?? null)
 			const instanceTypeId: InstanceTypeId = {
@@ -122,7 +138,13 @@ export class PatchMerger {
 			const ownerKeyProvider = this.instancePipeline.cryptoMapper.makeOwnerKeyProvider(ownerGroup)
 
 			const keyDerivationContext = makeKeyDerivationContext(instanceTypeId)
-			const instanceDecryptor = this.symmetricCipherFacade.getInstanceDecryptor(keyDerivationContext, sk, kdfNonce, ownerKeyProvider, null)
+			const instanceDecryptor = this.symmetricCipherFacade.getInstanceDecryptor(
+				keyDerivationContext,
+				sessionKeyProvider,
+				kdfNonce,
+				ownerKeyProvider,
+				null,
+			)
 			// We need to preserve the order of patches, so no promiseMap here
 			for (const patch of patches) {
 				const appliedSuccessfully = await this.applySinglePatch(parsedInstance, typeModel, patch, instanceDecryptor)
@@ -140,7 +162,7 @@ export class PatchMerger {
 
 		try {
 			const patchAppliedInstance = await this.getPatchedInstanceParsed(typeRef, instanceListId, instanceId, assertNotNull(patches))
-			if (patchAppliedInstance == null || patchAppliedInstance.hasError()) {
+			if (isNull(patchAppliedInstance) || patchAppliedInstance.hasError()) {
 				return null
 			}
 			await this.cacheStorage.put(typeRef, patchAppliedInstance)
@@ -159,8 +181,8 @@ export class PatchMerger {
 	): Promise<boolean> {
 		try {
 			const pathList: Array<string> = patch.attributePath.split("/")
-			const pathResult: PathResult | null = await this.traversePath(parsedInstance, typeModel, pathList)
-			if (pathResult == null) {
+			const pathResult: Nullable<PathResult> = await this.traversePath(parsedInstance, typeModel, pathList)
+			if (isNull(pathResult)) {
 				return false
 			}
 
@@ -203,7 +225,7 @@ export class PatchMerger {
 	}
 
 	private removeNetworkDebuggingSymbolsIfNeeded(path: string): string {
-		if (!EnvProvider.get().networkDebuggingEnabled()) {
+		if (!this.networkDebugging) {
 			return path
 		}
 		return path
@@ -315,7 +337,7 @@ export class PatchMerger {
 		}
 	}
 
-	private async parseValueOnPatch(pathResult: PathResult, value: string | null): Promise<EncryptedParsedValue> {
+	private async parseValueOnPatch(pathResult: PathResult, value: Nullable<string>): Promise<EncryptedParsedValue> {
 		const { typeModel, attributeId } = pathResult
 
 		const isValue = isNotNull(typeModel.values[attributeId])
@@ -393,19 +415,15 @@ export class PatchMerger {
 		}, [])
 	}
 
-	private async traversePath(parsedInstance: DecryptedParsedInstance, serverTypeModel: ServerTypeModel, path: Array<string>): Promise<PathResult | null> {
+	private async traversePath(parsedInstance: DecryptedParsedInstance, serverTypeModel: ServerTypeModel, path: Array<string>): Promise<Nullable<PathResult>> {
 		const pathItem = path.shift() ?? null
 		if (isNull(pathItem)) {
 			throw new PatchOperationError("Invalid attributePath, expected non-empty attributePath")
 		}
 		try {
-			let attributeId: number
+			const attributeId = Number.parseInt(pathItem.split(":")[0])
 			const attributeIdsInServerTypeModel = Object.keys(serverTypeModel.values).concat(Object.keys(serverTypeModel.associations))
-			if (EnvProvider.get().networkDebuggingEnabled()) {
-				attributeId = parseInt(pathItem.split(":")[0])
-			} else {
-				attributeId = parseInt(pathItem)
-			}
+
 			if (!attributeIdsInServerTypeModel.some((attribute) => attribute === attributeId.toString())) {
 				// this would mean server sent an attribute id not in the current activated server schema
 				// this should not happen, and returning null would trigger a reload from the server
@@ -417,7 +435,7 @@ export class PatchMerger {
 					attributeId: attributeId,
 					instanceToChange: parsedInstance,
 					typeModel: serverTypeModel,
-				} as PathResult
+				} satisfies PathResult
 			}
 
 			const modelAssociation = serverTypeModel.associations[attributeId]

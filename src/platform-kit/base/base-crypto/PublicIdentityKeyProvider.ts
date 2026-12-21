@@ -1,7 +1,15 @@
 import { IServiceExecutor } from "../../network/ServiceRequest.js"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
-import { bytesToEd25519PublicKey, cryptoUtils, PublicKeyIdentifier, PublicKeyIdentifierType, SigningKeyPairType, SigningPublicKey } from "@tutao/crypto"
-import { Versioned } from "@tutao/utils"
+import {
+	bytesToEd25519PublicKey,
+	cryptoUtils,
+	PublicKeyIdentifier,
+	PublicKeyIdentifierType,
+	SigningKeyPairType,
+	SigningPublicKey,
+	Versioned,
+} from "@tutao/crypto"
+import { isNotNull, Nullable } from "@tutao/utils"
 import { NotFoundError } from "@tutao/rest-client/error"
 import { EntityClient } from "../../network/EntityClient"
 import { brandKeyMac, KeyAuthenticationFacade, SystemMapKind } from "../../network/KeyAuthenticationFacade"
@@ -45,7 +53,7 @@ export class PublicIdentityKeyProvider {
 	 * @throws CryptoError in case the MAC tag of the public key cannot be verified.
 	 * @return the requested identity key, or null if it is not available.
 	 */
-	async loadPublicIdentityKeyFromGroup(groupId: Id): Promise<Versioned<SigningPublicKey> | null> {
+	async loadPublicIdentityKeyFromGroup(groupId: Id): Promise<Nullable<Versioned<SigningPublicKey>>> {
 		const group = await this.entityClient.load(GroupTypeRef, idToElementId(groupId))
 		const groupIdentityKeyPair = group.identityKeyPair
 
@@ -86,7 +94,7 @@ export class PublicIdentityKeyProvider {
 	 *  Loads the public identity key of the mail address from the trust database (if available) or the IdentityKeyService.
 	 * @param pubKeyIdentifier a mail address
 	 */
-	async loadPublicIdentityKey(pubKeyIdentifier: PublicKeyIdentifier): Promise<TrustDBEntry | null> {
+	async loadPublicIdentityKey(pubKeyIdentifier: PublicKeyIdentifier): Promise<Nullable<TrustDBEntry>> {
 		if (pubKeyIdentifier.identifierType !== PublicKeyIdentifierType.MAIL_ADDRESS) {
 			// users should load their own identity keys by loading the group not by using the identityKeyService
 			// see this.loadPublicIdentityKeyFromGroup
@@ -98,7 +106,7 @@ export class PublicIdentityKeyProvider {
 		}
 		if (await this.identityKeyTrustDatabase.isIdentityKeyTrustDatabaseSupported()) {
 			const trustedIdentity = await this.identityKeyTrustDatabase.getTrustedEntry(pubKeyIdentifier.identifier)
-			if (trustedIdentity != null) {
+			if (isNotNull(trustedIdentity)) {
 				return trustedIdentity
 			}
 		}

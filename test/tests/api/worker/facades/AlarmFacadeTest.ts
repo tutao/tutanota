@@ -8,6 +8,7 @@ import {
 	base64ToKey,
 	KeyEncryption,
 	random,
+	sessionKeyProviderFromAvailableSessionKey,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
 	VersionedKey,
@@ -180,19 +181,12 @@ o.spec("AlarmFacadeTest", function () {
 	})
 
 	o.spec("NetworkDebugging", () => {
-		let previousNetworkDebugging: boolean
-
-		o.beforeEach(async function () {
-			previousNetworkDebugging = env.networkDebugging
-		})
-
-		o.afterEach(() => {
-			env.networkDebugging = previousNetworkDebugging
-		})
-
 		o("scheduleAlarms should receive instance without network debugging info", async () => {
-			env.networkDebugging = true
-			const calendarRef = createTestEntity(CalendarEventRefTypeRef, { elementId: "elementId", listId: "listId" })
+			instancePipeline.enableNetworkDebugging()
+			const calendarRef = createTestEntity(CalendarEventRefTypeRef, {
+				elementId: "elementId",
+				listId: "listId",
+			})
 			const allAlarmEvents: Array<EventWithUserAlarmInfos> = [
 				{
 					event: createTestEntity(CalendarEventTypeRef),
@@ -218,7 +212,10 @@ o.spec("AlarmFacadeTest", function () {
 			const typeModel = await typeModelResolver.resolveServerTypeReference(AlarmNotificationTypeRef)
 			const incoming = IncomingServerJson.expectMultipleInstance(allInstanceSentToFacade, typeModel)
 			// if we were able to decryptAndMap, it already verifies that no field has network debug info,
-			const instanceSentToFacade = await instancePipeline.decryptAndMap<AlarmNotification>(incoming[0], sessionKey)
+			const instanceSentToFacade = await instancePipeline.decryptAndMap<AlarmNotification>(
+				incoming[0],
+				sessionKeyProviderFromAvailableSessionKey(sessionKey),
+			)
 			o(instanceSentToFacade.operation).equals(OperationType.CREATE)
 		})
 	})

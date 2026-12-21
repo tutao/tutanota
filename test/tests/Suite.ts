@@ -158,6 +158,7 @@ import "./mail/ProcessInboxHandlerTest.js"
 import "./mail/KnowledgeBaseSearchFilterTest.js"
 import "./mail/MailModelTest.js"
 import "./mail/MailUtilsSignatureTest.js"
+import "./mail/CompanyEmailSignatureTest.js"
 import "./mail/SendMailModelTest.js"
 import "./mail/TemplateSearchFilterTest.js"
 import "./mail/export/BundlerTest.js"
@@ -264,6 +265,7 @@ import "./utils/LazyLoadedTest.js"
 import "./utils/CsvTest.js"
 import "./utils/TokenizerTest.js"
 import "./utils/FormatUtilsTest.js"
+import "./utils/ParserUtilsTest"
 import "./app-env/TimeConstants.js"
 import "./crypto/InstanceDecryptorTest.js"
 import "./crypto/ParsedCiphertextTest.js"
@@ -285,7 +287,8 @@ import "./drive/DriveUtilsTest.js"
 
 import * as td from "testdouble"
 import { EntropySource } from "../../src/platform-kit/crypto"
-import { EnvProvider } from "../../src/platform-kit/app-env"
+import { EnvProvider, Mode } from "../../src/platform-kit/app-env"
+import { assert } from "../../src/lang-api/common"
 
 export async function run({
 	integration,
@@ -351,6 +354,7 @@ async function setupSuite({ integration }: { integration?: boolean }) {
 		await import("./desktop/credentials/DesktopNativeCredentialsFacadeTest.js")
 		await import("./desktop/credentials/KeychainEncryptionTest.js")
 		await import("./desktop/db/OfflineDbFacadeTest.js")
+		await import("./desktop/db/dbUtilsTest.js")
 		await import("./desktop/export/DesktopExportFacadeTest.js")
 		await import("./desktop/files/DesktopFileFacadeTest.js")
 		await import("./desktop/migration/DesktopMigrationSyncSystemFacadeTest.js")
@@ -390,15 +394,17 @@ async function setupSuite({ integration }: { integration?: boolean }) {
 		ignoreWarnings: true,
 	})
 
-	const originalEnv = structuredClone(env)
 	o.before(async function () {
 		// setup the Entropy for all testcases
 		await random.addEntropy([{ data: 36, entropy: 256, source: EntropySource.Key }])
 	})
 
-	o.afterEach(function () {
+	o.beforeEach(() => {
+		assert(EnvProvider.isTest(), `Expected to be test. Got: ${globalThis.env.mode}`)
+	})
+
+	o.afterEach(() => {
 		td.reset()
-		// Reset env in case any tests have fiddled with it
-		EnvProvider.overrideEnv(originalEnv)
+		Object.assign(globalThis.env, { mode: Mode.Test })
 	})
 }

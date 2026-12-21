@@ -23,10 +23,6 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 					replacementKey: "storage",
 				},
 				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
-				},
-				{
 					label: "pricing.mailAddressAliasesShort_label",
 					icon: Icons.MailOutline,
 					replacementKey: "mailAddressAliases",
@@ -54,10 +50,6 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 					replacementKey: "storage",
 				},
 				{
-					label: "pricing.calendarsPremium_label",
-					icon: Icons.CalendarNumberOutline,
-				},
-				{
 					label: "pricing.mailAddressAliasesShort_label",
 					icon: Icons.MailOutline,
 					replacementKey: "mailAddressAliases",
@@ -70,6 +62,14 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 				{
 					label: "pricing.comparisonSupportPro_msg",
 					icon: Icons.SmileyfaceOutline,
+				},
+				{
+					label: "mailImportSettings_label",
+					icon: Icons.CloudUploadOutline,
+				},
+				{
+					label: "pricing.comparisonDrive_msg",
+					icon: Icons.DriveOutline,
 				},
 			],
 		},
@@ -99,6 +99,7 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 			selectedSubscriptionOptions,
 			showMultiUser,
 			discountDetails,
+			isResubscribe,
 		},
 	}: Vnode<PlanBoxContainerAttrs>): Children {
 		const isYearly = selectedSubscriptionOptions.paymentInterval() === PaymentInterval.Yearly
@@ -138,7 +139,8 @@ export class PersonalPlanContainer implements Component<PlanBoxContainerAttrs> {
 						paymentInterval: selectedSubscriptionOptions.paymentInterval(),
 					}
 					const { referencePriceStr, priceStr } = isApplePrice ? getApplePriceStr(getPriceStrProps) : getPriceStr(getPriceStrProps)
-					const isCurrentPlanAndInterval = currentPlan === planConfig.type && currentPaymentInterval === selectedSubscriptionOptions.paymentInterval()
+					const isCurrentPlanAndInterval =
+						currentPlan === planConfig.type && currentPaymentInterval === selectedSubscriptionOptions.paymentInterval() && !isResubscribe
 
 					return m(PersonalPaidPlanBox, {
 						planConfig: planConfig,

@@ -225,7 +225,7 @@ pub struct Contact {
 	#[serde(rename = "75")]
 	pub role: String,
 	#[serde(rename = "76")]
-	pub oldBirthdayDate: Option<DateTime>,
+	pub oldBirthdayDate: Option<TimestampMillis>,
 	#[serde(rename = "77")]
 	pub comment: String,
 	#[serde(rename = "79")]
@@ -361,7 +361,7 @@ pub struct Mail {
 	#[serde(rename = "105")]
 	pub subject: String,
 	#[serde(rename = "107")]
-	pub receivedDate: DateTime,
+	pub receivedDate: TimestampMillis,
 	#[serde(rename = "108")]
 	pub state: i64,
 	#[serde(rename = "109")]
@@ -377,7 +377,7 @@ pub struct Mail {
 	#[serde(rename = "866")]
 	pub listUnsubscribe: bool,
 	#[serde(rename = "896")]
-	pub movedTime: Option<DateTime>,
+	pub movedTime: Option<TimestampMillis>,
 	#[serde(rename = "1021")]
 	pub phishingStatus: i64,
 	#[serde(rename = "1022")]
@@ -395,7 +395,7 @@ pub struct Mail {
 	#[serde(rename = "1769")]
 	pub processNeeded: bool,
 	#[serde(rename = "1784")]
-	pub sendAt: Option<DateTime>,
+	pub sendAt: Option<TimestampMillis>,
 	#[serde(rename = "1814")]
 	pub serverClassificationData: Option<String>,
 	#[serde(rename = "1839")]
@@ -443,7 +443,7 @@ pub struct MailBox {
 	#[serde(rename = "129")]
 	pub _format: i64,
 	#[serde(rename = "569")]
-	pub lastInfoDate: DateTime,
+	pub lastInfoDate: TimestampMillis,
 	#[serde(rename = "590")]
 	pub _ownerGroup: Option<GeneratedId>,
 	#[serde(rename = "591")]
@@ -743,9 +743,9 @@ pub struct TutanotaProperties {
 	#[serde(rename = "470")]
 	pub defaultUnconfidential: bool,
 	#[serde(rename = "471")]
-	pub customEmailSignature: String,
+	pub customEmailSignatureLegacy: String,
 	#[serde(rename = "472")]
-	pub emailSignatureType: i64,
+	pub emailSignatureTypeForNewMails: i64,
 	#[serde(rename = "568")]
 	pub noAutomaticContacts: bool,
 	#[serde(rename = "597")]
@@ -766,12 +766,22 @@ pub struct TutanotaProperties {
 	#[serde(rename = "1851")]
 	#[serde(with = "serde_bytes")]
 	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2279")]
+	pub emailSignatureTypeForRepliesAndForwards: Option<i64>,
 	#[serde(rename = "221")]
 	pub lastPushedMail: Option<IdTupleGenerated>,
 	#[serde(rename = "222")]
 	pub imapSyncConfig: Vec<ImapSyncConfiguration>,
 	#[serde(rename = "578")]
 	pub inboxRules: Vec<InboxRule>,
+	#[serde(rename = "2280")]
+	pub defaultCustomEmailSignatureForNewMessages: Option<IdTupleGenerated>,
+	#[serde(rename = "2281")]
+	pub defaultCustomEmailSignatureForRepliesAndForwards: Option<IdTupleGenerated>,
+	#[serde(rename = "2282")]
+	pub customEmailSignatures: Option<GeneratedId>,
+	#[serde(rename = "2283")]
+	pub companyEmailSignatureValues: Option<CompanyEmailSignatureValues>,
 
 	#[serde(default)]
 	pub _errors: Errors,
@@ -1342,7 +1352,7 @@ pub struct SendDraftData {
 	#[serde(with = "serde_bytes")]
 	pub sessionEncEncryptionAuthStatus: Option<Vec<u8>>,
 	#[serde(rename = "1809")]
-	pub sendAt: Option<DateTime>,
+	pub sendAt: Option<TimestampMillis>,
 	#[serde(rename = "1822")]
 	pub allowUndo: bool,
 	#[serde(rename = "553")]
@@ -1376,7 +1386,7 @@ pub struct SendDraftReturn {
 	#[serde(rename = "559")]
 	pub messageId: String,
 	#[serde(rename = "560")]
-	pub sentDate: DateTime,
+	pub sentDate: TimestampMillis,
 	#[serde(rename = "561")]
 	pub notifications: Vec<NotificationMail>,
 	#[serde(rename = "562")]
@@ -1595,7 +1605,7 @@ pub struct CustomerAccountCreateData {
 	#[serde(rename = "650")]
 	pub authToken: String,
 	#[serde(rename = "651")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "652")]
 	pub lang: String,
 	#[serde(rename = "654")]
@@ -1648,7 +1658,7 @@ pub struct UserAccountCreateData {
 	#[serde(rename = "664")]
 	pub _format: i64,
 	#[serde(rename = "665")]
-	pub date: Option<DateTime>,
+	pub date: Option<TimestampMillis>,
 	#[serde(rename = "666")]
 	pub userData: UserAccountUserData,
 	#[serde(rename = "667")]
@@ -1880,9 +1890,9 @@ pub struct CalendarEvent {
 	#[serde(rename = "941")]
 	pub description: String,
 	#[serde(rename = "942")]
-	pub startTime: DateTime,
+	pub startTime: TimestampMillis,
 	#[serde(rename = "943")]
-	pub endTime: DateTime,
+	pub endTime: TimestampMillis,
 	#[serde(rename = "944")]
 	pub location: String,
 	#[serde(rename = "988")]
@@ -1895,7 +1905,7 @@ pub struct CalendarEvent {
 	#[serde(rename = "1090")]
 	pub invitedConfidentially: Option<bool>,
 	#[serde(rename = "1320")]
-	pub recurrenceId: Option<DateTime>,
+	pub recurrenceId: Option<TimestampMillis>,
 	#[serde(rename = "1401")]
 	pub _ownerKeyVersion: Option<i64>,
 	#[serde(rename = "1812")]
@@ -2529,9 +2539,9 @@ pub struct OutOfOfficeNotification {
 	#[serde(rename = "1137")]
 	pub enabled: bool,
 	#[serde(rename = "1138")]
-	pub startDate: Option<DateTime>,
+	pub startDate: Option<TimestampMillis>,
 	#[serde(rename = "1139")]
-	pub endDate: Option<DateTime>,
+	pub endDate: Option<TimestampMillis>,
 	#[serde(rename = "1140")]
 	pub notifications: Vec<OutOfOfficeNotificationMessage>,
 }
@@ -2783,6 +2793,8 @@ pub struct MailboxProperties {
 	#[serde(rename = "1846")]
 	#[serde(with = "serde_bytes")]
 	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2256")]
+	pub spamFilterBehavior: Option<i64>,
 	#[serde(rename = "1267")]
 	pub mailAddressProperties: Vec<MailAddressProperties>,
 	#[serde(rename = "2020")]
@@ -2972,7 +2984,7 @@ pub struct MailDetails {
 	#[serde(rename = "1283")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "1284")]
-	pub sentDate: DateTime,
+	pub sentDate: TimestampMillis,
 	#[serde(rename = "1289")]
 	pub authStatus: i64,
 	#[serde(rename = "1285")]
@@ -3698,7 +3710,7 @@ pub struct ImportMailData {
 	#[serde(rename = "1535")]
 	pub compressedBodyText: String,
 	#[serde(rename = "1536")]
-	pub date: DateTime,
+	pub date: TimestampMillis,
 	#[serde(rename = "1537")]
 	pub state: i64,
 	#[serde(rename = "1538")]
@@ -3946,7 +3958,7 @@ pub struct SupportTopic {
 	#[serde(rename = "1619")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "1620")]
-	pub lastUpdated: DateTime,
+	pub lastUpdated: TimestampMillis,
 	#[serde(rename = "1621")]
 	pub issueEN: String,
 	#[serde(rename = "1622")]
@@ -5562,7 +5574,7 @@ pub struct ImportedMailDetails {
 	#[serde(rename = "2166")]
 	pub _id: Option<CustomId>,
 	#[serde(rename = "2167")]
-	pub sentDate: DateTime,
+	pub sentDate: TimestampMillis,
 	#[serde(rename = "2168")]
 	pub replyTos: Vec<EncryptedMailAddress>,
 	#[serde(rename = "2169")]
@@ -5624,7 +5636,7 @@ pub struct ImportedMail {
 	#[serde(rename = "2183")]
 	pub subject: String,
 	#[serde(rename = "2184")]
-	pub receivedDate: DateTime,
+	pub receivedDate: TimestampMillis,
 	#[serde(rename = "2185")]
 	pub state: i64,
 	#[serde(rename = "2186")]
@@ -5912,6 +5924,80 @@ impl Entity for MailboxMigrationPutIn {
 		TypeRef {
 			app: AppName::Tutanota,
 			type_id: TypeId::from(2247),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct CustomEmailSignature {
+	#[serde(rename = "2259")]
+	pub _id: Option<IdTupleGenerated>,
+	#[serde(rename = "2260")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "2261")]
+	pub _format: i64,
+	#[serde(rename = "2262")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "2263")]
+	#[serde(with = "serde_bytes")]
+	pub _ownerEncSessionKey: Option<Vec<u8>>,
+	#[serde(rename = "2264")]
+	pub _ownerKeyVersion: Option<i64>,
+	#[serde(rename = "2265")]
+	#[serde(with = "serde_bytes")]
+	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "2266")]
+	pub name: String,
+	#[serde(rename = "2267")]
+	pub value: String,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for CustomEmailSignature {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2257),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct CompanyEmailSignatureValues {
+	#[serde(rename = "2269")]
+	pub _id: Option<CustomId>,
+	#[serde(rename = "2270")]
+	pub name: Option<String>,
+	#[serde(rename = "2271")]
+	pub email: Option<String>,
+	#[serde(rename = "2272")]
+	pub phoneNumber: Option<String>,
+	#[serde(rename = "2273")]
+	pub mobileNumber: Option<String>,
+	#[serde(rename = "2274")]
+	pub role: Option<String>,
+	#[serde(rename = "2275")]
+	pub department: Option<String>,
+	#[serde(rename = "2276")]
+	pub address: Option<String>,
+	#[serde(rename = "2277")]
+	pub custom1: Option<String>,
+	#[serde(rename = "2278")]
+	pub custom2: Option<String>,
+
+	#[serde(default)]
+	pub _errors: Errors,
+}
+
+impl Entity for CompanyEmailSignatureValues {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2268),
 		}
 	}
 }

@@ -6,7 +6,7 @@ import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/
 import type { CustomerFacade } from "../../../common/api/worker/facades/lazy/CustomerFacade.js"
 import { EventBusClient } from "../../../../app-kit/local-store/event/EventBusClient.js"
 import { ProgressMonitorDelegate } from "../../../common/api/worker/ProgressMonitorDelegate.js"
-import { Const, EnvProvider, ProgrammingError } from "../../../../platform-kit/app-env"
+import { EnvProvider, ProgrammingError, EnvProviderSingleton, TutanotaConstants } from "../../../../platform-kit/app-env"
 import { ContactTypeRef, ImportFileMailStateTypeRef, MailboxMigrationFolderSyncStateTypeRef, MailTypeRef } from "@tutao/entities/tutanota"
 import { UserTypeRef } from "@tutao/entities/sys"
 import type { CalendarFacade } from "../../../common/api/worker/facades/lazy/CalendarFacade.js"
@@ -85,7 +85,6 @@ import { WebMailIndexer } from "../index/WebMailIndexer"
 import { CustomImportFileMailStateCacheHandler } from "./CustomImportFileMailStateCacheHandler"
 import { OfflineMapper } from "../../../../platform-kit/instance-pipeline/OfflineMapper"
 import { CustomMailboxMigrationFolderSyncStateCacheHandler } from "./CustomMailboxMigrationFolderSyncStateCacheHandler"
-import type { MailIndexerBackend } from "../index/MailIndexerBackend"
 import { random, SymmetricCipherUtils } from "@tutao/crypto"
 import { IndexedDbConfigurationDatabase } from "../../../common/api/worker/facades/lazy/IndexedDbConfigurationDatabase"
 import { OfflineConfigurationDatabaseDefinitions } from "../../../common/api/worker/facades/lazy/OfflineConfigurationDatabase"
@@ -178,7 +177,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	})
 
 	const indexerCore = lazyMemoized(async () => {
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			throw new ProgrammingError("getting indexerCore when we should be using SQLite (local-store storage)")
 		}
 		const { IndexerCore } = await import("../index/IndexerCore.js")
@@ -198,7 +197,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		const mailFacade = await locator.mail()
 		const newMailDownloader = defaultMailIndexerNewMailDownloader(locator.base.cachingEntityClient, mailFacade)
 
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			const { OfflineMailIndexer } = await import("../index/OfflineMailIndexer.js")
 			const persistence = await offlineStorageIndexerPersistence()
 			const blob = await locator.blob()
@@ -214,7 +213,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 				mainInterface.infoMessageHandler,
 				newMailDownloader,
 				locator.base.instancePipeline,
-				locator.cacheStorage,
+				() => locator.cacheStorage.getDelegate() as OfflineStorage,
 				archiveDownloader,
 			)
 		} else {
@@ -243,7 +242,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		const { IndexedDbContactIndexerBackend } = await import("../index/IndexedDbContactIndexerBackend")
 		const { ContactIndexer } = await import("../index/ContactIndexer.js")
 
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			const persistence = await offlineStorageIndexerPersistence()
 			const backend = new OfflineStorageContactIndexerBackend(locator.base.cachingEntityClient, persistence)
 			return new ContactIndexer(locator.base.cachingEntityClient, locator.base.user, backend)
@@ -263,7 +262,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		const { BulkMailLoader } = await import("../index/BulkMailLoader.js")
 		const mailFacade = await locator.mail()
 		return async () => {
-			if (EnvProvider.get().isOfflineStorageAvailable()) {
+			if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 				return new BulkMailLoader(locator.base.cachingEntityClient, locator.base.cachingEntityClient, mailFacade)
 			} else {
 				return new BulkMailLoader(
@@ -289,7 +288,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	}
 
 	// Storage setup
-	if (EnvProvider.get().isOfflineStorageAvailable()) {
+	if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 		locator.sqlCipherFacade = new SqlCipherFacadeSendDispatcher(locator.native)
 	}
 
@@ -303,7 +302,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 
 	// offlineStorageProvider and ephemeralStorageProvider reference locator.base.* lazily — only called during login init
 	let offlineStorageProvider: () => Promise<CachingOfflineStorage | null>
-	if (EnvProvider.get().isOfflineStorageAvailable()) {
+	if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 		offlineStorageProvider = async () => {
 			const { SearchTableDefinitions } = await import("../index/OfflineStoragePersistence.js")
 			const { AutosaveDraftsTableDefinitions } = await import("../../../common/api/worker/facades/lazy/OfflineStorageAutosaveFacade.js")
@@ -352,6 +351,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 					SpamClassificationTableDefinitions,
 					OfflineConfigurationDatabaseDefinitions,
 				),
+				locator.base.envProvider,
 			)
 			return new CachingOfflineStorage(offlineStorage, fastCache, locator.base.instancePipeline.modelMapper)
 		}
@@ -367,16 +367,16 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	locator.cacheStorage = maybeUninitializedStorage
 
 	const lastProcessedEventBatchStorageFacade: lazyAsync<LastProcessedEventBatchProvider> = lazyMemoized(async () => {
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			return new OfflineStorageLastProcessedEventBatchStorageFacade(locator.sqlCipherFacade)
-		} else if (EnvProvider.get().isBrowser()) {
+		} else if (EnvProviderSingleton.envProvider.isBrowser()) {
 			return new IndexedDbLastProcessedEventBatchStorageFacade(indexerCore, ephemeralStorageProvider, mailIndexer)
 		} else {
 			return new NoOpLastProcessedEventBatchStorageFacade()
 		}
 	})
 
-	locator.identityKeyTrustDatabase = new LocalIdentityKeyTrustDatabase(locator.sqlCipherFacade, () => locator.base.login)
+	locator.identityKeyTrustDatabase = new LocalIdentityKeyTrustDatabase(locator.sqlCipherFacade, () => locator.base.login, EnvProviderSingleton.envProvider)
 
 	locator.cacheManagement = lazyMemoized(async () => {
 		const { CacheManagementFacade } = await import("../../../common/api/worker/facades/lazy/CacheManagementFacade.js")
@@ -390,6 +390,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	// Create all platform-kit typed instances
 	const clientModelInfo = initClientModels(apps)
 	locator.base = await createBaseLocator({
+		envProvider: EnvProviderSingleton.envProvider,
 		worker,
 		clientModelInfo,
 		browserData,
@@ -406,8 +407,8 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		cacheManagement: locator.cacheManagement,
 		identityKeyTrustDatabase: locator.identityKeyTrustDatabase,
 		domainConfig: new DomainConfigProvider().getCurrentDomainConfig(),
-		rsa: await createRsaImplementation(worker, random),
-		fileFacade: new FileFacadeSendDispatcher(worker),
+		rsa: await createRsaImplementation(worker, random, EnvProviderSingleton.envProvider),
+		fileFacade: EnvProviderSingleton.envProvider.isDesktopOrApp() ? new FileFacadeSendDispatcher(worker) : null,
 		nativeCryptoFacade: new NativeCryptoFacadeSendDispatcher(worker),
 		argon2idFacade: null,
 		entityMigratorFactory: ({
@@ -467,6 +468,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 			locator.base.keyEncryption,
 			locator.base.cryptoWrapper,
 			locator.base.bcrypt,
+			locator.base.cachingEntityClient,
 		)
 	})
 
@@ -597,7 +599,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 			)
 		})
 
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			const { OfflineConfigurationDatabase } = await import("../../../common/api/worker/facades/lazy/OfflineConfigurationDatabase.js")
 			const db = new OfflineConfigurationDatabase(locator.sqlCipherFacade)
 
@@ -611,7 +613,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		}
 	})
 
-	if (EnvProvider.get().isOfflineStorageAvailable()) {
+	if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 		locator.autosaveFacade = lazyMemoized(async () => {
 			const { OfflineStorageAutosaveFacade } = await import("../../../common/api/worker/facades/lazy/OfflineStorageAutosaveFacade.js")
 			return new OfflineStorageAutosaveFacade(locator.sqlCipherFacade)
@@ -620,7 +622,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		locator.autosaveFacade = locator.configFacade as lazyAsync<IndexedDbConfigurationDatabase>
 	}
 
-	if (EnvProvider.get().isOfflineStorageAvailable()) {
+	if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 		locator.spamClassifierStorageFacade = lazyMemoized(async () => {
 			const { OfflineStorageSpamClassifierStorageFacade } = await import(
 				"../../../common/api/worker/facades/lazy/OfflineStorageSpamClassifierStorageFacade.js"
@@ -634,7 +636,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	locator.indexer = lazyMemoized(async () => {
 		const contact = await contactIndexer()
 
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			const { OfflineStorageIndexer } = await import("../index/OfflineStorageIndexer.js")
 			const persistence = await offlineStorageIndexerPersistence()
 			return new OfflineStorageIndexer(locator.base.user, persistence, await mailIndexer(), mainInterface.infoMessageHandler, contact)
@@ -659,7 +661,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 	})
 
 	locator.search = lazyMemoized(async () => {
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			const { OfflineStorageSearchFacade } = await import("../index/OfflineStorageSearchFacade.js")
 			return new OfflineStorageSearchFacade(locator.sqlCipherFacade, await mailIndexer(), await contactIndexer())
 		} else {
@@ -680,7 +682,7 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 
 	locator.contactSearch = lazyMemoized(async () => {
 		const search = await locator.search()
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			const { OfflineStorageContactSearchFacade } = await import("../index/OfflineStorageContactSearchFacade")
 			return new OfflineStorageContactSearchFacade(search as OfflineStorageSearchFacade)
 		} else {
@@ -750,14 +752,14 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		mainInterface.syncTracker,
 	)
 
-	const cache = EnvProvider.get().isAdminClient() ? null : (locator.base.cache as DefaultEntityRestCache)
+	const cache = EnvProviderSingleton.envProvider.isAdminClient() ? null : (locator.base.cache as DefaultEntityRestCache)
 	locator.eventBusClient = new EventBusClient(
 		mainInterface.wsConnectivityListener,
 		eventBusCoordinator,
 		cache ?? new AdminClientDummyEntityRestCache(),
 		locator.base.user,
 		locator.base.instancePipeline,
-		(path) => new WebSocket(EnvProvider.get().getWebsocketBaseUrl(domainConfig) + path),
+		(path) => new WebSocket(EnvProviderSingleton.envProvider.getWebsocketBaseUrl(domainConfig) + path),
 		new SleepDetector(scheduler, dateProvider),
 		locator.base.typeModelResolver,
 		locator.base.crypto,
@@ -765,9 +767,10 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 		locator.base.lastProcessedEventBatchStorageFacade,
 		serverDateProvider,
 		(totalWork) => new ProgressMonitorDelegate(mainInterface.progressTracker, totalWork),
+		locator.base.envProvider,
 	)
 
-	locator.Const = Const
+	locator.Const = TutanotaConstants.Const
 
 	locator.giftCards = lazyMemoized(async () => {
 		const { GiftCardFacade } = await import("../../../common/api/worker/facades/lazy/GiftCardFacade.js")

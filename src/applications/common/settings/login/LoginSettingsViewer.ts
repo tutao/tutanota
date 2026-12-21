@@ -9,7 +9,7 @@ import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { elementIdPart, getElementId } from "@tutao/meta"
 import { assertNotNull, LazyLoaded, neverNull, ofClass } from "@tutao/utils"
 import { formatDateTimeFromYesterdayOn } from "../../../../ui/utils/Formatter.js"
-import { CredentialEncryptionMode, EnvProvider, SessionState } from "@tutao/app-env"
+import { CredentialEncryptionMode, EnvProvider, SessionState, EnvProviderSingleton } from "@tutao/app-env"
 import { SecondFactorsEditForm } from "./secondfactor/SecondFactorsEditForm.js"
 
 import { isOfflineError, NotFoundError } from "@tutao/rest-client/error"
@@ -65,7 +65,7 @@ export class LoginSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private async updateAppLockData() {
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			this.credentialEncryptionMode = await this.credentialsProvider.getCredentialEncryptionMode()
 		} else if (this.mobileSystemFacade) {
 			this.appLockMethod = await this.mobileSystemFacade.getAppLockMethod()
@@ -298,7 +298,7 @@ export class LoginSettingsViewer implements UpdatableSettingsViewer {
 						click: () => onEdit(),
 					}),
 			})
-		} else if (EnvProvider.get().isDesktop()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop()) {
 			const usedMode = this.credentialEncryptionMode ?? CredentialEncryptionMode.DEVICE_LOCK
 
 			return m(LegacyTextField, {

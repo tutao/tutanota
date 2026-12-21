@@ -6,7 +6,7 @@ import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { SuggestionFacade } from "./SuggestionFacade"
 import { assertNotNull, neverNull, tokenize } from "../../../../platform-kit/utils"
 import { _createNewIndexUpdate, typeRefToTypeInfo } from "../../../common/api/common/utils/IndexUtils"
-import { FULL_INDEXED_TIMESTAMP } from "../../../../platform-kit/app-env"
+import { TutanotaConstants } from "../../../../platform-kit/app-env"
 import { NotFoundError } from "../../../../platform-kit/rest-client/error"
 import { Contact, ContactList, ContactTypeRef } from "@tutao/entities/tutanota"
 import { ClientTypeModelResolver } from "../../../../platform-kit/instance-pipeline"
@@ -49,7 +49,7 @@ export class IndexedDbContactIndexerBackend implements ContactIndexerBackend {
 					[
 						{
 							groupId,
-							indexTimestamp: FULL_INDEXED_TIMESTAMP,
+							indexTimestamp: TutanotaConstants.FULL_INDEXED_TIMESTAMP,
 						},
 					],
 					indexUpdate,
@@ -78,11 +78,15 @@ export class IndexedDbContactIndexerBackend implements ContactIndexerBackend {
 	async onContactDeleted(contact: IdTuple): Promise<void> {
 		const indexUpdate = _createNewIndexUpdate(typeRefToTypeInfo(ContactTypeRef))
 		await this._core._processDeleted(ContactTypeRef, elementIdPart(contact), indexUpdate)
+		await this._core.writeIndexUpdate(indexUpdate)
 	}
 
 	async onContactUpdated(contact: Contact): Promise<void> {
 		const indexUpdate = _createNewIndexUpdate(typeRefToTypeInfo(ContactTypeRef))
-		await Promise.all([this._core._processDeleted(ContactTypeRef, getElementId(contact), indexUpdate), this.onContactCreated(contact)])
+		await this._core._processDeleted(ContactTypeRef, getElementId(contact), indexUpdate)
+		const keyToIndexEntries = await this._createContactIndexEntries(contact)
+		await this._core.encryptSearchIndexEntries(contact._id, neverNull(contact._ownerGroup), keyToIndexEntries, indexUpdate)
+		await Promise.all([this._core.writeIndexUpdate(indexUpdate), this.suggestionFacade.store()])
 	}
 
 	// @VisibleForTests

@@ -6,8 +6,9 @@ import { mapNullable } from "@tutao/utils"
 import { getWhitelabelCustomizations } from "../../../ui/utils/WhitelabelUtils.js"
 import { prepareLogContent, showLogsDialog } from "./LogDialogUtils.js"
 import { LanguageDropdown } from "./LanguageDropdown"
-import { EnvProvider } from "@tutao/app-env"
 import { deviceConfig } from "../misc/DeviceConfig"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export function renderInfoLinks(): Children {
 	const privacyPolicyLink = getPrivacyStatementLink()
@@ -17,7 +18,7 @@ export function renderInfoLinks(): Children {
 		".flex.col.mt-32",
 		m(
 			".flex.wrap.justify-center.gap-16",
-			!EnvProvider.get().isApp() && privacyPolicyLink
+			!EnvProviderSingleton.envProvider.isApp() && privacyPolicyLink
 				? m(ExternalLink, {
 						href: privacyPolicyLink,
 						text: lang.get("privacyLink_label"),
@@ -25,7 +26,7 @@ export function renderInfoLinks(): Children {
 						specialType: "privacy-policy",
 					})
 				: null,
-			!EnvProvider.get().isApp() && imprintLink
+			!EnvProviderSingleton.envProvider.isApp() && imprintLink
 				? m(ExternalLink, {
 						href: imprintLink,
 						text: lang.get("imprint_label"),

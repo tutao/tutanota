@@ -9,7 +9,7 @@ import { UserError } from "../../../common/api/main/UserError"
 import { showUserError } from "../../../common/misc/ErrorHandlerImpl"
 import { locator } from "../../../common/api/main/CommonLocator"
 import { DownloadPostProcessing, FileChooserMultiMode, showFileChooser } from "../../../common/file/FileController.js"
-import { EnvProvider, Mode, ProgrammingError } from "@tutao/app-env"
+import { EnvProvider, Mode, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { AttachmentBubbleAttrs, AttachmentType } from "../../../../ui/AttachmentBubble.js"
 import { Attachment, DataFile, FileReference } from "../../../../entities/tutanota/Utils"
 import { AttachmentDownloader, showDownloadProgressDialog } from "../view/MailGuiUtils"
@@ -20,6 +20,10 @@ import { ArchiveDataType } from "../../../../entities/sys/Utils"
 
 export async function attachDriveFile(model: SendMailModel): Promise<void> {
 	const roots = await mailLocator.driveFacade.loadRootFolders("withNetwork")
+	if (roots == null) {
+		throw new UserError("driveLoadFailed_msg")
+	}
+
 	mailLocator.showDriveFilePickerDialog(roots.root, async (pickedItems: readonly FolderItemId[]) => {
 		for (const pickedItem of pickedItems) {
 			if (pickedItem.type === "folder") {
@@ -39,7 +43,7 @@ export async function attachDriveFile(model: SendMailModel): Promise<void> {
 export async function chooseAndAttachFile(
 	model: SendMailModel,
 	boundingRect: ClientRect,
-	fileTypes?: Array<string>,
+	fileTypes?: ReadonlyArray<string>,
 ): Promise<ReadonlyArray<DataFile | FileReference> | void> {
 	boundingRect.height = Math.round(boundingRect.height)
 	boundingRect.width = Math.round(boundingRect.width)
@@ -48,23 +52,22 @@ export async function chooseAndAttachFile(
 	try {
 		const files = await showFileChooserForAttachments(boundingRect, fileTypes)
 		if (!files || files.length === 0) return
-		switch (env.mode) {
-			case Mode.App:
-				// we have file refs and want to keep them
-				model.attachFiles(files)
-				return files
-			case Mode.Desktop: {
-				// this is important for the desktop client so it can attach them as inline images. // we have file refs and want to read them.
-				const dataFiles: Array<DataFile> = (
-					await Promise.all((files as Array<FileReference>).map(async (f) => locator.fileApp.readDataFile(f.location)))
-				).filter(isNotNull)
-				model.attachFiles(dataFiles)
-				return dataFiles
-			}
-			default:
-				// we have data files and want to keep them
-				model.attachFiles(files)
-				return files
+
+		if (EnvProviderSingleton.envProvider.isApp()) {
+			// we have file refs and want to keep them
+			model.attachFiles(files)
+			return files
+		} else if (EnvProviderSingleton.envProvider.isDesktop()) {
+			// this is important for the desktop client so it can attach them as inline images. // we have file refs and want to read them.
+			const dataFiles: Array<DataFile> = (
+				await Promise.all((files as Array<FileReference>).map(async (f) => locator.fileApp.readDataFile(f.location)))
+			).filter(isNotNull)
+			model.attachFiles(dataFiles)
+			return dataFiles
+		} else {
+			// we have data files and want to keep them
+			model.attachFiles(files)
+			return files
 		}
 	} catch (e) {
 		if (e instanceof UserError) {
@@ -76,9 +79,12 @@ export async function chooseAndAttachFile(
 	}
 }
 
-export function showFileChooserForAttachments(boundingRect: ClientRect, fileTypes?: Array<string>): Promise<ReadonlyArray<FileReference | DataFile> | void> {
+export function showFileChooserForAttachments(
+	boundingRect: ClientRect,
+	fileTypes?: ReadonlyArray<string>,
+): Promise<ReadonlyArray<FileReference | DataFile> | void> {
 	const fileSelector =
-		EnvProvider.get().isApp() || EnvProvider.get().isDesktop()
+		EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 			? locator.fileApp.openFileChooser(boundingRect, fileTypes)
 			: showFileChooser(FileChooserMultiMode.Multi, fileTypes)
 	return fileSelector

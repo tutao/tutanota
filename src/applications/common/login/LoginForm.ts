@@ -5,12 +5,13 @@ import { liveDataAttrs } from "../../../ui/AriaUtils"
 import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { Autocomplete, LegacyTextField, LegacyTextFieldType } from "../../../ui/base/LegacyTextField.js"
 import { Checkbox } from "../../../ui/base/Checkbox.js"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector.js"
 import { PrimaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import { PasswordField } from "../misc/passwords/PasswordField.js"
-import { EnvProvider } from "@tutao/app-env"
 import { useKeyHandler } from "../../../ui/utils/KeyManager.js"
 import { Keys } from "../../../ui/utils/KeyboardKeys"
+import { CheckBrowser } from "../../../ui/CheckBrowser"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export type LoginFormAttrs = {
 	onSubmit: (username: string, password: string) => unknown
@@ -23,6 +24,7 @@ export type LoginFormAttrs = {
 	accessExpired?: boolean
 	accessDeactivated?: boolean
 	accessGone?: boolean
+	notAuthorized?: boolean
 }
 
 export class LoginForm implements Component<LoginFormAttrs> {
@@ -56,8 +58,8 @@ export class LoginForm implements Component<LoginFormAttrs> {
 
 	view(vnode: Vnode<LoginFormAttrs>): Children {
 		const a = vnode.attrs
-		const canSaveCredentials = ClientDetector.get().localStorage()
-		if (a.savePassword && (EnvProvider.get().isApp() || EnvProvider.get().isDesktop())) {
+		const canSaveCredentials = CheckBrowser.haveLocalStorage()
+		if (a.savePassword && (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop())) {
 			a.savePassword(true)
 		}
 		return m(
@@ -79,7 +81,7 @@ export class LoginForm implements Component<LoginFormAttrs> {
 						autocompleteAs: Autocomplete.email,
 						onDomInputCreated: (dom) => {
 							this.mailAddressTextField = dom
-							if (!ClientDetector.get().isMobileDevice()) {
+							if (!ClientDetectorSingleton.clientDetector.isMobileDevice()) {
 								dom.focus() // have email address auto-focus so the user can immediately type their username (unless on mobile)
 							}
 						},
@@ -97,7 +99,7 @@ export class LoginForm implements Component<LoginFormAttrs> {
 					}),
 				),
 				a.savePassword
-					? EnvProvider.get().isApp() || EnvProvider.get().isDesktop()
+					? EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 						? m("small.block.content-fg", lang.get("dataWillBeStored_msg"))
 						: m(
 								".pt-16",
@@ -123,7 +125,7 @@ export class LoginForm implements Component<LoginFormAttrs> {
 										? lang.makeTranslation(
 												"onlyPrivateComputer_msg",
 												lang.get("onlyPrivateComputer_msg") +
-													(!EnvProvider.get().isBrowser() && !EnvProvider.get().isAdminClient()
+													(!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()
 														? "\n" + lang.get("dataWillBeStored_msg")
 														: ""),
 											)
@@ -135,7 +137,7 @@ export class LoginForm implements Component<LoginFormAttrs> {
 				m(
 					".pt-16",
 					m(PrimaryButton, {
-						label: EnvProvider.get().isApp() || EnvProvider.get().isDesktop() ? "addAccount_action" : "login_action",
+						label: EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop() ? "addAccount_action" : "login_action",
 						onclick: () => a.onSubmit(a.mailAddress(), a.password()),
 					}),
 				),

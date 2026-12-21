@@ -20,11 +20,11 @@ import {
 	random,
 	SymmetricCipherFacade,
 	SymmetricCipherUtils,
+	KeyVersion,
 	X25519,
 	X25519PublicKey,
 } from "../../../../../src/platform-kit/crypto"
 import { CryptoError } from "../../../../../src/platform-kit/crypto/error"
-import { KeyVersion } from "../../../../../src/platform-kit/utils"
 import { CryptoWrapper } from "../../../../../src/platform-kit/crypto/instance-pipeline-crypto/CryptoWrapper"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"

@@ -3,9 +3,9 @@ import { Dialog, DialogType } from "../../../../ui/base/Dialog.js"
 import { ImageWithOptionsDialog } from "../../../../ui/dialogs/ImageWithOptionsDialog.js"
 import { TranslationKeyType } from "../../../../ui/utils/TranslationKey.js"
 import { locator } from "../../api/main/CommonLocator.js"
-import { EnvProvider, UpgradePromptType } from "@tutao/app-env"
+import { EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { showUpgradeDialog } from "../../gui/nav/NavFunctions.js"
-import { windowFacade } from "../../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade.js"
 import { progressIcon } from "../../../../ui/base/Icon.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { completeSupportTutaStage, SupportTutaButtonType } from "../UserSatisfactionUtils.js"
@@ -40,7 +40,7 @@ export class SupportTutaPage implements Component<SupportTutaPageAttrs> {
 		}
 
 		return m(ImageWithOptionsDialog, {
-			image: `${EnvProvider.get().getPathPrefix()}/images/dynamic-color-svg/off-surveillance.svg`,
+			image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/off-surveillance.svg`,
 			imageStyle: { maxWidth: px(320) },
 			titleText: "ratingSupportTuta_title",
 			messageText: "ratingSupportTuta_msg",
@@ -107,7 +107,7 @@ export class SupportTutaPage implements Component<SupportTutaPageAttrs> {
 				langKey: "donate_action",
 				onClick: () => {
 					this.dialog?.close()
-					windowFacade.openLink(`${locator.domainConfigProvider().getCurrentDomainConfig().websiteBaseUrl}/community#donate`)
+					WindowFacadeSingleton.windowFacade.openLink(`${locator.domainConfigProvider().getCurrentDomainConfig().websiteBaseUrl}/community#donate`)
 				},
 			}
 		} else if (this.currentPlan === PlanType.Revolutionary || LegacyPrivatePlans.includes(neverNull(this.currentPlan))) {

@@ -4,8 +4,8 @@ import { ImportResult, InitializeMigrationParams, MailboxImporter } from "../../
 import { newMailboxImportSession } from "../../../../src/applications/mail-app/workerUtils/migration/MailboxImportSession"
 import { createTestEntity } from "../../TestUtils"
 import { MigrationError, MigrationErrorCause } from "../../../../src/applications/common/api/common/error/MigrationError"
-import { MailboxMigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
-import { MigrationCredentials } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationCredential } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { MailboxMigrationFolderSyncStatus, MailboxMigrationSyncStatus, MailSetKind } from "../../../../src/entities/tutanota/Utils"
 import { MailModel } from "../../../../src/applications/mail-app/mail/model/MailModel"
@@ -113,7 +113,7 @@ o.spec("MailboxMigrationController", () => {
 		}
 		when(mailboxImporter.continueImport(mailboxMigrationSyncStateIdMock, false)).thenReject(authError, successResult)
 
-		mailboxMigrationSyncStateMock.legacyProvider = MailboxMigrationProvider.Gmail.toString()
+		mailboxMigrationSyncStateMock.legacyProvider = MigrationProvider.Gmail.toString()
 		mailboxMigrationSyncStateMock.imapConfiguration = createTestEntity(MailboxMigrationImapConfigurationTypeRef, {
 			legacyOauthToken: createTestEntity(OAuthTokenEndpointResponseLegacyTypeRef, {
 				refreshToken: "oldRefreshToken123",
@@ -275,7 +275,7 @@ o.spec("MailboxMigrationController", () => {
 	})
 
 	o.test("doInitialFetchMailboxes - delegates to mailboxImporter", async () => {
-		const migrationCredentials = {} as MigrationCredentials
+		const migrationCredentials = {} as MigrationCredential
 		const expected = { result: { migrationMailboxes: [], migrationCredentials: migrationCredentials } }
 		when(mailboxImporter.getMigrationMailboxesFromServer(migrationCredentials)).thenResolve([])
 		const result = await controller.doInitialFetchMailboxes(migrationCredentials)

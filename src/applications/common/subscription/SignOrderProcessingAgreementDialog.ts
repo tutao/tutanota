@@ -1,7 +1,7 @@
 import m from "mithril"
 import { Dialog, DialogType } from "../../../ui/base/Dialog"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { formatDate } from "../../../ui/utils/Formatter"
 import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
 import { neverNull } from "@tutao/utils"
@@ -120,7 +120,9 @@ export function showForViewing(agreement: OrderProcessingAgreement, signerUserGr
 	Dialog.showActionDialog({
 		title: "orderProcessingAgreement_label",
 		okAction:
-			!EnvProvider.get().isApp() && "function" === typeof window.print ? () => printElementContent(document.getElementById("agreement-content")) : null,
+			!EnvProviderSingleton.envProvider.isApp() && "function" === typeof window.print
+				? () => printElementContent(document.getElementById("agreement-content"))
+				: null,
 		okActionTextId: "print_action",
 		cancelActionTextId: "close_alt",
 		type: DialogType.EditLarge,

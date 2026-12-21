@@ -3,7 +3,7 @@ import { InfoLink, lang, TranslationKey } from "../../../../ui/utils/LanguageVie
 import { Dialog, DialogType } from "../../../../ui/base/Dialog.js"
 import { assertNotNull, newPromise, noOp, ofClass } from "@tutao/utils"
 import m, { Child, Children, Component, Vnode } from "mithril"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { copyToClipboard } from "../../../../ui/utils/ClipboardUtils.js"
 import { AccessBlockedError, NotAuthenticatedError } from "@tutao/rest-client/error"
 import { locator } from "../../api/main/CommonLocator.js"
@@ -135,7 +135,7 @@ export class RecoverCodeField {
 							icon: Icons.ClipboardFilled,
 							click: () => copyToClipboard(splitRecoverCode),
 						}),
-						EnvProvider.get().isApp() || typeof window.print !== "function"
+						EnvProviderSingleton.envProvider.isApp() || typeof window.print !== "function"
 							? null
 							: m(IconButton, {
 									label: "print_action",

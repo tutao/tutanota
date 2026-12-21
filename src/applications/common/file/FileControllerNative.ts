@@ -1,5 +1,5 @@
 import { Dialog } from "../../../ui/base/Dialog.js"
-import { CancelledError, EnvProvider, ProgrammingError } from "@tutao/app-env"
+import { CancelledError, EnvProvider, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import { assert, assertNotNull, getFirstOrThrow, isNotNull, promiseMap, sortableTimestamp } from "@tutao/utils"
 import type { NativeFileApp } from "../../../app-kit/native-bridge/common/FileApp.js"
 import { BlobFacade } from "../api/worker/facades/lazy/BlobFacade.js"
@@ -20,7 +20,10 @@ export class FileControllerNative extends FileController {
 		private readonly fileApp: NativeFileApp,
 	) {
 		assert(
-			EnvProvider.get().isDesktop() || EnvProvider.get().isAdminClient() || EnvProvider.get().isApp() || EnvProvider.isTest(),
+			EnvProviderSingleton.envProvider.isDesktop() ||
+				EnvProviderSingleton.envProvider.isAdminClient() ||
+				EnvProviderSingleton.envProvider.isApp() ||
+				EnvProviderSingleton.envProvider.isTest(),
 			"Don't make native file controller when not in native",
 		)
 		super(blobFacade)
@@ -46,10 +49,10 @@ export class FileControllerNative extends FileController {
 		// For apps "opening" DataFile currently means saving and opening it.
 		try {
 			const fileReference = await this.fileApp.writeDataFile(file)
-			if (EnvProvider.get().isAndroidApp() || EnvProvider.get().isDesktop()) {
+			if (EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 				await this.fileApp.putFileIntoDownloadsFolder(fileReference.location, fileReference.name)
 				return
-			} else if (EnvProvider.get().isIOSApp()) {
+			} else if (EnvProviderSingleton.envProvider.isIOSApp()) {
 				return this.fileApp.open(fileReference)
 			}
 		} catch (e) {
@@ -84,11 +87,11 @@ export class FileControllerNative extends FileController {
 
 	async writeDownloadedFiles(downloadedFiles: readonly (DataFile | FileReference)[]): Promise<void> {
 		assertOnlyFileReferences(downloadedFiles)
-		if (EnvProvider.get().isIOSApp()) {
+		if (EnvProviderSingleton.envProvider.isIOSApp()) {
 			await this.processDownloadedFilesIOS(downloadedFiles)
-		} else if (EnvProvider.get().isDesktop()) {
+		} else if (EnvProviderSingleton.envProvider.isDesktop()) {
 			await this.processDownloadedFilesDesktop(downloadedFiles)
-		} else if (EnvProvider.get().isAndroidApp()) {
+		} else if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 			await promiseMap(downloadedFiles, (file) => this.fileApp.putFileIntoDownloadsFolder(file.location, file.name))
 		} else {
 			throw new ProgrammingError("in filecontroller native but not in ios, android or desktop? - tried to write")
@@ -96,7 +99,7 @@ export class FileControllerNative extends FileController {
 	}
 
 	async openDownloadedFiles(downloadedFiles: readonly (FileReference | DataFile)[]): Promise<void> {
-		if (EnvProvider.get().isDesktop() || EnvProvider.get().isAndroidApp() || EnvProvider.get().isIOSApp()) {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isAndroidApp() || EnvProviderSingleton.envProvider.isIOSApp()) {
 			assertOnlyFileReferences(downloadedFiles)
 			await this.openFiles(downloadedFiles)
 		} else {
@@ -146,7 +149,7 @@ export class FileControllerNative extends FileController {
 				await this.fileApp.open(file)
 			} finally {
 				// on desktop, we don't get to know when the other app is done with the file, so we leave cleanup to the OS
-				if (EnvProvider.get().isApp())
+				if (EnvProviderSingleton.envProvider.isApp())
 					await this.fileApp.deleteFile(file.location).catch((e: any) => console.log("failed to delete file", file.location, e))
 			}
 		}

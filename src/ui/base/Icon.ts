@@ -1,10 +1,10 @@
 import m, { Children, Component, Vnode, VnodeDOM } from "mithril"
 import { theme } from "../theme"
 import type { lazy } from "../../platform-kit/utils"
-import { memoized } from "../../platform-kit/utils"
 import { EnvProvider } from "../../platform-kit/app-env"
 import { Icons } from "./icons/Icons"
 import { px, size } from "../size.js"
+import { memoized } from "../utils/memoized"
 
 EnvProvider.assertMainOrNode()
 
@@ -159,6 +159,9 @@ export class Icon implements Component<IconAttrs> {
 	getContainerClasses(attrs: IconAttrs): string {
 		const container = attrs.container || "span"
 		let classes = container + ".icon"
+		if (attrs.container === "div") {
+			classes += ".flex.justify-center.align-center" // ensures icons are centered with large system font size
+		}
 		if (attrs.hoverText) {
 			classes += ".tooltip"
 		}

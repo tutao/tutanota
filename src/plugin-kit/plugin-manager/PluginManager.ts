@@ -28,6 +28,7 @@ export class PluginManager {
 	private configChangeListener: () => void
 
 	constructor(
+		private readonly envProvider: EnvProvider,
 		public readonly configurationAdapter: ConfigurationAdapter,
 		private readonly dialogAdapter: DialogAdapter,
 		public readonly mailIntegrationAdapter: Nullable<MailIntegrationAdapter> = null,
@@ -45,7 +46,7 @@ export class PluginManager {
 	}
 
 	async loadPlugins(...pluginIdsToLoad: Array<PluginId>): Promise<void> {
-		if (EnvProvider.get().isAdminClient()) {
+		if (this.envProvider.isAdminClient()) {
 			return
 		}
 		for (const pluginIdToEnable of pluginIdsToLoad) {
@@ -57,11 +58,11 @@ export class PluginManager {
 			const pluginManifest: PluginManifest = PLUGIN_REGISTRY[pluginIdToEnable]
 
 			const customerConfigJson = await this.configurationAdapter.getCustomerConfig(pluginIdToEnable)
-			const pluginHost = new PluginHost(this, pluginIdToEnable)
-			const { pluginApi, pluginAsWorker } = PluginApi.newPluginFromFile(pluginIdToEnable, pluginHost, this.dialogAdapter)
+			const pluginHost = new PluginHost(this, pluginIdToEnable, this.envProvider)
+			const { pluginApi, pluginAsWorker } = PluginApi.newPluginFromFile(pluginIdToEnable, pluginHost, this.dialogAdapter, this.envProvider)
 			pluginHost.initialize(pluginManifest)
 
-			await pluginApi.setupEnv(JSON.stringify(EnvProvider.get().env))
+			await pluginApi.setupEnv(this.envProvider.getStringifiedEnv())
 			await pluginApi.load(pluginManifest)
 
 			let draftConfig: Record<string, any>

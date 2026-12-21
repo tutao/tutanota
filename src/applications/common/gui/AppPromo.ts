@@ -1,10 +1,11 @@
 import m, { Children, Component } from "mithril"
 import { Card } from "../../../ui/base/Card"
 import { InfoLink, lang } from "../../../ui/utils/LanguageViewModel"
-import { EnvProvider } from "@tutao/app-env"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export function renderSearchInOurApps(): Children {
-	if (!EnvProvider.get().isBrowser()) {
+	if (!EnvProviderSingleton.envProvider.isBrowser()) {
 		return null
 	} else {
 		return m.trust(

@@ -3,6 +3,7 @@ import { UserFacade } from "../facades/UserFacade"
 import { EnvProvider, SessionType } from "@tutao/app-env"
 import { AccountType } from "../../../entities/sys/Utils"
 import { InstanceKeyFacade } from "./InstanceKeyFacade"
+import { isNotNull } from "@tutao/lang-api"
 
 /**
  * Explicit RolloutAction to trigger instance key sharing.
@@ -11,15 +12,16 @@ import { InstanceKeyFacade } from "./InstanceKeyFacade"
  */
 export class InstanceKeySharingRolloutAction implements RolloutAction {
 	constructor(
+		private readonly envProvider: EnvProvider,
 		private readonly instanceKeyFacade: InstanceKeyFacade,
 		private readonly userFacade: UserFacade,
 		private readonly sessionType: SessionType,
 	) {}
 
 	public async execute(): Promise<void> {
-		if (!EnvProvider.get().isAdminClient() && this.sessionType !== SessionType.Temporary) {
+		if (!this.envProvider.isAdminClient() && this.sessionType !== SessionType.Temporary) {
 			const user = this.userFacade.getUser()
-			if (user != null && user.accountType !== AccountType.EXTERNAL) {
+			if (isNotNull(user) && user.accountType !== AccountType.EXTERNAL) {
 				await this.instanceKeyFacade.loadAndProcessPendingInstanceKeySharing(user)
 			}
 		}

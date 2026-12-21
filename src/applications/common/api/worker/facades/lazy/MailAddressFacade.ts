@@ -2,11 +2,11 @@ import { EnvProvider, ProgrammingError } from "@tutao/app-env"
 import { IServiceExecutor } from "../../../../../../platform-kit/network/ServiceRequest.js"
 import { UserFacade } from "../../../../../../platform-kit/base/facades/UserFacade.js"
 import { EntityClient } from "../../../../../../platform-kit/network/EntityClient.js"
-import { assertNotNull, DateProvider, delay, findAndRemove, getFirstOrThrow, KeyVersion, ofClass } from "@tutao/utils"
+import { assertNotNull, DateProvider, delay, findAndRemove, getFirstOrThrow, ofClass } from "@tutao/utils"
 import { getEnabledMailAddressesForGroupInfo } from "../../../../../../platform-kit/network/GroupUtils.js"
 import { PreconditionFailedError } from "@tutao/rest-client/error"
 import { AdminKeyLoaderFacade } from "../../../../../../platform-kit/base/base-crypto/AdminKeyLoaderFacade"
-import { VersionedKey } from "@tutao/crypto"
+import { KeyVersion, VersionedKey } from "@tutao/crypto"
 import {
 	ChangePrimaryAddressService_PUT,
 	createChangePrimaryAddressServicePutIn,
@@ -41,6 +41,7 @@ import {
 } from "../../../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { idToElementId } from "@tutao/meta"
 import { ReportMovedMailsType } from "../../../../../../entities/tutanota/Utils"
+import { SpamFilterBehavior } from "../../../../../mail-app/mail/model/SpamClassificationHandler"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -321,6 +322,7 @@ export class MailAddressFacade {
 			reportMovedMails: ReportMovedMailsType.ALWAYS_ASK,
 			mailAddressProperties: [],
 			inboxRuleOrder: [],
+			spamFilterBehavior: SpamFilterBehavior.DEFAULT,
 		})
 		// Using non-caching entityClient because we are not a member of the user's mail group and we won't receive updates for it
 		return assertNotNull(

@@ -18,6 +18,7 @@ export function napiPlugin({ modulePath, platform, architecture }) {
 				const fileName = `${moduleName}.${targetTuple}.node`
 				const normalizedDstDir = path.normalize(opts.dir)
 				await fs.promises.mkdir(normalizedDstDir, { recursive: true })
+				// napi outputs the platform name lower-cased and we want canonical platform names everywhere.
 				await fs.promises.copyFile(path.join(modulePath, fileName), path.join(normalizedDstDir, fileName))
 			}
 		},

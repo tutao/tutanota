@@ -3,7 +3,7 @@ import { lang } from "../../../ui/utils/LanguageViewModel"
 import type { DropDownSelectorAttrs } from "../../../ui/base/DropDownSelector.js"
 import { DropDownSelector } from "../../../ui/base/DropDownSelector.js"
 import { locator } from "../../common/api/main/CommonLocator.js"
-import { EnvProvider, FeatureType } from "../../../platform-kit/app-env"
+import { EnvProvider, FeatureType, EnvProviderSingleton } from "../../../platform-kit/app-env"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { Dialog } from "../../../ui/base/Dialog.js"
 import { mailLocator } from "../mailLocator.js"
@@ -64,7 +64,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderImportContactsButton(): Children {
-		if (!EnvProvider.get().isApp()) {
+		if (!EnvProviderSingleton.envProvider.isApp()) {
 			return null
 		}
 		return m("#importcontacts.flex.flex-space-between.items-center", [
@@ -78,7 +78,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderContactsSyncDropdown(): Child {
-		if (!EnvProvider.get().isApp()) return null
+		if (!EnvProviderSingleton.envProvider.isApp()) return null
 
 		return m(
 			"#contactsync",
@@ -109,7 +109,7 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private async onContactSyncSelectionChanged(contactSyncEnabled: boolean) {
-		assert(EnvProvider.get().isApp(), "isApp")
+		assert(EnvProviderSingleton.envProvider.isApp(), "isApp")
 		const syncManager = mailLocator.nativeContactsSyncManager()
 
 		if (!contactSyncEnabled) {

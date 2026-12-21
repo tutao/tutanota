@@ -1,6 +1,6 @@
 import o, { assertThrows } from "@tutao/otest"
 import { matchers, object, verify, when } from "testdouble"
-import { MigrationCredentials, MigrationSyncContext } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential, MigrationSyncContext } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationError, MigrationErrorCause } from "../../../../src/applications/common/api/common/error/MigrationError"
 import { MigrationSyncSession } from "../../../../src/applications/common/desktop/migration/MigrationSyncSession"
 import {
@@ -8,7 +8,7 @@ import {
 	MigrationInitFolderSyncFactory,
 	MigrationSyncFactory,
 } from "../../../../src/applications/common/desktop/migration/DesktopMigrationSyncSystemFacade"
-import { MailboxMigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 const { anything } = matchers
 
@@ -20,18 +20,18 @@ o.spec("DesktopMigrationSyncSystemFacade", () => {
 	let facade: DesktopMigrationSyncSystemFacade
 
 	const mailboxMigrationSyncIdMock: IdTuple = ["listId", "elementId"]
-	const migrationCredentialsMock: MigrationCredentials = {
+	const migrationCredentialsMock: MigrationCredential = {
 		host: "imap.test.com",
 		port: 993,
 		username: "user@test.com",
 		password: "pass",
 		ignoreCertificateErrors: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Other,
+		provider: MigrationProvider.Other,
 		useSSL: true,
 		isLegacy: false,
 	}
-	const migrationSyncContextMock = { migrationCredentials: migrationCredentialsMock } as MigrationSyncContext
+	const migrationSyncContextMock = { migrationCredential: migrationCredentialsMock } as MigrationSyncContext
 	const migrationErrorMock = new MigrationError("Connection failed", MigrationErrorCause.UNKNOWN)
 
 	o.beforeEach(() => {

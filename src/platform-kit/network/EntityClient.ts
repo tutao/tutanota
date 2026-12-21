@@ -32,6 +32,7 @@ import {
 } from "../instance-pipeline/RestClientOptions"
 import { isNull } from "../utils/Utils"
 import { KdfNonce } from "@tutao/crypto"
+import { TsIterable } from "@tutao/lang-api"
 
 export class EntityClient {
 	_target: EntityRestInterface
@@ -120,6 +121,7 @@ export class EntityClient {
 
 	/**
 	 * load multiple does not guarantee order or completeness of returned elements.
+	 * If no entity is found for an ID, it will be omitted from the response.
 	 */
 	loadMultiple<T extends PersistentEntity>(
 		typeRef: TypeRef<T>,
@@ -210,7 +212,7 @@ export async function loadMultipleFromLists<T extends ListElementEntity>(
 
 	return (
 		await promiseMap(
-			indexedEventIds,
+			TsIterable.fromMap(indexedEventIds),
 			async ([listId, elementIds]) => {
 				try {
 					return await entityClient.loadMultiple(type, listId, elementIds)

@@ -47,13 +47,12 @@ import { DesktopWebauthnFacade } from "./2fa/DesktopWebauthnFacade.js"
 import { DesktopPostLoginActions } from "./DesktopPostLoginActions.js"
 import { DesktopInterWindowEventFacade } from "./ipc/DesktopInterWindowEventFacade.js"
 import { OfflineDbFactory, PerWindowSqlCipherFacade } from "./db/PerWindowSqlCipherFacade.js"
-import { LazyLoaded, lazyMemoized, noOp, Nullable } from "../../../platform-kit/utils"
+import { LazyLoaded, lazyMemoized, noOp, Nullable } from "@tutao/utils"
 import dns from "node:dns"
 import { getConfigFile } from "./config/ConfigFile.js"
 import { OfflineDbRefCounter } from "./db/OfflineDbRefCounter.js"
 import { WorkerSqlCipher } from "./db/WorkerSqlCipher.js"
 import { TempFs } from "./files/TempFs.js"
-import { makeDbPath } from "./db/DbUtils.js"
 import { DesktopCredentialsStorage } from "./db/DesktopCredentialsStorage.js"
 import { AppPassHandler } from "./credentials/AppPassHandler.js"
 import { SseClient } from "./sse/SseClient.js"
@@ -80,7 +79,7 @@ import { customFetch, netAgent } from "./net/NetAgent"
 import { DesktopMailImportFacade } from "./mailimport/DesktopMailImportFacade.js"
 import { MailboxExportPersistence } from "./export/MailboxExportPersistence.js"
 import { DesktopExportLock } from "./export/DesktopExportLock"
-import { ClientOnlyTypeModelResolver, InstanceKeyProviderMakerInterface, InstancePipeline, NamedClientModel } from "../../../platform-kit/instance-pipeline"
+import { ClientOnlyTypeModelResolver, InstanceKeyProviderMakerInterface, InstancePipeline, NamedClientModel } from "@tutao/instance-pipeline"
 import { CommandExecutor } from "./CommandExecutor"
 import { makeSuspensionAwareFetch } from "./net/SuspensionAwareFetch"
 import { restSuspension } from "../../../platform-kit/rest-client"
@@ -101,8 +100,7 @@ import { MigrationSyncEventListener } from "./migration/MigrationSyncEventListen
 import { DesktopMigrationSyncSystemFacade, MigrationInitFolderSyncFactory, MigrationSyncFactory } from "./migration/DesktopMigrationSyncSystemFacade"
 import { CertificateProvider } from "./CertificateProvider"
 import { CryptoFunctions } from "./CryptoFunctions"
-import { AeadFacade } from "../../../platform-kit/crypto/encryption/symmetric/AeadFacade"
-import { SymmetricKeyDeriver } from "../../../platform-kit/crypto/encryption/symmetric/SymmetricKeyDeriver"
+import { AeadFacade, SymmetricKeyDeriver } from "@tutao/crypto"
 import { MigrationFetchMethod } from "../api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationSyncSession } from "./migration/MigrationSyncSession"
 import { createImapSyncSession } from "./migration/imapsync/ImapSyncSession"
@@ -268,7 +266,6 @@ async function createComponents(): Promise<Components> {
 			}
 		},
 		random,
-		keyEncryption,
 	)
 	const sseStorage = new SseStorage(conf)
 	const shortcutManager = new LocalShortcutManager()
@@ -448,7 +445,7 @@ async function createComponents(): Promise<Components> {
 		const dispatcher = new DesktopGlobalDispatcher(
 			new DesktopArchiveDownloaderFacade(customFetch, sqlCipherFacade),
 			desktopCommonSystemFacade,
-			new DesktopDesktopSystemFacade(wm, window, sock),
+			new DesktopDesktopSystemFacade(wm, window, sock, desktopUtils),
 			new DesktopExportFacade(tfs, electron, conf, window, dragIcons, mailboxExportPersistence, fs, dateProvider, desktopExportLock),
 			new DesktopExternalCalendarFacade(electron.app.userAgentFallback),
 			new DesktopFileFacade(window, conf, dateProvider, customFetch, electron, tfs, fs, path, commandExecutor, process, progressTracker),
@@ -620,4 +617,8 @@ async function unlockDeviceKeychain(keyStoreFacade: DesktopKeyStoreFacade, wm: W
 				throw new ProgrammingError("Invalid choice")
 		}
 	})
+}
+
+function makeDbPath(dbName: string): string {
+	return path.join(app.getPath("userData"), `${dbName}.sqlite`)
 }

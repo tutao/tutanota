@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider, PaymentSetup, PostingType, UpgradePromptType } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton, PaymentSetup, PostingType, UpgradePromptType } from "@tutao/app-env"
 import { assertNotNull, last, neverNull, newPromise, ofClass } from "@tutao/utils"
 import { InfoLink, lang, TranslationKey } from "../../../ui/utils/LanguageViewModel"
 import { HtmlEditor, HtmlEditorMode } from "../../../ui/editor/HtmlEditor"
@@ -28,7 +28,6 @@ import { TranslationKeyType } from "../../../ui/utils/TranslationKey"
 import { IconButton, IconButtonAttrs } from "../../../ui/base/IconButton.js"
 import { ButtonSize } from "../../../ui/base/ButtonSize.js"
 import { formatNameAndAddress } from "../api/common/utils/CommonFormatter.js"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector.js"
 import { DeviceType } from "../../../platform-kit/app-env/boot/ClientConstants.js"
 import { PrimaryButton, SecondaryButton } from "../../../ui/base/buttons/VariantButtons.js"
 import type { UpdatableSettingsViewer } from "../settings/Interfaces.js"
@@ -56,7 +55,7 @@ import { CustomerAccountPosting, CustomerAccountService_GET } from "@tutao/entit
 import { getHtmlSanitizer } from "../misc/HtmlSanitizer"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { BadGatewayError, LockedError, NotFoundError, PreconditionFailedError, TooManyRequestsError } from "@tutao/rest-client/error"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
 import { showPurchaseGiftCardDialog } from "./giftcards/PurchaseGiftCardDialog"
 import { GiftCardStatus, loadGiftCards, showGiftCardToShare } from "./giftcards/GiftCardUtils"
 import stream from "mithril/stream"
@@ -64,6 +63,7 @@ import Stream from "mithril/stream"
 import { GiftCardMessageEditorField } from "./giftcards/GiftCardMessageEditorField"
 import { CURRENT_GIFT_CARD_TERMS_VERSION, renderTermsAndConditionsButton, TermsSection } from "./TermsAndConditions"
 import { SettingsExpander } from "../settings/SettingsExpander"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -186,7 +186,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 			if (lastSubscriptionFromTutao) {
 				this.changePaymentMethod()
 			} else if (isMatching && !isExpired) {
-				if (EnvProvider.get().getPaymentSetup() === PaymentSetup.Default) {
+				if (EnvProviderSingleton.envProvider.getPaymentSetup() === PaymentSetup.Default) {
 					this.changePaymentMethod()
 					return
 				} else {
@@ -330,7 +330,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 					label: lang.getTranslation("openProxystore_action"),
 					width: "flex",
 					icon: Icons.OpenOutline,
-					onclick: () => windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta"),
+					onclick: () => WindowFacadeSingleton.windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta"),
 				}),
 			]),
 		]
@@ -378,12 +378,12 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 	}
 
 	private async doPdfInvoiceDownload(posting: CustomerAccountPosting): Promise<unknown> {
-		if (ClientDetector.get().compressionStreamSupported()) {
+		if (ClientDetectorSingleton.clientDetector.compressionStreamSupported()) {
 			return showProgressDialog("pleaseWait_msg", locator.customerFacade.generatePdfInvoice(neverNull(posting.invoiceNumber))).then((pdfInvoice) =>
 				locator.fileController.saveDataFile(pdfInvoice),
 			)
 		} else {
-			if (ClientDetector.get().device === DeviceType.ANDROID) {
+			if (ClientDetectorSingleton.clientDetector.device === DeviceType.ANDROID) {
 				return Dialog.message("invoiceFailedWebview_msg", () =>
 					m(
 						"div",
@@ -397,7 +397,7 @@ export class PaymentViewer implements UpdatableSettingsViewer {
 						),
 					),
 				)
-			} else if (ClientDetector.get().isIos()) {
+			} else if (ClientDetectorSingleton.clientDetector.isIos()) {
 				return Dialog.message("invoiceFailedIOS_msg")
 			} else {
 				return Dialog.message("invoiceFailedBrowser_msg")

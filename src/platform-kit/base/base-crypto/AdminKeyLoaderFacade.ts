@@ -1,15 +1,28 @@
 import { EnvProvider, ProgrammingError, TutanotaError } from "@tutao/app-env"
-import { assertNotNull, KeyVersion, lazyAsync } from "@tutao/utils"
+import { assertNotNull, isNotNull, lazyAsync } from "@tutao/utils"
 import { EntityClient } from "../../network/EntityClient.js"
 import { UserFacade } from "../facades/UserFacade.js"
 import { KeyLoaderFacade } from "./KeyLoaderFacade.js"
 import { AsymmetricCryptoFacade } from "./AsymmetricCryptoFacade.js"
-import { AesKey, cryptoUtils, CryptoWrapper, PublicKeyIdentifierType, VersionedAes256Key, VersionedEncryptedKey, VersionedKey } from "@tutao/crypto"
+import {
+	AeadCipherVersion,
+	AesKey,
+	cryptoUtils,
+	CryptoWrapper,
+	PublicKeyIdentifierType,
+	KeyVersion,
+	VersionedAes256Key,
+	VersionedEncryptedKey,
+	VersionedKey,
+} from "@tutao/crypto"
 import { brandKeyMac, KeyAuthenticationFacade, SystemMapKind } from "../../network/KeyAuthenticationFacade.js"
 import { Group, PubEncKeyData, UserTypeRef } from "@tutao/entities/sys"
 import { CacheManager } from "./persistence/CacheManager"
-import { elementIdToId, idToElementId } from "@tutao/meta"
+import { elementIdToId, Entity, idToElementId } from "@tutao/meta"
 import { isNull } from "../../utils/Utils"
+import { ServiceEncryptionParams } from "../../instance-pipeline/RestClientOptions"
+import { ServiceEncryptionParamProvider } from "./ServiceEncryptionParamProvider"
+import { Nullable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -22,6 +35,7 @@ export class AdminKeyLoaderFacade {
 		private readonly asymmetricCryptoFacade: AsymmetricCryptoFacade,
 		private readonly cryptoWrapper: CryptoWrapper,
 		private readonly keyAuthenticationFacade: KeyAuthenticationFacade,
+		private readonly serviceEncryptionParamProvider: ServiceEncryptionParamProvider,
 	) {}
 
 	async getGroupKeyViaUser(groupId: Id, version: KeyVersion, viaUser: Id): Promise<AesKey> {
@@ -38,7 +52,7 @@ export class AdminKeyLoaderFacade {
 	async getCurrentGroupKeyViaUser(groupId: Id, viaUser: Id): Promise<VersionedKey> {
 		const user = await this.entityClient.load(UserTypeRef, idToElementId(viaUser))
 		const membership = user.memberships.find((m) => m.group === groupId)
-		if (membership == null) {
+		if (isNull(membership)) {
 			throw new Error(`User doesn't have this group membership! User: ${viaUser} groupId: ${groupId}`)
 		}
 		const requiredUserGroupKeyVersion = membership.symKeyVersion
@@ -64,7 +78,7 @@ export class AdminKeyLoaderFacade {
 	 * @returns true if the group currently has an adminEncGKey. This may be an asymmetrically encrypted one.
 	 */
 	hasAdminEncGKey(group: Group): boolean {
-		return (group.adminGroupEncGKey != null && group.adminGroupEncGKey.length !== 0) || group.pubAdminGroupEncGKey != null
+		return (isNotNull(group.adminGroupEncGKey) && group.adminGroupEncGKey.length !== 0) || isNotNull(group.pubAdminGroupEncGKey)
 	}
 
 	/**
@@ -89,7 +103,7 @@ export class AdminKeyLoaderFacade {
 
 			// e.g. I am a member of the group that administrates group G and want to add a new member to G
 			const requiredAdminKeyVersion = cryptoUtils.parseKeyVersion(group.adminGroupKeyVersion ?? "0")
-			if (group.adminGroupEncGKey != null) {
+			if (isNotNull(group.adminGroupEncGKey)) {
 				return await this.decryptViaSymmetricAdminGKey(
 					group,
 					{
@@ -149,7 +163,7 @@ export class AdminKeyLoaderFacade {
 		// get previous user group key: ag1 -> ag0 -> ug0
 		const formerGroupKey = await this.keyLoaderFacade.loadFormerGroupKeyInstance(userGroup, previousUserGroupKeyVersion)
 		let previousUserGroupKey: VersionedKey
-		if (formerGroupKey.adminGroupEncGKey != null) {
+		if (isNotNull(formerGroupKey.adminGroupEncGKey)) {
 			previousUserGroupKey = await this.decryptViaSymmetricAdminGKey(
 				userGroup,
 				{
@@ -158,15 +172,15 @@ export class AdminKeyLoaderFacade {
 				},
 				previousUserGroupKeyVersion,
 			)
-		} else if (formerGroupKey.pubAdminGroupEncGKey != null) {
+		} else if (isNotNull(formerGroupKey.pubAdminGroupEncGKey)) {
 			const userGroupKeyMac = assertNotNull(formerGroupKey.pubAdminGroupEncGKey.symKeyMac)
 			// recurse, but expect to hit the end _before_ version 0, which should always be symmetrically encrypted
 			if (userGroupKeyMac.taggedKeyVersion === "0") {
-				throw new TutanotaError("UserGroupKeyNotTrustedError", "cannot establish trust on the user group key", null)
+				throw new TutanotaError("UserGroupKeyNotTrustedError", "cannot establish trust on the user group key")
 			}
 			previousUserGroupKey = await this.decryptViaAsymmetricAdminGKey(userGroup, formerGroupKey.pubAdminGroupEncGKey)
 		} else {
-			throw new TutanotaError("MissingAdminEncGroupKeyError", "cannot verify user group key", null)
+			throw new TutanotaError("MissingAdminEncGroupKeyError", "cannot verify user group key")
 		}
 
 		this.keyAuthenticationFacade.verifyTag(
@@ -184,5 +198,38 @@ export class AdminKeyLoaderFacade {
 			},
 			givenUserGroupKeyMac.tag,
 		)
+	}
+
+	public async assembleServiceEncryptionParamsForPut(
+		ownerGroup: string,
+		viaUser: Nullable<string>,
+		entity: Entity,
+		aeadCipherVersion: AeadCipherVersion = AeadCipherVersion.WithInstanceKey,
+	): Promise<ServiceEncryptionParams> {
+		const ownerKeyVersion = cryptoUtils.parseKeyVersion(entity._ownerKeyVersion ?? "0")
+		const ownerKeyToDecryptSessionKey: VersionedKey = {
+			object: isNotNull(viaUser)
+				? await this.getGroupKeyViaUser(ownerGroup, ownerKeyVersion, viaUser)
+				: await this.getGroupKeyViaAdminEncGKey(ownerGroup, ownerKeyVersion),
+			version: ownerKeyVersion,
+		}
+		const resolveCurrentOwnerKey: () => Promise<VersionedKey> = () =>
+			isNotNull(viaUser) ? this.getCurrentGroupKeyViaUser(ownerGroup, viaUser) : this.getCurrentGroupKeyViaAdminEncGKey(ownerGroup)
+		return this.serviceEncryptionParamProvider.assembleServiceEncryptionParamsForVersionedGroupKey(
+			ownerKeyToDecryptSessionKey,
+			resolveCurrentOwnerKey,
+			aeadCipherVersion,
+		)
+	}
+
+	public async assembleServiceEncryptionParamsForPost(
+		ownerGroup: string,
+		viaUser: Nullable<string>,
+		aeadCipherVersion: AeadCipherVersion = AeadCipherVersion.WithInstanceKey,
+	): Promise<ServiceEncryptionParams> {
+		const currentKey = isNotNull(viaUser)
+			? await this.getCurrentGroupKeyViaUser(ownerGroup, viaUser)
+			: await this.getCurrentGroupKeyViaAdminEncGKey(ownerGroup)
+		return this.serviceEncryptionParamProvider.assembleServiceEncryptionParamsForCurrentGroupKey(currentKey, aeadCipherVersion)
 	}
 }

@@ -77,6 +77,8 @@ import { changeInstanceDirection } from "../../../instance-pipeline/InstancePipe
 import { InstanceDirection } from "../../../../../src/platform-kit/instance-pipeline/ParsedValue"
 import { WebsocketConnectivityListener } from "../../../../../src/platform-kit/network/WebsocketConnectivityListener"
 
+import { EnvProviderSingleton } from "../../../../../src/platform-kit/app-env"
+
 const { anything } = matchers
 
 const offlineDatabaseTestKey = new Uint8Array([3957386659, 354339016, 3786337319, 3366334248])
@@ -111,6 +113,7 @@ async function getOfflineStorage(userId: Id, handlerMap: CustomCacheHandlerMap):
 		offlineMapperFromTypeModelResolver(typeModelResolver),
 		handlerMap,
 		{},
+		EnvProviderSingleton.envProvider,
 	)
 	await offlineStorage.init(new OfflineStorageArgs(userId, offlineDatabaseTestKey, false))
 	return offlineStorage

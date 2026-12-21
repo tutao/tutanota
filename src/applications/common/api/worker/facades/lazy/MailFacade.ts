@@ -12,7 +12,7 @@ import {
 	listIdPart,
 	OperationType,
 } from "@tutao/meta"
-import { CryptoProtocolVersion, EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus, ProgrammingError } from "@tutao/app-env"
+import { CryptoProtocolVersion, EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus, ProgrammingError, EnvProviderSingleton } from "@tutao/app-env"
 import {
 	AeadCipherVersion,
 	Aes,
@@ -39,7 +39,6 @@ import {
 	byteLength,
 	defer,
 	flatMap,
-	freshVersioned,
 	getUrlDomain,
 	groupBy,
 	isEmpty,
@@ -196,9 +195,10 @@ import { EntityUpdateData, isUpdateForTypeRef } from "../../../../../../platform
 import { DEFAULT_EXTRA_SERVICE_PARAMS } from "../../../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { UNCOMPRESSED_MAX_SIZE } from "../../../../../../platform-kit/instance-pipeline/Compression"
 import { InstanceKeyFacade } from "../../../../../../platform-kit/base/base-crypto/InstanceKeyFacade"
-import { parseKeyVersion } from "../../../../../../platform-kit/crypto/CryptoUtils"
 import { InboxRuleModel } from "../../../../../mail-app/mail/model/InboxRuleModel"
 import { isNull } from "../../../../../../platform-kit/utils/Utils"
+import { TsIterable } from "@tutao/lang-api"
+import { freshVersioned } from "../../../../../../platform-kit/crypto/CryptoUtils"
 
 EnvProvider.assertWorkerOrNode()
 type Attachments = ReadonlyArray<File | DataFile | FileReference>
@@ -443,7 +443,7 @@ export class MailFacade {
 			)
 		} else {
 			// user added attachment
-			if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
+			if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 				const { location } = await this.fileApp.writeDataFile(providedFile)
 				referenceTokens = await this.blobFacade.encryptAndUploadNative(
 					ArchiveDataType.Attachments,
@@ -742,7 +742,7 @@ export class MailFacade {
 			.then((attachments) => attachments.filter(isNotNull))
 			.then((it) => {
 				// only delete the temporary files after all attachments have been uploaded
-				if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
+				if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 					this.fileApp.clearFileData().catch((e) => console.warn("Failed to clear files", e))
 				}
 
@@ -1579,8 +1579,9 @@ export class MailFacade {
 
 	/** Resolve conversation list ids to the IDs of mails in those conversations. */
 	async resolveConversations(conversationListIds: readonly Id[]): Promise<IdTuple[]> {
+		const chunkedConversationListIds = splitInChunks(MAX_NBR_OF_CONVERSATIONS, conversationListIds)
 		const result = await promiseMap(
-			splitInChunks(MAX_NBR_OF_CONVERSATIONS, conversationListIds),
+			TsIterable.fromArray(chunkedConversationListIds),
 			async (conversationListIds) =>
 				this.serviceExecutor.execute(
 					ResolveConversationsService_GET,

@@ -16,7 +16,7 @@ import { Icons } from "../../../../ui/base/icons/Icons"
 import { formatDate } from "../../../../ui/utils/Formatter"
 import { isEmpty, isNotEmpty, isNotNull, isSameDayOfDate, lazyAsync, lazyMemoized } from "@tutao/utils"
 import { ViewSlider } from "../../../../ui/nav/ViewSlider"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { CancelledError, ProgrammingError } from "@tutao/app-env"
 import { showDateRangeSelectionDialog } from "../../../calendar-app/calendar/gui/pickers/DatePickerDialog"
@@ -54,13 +54,13 @@ import { AppPromo } from "../../../common/gui/AppPromo"
 import { DriveActionBar } from "../../drive/view/DriveActionBar"
 import { SearchViewSearchBar } from "../../../common/search/SearchViewSearchBar"
 import { Styles } from "../../../../ui/styles"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
 import { listSelectionKeyboardShortcuts, onlySingleSelection } from "../../../../ui/base/ListUtils"
 import { DriveFilePicker } from "../../drive/view/DriveFilePicker"
 import { FileType } from "../../drive/model/DriveMimeUtils"
 import { DriveFileShareDialog } from "../../drive/view/DriveFileShareDialog"
 import { showDriveDuplicateFileDialog } from "../../drive/view/DriveDuplicateFileDialog"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface DriveSearchViewAttrs extends TopLevelAttrs {
 	header: AppHeaderAttrs
@@ -159,7 +159,7 @@ export class DriveSearchView extends BaseTopLevelView implements TopLevelView<Dr
 			},
 		)
 
-		this.viewSlider = new ViewSlider([this.filtersColumn, this.searchResultsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.filtersColumn, this.searchResultsColumn], WindowFacadeSingleton.windowFacade)
 	}
 	async onPickFilesForUpload(boundingRect: DOMRect): Promise<void> {
 		const files = await this.filePicker.pickFiles(boundingRect)
@@ -220,7 +220,9 @@ export class DriveSearchView extends BaseTopLevelView implements TopLevelView<Dr
 	}
 	protected async onNewUrl(args: Record<string, any>, requestedPath: string) {
 		await this.searchViewModel.init()
-		this.searchViewModel.onNewUrl(args, requestedPath)
+		if (this.searchViewModel.areDriveActionsAvailable()) {
+			this.searchViewModel.onNewUrl(args, requestedPath)
+		}
 		m.redraw()
 	}
 
@@ -371,7 +373,7 @@ export class DriveSearchView extends BaseTopLevelView implements TopLevelView<Dr
 
 	private renderFilterChips(): Children {
 		return [
-			!ClientDetector.get().isDriveApp() ? this.renderCategoryChip("driveView_action", Icons.DriveFilled) : null,
+			!ClientDetectorSingleton.clientDetector.isDriveApp() ? this.renderCategoryChip("driveView_action", Icons.DriveFilled) : null,
 			m(FilterChip, {
 				label: lang.makeTranslation(
 					"btn:date",

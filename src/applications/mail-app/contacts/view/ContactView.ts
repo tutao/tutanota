@@ -7,7 +7,7 @@ import { ContactEditor } from "../ContactEditor"
 import { ContactListView } from "./ContactListView"
 import { lang, Translation, TranslationKey } from "../../../../ui/utils/LanguageViewModel"
 import { assertNotNull, clear, getFirstOrThrow, isEmpty, isNotEmpty, noOp, ofClass } from "../../../../platform-kit/utils"
-import { ContactMergeAction, EnvProvider, UpgradePromptType } from "../../../../platform-kit/app-env"
+import { ContactMergeAction, EnvProvider, EnvProviderSingleton, UpgradePromptType } from "../../../../platform-kit/app-env"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { Dialog } from "../../../../ui/base/Dialog"
@@ -31,7 +31,7 @@ import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView.js"
 import { TopLevelAttrs, TopLevelView } from "../../../../ui/base/TopLevelView.js"
 import { ContactCardViewer } from "./ContactCardViewer.js"
 import { MobileActionBar } from "../../../../ui/MobileActionBar.js"
-import { appendEmailSignature } from "../../mail/signature/Signature.js"
+import { appendEmailSignature, EmailSignatureContext, loadCustomEmailSignatures } from "../../mail/signature/Signature.js"
 import { newMailEditorFromTemplate } from "../../mail/editor/MailEditor.js"
 import { BackgroundColumnLayout } from "../../../../ui/BackgroundColumnLayout.js"
 import { theme } from "../../../../ui/theme.js"
@@ -58,15 +58,15 @@ import { CONTACTLIST_PREFIX } from "../../../../ui/utils/RouteChange.js"
 import { mailLocator } from "../../mailLocator.js"
 import { BottomNav } from "../../gui/BottomNav.js"
 import { SidebarSectionRow, SidebarSectionRowAttrs } from "../../../../ui/base/SidebarSectionRow"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { GroupNameData } from "../../../common/sharing/model/GroupSettingsModel"
 import { ReceivedGroupInvitation } from "../../../../entities/sys/TypeRefs"
 import { Contact, ContactTypeRef } from "../../../../entities/tutanota/TypeRefs"
 import { PartialRecipient } from "../../../../entities/tutanota/Utils"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { ContactQuickSearchBar } from "./ContactQuickSearchBar"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -172,7 +172,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 			},
 		)
 
-		this.viewSlider = new ViewSlider([this.folderColumn, this.listColumn, this.detailsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.listColumn, this.detailsColumn], WindowFacadeSingleton.windowFacade)
 
 		const shortcuts = this.getShortcuts()
 		this.oncreate = (vnode) => {
@@ -506,7 +506,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 				path: `/contact`,
 				onClick: () => this.viewSlider.focus(this.listColumn),
 				moreButton: this.createMoreButtonAttrs(),
-				alwaysShowMoreButton: ClientDetector.get().isMobileDevice(),
+				alwaysShowMoreButton: ClientDetectorSingleton.clientDetector.isMobileDevice(),
 			} satisfies SidebarSectionRowAttrs),
 			m(
 				SidebarSection,
@@ -580,7 +580,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 				colors: ButtonColor.Nav,
 			},
 			childAttrs: async () => {
-				const vcardButtons: Array<DropdownButtonAttrs> = EnvProvider.get().isApp()
+				const vcardButtons: Array<DropdownButtonAttrs> = EnvProviderSingleton.envProvider.isApp()
 					? [
 							{
 								label: "importContacts_label",
@@ -624,7 +624,7 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 				this.contactListViewModel.updateSelectedContactList(contactListInfo.groupRoot.entries)
 				this.viewSlider.focus(this.listColumn)
 			},
-			alwaysShowMoreButton: ClientDetector.get().isMobileDevice(),
+			alwaysShowMoreButton: ClientDetectorSingleton.clientDetector.isMobileDevice(),
 			moreButton: moreButton,
 		} satisfies SidebarSectionRowAttrs)
 	}
@@ -926,13 +926,19 @@ export class ContactView extends BaseTopLevelView implements TopLevelView<Contac
 
 export async function writeMail(to: PartialRecipient, subject: string = ""): Promise<void> {
 	const mailboxDetails = await locator.mailboxModel.getUserMailboxDetails()
+	const props = locator.logins.getUserController().props
 	const editor = await newMailEditorFromTemplate(
 		mailboxDetails,
 		{
 			to: [to],
 		},
 		subject,
-		appendEmailSignature("", locator.logins.getUserController().props),
+		appendEmailSignature(
+			"",
+			props,
+			await loadCustomEmailSignatures(locator.entityClient, locator.logins.getUserController()),
+			EmailSignatureContext.NewMail,
+		),
 	)
 	editor?.show()
 }

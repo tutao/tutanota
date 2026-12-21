@@ -6,12 +6,14 @@ import {
 	hexToRsaPublicKey,
 	isVersionedPqPublicKey,
 	isVersionedRsaOrRsaX25519PublicKey,
+	KeyVersion,
 	PQPublicKeys,
 	PublicKey,
 	PublicKeyIdentifier,
 	RsaX25519PublicKey,
+	Versioned,
 } from "@tutao/crypto"
-import { isNotNull, KeyVersion, lazyAsync, Nullable, uint8ArrayToHex, Versioned } from "@tutao/utils"
+import { isNotNull, lazyAsync, Nullable, uint8ArrayToHex } from "@tutao/utils"
 import { InvalidDataError } from "@tutao/rest-client/error"
 import { CryptoError } from "@tutao/crypto/error"
 import { KeyVerificationFacade, VerifiedPublicEncryptionKey } from "../facades/lazy/KeyVerificationFacade"
@@ -68,14 +70,14 @@ class PublicEncryptionKeyProvider {
 
 	private async fetchAndValidatePublicEncryptionKey(version: Nullable<KeyVersion>, pubKeyIdentifier: PublicKeyIdentifier): Promise<MaybeSignedPublicKey> {
 		const requestData = createPublicKeyGetIn({
-			version: version != null ? String(version) : null,
+			version: isNotNull(version) ? String(version) : null,
 			identifier: pubKeyIdentifier.identifier,
 			identifierType: pubKeyIdentifier.identifierType,
 		})
 		const publicKeyGetOut = await this.serviceExecutor.execute(PublicKeyService_GET, requestData, null)
 		const publicEncryptionKey = this.convertFromPublicKeyGetOut(publicKeyGetOut)
 		this.enforceRsaKeyVersionConstraint(publicEncryptionKey.publicKey)
-		if (version != null && publicEncryptionKey.publicKey.version !== version) {
+		if (isNotNull(version) && publicEncryptionKey.publicKey.version !== version) {
 			throw new InvalidDataError("the server returned a key version that was not requested")
 		}
 		return publicEncryptionKey

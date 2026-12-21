@@ -4,17 +4,17 @@ import { MultiPageDialog } from "../../../ui/dialogs/MultiPageDialog.js"
 import m from "mithril"
 import { DateTime } from "luxon"
 import { ButtonType } from "../../../ui/base/Button.js"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { noOp } from "@tutao/utils"
 import { DeclinedPage } from "./pages/DeclinedPage"
 import { UpgradedPage } from "./pages/UpgradedPage"
 import { locator } from "../api/main/CommonLocator"
 import { createSurveyData, createSurveyDataPostIn, SurveyService_POST } from "@tutao/entities/sys"
 import { SURVEY_VERSION_NUMBER } from "../subscription/LeavingUserSurveyConstants"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
 import { SurveyDataType } from "./pages/SuggestionPage"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { showSnackBar } from "../../../ui/base/SnackBar"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 let lastUpgradeDeclined: number = 0
 export type UserUpgradedDeclinedDialogPages = "upgraded" | "declined"
@@ -72,7 +72,7 @@ export async function showPostUpgradeFeedbackDialog(triggerType: TriggerType): P
 					},
 				},
 			}),
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
 			"auto",
 		).getDialog()
 		lastUpgradeDeclined = Date.now()
@@ -87,11 +87,11 @@ export async function sendSurveyData(attrs: UserUpgradedDeclinedDialogState, tri
 			createSurveyDataPostIn({
 				surveyData: createSurveyData({
 					version: SURVEY_VERSION_NUMBER,
-					category: "4", // 4 == "Other"
+					category: "5", // 5 == "Other"
 					details: attrs.feedbackInputText,
 					reason: "33", // 33 == "Provide details"
 					clientVersion: env.versionNumber,
-					clientPlatform: ClientDetector.get().getClientPlatform().valueOf().toString(),
+					clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 				}),
 				surveyType: triggerType === "DidUpgrade" ? SurveyDataType.UPGRADED.toString() : SurveyDataType.DECLINED.toString(),
 			}),

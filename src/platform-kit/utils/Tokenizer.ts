@@ -1,9 +1,11 @@
+import { isNull, Nullable } from "@tutao/lang-api"
+
 /**
  * return a list of words contained in a text, lowercased.
  * @param text
  */
-export function tokenize(text: string | null): string[] {
-	if (text == null) return []
+export function tokenize(text: Nullable<string>): string[] {
+	if (isNull(text)) return []
 	let currentWord: string[] = []
 	let words: string[] = []
 

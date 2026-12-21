@@ -27,6 +27,8 @@ export const dependencyMap = {
 	"./postalmime-custom": path.normalize("./libs/postal-mime.js"),
 }
 
+// Rollup does not support path aliases from tsconfig.
+// Rolldown and esbuild do.
 export let tsImportAliases = {
 	"@tutao/utils": path.normalize("build/utils/index.js"),
 	"@tutao/crypto": path.normalize("build/crypto/index.js"),
@@ -74,6 +76,7 @@ export const allowedImports = {
 		"ui-extra",
 		"calendar-importer",
 		"plugin-sdk",
+		"singletons",
 	],
 	"calendar-importer": ["polyfill-helpers", "common-min", "common", "boot", "date", "date-gui"],
 	"mail-view": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "ui-extra", "plugin-sdk"],
@@ -92,10 +95,24 @@ export const allowedImports = {
 		"date-gui",
 		"sharing",
 		"drive",
+		"singletons",
 	],
 	// ContactMergeView needs HtmlEditor even though ContactEditor doesn't?
 	contacts: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "mail-view", "date", "date-gui", "mail-editor"],
-	"calendar-view": ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "date", "date-gui", "sharing", "contacts", "calendar-importer"],
+	"calendar-view": [
+		"polyfill-helpers",
+		"common-min",
+		"common",
+		"boot",
+		"gui-base",
+		"main",
+		"date",
+		"date-gui",
+		"sharing",
+		"contacts",
+		"calendar-importer",
+		"singletons",
+	],
 	login: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main"],
 	signup: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main", "settings", "login"],
 	"spam-classifier": ["polyfill-helpers", "common", "common-min"],
@@ -119,6 +136,7 @@ export const allowedImports = {
 		"qr",
 		"plugin-sdk",
 		"plugin-manager",
+		"singletons",
 	],
 	"mail-settings": [
 		"polyfill-helpers",
@@ -139,6 +157,7 @@ export const allowedImports = {
 		"native-main",
 		"ui-extra",
 		"openid-client",
+		"singletons",
 	],
 	"calendar-settings": [
 		"polyfill-helpers",
@@ -157,6 +176,7 @@ export const allowedImports = {
 		"sharing",
 		"settings",
 		"ui-extra",
+		"singletons",
 	],
 	"drive-settings": [
 		"polyfill-helpers",
@@ -172,6 +192,7 @@ export const allowedImports = {
 		"sharing",
 		"settings",
 		"ui-extra",
+		"singletons",
 	],
 	"ui-extra": [
 		"polyfill-helpers",
@@ -187,6 +208,7 @@ export const allowedImports = {
 		"sanitizer",
 		"login",
 		"mail-editor",
+		"singletons",
 	],
 	sharing: ["polyfill-helpers", "common-min", "common", "boot", "gui-base", "main"],
 	"native-common": ["polyfill-helpers", "common-min", "common"],
@@ -204,6 +226,7 @@ export const allowedImports = {
 		"calendar-settings",
 		"ui-extra",
 		"ui",
+		"singletons",
 	],
 	jszip: ["polyfill-helpers"],
 	"worker-lazy": ["common-min", "common", "worker", "worker-search", "date"],
@@ -267,7 +290,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return moduleId.includes(path.normalize(subpath))
 	}
 
-	if (isIn("src/platform-kit/app-env/boot")) {
+	if (isIn("src/platform-kit/app-env/boot") || isIn("src/lang-api/dependencies/fingerprintJs")) {
 		return "boot"
 	} else if (code.includes("@bundleInto:common-min") || isIn("libs/stream") || isIn("src/platform-kit/app-env")) {
 		// if detecting this does not work even though the comment is there, add a blank line after the annotation.
@@ -282,6 +305,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		isIn("libs/mithril") ||
 		isIn("src/applications/mail-app/app.ts") ||
 		isIn("src/applications/calendar-app/calendar-app.ts") ||
+		isIn("src/ui/CheckBrowser.ts") ||
 		code.includes("@bundleInto:boot") ||
 		moduleId.includes("libs/botd.mjs")
 	) {
@@ -452,6 +476,8 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "drive"
 	} else if (isIn("src/platform-kit/utils")) {
 		return "common-min"
+	} else if (isIn("src/lang-api/common")) {
+		return "common-min"
 	} else if (
 		isIn("src/platform-kit/meta") ||
 		isIn("src/platform-kit/instance-pipeline/utils") ||
@@ -468,7 +494,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "common"
 	} else if (isIn("src/platform-kit/rest-client") || isIn("src/platform-kit/crypto") || isIn("src/platform-kit/instance-pipeline")) {
 		return "worker"
-	} else if (isIn("src/platform-kit/base")) {
+	} else if (isIn("src/platform-kit/base") || isIn("src/lang-api/dependencies/HttpClientJavascript")) {
 		return "worker"
 	} else if (isIn("src/app-kit/native-bridge/main")) {
 		return "native-main"

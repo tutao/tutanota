@@ -5,7 +5,7 @@ import { UpdatableSettingsViewer } from "../../../common/settings/Interfaces"
 import { MailboxMigrationController, MailboxMigrationUiSession } from "./MailboxMigrationController.js"
 import { mailLocator } from "../../mailLocator.js"
 import { theme } from "../../../../ui/theme"
-import { TitleSection } from "../../../../ui/TitleSection.js"
+import { TitledCard } from "../../../../ui/TitledCard.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
 import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
@@ -23,7 +23,7 @@ import { BannerType, InfoBanner } from "../../../../ui/base/InfoBanner"
 import { PrimaryButton } from "../../../../ui/base/buttons/VariantButtons"
 import { MailboxDetail } from "../../../common/mailFunctionality/MailboxModel"
 import { ExpanderButton, ExpanderPanel } from "../../../../ui/base/Expander"
-import { getTranslationForMigrationProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getTranslationForMigrationProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationErrorCause } from "../../../common/api/common/error/MigrationError"
 import { MailboxMigrationSyncStatus } from "../../../../entities/tutanota/Utils"
 import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
@@ -74,7 +74,7 @@ class MigrationSettingsViewer implements UpdatableSettingsViewer {
 
 	private renderTitleSection(): Children {
 		return m("", [
-			m(TitleSection, {
+			m(TitledCard, {
 				icon: Icons.DownloadFilled,
 				title: lang.getTranslationText("migration_title"),
 				subTitle: lang.getTranslationText("migrationInfo_msg"),
@@ -177,7 +177,7 @@ class MigrationSettingsViewer implements UpdatableSettingsViewer {
 			)
 
 			let syncMessage = lang.getTranslation(
-				session.provider === MailboxMigrationProvider.Gmail ? "migrationInProgressInfoGmail_msg" : "migrationInProgressInfo_msg",
+				session.provider === MigrationProvider.Gmail ? "migrationInProgressInfoGmail_msg" : "migrationInProgressInfo_msg",
 				{
 					"{completed}": session.syncProgress?.completed.toString() ?? "-",
 					"{total}": session.syncProgress?.total.toString() ?? "-",

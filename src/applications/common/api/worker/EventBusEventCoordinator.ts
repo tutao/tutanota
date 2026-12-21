@@ -2,7 +2,7 @@ import { EventBusListener } from "../../../../app-kit/local-store/event/EventBus
 import { MailFacade } from "./facades/lazy/MailFacade.js"
 import { UserFacade } from "../../../../platform-kit/base/facades/UserFacade.js"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient.js"
-import { EnvProvider, RolloutType } from "@tutao/app-env"
+import { AppType, EnvProviderSingleton, RolloutType } from "@tutao/app-env"
 import { assertNotNull, lazyAsync } from "@tutao/utils"
 import { ExposedEventController } from "../main/EventController.js"
 import { ConfigurationDatabase } from "./facades/lazy/ConfigurationDatabase.js"
@@ -52,7 +52,11 @@ export class EventBusEventCoordinator implements EventBusListener {
 		await this.eventController.onEntityUpdatesReceived(events, groupId, isInitialSyncDone)
 		// Call the indexer in this last step because now the processed event is stored and the indexer has a separate event queue that
 		// shall not receive the event twice.
-		if (!EnvProvider.isTest() && !EnvProvider.get().isAdminClient() && !EnvProvider.get().isOfflineStorageAvailable()) {
+		if (
+			!EnvProviderSingleton.envProvider.isTest() &&
+			!EnvProviderSingleton.envProvider.isAdminClient() &&
+			!EnvProviderSingleton.envProvider.isOfflineStorageAvailable()
+		) {
 			const configurationDatabase = (await this.configurationDatabase()) as IndexedDbConfigurationDatabase
 			await configurationDatabase.onEntityUpdatesReceived(events, batchId, groupId)
 			this.appSpecificBatchHandling(events, batchId, groupId, isInitialSyncDone)
@@ -108,7 +112,7 @@ export class EventBusEventCoordinator implements EventBusListener {
 	}
 
 	private async onSyncDone() {
-		if (this.userFacade.isLeader() && !EnvProvider.get().isAdminClient()) {
+		if (this.userFacade.isLeader() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 			const userIdentityKeyCreationAction = {
 				execute: async () => {
 					const identityKeyCreator = await this.identityKeyCreator()
@@ -152,18 +156,20 @@ export class EventBusEventCoordinator implements EventBusListener {
 			}
 			await this.rolloutFacade.configureRollout(RolloutType.GroupKeyUpdatePending, processGroupKeyUpdates)
 
-			const migrateInboxRules = {
-				execute: async () => await (await this.mailFacade?.())?.triggerInboxRuleMigration(),
-			}
-			await this.rolloutFacade.configureRollout(RolloutType.ExpandedInboxRuleMigration, migrateInboxRules)
-
 			await this.rolloutFacade.processRollout(RolloutType.GroupKeyUpdatePending)
 			await this.rolloutFacade.processRollout(RolloutType.UserIdentityKeyCreation)
 			await this.rolloutFacade.processRollout(RolloutType.SharedMailboxIdentityKeyCreation)
 			await this.rolloutFacade.processRollout(RolloutType.AdminOrUserGroupKeyRotation)
 			await this.rolloutFacade.processRollout(RolloutType.OtherGroupKeyRotation)
 			await this.rolloutFacade.processRollout(RolloutType.InstanceKeySharing)
-			await this.rolloutFacade.processRollout(RolloutType.ExpandedInboxRuleMigration)
+
+			if (!EnvProviderSingleton.envProvider.isApp() || APP_TYPE === AppType.Mail) {
+				const migrateInboxRules = {
+					execute: async () => await (await this.mailFacade?.())?.triggerInboxRuleMigration(),
+				}
+				await this.rolloutFacade.configureRollout(RolloutType.ExpandedInboxRuleMigration, migrateInboxRules)
+				await this.rolloutFacade.processRollout(RolloutType.ExpandedInboxRuleMigration)
+			}
 		}
 
 		const useAead = {

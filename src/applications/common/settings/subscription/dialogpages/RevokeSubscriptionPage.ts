@@ -1,5 +1,5 @@
 import m, { Children, Component, Vnode } from "mithril"
-import { TitleSection } from "../../../../../ui/TitleSection"
+import { TitledCard } from "../../../../../ui/TitledCard"
 import { Icons } from "../../../../../ui/base/icons/Icons"
 import { lang } from "../../../../../ui/utils/LanguageViewModel"
 import { Card } from "../../../../../ui/base/Card"
@@ -21,14 +21,25 @@ export class RevokeSubscriptionPage implements Component<RevokeSubscriptionPageA
 	view(vnode: Vnode<RevokeSubscriptionPageAttrs>): Children {
 		return m(
 			".flex.col.gap-16.mt-16.mb-16",
-			m(TitleSection, {
+			m(TitledCard, {
 				icon: Icons.TrophyOutline,
 				title: lang.getTranslationText("subscriptionStateCardRevoke_action"),
 				subTitle: "",
 			}),
 			m(
 				".flex.col.gap-8.subscription-explanation",
-				m(Card, m("", m.trust(lang.getTranslationText("subscriptionSettingRevokePageExplanation_msg")))),
+
+				//m(Card, m("", m.trust(lang.getTranslationText("subscriptionSettingRevokePageExplanation_msg")))),
+				m(Card, m.trust(lang.getTranslationText("revokeSubscriptionDateInfo_msg"))),
+				m(
+					Card,
+					m(
+						"",
+						m.trust(lang.getTranslationText("revokeSubscriptionActionRequired_msg")),
+						m(".gap-8.subscription-explanation", m.trust(lang.getTranslationText("cancelSubscriptionActionRequiredList_msg"))),
+					),
+				),
+
 				m(
 					".flex.row.justify-end",
 					m(PrimaryButton, {

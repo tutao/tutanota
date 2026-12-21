@@ -26,12 +26,10 @@ import {
 	deepEqual,
 	DeepEquals,
 	isNotNull,
-	KeyVersion,
 	lazy,
 	Nullable,
 	stringToUtf8Uint8Array,
 	utf8Uint8ArrayToString,
-	Versioned,
 } from "@tutao/utils"
 import { CryptoError, SessionKeyNotFoundError } from "@tutao/crypto/error"
 import {
@@ -41,11 +39,12 @@ import {
 	InstanceDecryptor,
 	InstanceKeyProvider,
 	KdfNonce,
-	KeyEncryption,
+	KeyVersion,
 	OwnerKeyProvider,
 	PartialSubKeyInfo,
 	PartialSubKeyInfoAeadWithInstanceKey,
 	PartialSubKeyInfoWithSessionKey,
+	SessionKeyProvider,
 	SubKeyFactory,
 	SubKeyInfo,
 	SubKeyInfoAeadWithInstanceKeyFromGroupKey,
@@ -54,6 +53,7 @@ import {
 	SymmetricCipherVersion,
 	SymmetricEncryptionScheme,
 	validateKdfNonceLength,
+	Versioned,
 	VersionedKey,
 } from "@tutao/crypto"
 import { EntityAdapter } from "./EntityAdapter.js"
@@ -62,7 +62,8 @@ import { ModelMapper } from "./ModelMapper"
 import { InstanceDirection, ParsedValue } from "./ParsedValue"
 import { EntityUtils } from "./EntityUtils"
 import { EnvProvider, ProgrammingError } from "@tutao/app-env"
-import { AssociationPath, InstancePath, RootPath, ValuePath } from "./EncryptionContextPath"
+import { isNull } from "@tutao/lang-api"
+import { AggregatePath, AssociationPath, InstancePath, RootPath, ValuePath } from "./EncryptionContextPath"
 import { ValueAssociatedData } from "./ValueAssociatedData"
 import { InstanceTypeId, makeKeyDerivationContext } from "./InstanceTypeContext"
 
@@ -93,6 +94,8 @@ export abstract class LoggedInUserProvider {
 
 	abstract getDefaultSymmetricEncryptionScheme(): SymmetricEncryptionScheme
 
+	abstract hasGroup(groupId: Id): boolean
+
 	getUserGroupId(): Id {
 		return this.getLoggedInUser().userGroup.group
 	}
@@ -109,11 +112,11 @@ export class CryptoMapper {
 		private readonly symmetricCipherFacade: SymmetricCipherFacade,
 		private readonly symGroupKeyLoader: lazy<SymmetricGroupKeyLoader>,
 		private readonly modelMapper: ModelMapper,
-		private readonly keyEncryption: KeyEncryption,
+		private readonly userProvider: Nullable<LoggedInUserProvider>,
 	) {}
 
 	makeOwnerKeyProvider(groupId: Nullable<Id>): Nullable<OwnerKeyProvider> {
-		if (isNotNull(groupId)) {
+		if (isNotNull(groupId) && this.userProvider !== null && this.userProvider.hasGroup(groupId)) {
 			return (groupKeyVersion: KeyVersion): Promise<AesKey> => this.symGroupKeyLoader().loadSymGroupKey(groupId, groupKeyVersion, null)
 		}
 		return null
@@ -121,7 +124,7 @@ export class CryptoMapper {
 
 	public async decryptParsedInstance(
 		encryptedInstance: EncryptedParsedInstance,
-		sessionKey: Nullable<AesKey>,
+		sessionKeyProvider: Nullable<SessionKeyProvider>,
 		kdfNonce: Nullable<KdfNonce>,
 		ownerKeyProvider: Nullable<OwnerKeyProvider>,
 		instanceKeyProvider: Nullable<InstanceKeyProvider>,
@@ -131,11 +134,18 @@ export class CryptoMapper {
 		const keyDerivationContext = makeKeyDerivationContext(instanceTypeId)
 		const instanceDecryptor = this.symmetricCipherFacade.getInstanceDecryptor(
 			keyDerivationContext,
-			sessionKey,
+			sessionKeyProvider,
 			kdfNonce,
 			ownerKeyProvider,
 			instanceKeyProvider,
 		)
+
+		// Ensure the _ownerEncSessionKey is written for bucket key encrypted instances before copying it over into the decrypted instance
+		const entityAdapter = await EntityAdapter.fromEncryptedParsedInstance(encryptedInstance, this.modelMapper, this)
+		if (isNull(entityAdapter._ownerEncSessionKey) && isNotNull(entityAdapter.bucketKey)) {
+			await instanceDecryptor.forceResolveSessionKey()
+		}
+
 		return this.decryptParsedInstanceInternal(encryptedInstance, instanceDecryptor, instancePath)
 	}
 
@@ -147,7 +157,7 @@ export class CryptoMapper {
 		const serverTypeModel = encryptedInstance.ensureIncoming()
 		const decrypted: DecryptedParsedInstance = DecryptedParsedInstance.incomingFromServer(serverTypeModel)
 
-		if (serverTypeModel.targetTypeId != null && !instancePath.hasBeenCutOff) {
+		if (isNotNull(serverTypeModel.targetTypeId) && !instancePath.hasBeenCutOff) {
 			const keyDerivationContext = makeKeyDerivationContext({
 				app: serverTypeModel.app,
 				id: assertNotNull(serverTypeModel.targetTypeId),
@@ -166,7 +176,7 @@ export class CryptoMapper {
 			}
 
 			try {
-				const valuePath = instancePath.addValueId(valueModel)
+				const valuePath = ValuePath.fromInstancePath(instancePath, valueModel)
 				let decryptedValue = await this.decryptValue(valueModel, encryptedValue, instanceDecryptor, valuePath)
 				decryptedValue = CryptoMapper.rewriteEmptyEndValueInRepeatRuleToNull(decrypted.getTypeRef(), decryptedValue, valueModel)
 				decrypted.addAttributeById(valueId, decryptedValue)
@@ -197,7 +207,7 @@ export class CryptoMapper {
 					const decryptedAggregates = await this.decryptAggregateAssociation(
 						encryptedAggregates,
 						instanceDecryptor,
-						instancePath.addAssociationId(associationModel),
+						AssociationPath.fromInstancePath(instancePath, associationModel),
 					)
 					decrypted.addAttributeById(associationId, ParsedValue.fromNestedItems(decryptedAggregates))
 
@@ -250,7 +260,7 @@ export class CryptoMapper {
 			const decryptedAggregate = await this.decryptParsedInstanceInternal(
 				encryptedAggregate,
 				instanceDecryptor,
-				associationPath.addAggregateId(elementIdToId(entityAdapter._id)),
+				AggregatePath.fromAssociationPath(associationPath, elementIdToId(entityAdapter._id)),
 			)
 			decryptedAggregates.push(decryptedAggregate)
 		}
@@ -275,7 +285,7 @@ export class CryptoMapper {
 			if (valueModel.name === "_id") {
 				encryptedInstance.addId(unencryptedValue)
 			} else if (valueModel.encrypted) {
-				const valuePath = instancePath.addValueId(valueModel)
+				const valuePath = ValuePath.fromInstancePath(instancePath, valueModel)
 				const decryptedValue = this.encryptValue(valueModel, unencryptedValue, subKeyProvider, valuePath)
 				encryptedInstance.addAttributeById(valueId, decryptedValue)
 			} else {
@@ -290,7 +300,7 @@ export class CryptoMapper {
 			const associationId = associationModel.id
 			switch (getAssociationRepresentationType(associationModel.type)) {
 				case AssociationReprType.Aggregation: {
-					const associationPath = instancePath.addAssociationId(associationModel)
+					const associationPath = AssociationPath.fromInstancePath(instancePath, associationModel)
 					const unencryptedAggregates = parsedInstance.getAttributeById(associationId).asNestedObjList()
 					const encryptedAggregates = await this.encryptAggregateAssociation(unencryptedAggregates, subKeyProvider, associationPath, ownerKey)
 					encryptedInstance.addAttributeById(associationId, ParsedValue.fromNestedItems(encryptedAggregates))
@@ -319,12 +329,13 @@ export class CryptoMapper {
 		decryptedValue: DecryptedParsedValue,
 		valueModel: ModelValue,
 	): DecryptedParsedValue {
-		// tutanota::CalendarRepeatRule::endValue
+		// tutanota::CalendarRepeatRule::endValue for repeating calendar events
 		const isEndValueOnCalendarRepeatRule = isSameTypeRef(new TypeRef("tutanota", 926), typeRef) && valueModel.id === 930
-		// sys::RepeatRule::endValue
+		// sys::RepeatRule::endValue for repeating alarms
 		const isEndValueOnSysRepeatRule = isSameTypeRef(new TypeRef("sys", 1557), typeRef) && valueModel.id === 1561
 
-		if ((isEndValueOnCalendarRepeatRule || isEndValueOnSysRepeatRule) && decryptedValue.isString() && decryptedValue.asString() === "") {
+		if ((isEndValueOnCalendarRepeatRule || isEndValueOnSysRepeatRule) && decryptedValue.isString() && Number.isNaN(parseFloat(decryptedValue.asString()))) {
+			// if ((isEndValueOnCalendarRepeatRule || isEndValueOnSysRepeatRule) && decryptedValue.isString() && decryptedValue.asString() === "") {
 			// Before a7b986e30a51fdd07f7d465d122721431fe81e6f
 			// number fields were set to empty string which does not satisfy valid ValueType.Number,
 			// since this field is encrypted, we have reset it to correct value on client side and make
@@ -343,14 +354,14 @@ export class CryptoMapper {
 		ownerKey: Nullable<VersionedKey>,
 	): Nullable<SubKeyProvider> {
 		if (subKeyFactory instanceof SubKeyProvider) {
-			if (clientTypeModel.targetTypeId != null && !instancePath.hasBeenCutOff) {
+			if (isNotNull(clientTypeModel.targetTypeId) && !instancePath.hasBeenCutOff) {
 				return this.makeSubKeyProviderForTransferAggregatedType(subKeyFactory, clientTypeModel, parsedInstance, ownerKey)
 			} else {
 				return subKeyFactory
 			}
 		} else if (subKeyFactory instanceof SubKeyInfo) {
 			return this.symmetricCipherFacade.getSubKeyProvider(subKeyFactory, makeKeyDerivationContext(clientTypeModel))
-		} else if (subKeyFactory == null) {
+		} else if (isNull(subKeyFactory)) {
 			return null
 		} else {
 			throw new ProgrammingError("unknown SubKeyFactory")
@@ -375,17 +386,17 @@ export class CryptoMapper {
 
 		if (partialSubKeyInfo instanceof PartialSubKeyInfoWithSessionKey) {
 			const parsedValueOwnerEncSessionKey = parsedInstance.getAttributeByNameIfPresentOrNull("_ownerEncSessionKey")
-			if (parsedValueOwnerEncSessionKey == null || parsedValueOwnerEncSessionKey.isNull()) {
+			if (isNull(parsedValueOwnerEncSessionKey) || parsedValueOwnerEncSessionKey.isNull()) {
 				return null
 			}
 			const ownerEncSessionKey = parsedValueOwnerEncSessionKey.asByteArray()
 			newSubKeyInfo = partialSubKeyInfo.complete(ownerEncSessionKey)
 		} else if (partialSubKeyInfo instanceof PartialSubKeyInfoAeadWithInstanceKey) {
 			const parsedValueKdfNonce = parsedInstance.getAttributeByNameIfPresentOrNull("_kdfNonce")
-			if (parsedValueKdfNonce == null || parsedValueKdfNonce.isNull()) {
+			if (isNull(parsedValueKdfNonce) || parsedValueKdfNonce.isNull()) {
 				return null
 			}
-			if (ownerKey == null) {
+			if (isNull(ownerKey)) {
 				throw new ProgrammingError("The session key cannot be decrypted without the owner group key.")
 			}
 			const kdfNonce = validateKdfNonceLength(parsedValueKdfNonce.asByteArray())
@@ -413,7 +424,9 @@ export class CryptoMapper {
 		let encryptedAggregates = new Array<EncryptedParsedInstance>()
 		for (const aggregate of aggregateValues) {
 			const aggregateId = aggregate.getAttributeByName("_id").asId()
-			encryptedAggregates.push(await this.encryptParsedInstance(aggregate, subKeyProvider, associationPath.addAggregateId(aggregateId), ownerKey))
+			encryptedAggregates.push(
+				await this.encryptParsedInstance(aggregate, subKeyProvider, AggregatePath.fromAssociationPath(associationPath, aggregateId), ownerKey),
+			)
 		}
 
 		return encryptedAggregates
@@ -443,7 +456,7 @@ export class CryptoMapper {
 		}
 		const ciphertext = base64ToUint8Array(value)
 		const valueDecryptor = await instanceDecryptor.getValueDecryptor(ciphertext, new ValueAssociatedData(valuePath))
-		const decryptedBytes = valueDecryptor.getValue()
+		const decryptedBytes = await valueDecryptor.getValue()
 
 		switch (valueType.type) {
 			case ValueTypeEnum.String:
@@ -471,7 +484,7 @@ export class CryptoMapper {
 		}
 		// we want to throw the error late in case we cannot derive the subkeys to handle types gracefully
 		// that do not have any actual encrypted values set
-		if (subKeyProvider == null) {
+		if (isNull(subKeyProvider)) {
 			throw new CryptoError(`Encrypting ${valueType.name} requires keys!`)
 		}
 		const subKeys = subKeyProvider.getSubKeys()
@@ -680,7 +693,7 @@ export class DecryptedParsedInstance implements DeepEquals {
 
 	public getAttributeByNameIfPresentOrNull(attributeName: AttributeName): Nullable<DecryptedParsedValue> {
 		const attributeId = AttributeModel.getAttributeId(this.typeModel, attributeName)
-		if (attributeId == null) return null
+		if (isNull(attributeId)) return null
 		return this.getAttributeByIdOrNull(attributeId)
 	}
 
@@ -702,8 +715,8 @@ export class DecryptedParsedInstance implements DeepEquals {
 		return this
 	}
 
-	public hasError(attributeName: AttributeName | null = null): boolean {
-		if (attributeName == null) {
+	public hasError(attributeName: Nullable<AttributeName> = null): boolean {
+		if (isNull(attributeName)) {
 			return Object.keys(this._errors).length > 0
 		} else {
 			const attributeId = AttributeModel.getAttributeId(this.typeModel, attributeName)

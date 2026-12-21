@@ -1,4 +1,4 @@
-import { EnvProvider, MailAuthenticationStatus } from "../../../../platform-kit/app-env"
+import { EncryptionAuthStatus, EnvProvider, MailAuthenticationStatus } from "../../../../platform-kit/app-env"
 import { SpamClassifier } from "../../workerUtils/spamClassification/SpamClassifier"
 import { extractServerClassifiers } from "../../../common/api/common/utils/spamClassificationUtils/SpamMailProcessor"
 import { ContactModel } from "../../../common/contactsFunctionality/ContactModel"
@@ -7,6 +7,7 @@ import { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade"
 import { LoginController } from "../../../common/api/main/LoginController"
 import { Mail, MailDetails } from "@tutao/entities/tutanota"
 import { MailPhishingStatus } from "../../../../entities/tutanota/Utils"
+import { first } from "@tutao/utils"
 
 EnvProvider.assertMainOrNode()
 
@@ -15,7 +16,7 @@ EnvProvider.assertMainOrNode()
 /// and not run predictional locally
 export const SERVER_CLASSIFIERS_TO_TRUST = Object.freeze(
 	new Set<number>([
-		6, 28, 2, 27, 23, 26, 22, 14, 5, 4, 8,
+		27, 5, 6, 34, 4, 28, 23, 14, 26, 2, 8, 22,
 		/// NOTE: Generate from: tutadb#ClassifierTypeTest#tutanota3_SERVER_CLASSIFIERS_TO_TRUST
 	]),
 )
@@ -24,8 +25,24 @@ export const enum SkipClientSpamClassificationReason {
 	None, // no reason to skip, do client spam classification
 	MarkedAsPhishing,
 	FromTrustedSender,
+	SpoofedSender,
 	ClassifiedByTrustedServerClassifier,
+	StrictSpamFilter,
 }
+
+export const enum MailFromSelfPossibilities {
+	MailFromSelfAuthenticated,
+	MailFromSelfSpoofed,
+	MailNotFromSelf,
+}
+
+export const enum SpamFilterBehavior {
+	DEFAULT = "0",
+	STRICT = "1",
+}
+
+const CUSTOMER_SPAM_RULES_CLASSIFIER: number = 5
+const UNDISCLOSED_CLASSIFIER22: number = 22
 
 export class SpamClassificationHandler {
 	public constructor(
@@ -42,44 +59,58 @@ export class SpamClassificationHandler {
 	public async preparePredictSpamForNewMail(
 		mail: Mail,
 		mailDetails: MailDetails,
+		spamFilterBehavior: SpamFilterBehavior,
 	): Promise<{
 		modelInput: number[]
 		uploadableVectorLegacy: Uint8Array<ArrayBuffer>
 		uploadableVector: Uint8Array<ArrayBuffer>
 		skipPredictionReason: SkipClientSpamClassificationReason
 	}> {
-		const skipPredictionReason = await this.getSkipClientClassificationReason(mail, mailDetails)
+		const skipPredictionReason = await this.getSkipClientClassificationReason(mail, mailDetails, spamFilterBehavior)
 		const { modelInput, uploadableVectorLegacy, uploadableVector } = await this.spamClassifier.createModelInputAndUploadVector(mail, mailDetails)
 
 		return { skipPredictionReason, modelInput, uploadableVectorLegacy, uploadableVector }
 	}
 
-	private async getSkipClientClassificationReason(mail: Mail, mailDetails: MailDetails): Promise<SkipClientSpamClassificationReason> {
+	private async getSkipClientClassificationReason(
+		mail: Mail,
+		mailDetails: MailDetails,
+		spamFilterBehavior: SpamFilterBehavior,
+	): Promise<SkipClientSpamClassificationReason> {
+		const mailFromSelfResult = await this.isMailFromSelf(mail, mailDetails)
+
+		let serverClassificationData = null
+		if (mail.serverClassificationData) {
+			serverClassificationData = first(extractServerClassifiers(mail.serverClassificationData))
+		}
+
 		if (mail.phishingStatus === MailPhishingStatus.SUSPICIOUS) {
 			return SkipClientSpamClassificationReason.MarkedAsPhishing
-		} else if (await this.isMailFromTrustedSender(mail, mailDetails)) {
+		} else if (
+			(serverClassificationData && serverClassificationData === CUSTOMER_SPAM_RULES_CLASSIFIER) ||
+			serverClassificationData === UNDISCLOSED_CLASSIFIER22
+		) {
+			// CustomerSpamRule classifier needs to have priority over others, as does classifier 22.
+			return SkipClientSpamClassificationReason.ClassifiedByTrustedServerClassifier
+		} else if (mailFromSelfResult === MailFromSelfPossibilities.MailFromSelfAuthenticated || (await this.isMailFromTrustedSender(mail, mailDetails))) {
 			return SkipClientSpamClassificationReason.FromTrustedSender
-		} else if (this.isMailClassifiedByTrustedServerClassifier(mail)) {
+		} else if (mailFromSelfResult === MailFromSelfPossibilities.MailFromSelfSpoofed) {
+			return SkipClientSpamClassificationReason.SpoofedSender
+		} else if (spamFilterBehavior === SpamFilterBehavior.STRICT && mailDetails.authStatus !== MailAuthenticationStatus.AUTHENTICATED) {
+			return SkipClientSpamClassificationReason.StrictSpamFilter
+		} else if (serverClassificationData && SERVER_CLASSIFIERS_TO_TRUST.has(serverClassificationData)) {
 			return SkipClientSpamClassificationReason.ClassifiedByTrustedServerClassifier
 		} else {
 			return SkipClientSpamClassificationReason.None
 		}
 	}
 
-	private isMailClassifiedByTrustedServerClassifier(mail: Mail): boolean {
-		if (!mail.serverClassificationData) {
-			return false
-		}
-		return extractServerClassifiers(mail.serverClassificationData).some((c) => SERVER_CLASSIFIERS_TO_TRUST.has(c))
-	}
-
 	private async isMailFromTrustedSender(mail: Mail, mailDetails: MailDetails): Promise<boolean> {
 		// check if phishingStatus is not suspicious and if the sender is a trusted sender
 		const isMailFromContact = await this.isMailFromContacts(mail, mailDetails)
-		const isMailFromSelf = await this.isMailFromSelf(mail, mailDetails)
 		const isMailFromTutaTeam = isTutaTeamMail(mail)
 
-		return mail.phishingStatus !== MailPhishingStatus.SUSPICIOUS && (isMailFromSelf || isMailFromTutaTeam || isMailFromContact)
+		return mail.phishingStatus !== MailPhishingStatus.SUSPICIOUS && (isMailFromTutaTeam || isMailFromContact)
 	}
 
 	private async isMailFromContacts(mail: Mail, mailDetails: MailDetails): Promise<boolean> {
@@ -96,9 +127,20 @@ export class SpamClassificationHandler {
 	 * yet updated at the point this check is performed.
 	 *
 	 */
-	private async isMailFromSelf(mail: Mail, mailDetails: MailDetails): Promise<boolean> {
+	private async isMailFromSelf(mail: Mail, mailDetails: MailDetails): Promise<MailFromSelfPossibilities> {
 		const allMailAddressesOfUser = await this.mailFacade.getAllMailAddressesForUser(this.loginController.getUserController().user)
 		const isMailFromSelf = allMailAddressesOfUser.includes(mail.sender.address)
-		return mailDetails.authStatus === MailAuthenticationStatus.AUTHENTICATED && isMailFromSelf
+		if (isMailFromSelf) {
+			if (
+				mail.encryptionAuthStatus === EncryptionAuthStatus.TUTACRYPT_AUTHENTICATION_SUCCEEDED &&
+				mailDetails.authStatus === MailAuthenticationStatus.AUTHENTICATED
+			) {
+				return MailFromSelfPossibilities.MailFromSelfAuthenticated
+			} else {
+				return MailFromSelfPossibilities.MailFromSelfSpoofed
+			}
+		} else {
+			return MailFromSelfPossibilities.MailNotFromSelf
+		}
 	}
 }

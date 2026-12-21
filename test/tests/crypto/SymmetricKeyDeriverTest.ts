@@ -16,9 +16,9 @@ import {
 import { SymmetricCipherVersion } from "@tutao/crypto/symmetric-cipher-version"
 import { _aes128RandomKey } from "./AesTest.js"
 import { KdfNonce } from "@tutao/crypto/symmetric-cipher-utils"
-import { freshVersioned } from "../../../src/platform-kit/utils"
 import { AppNameEnum } from "../../../src/platform-kit/meta"
 import { makeKeyDerivationContext } from "../../../src/platform-kit/instance-pipeline/InstanceTypeContext"
+import { freshVersioned } from "../../../src/platform-kit/crypto/CryptoUtils"
 
 o.spec("SymmetricKeyDeriverTest", function () {
 	let symmetricCipherUtils: SymmetricCipherUtils

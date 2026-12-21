@@ -4,7 +4,7 @@ import { EntityClient } from "../../../../../src/platform-kit/network/EntityClie
 import { matchers, object, when } from "testdouble"
 import { MailAddressFacade, TokenBucket } from "../../../../../src/applications/common/api/worker/facades/lazy/MailAddressFacade.js"
 import { createTestEntity } from "../../../TestUtils.js"
-import { arrayEquals, freshVersioned } from "../../../../../src/platform-kit/utils"
+import { arrayEquals } from "../../../../../src/platform-kit/utils"
 import { AdminKeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/AdminKeyLoaderFacade"
 import { DateProvider } from "../../../../../src/platform-kit/utils/DateProvider"
 import { IServiceExecutor } from "../../../../../src/platform-kit/network/ServiceRequest"
@@ -14,6 +14,7 @@ import { DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS, EntityRestClientLoadOptions } f
 import { Aes128Key } from "../../../../../src/platform-kit/crypto/encryption/symmetric/AesKey"
 import { idToElementId } from "../../../../../src/platform-kit/meta"
 import { ReportMovedMailsType } from "../../../../../src/entities/tutanota/Utils"
+import { freshVersioned } from "../../../../../src/platform-kit/crypto/CryptoUtils"
 
 o.spec("MailAddressFacadeTest", function () {
 	let userFacade: UserFacade

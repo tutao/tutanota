@@ -75,7 +75,6 @@ import type { CalendarInviteHandler } from "../../../calendar-app/calendar/view/
 import { GroupSettingsModel } from "../../sharing/model/GroupSettingsModel"
 import PublicEncryptionKeyProvider from "../../../../platform-kit/base/base-crypto/PublicEncryptionKeyProvider"
 import { IdentityKeyCreator } from "../../../../platform-kit/base/base-crypto/IdentityKeyCreator"
-
 import { PublicIdentityKeyProvider } from "../../../../platform-kit/base/base-crypto/PublicIdentityKeyProvider"
 import { LoginViewModel } from "../../login/LoginViewModel"
 import { TransferProgressDispatcher } from "./TransferProgressDispatcher"
@@ -92,6 +91,7 @@ import { DialogAdapter } from "../../../../plugin-kit/sdk/PluginApi"
 import { Dialog } from "../../../../ui/base/Dialog"
 import { InboxRuleModel } from "../../../mail-app/mail/model/InboxRuleModel"
 import { DriveFacade } from "../worker/facades/lazy/DriveFacade"
+import { type WindowFacade } from "../../misc/WindowFacade"
 
 export interface CommonLocator {
 	clientModelInfo: ClientModelInfo

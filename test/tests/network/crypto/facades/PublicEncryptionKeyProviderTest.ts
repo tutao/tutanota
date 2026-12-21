@@ -1,16 +1,18 @@
 import o, { assertThrows } from "@tutao/otest"
 import { matchers, object, verify, when } from "testdouble"
-import { getFirstOrThrow, hexToUint8Array, KeyVersion, uint8ArrayToHex, Versioned } from "../../../../../src/platform-kit/utils"
+import { getFirstOrThrow, hexToUint8Array, uint8ArrayToHex } from "../../../../../src/platform-kit/utils"
 import PublicEncryptionKeyProvider from "../../../../../src/platform-kit/base/base-crypto/PublicEncryptionKeyProvider.js"
 
 import testData from "../../../api/worker/crypto/CompatibilityTestData.json"
 import {
 	bytesToKyberPublicKey,
 	hexToRsaPublicKey,
+	KeyVersion,
 	PQPublicKeys,
 	PublicKeyIdentifier,
 	PublicKeyIdentifierType,
 	RsaPublicKey,
+	Versioned,
 } from "../../../../../src/platform-kit/crypto"
 import { RsaX25519PublicKey } from "../../../../../src/platform-kit/crypto/encryption/RsaKeyPair.js"
 import { CryptoError } from "../../../../../src/platform-kit/crypto/error"

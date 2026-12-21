@@ -1,4 +1,5 @@
 import { Entity } from "./EntityTypes"
+import { isNull, Nullable } from "../utils/Utils"
 
 export type AppName = string
 
@@ -23,7 +24,7 @@ export class TypeRef<T extends Entity> {
 	 * Field that is never set. Used to make two TypeRefs incompatible (they are structurally compared otherwise).
 	 * Cannot be private.
 	 */
-	readonly phantom: T | null = null
+	readonly phantom: Nullable<T> = null
 
 	constructor(app: AppName, typeId: number) {
 		this.app = app
@@ -46,7 +47,7 @@ export function getTypeString(typeRef: TypeRef<Entity>): string {
 export function parseTypeString<T extends Entity>(s: string): TypeRef<T> {
 	const parts = s.split("/")
 	const [app, versionString] = parts
-	if (app == null || versionString == null) {
+	if (isNull(app) || isNull(versionString)) {
 		throw new TypeError(`invalid type string: ${s}`)
 	}
 	return new TypeRef<T>(app as AppName, parseInt(parts[1], 10))

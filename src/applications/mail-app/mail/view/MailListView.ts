@@ -219,8 +219,10 @@ export class MailListView implements Component<MailListViewAttrs> {
 
 		const mapKey = (mail: Mail) => `${getLetId(mail).join("")}${exportMode}`
 
-		const notDownloaded: Array<{ mail: Mail; fileName: string }> = []
-		const downloaded: Array<{ fileName: string; promise: Promise<Mail> }> = []
+		type FileNameAndReadyMail = { mail: Mail; fileName: string }
+		type FileNameAndPendingMail = { fileName: string; promise: Promise<Mail> }
+		const notDownloaded: Array<FileNameAndReadyMail> = []
+		const downloaded: Array<FileNameAndPendingMail> = []
 
 		const handleNotDownloaded = (mail: Mail) => {
 			notDownloaded.push({
@@ -280,35 +282,34 @@ export class MailListView implements Component<MailListViewAttrs> {
 
 		const { getHtmlSanitizer } = await import("../../../common/misc/HtmlSanitizer")
 		const htmlSanitizer = getHtmlSanitizer()
-		const [newFiles, existingFiles] = await Promise.all([
-			// Download all the files that need downloading, wait for them, and then return the filename
-			promiseMap(notDownloaded, async ({ mail, fileName }) => {
-				const name = assertNotNull(deduplicatedNames[fileName].shift())
-				const key = mapKey(mail)
-				const downloadPromise = Promise.resolve().then(async () => {
-					const bundle = await downloadMailBundle(
-						mail,
-						locator.mailFacade,
-						locator.entityClient,
-						locator.fileController,
-						htmlSanitizer,
-						locator.cryptoFacade,
-					)
-					progressMonitor.workDone(1)
-					const file = await generateMailFile(bundle, name, exportMode)
-					progressMonitor.workDone(1)
-					await locator.fileApp.saveToExportDir(file)
-					progressMonitor.workDone(1)
-				})
-				this.exportedMails.set(key, {
-					fileName: name,
-					result: new AsyncResult(downloadPromise),
-				})
-				await downloadPromise
-				return name
-			}), // Wait for ones that already were downloading or have finished, and  then return their filenames too
-			promiseMap(downloaded, (result) => result.promise.then(() => result.fileName)),
-		])
+		// Download all the files that need downloading, wait for them, and then return the filename
+		const newFiles = await promiseMap(notDownloaded, async ({ mail, fileName }): Promise<string> => {
+			const name = assertNotNull(deduplicatedNames[fileName].shift())
+			const key = mapKey(mail)
+			const downloadPromise = Promise.resolve().then(async () => {
+				const bundle = await downloadMailBundle(
+					mail,
+					locator.mailFacade,
+					locator.entityClient,
+					locator.fileController,
+					htmlSanitizer,
+					locator.cryptoFacade,
+				)
+				progressMonitor.workDone(1)
+				const file = await generateMailFile(bundle, name, exportMode)
+				progressMonitor.workDone(1)
+				await locator.fileApp.saveToExportDir(file)
+				progressMonitor.workDone(1)
+			})
+			this.exportedMails.set(key, {
+				fileName: name,
+				result: new AsyncResult(downloadPromise),
+			})
+			await downloadPromise
+			return name
+		})
+		const existingFiles: Array<string> = await promiseMap(downloaded, (result) => result.promise.then(() => result.fileName))
+
 		// combine the list of newly downloaded and previously downloaded files
 		return newFiles.concat(existingFiles)
 	}

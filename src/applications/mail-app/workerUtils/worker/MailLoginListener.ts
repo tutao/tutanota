@@ -1,5 +1,5 @@
 import { DefaultLoginListener } from "../../../common/api/worker/utils/DefaultLoginListener"
-import { EnvProvider, SessionType } from "@tutao/app-env"
+import { EnvProvider, SessionType, EnvProviderSingleton } from "@tutao/app-env"
 import { CacheInfo, LoginListener } from "../../../../platform-kit/base/facades/LoginFacade"
 import { Credentials } from "@tutao/network/types"
 import { locator } from "./WorkerLocator"
@@ -23,7 +23,7 @@ export class MailLoginListener extends DefaultLoginListener {
 	}
 
 	async onPartialLoginSuccess(sessionType: SessionType, _cacheInfo: CacheInfo, _credentials: Credentials): Promise<void> {
-		if (!EnvProvider.isTest() && sessionType !== SessionType.Temporary && !EnvProvider.get().isAdminClient()) {
+		if (!EnvProviderSingleton.envProvider.isTest() && sessionType !== SessionType.Temporary && !EnvProviderSingleton.envProvider.isAdminClient()) {
 			const indexer = await locator.indexer()
 			await indexer.partialLoginInit()
 		}
@@ -32,13 +32,13 @@ export class MailLoginListener extends DefaultLoginListener {
 
 	async onFullLoginSuccess(sessionType: SessionType, cacheInfo: CacheInfo, credentials: Credentials): Promise<void> {
 		if (sessionType !== SessionType.Temporary) {
-			if (!EnvProvider.isTest() && !EnvProvider.get().isAdminClient()) {
+			if (!EnvProviderSingleton.envProvider.isTest() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 				// index new items in background
 				console.log("initIndexer and SpamClassifier after log in")
 				await fullLoginIndexerInit(this.worker)
 			}
 
-			if (EnvProvider.get().isOfflineStorageAvailable()) {
+			if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 				const config = (await this.config()) as OfflineConfigurationDatabase
 				config.triggerMigrationIfNeeded()
 			}

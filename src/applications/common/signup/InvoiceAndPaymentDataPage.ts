@@ -27,7 +27,8 @@ import { PaymentDataInput, PaymentMethodType } from "../../../entities/sys/Utils
 import { renderCountryDropdownNew } from "../gui/CountryDropdown"
 import { Countries, Country, CountryType } from "../gui/CountryList"
 import { NULL_ENTITY } from "@tutao/meta"
-import { windowFacade } from "../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../misc/WindowFacade"
+import { getPaymentMethodName } from "../subscription/utils/PriceUtils"
 
 class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAttrs<PaymentDetailsModel>> {
 	private _hasClickedNext: boolean = false
@@ -71,7 +72,7 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 			renderChild: () => this.renderPaymentMethodForm(ctx, value.form, value.paymentMethod),
 		}))
 
-		return m(`.flex.flex-column.full-width${Styles.get().isMobileLayout() ? ".pt-16" : ""}`, [
+		return m(`.flex.flex-column.full-width${Styles.get().isMobileLayout() ? ".pt-16.pb-16" : ""}`, [
 			ctx.viewModel.upgradeType !== UpgradeType.Switch && [
 				m(
 					`h1.font-mdio${Styles.get().isMobileLayout() ? ".h2" : ".h1"}`,
@@ -126,7 +127,10 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 			case PaymentDataInput.CreditCard:
 				return this.renderCreditCardForm(ctx)
 			case PaymentDataInput.Other:
-				return this.renderOtherPaymentForm(ctx)
+				return this.renderOtherPaymentForm()
+			case PaymentDataInput.AppStore:
+			case PaymentDataInput.GooglePlay:
+				return this.renderExternalPaymentForm(ctx)
 			default:
 				throw new ProgrammingError(`unknown payment method: ${method}`)
 		}
@@ -227,7 +231,7 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 		void showProgressDialog("updatePaymentDataBusy_msg", progress)
 	}
 
-	private renderOtherPaymentForm(ctx: WizardStepContext<PaymentDetailsModel>): Children {
+	private renderOtherPaymentForm(): Children {
 		return m(`.flex.col${this.formGap}`, [
 			m(
 				`.flex-shrink${Styles.get().isMobileLayout() ? ".align-self-center" : ".align-self-end"}`,
@@ -241,8 +245,48 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 						onclick: async () => {
 							const choice = await Dialog.confirm("afterProxyStoreAction_msg")
 							if (choice) {
-								windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta")
+								WindowFacadeSingleton.windowFacade.openLink("https://digitalgoods.proxysto.re/brand/tuta")
 							}
+						},
+					}),
+				]),
+			),
+		])
+	}
+
+	private renderExternalPaymentForm(ctx: WizardStepContext<PaymentDetailsModel>): Children {
+		const paymentMethod = ctx.viewModel.paymentData.paymentMethod
+		return m(`.flex.col${this.formGap}`, [
+			m(
+				`.flex-shrink${Styles.get().isMobileLayout() ? ".align-self-center" : ".align-self-end"}`,
+				m(".flex.col.gap-8", [
+					m(".h4.pb-8", getPaymentMethodName(paymentMethod)),
+					m(
+						".small.pb-8",
+						paymentMethod === PaymentMethodType.GooglePlay
+							? lang.getTranslationText("googlePaymentMethod_msg")
+							: lang.getTranslationText("applePaymentMethod_msg"),
+					),
+					m(SecondaryButton, {
+						size: "md",
+						label: paymentMethod === PaymentMethodType.GooglePlay ? "showGooglePrice_action" : "showAppStorePrice_action",
+						width: Styles.get().isMobileLayout() ? "full" : "flex",
+						onclick: () => {
+							ctx.goPrev()
+						},
+						style: {
+							"margin-left": "auto",
+						},
+					}),
+					m(PrimaryButton, {
+						size: "md",
+						label: "continue_action",
+						width: Styles.get().isMobileLayout() ? "full" : "flex",
+						onclick: () => {
+							ctx.goNext()
+						},
+						style: {
+							"margin-left": "auto",
 						},
 					}),
 				]),
@@ -252,9 +296,9 @@ class InvoiceAndPaymentDataPage implements ClassComponent<WizardStepComponentAtt
 
 	private onPaypalButtonClick = async () => {
 		if (this.paypalRequestUrl.isLoaded()) {
-			windowFacade.openLink(this.paypalRequestUrl.getLoaded())
+			WindowFacadeSingleton.windowFacade.openLink(this.paypalRequestUrl.getLoaded())
 		} else {
-			showProgressDialog("payPalRedirect_msg", this.paypalRequestUrl.getAsync()).then((url) => windowFacade.openLink(url))
+			showProgressDialog("payPalRedirect_msg", this.paypalRequestUrl.getAsync()).then((url) => WindowFacadeSingleton.windowFacade.openLink(url))
 		}
 	}
 	private renderPaypalForm(ctx: WizardStepContext<PaymentDetailsModel>): Children {

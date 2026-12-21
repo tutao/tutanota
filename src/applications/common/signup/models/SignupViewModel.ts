@@ -1,5 +1,5 @@
 import m from "mithril"
-import { EnvProvider, PaymentSetup } from "@tutao/app-env"
+import { EnvProvider, PaymentSetup, EnvProviderSingleton } from "@tutao/app-env"
 import { InfoLink, lang, Translation, TranslationKey } from "../../../../ui/utils/LanguageViewModel.js"
 import { NewAccountData, ReferralData } from "../../subscription/UpgradeSubscriptionWizard"
 import stream from "mithril/stream"
@@ -127,11 +127,17 @@ export class SignupViewModel implements PlanSelectionModel, PaymentDetailsModel,
 			this.nextYearPrice = null
 			return
 		}
-		this.price = this.planPrices!.getSubscriptionPriceWithCurrency(this.options.paymentInterval(), UpgradePriceType.PlanActualPrice, this.targetPlanType)
+		this.price = this.planPrices!.getSubscriptionPriceWithCurrency(
+			this.options.paymentInterval(),
+			UpgradePriceType.PlanActualPrice,
+			this.targetPlanType,
+			this.paymentData.paymentMethod,
+		)
 		const nextYear = this.planPrices!.getSubscriptionPriceWithCurrency(
 			this.options.paymentInterval(),
 			UpgradePriceType.PlanNextYearsPrice,
 			this.targetPlanType,
+			this.paymentData.paymentMethod,
 		)
 		this.nextYearPrice = this.price.rawPrice !== nextYear.rawPrice ? nextYear : null
 	}
@@ -174,7 +180,7 @@ export class SignupViewModel implements PlanSelectionModel, PaymentDetailsModel,
 	}
 
 	private async resolveMessageBox(): Promise<Translation | null> {
-		if (EnvProvider.get().getPaymentSetup() !== PaymentSetup.Default) {
+		if (EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			this.options.businessUse(false)
 			const appstoreSubscriptionOwnership = await queryExternalSubscriptionOwnership(null)
 			if (appstoreSubscriptionOwnership === MobilePaymentSubscriptionOwnership.Unknown) {

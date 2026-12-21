@@ -1,32 +1,23 @@
-import { ProgrammingError } from "../app-env/ProgrammingError.js"
-import { TypeChecks } from "../app-env/TsTypeChecks.js"
-import { isStrictlyUndefined, KeyVersion } from "./TsUtils.js"
+import { downcast, isNotNull, Nullable, TypeChecks } from "@tutao/lang-api"
 
-export type lazy<T> = () => T
-export type lazyAsync<T> = () => Promise<T>
-export type Thunk = () => unknown
+export {
+	TypeChecks,
+	isNotNull,
+	isNull,
+	assert,
+	assertNotNull,
+	assertNull,
+	assertNotNaN,
+	assertNonNull,
+	neverNull,
+	downcast,
+	lazy,
+	lazyAsync,
+	Thunk,
+	Nullable,
+} from "@tutao/lang-api"
 
-export function isKeyVersion(version: number): version is KeyVersion {
-	// we do not check the upper boundary (100) because this is just a limitation of the type system not a real one
-	return Number.isInteger(version) && version >= 0
-}
-
-/**
- * A group key and its version.
- */
-export type Versioned<T> = {
-	object: T
-	version: KeyVersion
-}
-
-/**
- * Create a versioned object with version 0
- */
-export function freshVersioned<T>(object: T): Versioned<T> {
-	return { object, version: 0 }
-}
-
-export async function asyncFind<T>(array: ReadonlyArray<T>, finder: (item: T, index: number, arrayLength: number) => Promise<boolean>): Promise<T | null> {
+export async function asyncFind<T>(array: ReadonlyArray<T>, finder: (item: T, index: number, arrayLength: number) => Promise<boolean>): Promise<Nullable<T>> {
 	for (let i = 0; i < array.length; i++) {
 		const item = array[i]
 
@@ -40,8 +31,8 @@ export async function asyncFind<T>(array: ReadonlyArray<T>, finder: (item: T, in
 
 export async function asyncFindAndMap<T, R>(
 	array: ReadonlyArray<T>,
-	finder: (item: T, index: number, arrayLength: number) => Promise<R | null>,
-): Promise<R | null> {
+	finder: (item: T, index: number, arrayLength: number) => Promise<Nullable<R>>,
+): Promise<Nullable<R>> {
 	for (let i = 0; i < array.length; i++) {
 		const item = array[i]
 		const mapped = await finder(item, i, array.length)
@@ -67,71 +58,6 @@ export function executeInGroups<T>(array: T[], nbrOfElementsInGroup: number, exe
 	} else {
 		return Promise.resolve()
 	}
-}
-
-export function neverNull<T>(object: T): NonNullable<T> {
-	return object as any
-}
-
-/**
- * returns its argument if it is not null, throws otherwise.
- * @param value the value to check
- * @param message optional error message
- */
-export function assertNotNull<T>(value: T | null, message: string = "null"): NonNullable<T> {
-	if (value == null) {
-		throw new Error("AssertNotNull failed: " + message)
-	}
-
-	return value
-}
-
-export function assertNotNaN(number: number, message: string = "Found NaN when valid number is expected"): number {
-	if (isNaN(number)) {
-		throw new ProgrammingError(message)
-	}
-	return number
-}
-
-/**
- * throws if the value is not null.
- * @param value the value to check
- * @param message optional error message
- */
-export function assertNull<T>(value: T | null, message: string = "not null"): void {
-	if (value != null) {
-		throw new Error("AssertNull failed : " + message)
-	}
-}
-
-/**
- * assertion function that only returns if the argument is non-null
- * (acts as a type guard)
- * @param value the value to check
- * @param message optional error message
- */
-export function assertNonNull<T>(value: T | null, message: string = "null"): asserts value is T {
-	if (value == null) {
-		throw new Error("AssertNonNull failed: " + message)
-	}
-}
-
-export function isNotNull<T>(t: T | null): t is NonNullable<T> {
-	return t != null
-}
-
-export function isNull<T>(t: T | null): t is null {
-	return t === null || isStrictlyUndefined(t)
-}
-
-export function assert(assertion: boolean, message: string): void {
-	if (!assertion) {
-		throw new Error(`Assertion failed: ${message}`)
-	}
-}
-
-export function downcast<R = any>(object: any): R {
-	return object as any
 }
 
 export type Callback<T> = (arg: T) => void
@@ -235,7 +161,7 @@ export function filterInt(value: string): number {
 	}
 }
 
-export function nanToNull(number: number): number | null {
+export function nanToNull(number: number): Nullable<number> {
 	if (isNaN(number)) {
 		return null
 	} else {
@@ -262,11 +188,11 @@ export function insideRect(point: Positioned, rect: Sized): boolean {
 /**
  * If val is non null, returns the result of val passed to action, else null
  */
-export function mapNullable<T, U>(val: T | null, action: (arg0: NonNullable<T>) => U | null): U | null {
-	if (val != null) {
+export function mapNullable<T, U>(val: Nullable<T>, action: (arg0: NonNullable<T>) => Nullable<U>): Nullable<U> {
+	if (isNotNull(val)) {
 		const result = action(val)
 
-		if (result != null) {
+		if (isNotNull(result)) {
 			return result
 		}
 	}
@@ -324,10 +250,10 @@ export function assertValidURL(url: string): Nullable<URL> {
  * To avoid this, we handle resize events in a `requestAnimationFrame` making sure to cancel any pending requests
  */
 export function createResizeObserver(cb: ResizeObserverCallback): ResizeObserver {
-	let afRequestId: number | null = null
+	let afRequestId: Nullable<number> = null
 
 	return new ResizeObserver((entries, observer) => {
-		if (afRequestId != null) {
+		if (isNotNull(afRequestId)) {
 			cancelAnimationFrame(afRequestId)
 		}
 		afRequestId = requestAnimationFrame(() => {
@@ -335,8 +261,6 @@ export function createResizeObserver(cb: ResizeObserverCallback): ResizeObserver
 		})
 	})
 }
-
-export type Nullable<T> = T | null
 
 export function isSessionStorageAvailable(): boolean {
 	try {

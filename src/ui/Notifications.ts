@@ -1,6 +1,6 @@
 import { noOp } from "../platform-kit/utils"
 import { CalendarNotificationIcon, MailNotificationIcon } from "./base/icons/Icons.js"
-import { EnvProvider } from "../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../platform-kit/app-env"
 
 export const enum NotificationType {
 	Mail = "Mail",
@@ -10,8 +10,8 @@ export const enum NotificationType {
 export class Notifications {
 	showNotification(type: NotificationType, title: string, options?: NotificationOptions, onclick: Notification["onclick"] = noOp): Notification | null {
 		if (
-			!EnvProvider.get().isApp() &&
-			!EnvProvider.get().isDesktop() &&
+			!EnvProviderSingleton.envProvider.isApp() &&
+			!EnvProviderSingleton.envProvider.isDesktop() &&
 			typeof window.Notification !== "undefined" &&
 			window.Notification.permission === "granted"
 		) {
@@ -43,7 +43,7 @@ export class Notifications {
 	 * @returns {Promise<boolean>} resolves to "true" if we can send notifications.
 	 */
 	requestPermission(): void {
-		if (EnvProvider.get().isDesktop() || EnvProvider.get().isApp() || typeof Notification === "undefined") {
+		if (EnvProviderSingleton.envProvider.isDesktop() || EnvProviderSingleton.envProvider.isApp() || typeof Notification === "undefined") {
 			return
 		}
 

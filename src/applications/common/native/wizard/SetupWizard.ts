@@ -15,7 +15,7 @@ import { PermissionType } from "@tutao/native-bridge/generatedIpc/enums"
 import { NativeContactsSyncManager } from "../../../mail-app/contacts/model/NativeContactsSyncManager.js"
 import { locator } from "../../api/main/CommonLocator.js"
 import { CredentialsProvider } from "../../misc/credentials/CredentialsProvider.js"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import { NativePushServiceApp } from "../NativePushServiceApp"
 
 export async function showSetupWizard(
@@ -69,7 +69,7 @@ export async function showSetupWizard(
 			deferred.resolve()
 		},
 		dialogType: DialogType.EditSmall,
-		windowFacade,
+		windowFacade: WindowFacadeSingleton.windowFacade,
 	})
 
 	wizardBuilder.dialog.show()

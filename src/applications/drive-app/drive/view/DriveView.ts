@@ -1,13 +1,13 @@
 import { TopLevelAttrs, TopLevelView } from "../../../../ui/base/TopLevelView"
 import { DrawerMenuAttrs } from "../../../common/gui/nav/DrawerMenu"
 import { AppHeaderAttrs, Header } from "../../../../ui/Header"
-import m, { Children, Vnode } from "mithril"
+import m, { Children, ClassComponent, Vnode } from "mithril"
 import { DriveViewModel } from "./DriveViewModel"
 import { BaseTopLevelView } from "../../../../ui/BaseTopLevelView"
 import { ViewSlider } from "../../../../ui/nav/ViewSlider"
 import { ColumnType, ViewColumn } from "../../../../ui/base/ViewColumn"
 import { FolderColumnView } from "../../../common/gui/FolderColumnView"
-import { layout_size } from "../../../../ui/size"
+import { layout_size, px, size } from "../../../../ui/size"
 import { DriveFolderView, DriveFolderViewAttrs } from "./DriveFolderView"
 import { BackgroundColumnLayout } from "../../../../ui/BackgroundColumnLayout"
 import { theme } from "../../../../ui/theme"
@@ -17,7 +17,7 @@ import { DriveSidebar } from "./Sidebar"
 import { listSelectionKeyboardShortcuts } from "../../../../ui/base/ListUtils"
 import { ListState, MultiselectMode } from "../../../../ui/base/List"
 import { KeyManager, Shortcut } from "../../../../ui/utils/KeyManager"
-import { AppType, CancelledError, EnvProvider, UpgradePromptType } from "@tutao/app-env"
+import { AppType, CancelledError, EnvProviderSingleton, UpgradePromptType } from "@tutao/app-env"
 import { formatStorageSize } from "../../../../ui/utils/Formatter"
 import { DriveProgressBar } from "./DriveProgressBar"
 import { modal } from "../../../../ui/base/Modal"
@@ -42,26 +42,28 @@ import { DriveFolderType } from "../../../common/api/worker/facades/lazy/DriveFa
 import Stream from "mithril/stream"
 import { isNotEmpty, isNotNull, lazyAsync } from "@tutao/utils"
 import { PickedDestinationAction } from "./DriveItemPicker"
-import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
-import { MAIL_PREFIX } from "../../../../ui/utils/RouteChange"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { MultiselectMobileHeader } from "../../../../ui/MultiselectMobileHeader"
 import { MobileActionAttrs, MobileActionBar } from "../../../../ui/MobileActionBar"
 import { DriveSelectedItemsActions } from "./DriveFolderNav"
 import { IconButton } from "../../../../ui/base/IconButton"
-import { MessageBanner } from "../../../../ui/base/MessageBanner"
 import { FabMenu, FabMenuAttrs } from "../../../../ui/FabMenu"
 import { DriveFilePicker } from "./DriveFilePicker"
-import { NewPaidPlans } from "../../../../entities/sys/Utils"
 import { DriveFile, DriveFolder } from "@tutao/entities/drive"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { DriveMobileSortButton } from "./DriveMobileSortButton"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { DriveQuickSearchBar } from "./DriveQuickSearchBar"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { DriveFileShareDialog } from "./DriveFileShareDialog"
 import { wholeListSelected } from "../../../common/misc/ListModel"
 import { showDriveDuplicateFileDialog } from "./DriveDuplicateFileDialog"
+import { DriveBetaBanner } from "../../../../ui/base/DriveBetaMessageBanner"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { TitledCard } from "../../../../ui/TitledCard"
+import { PrimaryButton, PrimaryButtonAttrs, SecondaryButton } from "../../../../ui/base/buttons/VariantButtons"
+import { showUpgradeWizardOrSwitchSubscriptionDialog } from "../../../common/misc/SubscriptionDialogs"
+import { HighestTierPlans } from "../../../../entities/sys/Utils"
+import { LogoutUrl } from "../../../../ui/utils/RouteChange"
 
 export type MailFileSender = (item: DriveFile) => unknown
 
@@ -79,12 +81,12 @@ export interface DriveViewAttrs extends TopLevelAttrs {
 export class DriveView extends BaseTopLevelView implements TopLevelView<DriveViewAttrs> {
 	private readonly viewSlider: ViewSlider
 	private readonly driveNavColumn: ViewColumn
-	private readonly currentFolderColumn: ViewColumn
+	private readonly mainColumn: ViewColumn
 
 	protected onNewUrl(args: Record<string, any>, requestedPath: string): void {
-		if (!this.driveViewModel.isDriveEnabledForCustomer()) {
+		if (!this.driveViewModel.isDriveSectionAvailable()) {
 			Dialog.message("driveNotEnabled_msg").then(() => {
-				windowFacade.reload({})
+				WindowFacadeSingleton.windowFacade.reload({})
 			})
 			return
 		}
@@ -110,12 +112,9 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 
 	oncreate() {
 		KeyManager.get().registerShortcuts(this.shortcuts)
-		this.operationUpdatesSubscription = this.driveViewModel.operationUpdates()
-		if (this.operationUpdatesSubscription) {
-			this.operationUpdatesSubscription.map((maybeOperationUpdate: OperationUpdate | null) => {
-				operationUpdateSnackbar(maybeOperationUpdate)
-			})
-		}
+		this.operationUpdatesSubscription = this.driveViewModel.operationUpdates().map((maybeOperationUpdate: OperationUpdate | null) => {
+			operationUpdateSnackbar(maybeOperationUpdate)
+		})
 	}
 
 	onremove() {
@@ -139,13 +138,19 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 			this.driveViewModel.moveItems(items, destinationId)
 		}
 		this.driveNavColumn = this.createDriveNavColumn(vnode.attrs.drawerAttrs, onTrash, onMove) // this is where we see the left bar
-		this.currentFolderColumn = this.createCurrentFolderColumn(
+
+		// create the main column
+		// this will be a folder view if Drive is set up properly,
+		// otherwise some setup instructions / access gate
+		this.mainColumn = this.createMainColumn(
 			vnode.attrs.header,
 			vnode.attrs.showMoveItemDialog,
 			vnode.attrs.sendFileViaMail,
 			vnode.attrs.fileShareDialog,
-		) // this where we see the files of the selected folder being listed
-		this.viewSlider = new ViewSlider([this.driveNavColumn, this.currentFolderColumn], windowFacade)
+			() => this.driveNavColumn.width,
+			() => this.driveNavColumn.isVisible,
+		)
+		this.viewSlider = new ViewSlider([this.driveNavColumn, this.mainColumn], WindowFacadeSingleton.windowFacade)
 
 		this.shortcuts = [
 			...listSelectionKeyboardShortcuts(MultiselectMode.Enabled, () => this.driveViewModel.selectionEvents),
@@ -204,18 +209,8 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 	/** init is called every time the view is opened */
 	private async init() {
 		await this.driveViewModel.init()
-		if (!(await this.driveViewModel.currentPlanSupportsDrive())) {
-			// wait for the upgrade dialog
-			await showUpgradeWizardOrSwitchSubscriptionDialog(UpgradePromptType.DRIVE, this.driveViewModel.loginController.getUserController(), NewPaidPlans)
-			// it could be that we are doing the check too soon but generally it should work
-			if (!(await this.driveViewModel.currentPlanSupportsDrive())) {
-				// if the upgrade didn't happen still bounce back to mail
-				m.route.set(MAIL_PREFIX)
-			} else {
-				// otherwise re-initialize
-				await this.driveViewModel.init()
-				this.driveViewModel.navigateToRootFolder()
-			}
+		if (this.driveViewModel.state.type === "done") {
+			this.driveViewModel.navigateToRootFolder()
 		}
 	}
 
@@ -228,7 +223,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 			"#drive.main-view",
 			{
 				class:
-					EnvProvider.get().isAndroidApp() && Styles.get().isAppNotUsingBottomNav() && !this.driveViewModel.listState().inMultiselect
+					EnvProviderSingleton.envProvider.isAndroidApp() && Styles.get().isAppNotUsingBottomNav() && !this.driveViewModel.listState().inMultiselect
 						? "mb-safe-inset"
 						: undefined,
 			},
@@ -240,12 +235,16 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 						...attrs.header,
 						buttons: renderHeaderButtons(),
 						searchBar: () => {
-							return m(DriveQuickSearchBar, {
-								loadResults: async (searchQuery) => await this.driveViewModel.getSearchResult(searchQuery),
-								selectResult: (searchQuery, driveItem) => {
-									this.driveViewModel.selectSearchResult(searchQuery, driveItem)
-								},
-							})
+							if (this.driveViewModel.state.type === "done") {
+								return m(DriveQuickSearchBar, {
+									loadResults: async (searchQuery) => await this.driveViewModel.getSearchResult(searchQuery),
+									selectResult: (searchQuery, driveItem) => {
+										this.driveViewModel.selectSearchResult(searchQuery, driveItem)
+									},
+								})
+							} else {
+								return null
+							}
 						},
 					}),
 					bottomNav:
@@ -328,6 +327,9 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 		return new ViewColumn(
 			{
 				view: () => {
+					if (this.driveViewModel.state.type === "noDrive") {
+						return m(".height-100p.surface-container-background")
+					}
 					return [
 						m(FolderColumnView, {
 							drawer: drawerAttrs,
@@ -356,16 +358,21 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 											onMove,
 											isDropAllowed: this.driveViewModel.currentFolder?.folder.type !== DriveFolderType.Trash,
 											onFolderClick: () => {
-												this.viewSlider.focus(this.currentFolderColumn)
+												this.viewSlider.focus(this.mainColumn)
 											},
 										})
 									: null,
 								m(".flex-grow"),
 								m(
 									".mlr-8",
-									m(MessageBanner, {
-										translation: lang.getTranslation("driveBetaWarning_msg"),
-										type: "warning",
+									m(DriveBetaBanner, {
+										button: {
+											label: "shareFeedback_action",
+											onclick: async () => {
+												const { showUserSatisfactionDialog } = await import("../../../common/ratings/UserSatisfactionDialog")
+												await showUserSatisfactionDialog("DriveBeta")
+											},
+										},
 									}),
 								),
 								this.renderStorage(),
@@ -397,15 +404,32 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 		return m(".mlr-8.mt-8.mb-8.flex.col", [m(DriveProgressBar, { percentage: usedPercentage }), m(".small.mt-4", [usedStorage, " / ", totalStorage])])
 	}
 
-	private createCurrentFolderColumn(
+	private createMainColumn(
 		headerAttrs: AppHeaderAttrs,
 		showMoveItemDialog: DriveViewAttrs["showMoveItemDialog"],
 		sendFileAsMail: MailFileSender | null,
 		fileShareDialog: lazyAsync<DriveFileShareDialog>,
+		getNavColumnWidth: () => number,
+		isNavColumnVisible: () => boolean,
 	) {
 		return new ViewColumn(
 			{
 				view: () => {
+					switch (this.driveViewModel.state.type) {
+						case "init":
+						case "loading":
+							return null
+						case "noDrive":
+							return m(OnboardingView, {
+								type: this.driveViewModel.state.planIncludesDrive ? "enroll" : "upgrade",
+								onCreateDrive: () => this.driveViewModel.createDrive(),
+								onUpgrade: () => this.onUpgrade(),
+								shiftLeft: isNavColumnVisible() ? getNavColumnWidth() : 0,
+							})
+						case "done":
+							break
+					}
+
 					const listState = this.driveViewModel.listState()
 
 					return m(BackgroundColumnLayout, {
@@ -434,6 +458,11 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 				maxWidth: layout_size.second_col_max_width + layout_size.third_col_max_width,
 			},
 		)
+	}
+
+	private async onUpgrade() {
+		// wait for the upgrade dialog
+		await showUpgradeWizardOrSwitchSubscriptionDialog(UpgradePromptType.DRIVE, this.driveViewModel.loginController.getUserController(), HighestTierPlans)
 	}
 
 	private renderFab(): Children {
@@ -485,7 +514,7 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 						clickAction: () => this.driveViewModel.enterMultiselect(),
 					}),
 					APP_TYPE === AppType.Drive
-						? ClientDetector.get().isDriveApp()
+						? ClientDetectorSingleton.clientDetector.isDriveApp()
 							? m(IconButton, {
 									label: "searchDrive_placeholder",
 									icon: Icons.Search,
@@ -672,5 +701,116 @@ export class DriveView extends BaseTopLevelView implements TopLevelView<DriveVie
 			"confirmDeleteFilesPermanently_action",
 		)
 		if (ok) this.driveViewModel.deleteFromTrash(items)
+	}
+}
+
+interface OnboardingViewAttrs {
+	type: "upgrade" | "enroll"
+	onCreateDrive: () => unknown
+	onUpgrade: () => unknown
+	shiftLeft: number
+}
+
+class OnboardingView implements ClassComponent<OnboardingViewAttrs> {
+	// To ensure that the button cannot be clicked multiple times in the same session
+	private isSubmitted: boolean = false
+
+	view({ attrs }: Vnode<OnboardingViewAttrs>): Children {
+		// On mobile Drive apps, there is currently no way to get back from of the onboarding view,
+		// as the sidebar is not populated at this point in time.
+		// To make users feel less pressured to upgrade, we are offering a way to go back to the account selector.
+		// Also, we are hiding the upgrade button in these scenarios, as payment from Drive app is still unclear.
+		const isDriveApp = ClientDetectorSingleton.clientDetector.isDriveApp()
+
+		return m(
+			".height-100p.flex.justify-center.items-center.surface-container-background",
+			m(
+				TitledCard,
+				{
+					icon: Icons.DriveOutline,
+					title: attrs.type === "upgrade" ? lang.getTranslationText("driveOpenBeta_label") : lang.getTranslationText("driveOpenBetaEnroll_label"),
+					subTitle: null,
+					classes: ["dialog-width-m"],
+					style: {
+						margin: px(size.spacing_16),
+						padding: px(size.spacing_24),
+
+						// This place is not a place of honor. No highly esteemed deed is commemorated here.
+						// Nothing valued is here.
+						//
+						// ... in short, this centers the box horizontally despite the sidebar column
+						// being or not being visible and accounting for the actual width it might have
+						// at the time of rendering (which is the value of shiftLeft here).
+						//
+						// This was easier than reworking ViewSlider for this one case that is hopefully
+						// going to become unnecessary in a couple of months anyway.
+						//
+						// -- martin, nov 2026
+						position: "relative",
+						left: px(0 - attrs.shiftLeft / 2),
+					},
+				},
+				attrs.type === "enroll"
+					? [
+							m(
+								".h6.flex.justify-center.items-center.center.mb-16",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresAcknowledgement1_msg"),
+							),
+							m(
+								".p.flex.justify-center.items-center.center",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresAcknowledgement2_msg"),
+							),
+							m(
+								".mt-24.flex.row.justify-center.wrap.gap-8",
+								isDriveApp
+									? m(SecondaryButton, {
+											label: "switchAccount_action",
+											onclick: () => m.route.set(LogoutUrl),
+											width: "flex",
+										})
+									: null,
+								m(PrimaryButton, {
+									label: "startUsingDrive_action",
+									onclick: () => {
+										this.isSubmitted = true
+										attrs.onCreateDrive()
+									},
+									width: "flex",
+									disabled: this.isSubmitted,
+								} satisfies PrimaryButtonAttrs),
+							),
+						]
+					: [
+							m(
+								".h6.flex.justify-center.items-center.center.mb-16",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresUpgrade1_msg"),
+							),
+							m(
+								".p.flex.justify-center.items-center.center",
+								{ style: { color: theme.on_surface_variant } },
+								lang.getTranslationText("driveRequiresUpgrade2_msg"),
+							),
+							m(
+								".mt-24.flex.row.justify-center.wrap.gap-8",
+								isDriveApp
+									? m(SecondaryButton, {
+											label: "switchAccount_action",
+											onclick: () => m.route.set(LogoutUrl),
+											width: "flex",
+										})
+									: m(PrimaryButton, {
+											label: "driveUpgradeForOpenBeta_action",
+											onclick: () => {
+												attrs.onUpgrade()
+											},
+											width: "flex",
+										} satisfies PrimaryButtonAttrs),
+							),
+						],
+			),
+		)
 	}
 }

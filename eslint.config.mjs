@@ -1,7 +1,8 @@
-import typescriptEslint from "typescript-eslint"
-import unicorn from "eslint-plugin-unicorn"
-import globals from "globals"
-import { defineConfig, globalIgnores } from "eslint/config"
+await import("./buildSrc/ts6-preload.js")
+const typescriptEslint = await import("typescript-eslint")
+const { default: unicorn } = await import("eslint-plugin-unicorn")
+const globals = await import("globals")
+const { defineConfig, globalIgnores } = await import("eslint/config")
 
 /** Only T | null is allowed as a union type (maps cleanly to Nullable<T> in Kotlin/Swift transpilation). */
 const noUnionExceptNullable = {
@@ -158,6 +159,7 @@ export default defineConfig([
 	},
 	{
 		files: ["src/platform-kit/**/*.ts"],
+		ignores: ["src/platform-kit/lang-api/**/*.ts"],
 		plugins: { local: { rules: { noUnionExceptNullable, noUnnamedTypes } } },
 		extends: [],
 		languageOptions: {
@@ -254,8 +256,7 @@ export default defineConfig([
 			"**/build-drive-app/",
 			"**/dist/",
 			"**/libs/",
-			"integrations/nextcloud"
-
+			"integrations/nextcloud",
 		]),
 	],
 ])

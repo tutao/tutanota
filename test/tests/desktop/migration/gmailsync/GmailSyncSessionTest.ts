@@ -4,12 +4,12 @@ import { GmailSyncSession } from "../../../../../src/applications/common/desktop
 import { GmailMailApi } from "../../../../../src/applications/common/desktop/migration/gmailsync/GmailApiClient"
 import { MigrationSyncEventListener } from "../../../../../src/applications/common/desktop/migration/MigrationSyncEventListener"
 import {
-	MigrationCredentials,
+	MigrationCredential,
 	MigrationMailboxState,
 	MigrationSyncContext,
 } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { MigrationMailbox, MigrationMailboxSpecialUse } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { MigrationError, MigrationErrorCause } from "../../../../../src/applications/common/api/common/error/MigrationError"
 import { MigrationSyncEventType } from "../../../../../src/entities/tutanota/Utils"
 import { GmailApiError } from "../../../../../src/applications/common/desktop/migration/ApiClientRequestUtils"
@@ -25,16 +25,18 @@ o.spec("GmailSyncSession", () => {
 	let listenerMock: MigrationSyncEventListener
 	let requestedPaths: string[]
 
-	const credentials: MigrationCredentials = {
+	const credentials: MigrationCredential = {
 		host: "imap.gmail.com",
 		port: 993,
 		username: "user@gmail.com",
 		ignoreCertificateErrors: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Gmail,
+		provider: MigrationProvider.Gmail,
 		useSSL: true,
 		isLegacy: false,
 		tokenEndpointResponse: { access_token: "token123", token_type: "Bearer" } as any,
+		googleConnectionCount: 1,
+		m365ConnectionCount: 0,
 	}
 
 	const labelsResponse = {
@@ -87,7 +89,7 @@ o.spec("GmailSyncSession", () => {
 
 	function context(state: Partial<MigrationMailboxState> = {}): MigrationSyncContext {
 		return {
-			migrationCredentials: credentials,
+			migrationCredential: credentials,
 			migrationMailboxStates: [
 				{ sourceId: "[Gmail]/All Mail", noSync: false, importedSourceIdToMailIdsMap: state.importedSourceIdToMailIdsMap ?? new Map() },
 			],

@@ -14,7 +14,7 @@ import { DialogHeaderBar, DialogHeaderBarAttrs } from "./DialogHeaderBar"
 import { LegacyTextField, LegacyTextFieldType } from "./LegacyTextField.js"
 import type { DropDownSelectorAttrs, SelectorItemList } from "./DropDownSelector.js"
 import { DropDownSelector } from "./DropDownSelector.js"
-import { DEFAULT_ERROR, EnvProvider, TabIndex } from "../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, TabIndex, TutanotaConstants } from "../../platform-kit/app-env"
 import { AriaWindow } from "../AriaUtils"
 import { Styles } from "../styles"
 import { assertNotNull, identity, isNull, lazy, newPromise, noOp, Thunk } from "../../platform-kit/utils"
@@ -34,7 +34,7 @@ export const enum DialogType {
 	Progress = "Progress",
 	Alert = "Alert",
 	Reminder = "Reminder",
-	InboxRule = "InboxRule",
+	Popup_L = "Popup_L",
 	EditSmall = "EditSmall",
 	EditMedium = "EditMedium",
 	EditLarger = "EditLarger",
@@ -128,7 +128,7 @@ export class Dialog implements ModalComponent {
 			const sidesMargin = Styles.get().isSingleColumnLayout() && isEditLarge ? "4px" : px(margin)
 			const bottomMarginForType = isEditLarge ? 0 : margin
 			// for android, bottomMarginForType is always applied regardless of whether keyboard is open or not
-			const marginBottom = EnvProvider.get().isAndroidApp()
+			const marginBottom = EnvProviderSingleton.envProvider.isAndroidApp()
 				? `calc(${px(bottomMarginForType)} + ${isKeyboardOpen ? px(Dialog.keyboardHeight) : "var(--safe-area-inset-bottom)"})`
 				: px(isKeyboardOpen ? Dialog.keyboardHeight : bottomMarginForType)
 			return m(
@@ -274,7 +274,7 @@ export class Dialog implements ModalComponent {
 			dialogStyle += ".dialog-width-alert.pt-16.border-radius-bottom-8"
 		} else if (dialogType === DialogType.Reminder) {
 			dialogStyle += ".dialog-width-m.pt-16.flex.flex-column.border-radius-bottom-8"
-		} else if (dialogType === DialogType.InboxRule) {
+		} else if (dialogType === DialogType.Popup_L) {
 			dialogStyle = ".dialog.flex-grow.border-radius-top-8.dialog-width-l.flex.flex-column.border-radius-bottom-8.nav-bg"
 		} else if (dialogType === DialogType.EditSmall) {
 			dialogStyle += ".dialog-width-s.flex.flex-column.border-radius-bottom-8"
@@ -783,7 +783,7 @@ export class Dialog implements ModalComponent {
 					m(
 						".plr-24",
 						m(ImageWithOptionsDialog, {
-							image: `${EnvProvider.get().getPathPrefix()}/images/dynamic-color-svg/update.svg`,
+							image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/dynamic-color-svg/update.svg`,
 							titleText: "updateNeeded_msg",
 							messageText: allowDefer ? "updateFound_label" : "outdatedClient_msg",
 							mainActionText: "update_action",
@@ -886,8 +886,8 @@ export class Dialog implements ModalComponent {
 						".plr-48",
 						m(ImageWithOptionsDialog, {
 							image: success
-								? `${EnvProvider.get().getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_success.svg`
-								: `${EnvProvider.get().getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_failure_${getUnsubscribeImageSuffix(theme.themeId)}.svg`,
+								? `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_success.svg`
+								: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/newsletter-unsubscribe/unsubscribe_failure_${getUnsubscribeImageSuffix(theme.themeId)}.svg`,
 							titleText: success ? "unsubscribeSuccessful_title" : "unsubscribeFailed_title",
 							messageText: success ? "unsubscribeSuccessful_msg" : "unsubscribeFailed_msg",
 							mainActionText: "ok_action",
@@ -918,7 +918,7 @@ export class Dialog implements ModalComponent {
 					m(
 						".plr-48",
 						m(ImageWithOptionsDialog, {
-							image: `${EnvProvider.get().getPathPrefix()}/images/imap-import/initialization-success.svg`,
+							image: `${EnvProviderSingleton.envProvider.getPathPrefix()}/images/imap-import/initialization-success.svg`,
 							titleText: "migrationSetupComplete_title",
 							messageText: "migrationSetupFinished_msg",
 							mainActionText: "ok_action",
@@ -957,7 +957,7 @@ export class Dialog implements ModalComponent {
 				okActionTextId: "ok_action",
 				cancelActionTextId: "cancel_action",
 				type: DialogType.EditSmall,
-				errorMessageStream: Stream(DEFAULT_ERROR), // No error = errorMessageStream value is an empty string ""
+				errorMessageStream: Stream(TutanotaConstants.DEFAULT_ERROR), // No error = errorMessageStream value is an empty string ""
 			},
 			props,
 		)

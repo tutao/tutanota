@@ -1,4 +1,4 @@
-import { getServerMigrationConfigForProvider, MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getServerMigrationConfigForProvider, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { EntityClient } from "../../../../platform-kit/network/EntityClient"
 import { MailboxMigrationSyncState, MailboxMigrationSyncStateTypeRef } from "@tutao/entities/tutanota"
 import { UserMigrationInfo, UserMigrationInfoTypeRef } from "@tutao/entities/sys"
@@ -16,7 +16,7 @@ import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../p
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { showImapCertificateErrorDialog } from "../../../common/gui/dialogs/ImapCertificateErrorDialog"
 import { FileChooserMultiMode, showFileChooser } from "../../../common/file/FileController"
-import { MigrationCredentials } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
+import { MigrationCredential } from "../../../common/api/common/utils/migrationImportUtils/MigrationSyncContext"
 import { assertNotNull } from "@tutao/utils"
 import { ProgrammingError } from "@tutao/app-env"
 import { LoginController } from "../../../common/api/main/LoginController"
@@ -28,7 +28,7 @@ export type ReadableMigrationError = {
 
 export type MigrationErrorHandlerResult = {
 	shouldRetry: boolean
-	updatedMigrationCredentials?: MigrationCredentials
+	updatedMigrationCredentials?: MigrationCredential
 	readableMigrationError: ReadableMigrationError
 }
 
@@ -123,10 +123,10 @@ export class MigrationErrorHandler {
 	 */
 	public async handleMigrationError(
 		migrationError: MigrationError,
-		migrationCredentials?: MigrationCredentials,
+		migrationCredentials?: MigrationCredential,
 		mailboxMigrationSyncStateId?: IdTuple,
 	): Promise<MigrationErrorHandlerResult> {
-		console.error("migration error occurred", migrationError)
+		console.error(`migration error occurred, cause: ${migrationError.data.cause}, code: ${migrationError.data.code}, message: ${migrationError.message}`)
 
 		const readableMigrationError = migrationErrorToReadableMigrationError(migrationError)
 		if (this.isAuthError(migrationError) && mailboxMigrationSyncStateId) {
@@ -162,7 +162,7 @@ export class MigrationErrorHandler {
 		const mailboxMigrationSyncState = await this.entityClient.load(MailboxMigrationSyncStateTypeRef, mailboxMigrationSyncStateId)
 		const userMigrationInfo = await this.loadUserMigrationInfoForSyncState(mailboxMigrationSyncStateId)
 		const mailboxMigrationCredential = getMailboxMigrationCredential(mailboxMigrationSyncState, userMigrationInfo)
-		const isOAuth = mailboxMigrationCredential.provider !== MailboxMigrationProvider.Other
+		const isOAuth = mailboxMigrationCredential.provider !== MigrationProvider.Other
 
 		if (isOAuth) {
 			const oAuthConfig = getServerMigrationConfigForProvider(mailboxMigrationCredential.provider)?.oauthConfig

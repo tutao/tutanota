@@ -3,10 +3,12 @@ import {
 	getSymmetricCipherVersion,
 	INITIALIZATION_VECTOR_LENGTH_BYTES,
 	InitializationVector,
+	KeyVersion,
 	MacTag,
+	isKeyVersion,
 	validateInitializationVectorLength,
 } from "@tutao/crypto"
-import { assertNotNull, isKeyVersion, KeyVersion, Nullable } from "@tutao/utils"
+import { assertNotNull, Nullable } from "@tutao/utils"
 import { CryptoError } from "@tutao/crypto/error"
 import { SYMMETRIC_AUTHENTICATION_TAG_LENGTH_BYTES, SYMMETRIC_CIPHER_VERSION_PREFIX_LENGTH_BYTES } from "./SymmetricCipherUtils"
 import { SymmetricCipherVersion } from "./SymmetricCipherVersion"

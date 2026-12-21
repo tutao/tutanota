@@ -1,5 +1,5 @@
 import {
-	MigrationCredentials,
+	MigrationCredential,
 	MigrationMailboxState,
 	MigrationMailId,
 	MigrationSyncContext,
@@ -18,7 +18,7 @@ import {
 } from "../../../common/api/worker/facades/lazy/ImportMailFacade"
 import { SuspensionError } from "../../../common/api/common/error/SuspensionError"
 import { MailboxImportSession, newMailboxImportSession } from "./MailboxImportSession"
-import { MailboxMigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { getMigrationFetchMethod, MigrationFetchMethod, MigrationProvider } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import {
 	findUserMigrationInfoForSyncState,
 	getFolderSyncStateForMailboxPath,
@@ -53,7 +53,7 @@ const DEFAULT_TUTA_SERVER_ERROR_POSTPONE_TIME = 60 * 1000 // 60 seconds
 type BaseInitializeMigrationParams = {
 	mailGroupId: Id
 	imapConfiguration: MailboxMigrationImapConfiguration | null
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	migrationSyncLabelData: ManageLabelServiceLabelData | null
 	credential: UserMigrationCredentialParams
 }
@@ -228,11 +228,26 @@ export class MailboxImporter implements MigrationSyncFacade {
 			}
 		}
 
-		const migrationCredentials = migrationSyncStateToMigrationCredentials(session.mailboxMigrationSyncState, session.userMigrationInfo)
+		const m365ConnectionCount = Array.from(this.mailboxImportSessions.values()).reduce((currentCount, session, _, __) => {
+			const migrationProvider = getMailboxMigrationCredential(session.mailboxMigrationSyncState, session.userMigrationInfo).provider
+			const isLegacy = session.userMigrationInfo === null
+			return currentCount + getMigrationFetchMethod(migrationProvider, isLegacy) === MigrationFetchMethod.GraphApi ? 1 : 0
+		}, 0)
+		const googleConnectionCount = Array.from(this.mailboxImportSessions.values()).reduce((currentCount, session, _, __) => {
+			const migrationProvider = getMailboxMigrationCredential(session.mailboxMigrationSyncState, session.userMigrationInfo).provider
+			const isLegacy = session.userMigrationInfo === null
+			return currentCount + getMigrationFetchMethod(migrationProvider, isLegacy) === MigrationFetchMethod.GoogleApi ? 1 : 0
+		}, 0)
+		const migrationCredentials = migrationSyncStateToMigrationCredentials(
+			session.mailboxMigrationSyncState,
+			session.userMigrationInfo,
+			m365ConnectionCount,
+			googleConnectionCount,
+		)
 		const migrationMailboxStates = await this.getAllMigrationMailboxStates(session)
-		const isGmail = migrationCredentials.provider === MailboxMigrationProvider.Gmail
+		const isGmail = migrationCredentials.provider === MigrationProvider.Gmail
 		const migrationSyncContext: MigrationSyncContext = {
-			migrationCredentials: migrationCredentials,
+			migrationCredential: migrationCredentials,
 			migrationMailboxStates: migrationMailboxStates,
 			isGmail,
 		}
@@ -305,7 +320,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 		this.mailboxImportSessions.delete(this.getMailboxImportSessionsMapKey(mailboxMigrationSyncStateId))
 	}
 
-	async getMigrationMailboxesFromServer(migrationCredentials: MigrationCredentials): Promise<ReadonlyArray<MigrationMailbox>> {
+	async getMigrationMailboxesFromServer(migrationCredentials: MigrationCredential): Promise<ReadonlyArray<MigrationMailbox>> {
 		return await this.migrationSyncSystemFacade.getMigrationMailboxes(migrationCredentials)
 	}
 
@@ -401,7 +416,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 			groupMapLocal.set(fileHash, deferredPromise)
 			const importDataFile: MigrationImportDataFile = {
 				_type: "DataFile",
-				name: migrationMailAttachment.filename ?? "unknown.txt",
+				name: migrationMailAttachment.filename,
 				data: migrationMailAttachment.content,
 				size: migrationMailAttachment.size,
 				mimeType: migrationMailAttachment.mimeType,
@@ -419,7 +434,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 		}
 		const isALLSystemFolder = migrationMailbox.specialUse !== undefined && migrationMailbox.specialUse === MigrationMailboxSpecialUse.ALL
 		const provider = getMailboxMigrationCredential(session.mailboxMigrationSyncState, session.userMigrationInfo).provider
-		const isGmail = provider === MailboxMigrationProvider.Gmail
+		const isGmail = provider === MigrationProvider.Gmail
 
 		switch (eventType) {
 			case MigrationSyncEventType.CREATE: {
@@ -695,7 +710,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 	async getMailboxImportUiSessions(): Promise<{ activeSessions: MailboxMigrationUiSession[]; canceledSessions: MailboxMigrationUiSession[] }> {
 		const mailboxImportUiSessions: MailboxMigrationUiSession[] = Array.from(this.mailboxImportSessions.values()).map((session) => {
 			return {
-				provider: parseInt(session.mailboxMigrationSyncState.legacyProvider ?? session.userMigrationInfo?.provider ?? "0") as MailboxMigrationProvider,
+				provider: parseInt(session.mailboxMigrationSyncState.legacyProvider ?? session.userMigrationInfo?.provider ?? "0") as MigrationProvider,
 				mailboxMigrationSyncStateId: session.mailboxMigrationSyncState._id,
 				mailGroupId: assertNotNull(session.mailboxMigrationSyncState._ownerGroup),
 				username: session.mailboxMigrationSyncState.imapConfiguration?.sharedUsername ?? session.userMigrationInfo?.credential.username ?? "",

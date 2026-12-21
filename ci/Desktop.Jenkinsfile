@@ -126,7 +126,8 @@ pipeline {
 								withCredentials([string(credentialsId: 'YUBI_28989236_PIN', variable: 'PW')]) {
 									sh '''
 									export YUBI_PIN=${PW};
-									DEBUG=electron-builder node desktop --existing --platform win '''
+									DEBUG=electron-builder node desktop prod --existing --platform win && \
+									DEBUG=electron-builder node desktop test --existing --platform win'''
 								}
 
 								dir('artifacts') {
@@ -161,11 +162,21 @@ pipeline {
 								sh 'security unlock-keychain -p $FASTLANE_KEYCHAIN_PASSWORD'
 								script {
 									def stage = params.UPLOAD ? 'release' : 'prod'
+									if (params.UPLOAD) {
 									sh '''
-                            								export APPLEID=${APPLEIDVAR};
-                            								export APPLEIDPASS=${APPLEIDPASSVAR};
-                            								export APPLETEAMID=${APPLETEAMIDVAR};
-                            								node desktop --existing --architecture universal --platform mac ''' + "${stage}"
+                                    export APPLEID=${APPLEIDVAR};
+                                    export APPLEIDPASS=${APPLEIDPASSVAR};
+                                    export APPLETEAMID=${APPLETEAMIDVAR};
+                                    node desktop prod --existing --architecture universal --platform mac &&\
+                                    node desktop test --existing --architecture universal --platform mac
+                                    '''
+									} else {
+									sh '''
+                            		export APPLEID=${APPLEIDVAR};
+                            		export APPLEIDPASS=${APPLEIDPASSVAR};
+                            		export APPLETEAMID=${APPLETEAMIDVAR};
+                            		node desktop --existing --architecture universal --platform mac ''' + "${stage}"
+									}
 									dir('artifacts') {
 										if (params.UPLOAD) {
 											stash includes: 'desktop-test/*', name: 'mac_installer_test'
@@ -192,7 +203,8 @@ pipeline {
 					steps {
 						initBuildArea()
 
-						sh 'node desktop --existing --platform linux'
+						sh 'node desktop prod --existing --platform linux'
+						sh 'node desktop test --existing --platform linux'
 
 						dir('artifacts') {
 							stash includes: 'desktop-test/*', name: 'linux_installer_test'

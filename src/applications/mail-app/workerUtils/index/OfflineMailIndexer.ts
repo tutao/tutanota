@@ -1,6 +1,6 @@
 import { IndexedGroupData, OfflineStoragePersistence } from "./OfflineStoragePersistence"
 import { abortAware, MailIndexer, MailIndexerNewMailDownloader, MailIndexingAbortReason } from "./MailIndexer"
-import { CancelledError, EnvProvider, FULL_INDEXED_TIMESTAMP, MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES, NOTHING_INDEXED_TIMESTAMP } from "@tutao/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, TutanotaConstants } from "@tutao/app-env"
 import { ArchiveDownloadResumeParams, BlobFacade } from "../../../common/api/worker/facades/lazy/BlobFacade"
 import {
 	assertNotNull,
@@ -14,6 +14,7 @@ import {
 	isNotNull,
 	lastThrow,
 	LazyLoaded,
+	neverNull,
 	promiseMap,
 	splitInChunks,
 } from "@tutao/utils"
@@ -35,6 +36,7 @@ import {
 	getElementId,
 	idToElementId,
 	isSameId,
+	isSameSingleId,
 	listIdPart,
 	ServerTypeModel,
 	TypeRef,
@@ -56,14 +58,15 @@ import {
 import { User } from "@tutao/entities/sys"
 import { ArchiveDataType, GroupType } from "../../../../entities/sys/Utils"
 import { CryptoFacade } from "../../../../platform-kit/base/base-crypto/CryptoFacade"
-import { ConnectionError, NotAuthorizedError, NotFoundError } from "@tutao/rest-client/error"
+import { ConnectionError, NotAuthorizedError } from "@tutao/rest-client/error"
 import { IncomingServerJson } from "../../../../platform-kit/instance-pipeline/TypeMapper"
 import { CommonImportedMail } from "./WebMailIndexer"
 import { MailImportType, MailSetKind } from "../../../../entities/tutanota/Utils"
 import { isDraft, isMailWithoutDetails } from "../../mail/model/MailChecks"
 import { CryptoError, SessionKeyNotFoundError } from "@tutao/crypto/error"
-import type { CacheStorage } from "../../../../app-kit/local-store/CacheStorage"
 import { ArchiveDownloaderFacade } from "@tutao/native-bridge/generatedIpc/types"
+import { OfflineStorage } from "../../../../app-kit/local-store/OfflineStorage"
+import { sessionKeyProviderFromAvailableSessionKey } from "../../../../platform-kit/crypto/encryption/symmetric/AesKey"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -72,6 +75,9 @@ const TAG = "[OfflineMailIndexer]"
 // we do not want to bump this up any higher, as it determines how big our range requests are, and we can potentially
 // break MAX_SAFE_SQL_VARS
 const INDEX_CHUNK_SIZE = 1000
+
+// we use a lower chunk size for mail details to avoid running out of memory
+const MOBILE_MAIL_DETAILS_INDEX_CHUNK_SIZE = 10
 
 // the portion of the progress bar reserved for preloading archives
 const PRELOAD_PROGRESS_PORTION: number = 0.25
@@ -97,19 +103,28 @@ export class OfflineMailIndexer implements MailIndexer {
 		private readonly infoMessageHandler: InfoMessageHandler,
 		private readonly newMailDownloader: MailIndexerNewMailDownloader,
 		private readonly instancePipeline: InstancePipeline,
-		private readonly cacheStorage: CacheStorage,
+		private readonly directOfflineStorageProvider: () => OfflineStorage,
 		private readonly archiveDownloader: ArchiveDownloaderFacade,
-		private readonly indexChunkSize: number = INDEX_CHUNK_SIZE,
-	) {}
+		private readonly mailIndexChunkSize: number = INDEX_CHUNK_SIZE,
+		detailsIndexChunkSize: number = INDEX_CHUNK_SIZE,
+	) {
+		// lower chunk size on mobile to not run out of memory
+		this.detailsIndexChunkSize = EnvProviderSingleton.envProvider.isApp() ? MOBILE_MAIL_DETAILS_INDEX_CHUNK_SIZE : detailsIndexChunkSize
+	}
 
+	private readonly detailsIndexChunkSize: number
 	private fullyIndexed: boolean = false
 	private remainingDataToDownloadInBytes: number = 0
 	private currentlyIndexingPromise: Promise<void> | null = null
 	private indexTasks: (() => Promise<unknown>)[] = []
 	private abortController: AbortController = new AbortController()
 
+	get offlineStorage(): OfflineStorage {
+		return this.directOfflineStorageProvider()
+	}
+
 	get currentIndexTimestamp(): number {
-		return this.fullyIndexed ? FULL_INDEXED_TIMESTAMP : NOTHING_INDEXED_TIMESTAMP
+		return this.fullyIndexed ? TutanotaConstants.FULL_INDEXED_TIMESTAMP : TutanotaConstants.NOTHING_INDEXED_TIMESTAMP
 	}
 
 	get mailIndexingEnabled(): boolean {
@@ -124,7 +139,7 @@ export class OfflineMailIndexer implements MailIndexer {
 			autoRestartEnabled: true,
 			progress,
 			currentMailIndexTimestamp: this.currentIndexTimestamp,
-			aimedMailIndexTimestamp: FULL_INDEXED_TIMESTAMP,
+			aimedMailIndexTimestamp: TutanotaConstants.FULL_INDEXED_TIMESTAMP,
 			indexedMailCount,
 			failedIndexingUpTo: null,
 		}
@@ -132,7 +147,8 @@ export class OfflineMailIndexer implements MailIndexer {
 
 	async init(): Promise<void> {
 		const mailIndexedGroups = (await this.offlineStoragePersistence.getIndexedGroups()).filter((indexedGroup) => indexedGroup.type === GroupType.Mail)
-		this.fullyIndexed = isNotEmpty(mailIndexedGroups) && mailIndexedGroups.every(({ indexedTimestamp }) => indexedTimestamp === FULL_INDEXED_TIMESTAMP)
+		this.fullyIndexed =
+			isNotEmpty(mailIndexedGroups) && mailIndexedGroups.every(({ indexedTimestamp }) => indexedTimestamp === TutanotaConstants.FULL_INDEXED_TIMESTAMP)
 		await this.infoMessageHandler.onSearchIndexStateUpdate(this.createSearchIndexStateInfo(0))
 	}
 
@@ -158,24 +174,24 @@ export class OfflineMailIndexer implements MailIndexer {
 		}
 	}
 
-	async beforeMailDeleted(mailId: IdTuple): Promise<void> {
-		try {
-			const mail = await this.entityClient.load(MailTypeRef, mailId)
-			if (mail.mailDetails != null) {
-				// Drop deleted MailDetailsBlob so that archive download can be resumed (so Repr-Digest matches).
-				//
-				// MailDetailsBlob will not be dropped if its Mail isn't cached. We can ensure all mails are cached by
-				// preloading mails before starting archive download, but that would impact indexing time, so we don't.
-				const [archiveId, blobId] = mail.mailDetails
-				await this.offlineStoragePersistence.deleteEncryptedBlob(MailDetailsBlobTypeRef, archiveId, blobId)
-			}
-		} catch (e) {
-			if (!(e instanceof NotFoundError)) {
-				throw e
+	async beforeMultipleMailsDeleted(mailIds: IdTuple[]): Promise<void> {
+		for (const [listId, elementIds] of groupByAndMap(mailIds, listIdPart, elementIdPart)) {
+			await this.offlineStoragePersistence.deleteMultipleMailDatas(listId, elementIds)
+
+			const mailDetails = (await this.offlineStorage.provideMultiple(MailTypeRef, listId, elementIds))
+				.filter((mail) => isNotNull(mail.mailDetails))
+				.map((mail) => neverNull(mail.mailDetails))
+
+			if (isNotEmpty(mailDetails)) {
+				for (const [archiveId, blobIds] of groupByAndMap(mailDetails, listIdPart, elementIdPart)) {
+					// Drop deleted MailDetailsBlobs so that archive download can be resumed (so Repr-Digest matches).
+					//
+					// MailDetailsBlob will not be dropped if its Mail isn't cached. We can ensure all mails are cached by
+					// preloading mails before starting archive download, but that would impact indexing time, so we don't.
+					await this.offlineStoragePersistence.deleteMultipleEncryptedBlobs(MailDetailsBlobTypeRef, archiveId, blobIds)
+				}
 			}
 		}
-
-		await this.offlineStoragePersistence.deleteMailData(mailId)
 	}
 
 	async extendMailIndex(user: User): Promise<void> {
@@ -213,10 +229,12 @@ export class OfflineMailIndexer implements MailIndexer {
 			(g) => g.groupId,
 		)
 
-		const indexedMailGroups = [...mailGroupData.values()].filter((group) => group.indexedTimestamp === FULL_INDEXED_TIMESTAMP).map((group) => group.groupId)
+		const indexedMailGroups = [...mailGroupData.values()]
+			.filter((group) => group.indexedTimestamp === TutanotaConstants.FULL_INDEXED_TIMESTAMP)
+			.map((group) => group.groupId)
 
-		const mailGroupsToAdd = difference(mailGroups, indexedMailGroups)
-		const mailGroupsToRemove = difference(indexedMailGroups, mailGroups)
+		const mailGroupsToAdd = difference(mailGroups, indexedMailGroups, isSameSingleId)
+		const mailGroupsToRemove = difference(indexedMailGroups, mailGroups, isSameSingleId)
 
 		console.log(
 			TAG,
@@ -263,7 +281,7 @@ export class OfflineMailIndexer implements MailIndexer {
 					resetProgress,
 				)
 
-				await this.offlineStoragePersistence.updateIndexingTimestamp(group, FULL_INDEXED_TIMESTAMP)
+				await this.offlineStoragePersistence.updateIndexingTimestamp(group, TutanotaConstants.FULL_INDEXED_TIMESTAMP)
 
 				indexedMailboxes += 1
 			}
@@ -388,7 +406,7 @@ export class OfflineMailIndexer implements MailIndexer {
 					metadata.archiveId,
 					isNotNull(metadata.calculatedSize) && Number.isFinite(filterInt(metadata.calculatedSize))
 						? Math.ceil(filterInt(metadata.calculatedSize))
-						: MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES,
+						: TutanotaConstants.MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES,
 				]),
 		)
 
@@ -434,7 +452,7 @@ export class OfflineMailIndexer implements MailIndexer {
 		let mails: Mail[] = []
 		while (!this.abortController.signal.aborted) {
 			try {
-				mails = await this.entityClient.loadRange(MailTypeRef, mailList, currentId, this.indexChunkSize, true)
+				mails = await this.entityClient.loadRange(MailTypeRef, mailList, currentId, this.mailIndexChunkSize, true)
 			} catch (e) {
 				if (e instanceof NotAuthorizedError) {
 					console.warn("NotAuthorized: ", e)
@@ -444,33 +462,39 @@ export class OfflineMailIndexer implements MailIndexer {
 				}
 			}
 
-			if (isEmpty(mails)) {
+			if (isNotEmpty(mails)) {
+				// Load all files into cache (we should be able to retrieve these later if we are successful) so we don't
+				// have network requests for each email with attachments later
+				const attachmentIds: IdTuple[] = mails.flatMap((mails) => mails.attachments)
+				await loadMultipleFromLists(FileTypeRef, this.entityClient, attachmentIds)
+
+				// Attempt to get all blobs from storage
+				//
+				// Of course, we want to do this in chunks to reduce IPC calls.
+				const mailDetailsBlobIds = mails.map((mail) => mail.mailDetails).filter(isNotNull)
+				const archives = groupByAndMap(mailDetailsBlobIds, listIdPart, elementIdPart)
+				const mailDetailsBlobs: Map<Id, MailDetailsBlob> = new Map()
+				for (const [list, blobIds] of archives.entries()) {
+					const localBlobs = await this.offlineStorage.provideMultiple(MailDetailsBlobTypeRef, list, blobIds)
+					for (const b of localBlobs) {
+						mailDetailsBlobs.set(getElementId(b), b)
+					}
+				}
+
+				for (const chunk of splitInChunks(this.detailsIndexChunkSize, mails)) {
+					const lastMailInChunk = lastThrow(chunk)
+					const { mailsIndexed, mailsWithBlobsIndexed } = await this.indexNonRecentMails(chunk, mailDetailsBlobs)
+					await this.offlineStoragePersistence.updateIndexingElement(mailGroup, lastMailInChunk._id)
+					await updateStorageProgress(mailsWithBlobsIndexed, mailsIndexed)
+				}
+
+				currentId = getElementId(lastThrow(mails))
+			}
+
+			if (mails.length < this.mailIndexChunkSize) {
+				// final mail range request reached
 				return
 			}
-
-			// Load all files into cache (we should be able to retrieve these later if we are successful) so we don't
-			// have network requests for each email with attachments later
-			const attachmentIds: IdTuple[] = mails.flatMap((mails) => mails.attachments)
-			await loadMultipleFromLists(FileTypeRef, this.entityClient, attachmentIds)
-
-			// Attempt to get all blobs from storage
-			//
-			// Of course, we want to do this in chunks to reduce IPC calls.
-			const mailDetailsBlobIds = mails.map((mail) => mail.mailDetails).filter(isNotNull)
-			const archives = groupByAndMap(mailDetailsBlobIds, listIdPart, elementIdPart)
-			const mailDetailsBlobs: Map<Id, MailDetailsBlob> = new Map()
-			for (const [list, blobIds] of archives.entries()) {
-				const localBlobs = await this.cacheStorage.provideMultiple(MailDetailsBlobTypeRef, list, blobIds)
-				for (const b of localBlobs) {
-					mailDetailsBlobs.set(getElementId(b), b)
-				}
-			}
-
-			const lastMail = lastThrow(mails)
-			currentId = getElementId(lastMail)
-			const { mailsIndexed, mailsWithBlobsIndexed } = await this.indexNonRecentMails(mails, mailDetailsBlobs)
-			await this.offlineStoragePersistence.updateIndexingElement(mailGroup, lastMail._id)
-			await updateStorageProgress(mailsWithBlobsIndexed, mailsIndexed)
 		}
 
 		// abort signal reached; rethrow cancellation error
@@ -499,7 +523,7 @@ export class OfflineMailIndexer implements MailIndexer {
 			const mailDetailsBlobs = mailsToStore.map(({ incomingMailDetailsBlob }) => incomingMailDetailsBlob).filter(isNotNull)
 
 			if (!isEmpty(mailDetailsBlobs)) {
-				await this.cacheStorage.putMultiple(MailDetailsBlobTypeRef, mailDetailsBlobs)
+				await this.offlineStorage.putMultiple(MailDetailsBlobTypeRef, mailDetailsBlobs)
 			}
 
 			await this.offlineStoragePersistence.storeMailData(mailsToStore)
@@ -551,7 +575,10 @@ export class OfflineMailIndexer implements MailIndexer {
 		try {
 			const mailSessionKey = assertNotNull(await this.crypto.resolveSessionKey(mail))
 			const json = await this.instancePipeline.typeMapper.parseServerJson(storedBlobJson)
-			const mailDetails = await this.instancePipeline.decryptAndMapEncryptedInstanceParsed<MailDetailsBlob>(json, mailSessionKey)
+			const mailDetails = await this.instancePipeline.decryptAndMapEncryptedInstanceParsed<MailDetailsBlob>(
+				json,
+				sessionKeyProviderFromAvailableSessionKey(mailSessionKey),
+			)
 			return {
 				mail,
 				mailDetails: mailDetails.instance.details,
@@ -658,7 +685,7 @@ export class OfflineMailIndexer implements MailIndexer {
 		let indexedMailCount = 0
 		await this.infoMessageHandler.onSearchIndexStateUpdate(this.createSearchIndexStateInfo(1, indexedMailCount))
 
-		for (const chunk of splitInChunks(this.indexChunkSize, mailIds)) {
+		for (const chunk of splitInChunks(this.mailIndexChunkSize, mailIds)) {
 			const idsGrouped = groupByAndMap(chunk, listIdPart, elementIdPart)
 			const mails = await promiseMap(idsGrouped, async ([list, elements]) => {
 				return await this.entityClient.loadMultiple(MailTypeRef, list, elements)

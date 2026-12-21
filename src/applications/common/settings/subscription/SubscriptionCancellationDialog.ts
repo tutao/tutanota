@@ -1,7 +1,7 @@
 import { RevocationRequestError } from "../../revocation/RevocationViewModel"
 
 import { MultiPageDialog } from "../../../../ui/dialogs/MultiPageDialog"
-import { windowFacade } from "../../misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../misc/WindowFacade"
 import { ButtonType } from "../../../../ui/base/Button"
 import { CancelSubscriptionOptionPage } from "./dialogpages/CancelSubscriptionOptionPage"
 import { CancelSubscriptionPage } from "./dialogpages/CancelSubscriptionPage"
@@ -16,7 +16,7 @@ import { locator } from "../../api/main/CommonLocator"
 import { SURVEY_VERSION_NUMBER } from "../../subscription/LeavingUserSurveyConstants"
 import { SurveyDataType } from "../../ratings/pages/SuggestionPage"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type CancelSubscriptionPages =
 	| "cancelSubscriptionOptionPage"
@@ -41,7 +41,7 @@ async function sendCancellationSurveyData(surveyType: SurveyDataType) {
 				details: reason.details,
 				version: SURVEY_VERSION_NUMBER,
 				clientVersion: env.versionNumber,
-				clientPlatform: ClientDetector.get().getClientPlatform().valueOf().toString(),
+				clientPlatform: ClientDetectorSingleton.clientDetector.getClientPlatform().valueOf().toString(),
 			}),
 		})
 		await showProgressDialog("pleaseWait_msg", locator.serviceExecutor.execute(SurveyService_POST, data, null))
@@ -166,7 +166,7 @@ export async function showSubscriptionCancellationDialog(booking: Booking, shoul
 				},
 			},
 		}),
-		windowFacade,
+		WindowFacadeSingleton.windowFacade,
 	).getDialog()
 	dialog.show()
 }

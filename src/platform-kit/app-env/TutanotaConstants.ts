@@ -1,15 +1,92 @@
 import { TimeConstants } from "./TimeConstants.js"
-import { EnvProvider } from "./Env"
-import { TsMath, TsObject } from "./TranspileCompatibility"
+import { Nullable, TsMath, TsObject } from "@tutao/lang-api"
 
-export function enumKeyByValue<T extends Record<string, string>>(e: T, value: T[keyof T]): keyof T {
-	const key = Object.keys(e).find((k) => e[k] === value) ?? null
+export class TutanotaConstants {
+	constructor() {}
 
-	if (key == null) {
-		throw new Error(`Unknown enum value: ${value}`)
+	public static readonly Const: Readonly<ConstType> = {
+		INITIAL_UPGRADE_REMINDER_INTERVAL_MS: 14 * TimeConstants.DAY_IN_MILLIS,
+		REPEATED_UPGRADE_REMINDER_INTERVAL_MS: 90 * TimeConstants.DAY_IN_MILLIS,
+		MEMORY_GB_FACTOR: 1000000000,
+		MEMORY_WARNING_FACTOR: 0.9,
+		// Sets the current date for testing date dependent services. Only available in test environments.
+		CURRENT_DATE: null,
+		CURRENCY_SYMBOL_EUR: "€",
+		DEFAULT_APP_DOMAIN: "app.tuta.com",
+		LEGACY_WEBAUTHN_RP_ID: "tutanota.com",
+		WEBAUTHN_RP_ID: "tuta.com",
+		U2f_APPID_SUFFIX: "/u2f-appid.json",
+		// this is fetched from the website assets (even though the server has a hardcoded response for this)
+		// we keep it at tutanota.com since we're matching on it in the code and old keys are saved with this
+		// URL as appId.
+		// we'll still get the contents
+		// because it will be redirected to tuta.com after new domain deploy.
+		U2F_LEGACY_APPID: "https://tutanota.com/u2f-appid.json",
+		EXECUTE_KDF_MIGRATION: true,
 	}
 
-	return key
+	public static readonly TUTA_MAIL_ADDRESS_DOMAINS: ReadonlyArray<string> = TsObject.freeze([
+		"tuta.com",
+		"tutamail.com",
+		"tuta.io",
+		"tutanota.com",
+		"tutanota.de",
+		"keemail.me",
+	])
+
+	public static readonly TUTA_MAIL_ADDRESS_SIGNUP_DOMAINS: ReadonlyArray<string> = TutanotaConstants.TUTA_MAIL_ADDRESS_DOMAINS
+
+	public static readonly DEFAULT_PAID_MAIL_ADDRESS_SIGNUP_DOMAIN: string = "tuta.com"
+
+	public static readonly DEFAULT_FREE_MAIL_ADDRESS_SIGNUP_DOMAIN: string = "tutamail.com"
+
+	public static readonly MAX_LOGO_SIZE: number = 1024 * 100
+	public static readonly MAX_BASE64_IMAGE_SIZE: number = TutanotaConstants.MAX_LOGO_SIZE
+	public static readonly ALLOWED_IMAGE_FORMATS: ReadonlyArray<string> = TsObject.freeze(["png", "jpg", "jpeg", "svg"])
+
+	public static readonly GENERATED_ID_MAX_TIMESTAMP: number = TsMath.pow(2, 42) - 1 // maximum Timestamp is 42 bit long (see GeneratedIdData.java)
+	public static readonly GENERATED_ID_MIN_TIMESTAMP: number = 0
+	public static readonly FULL_INDEXED_TIMESTAMP: number = TutanotaConstants.GENERATED_ID_MIN_TIMESTAMP
+	public static readonly NOTHING_INDEXED_TIMESTAMP: number = TutanotaConstants.GENERATED_ID_MAX_TIMESTAMP
+
+	public static readonly ENTITY_EVENT_BATCH_TTL_DAYS: number = 45 // 45 days (see InstanceDbMapperEventNotifier.java)
+
+	public static readonly FREE_OFFLINE_STORAGE_DEFAULT_TIME_RANGE_DAYS: number = 31
+
+	public static readonly PAID_OFFLINE_STORAGE_DEFAULT_TIME_RANGE_DAYS: number = 2 * 365
+	public static readonly EXTERNAL_CALENDAR_SYNC_INTERVAL: number = 60 * 30 * 1000 // 30 minutes
+
+	public static readonly DEFAULT_ERROR: string = "defaultError"
+
+	public static readonly BIRTHDAY_CALENDAR_BASE_ID: string = "birthday_calendar"
+	public static readonly DEFAULT_BIRTHDAY_CALENDAR_COLOR: string = "FF9933"
+	public static readonly MAX_LABELS_PER_MAIL: number = 5
+	public static readonly TUTA_MAIL_GOOGLE_PLAY_URL: string = "https://play.google.com/store/apps/details?id=de.tutao.tutanota"
+	public static readonly TUTA_MAIL_APP_STORE_URL: string = "https://apps.apple.com/app/secure-mail-client-tuta/id922429609"
+	public static readonly TUTA_CALENDAR_GOOGLE_PLAY_URL: string = "https://play.google.com/store/apps/details?id=de.tutao.calendar"
+	public static readonly TUTA_CALENDAR_APP_STORE_URL: string = "https://apps.apple.com/app/tuta-calendar-planner-app/id6657977811"
+	public static readonly TRUST_PILOT_LINK: string = "https://www.trustpilot.com/evaluate/tuta.com"
+
+	public static readonly PLAN_SELECTOR_SELECTED_BOX_SCALE: string = "1.03"
+	public static readonly DEFAULT_CALENDAR_COLOR: string = "2196f3"
+
+	public static readonly METERED_CONNECTION_DOWNLOAD_LIMIT_IN_BYTES: number = 50_000_000
+	public static readonly MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES: number = 250_000_000
+
+	/**
+	 * We pick a max word frequency of 2^5 so that we can compress it together
+	 * with the index (which is 2^11 =2048) into two bytes
+	 */
+	public static readonly MAX_WORD_FREQUENCY: number = 31
+	public static readonly DEFAULT_VECTOR_MAX_LENGTH: number = 2048
+	public static readonly UNDO_SEND_TIMEOUT_SECONDS: number = 10
+
+	public static readonly companyTeamLabel: string = "Tuta Team"
+
+	public static readonly FREE_MAIL_INDEX_DEFAULT_RANGE_DAYS: number = 28
+	public static readonly PAID_MAIL_INDEX_DEFAULT_RANGE_DAYS: number = 365
+	public static readonly MAX_LABELS_PER_FREE_USER: number = 3
+	public static readonly INITIAL_MAIL_INDEX_INTERVAL_DAYS: number = 28
 }
 
 export type ConstType = {
@@ -17,7 +94,7 @@ export type ConstType = {
 	REPEATED_UPGRADE_REMINDER_INTERVAL_MS: number
 	MEMORY_GB_FACTOR: number
 	MEMORY_WARNING_FACTOR: number
-	CURRENT_DATE: Date | null
+	CURRENT_DATE: Nullable<Date>
 	CURRENCY_SYMBOL_EUR: string
 	DEFAULT_APP_DOMAIN: string
 	LEGACY_WEBAUTHN_RP_ID: string
@@ -26,39 +103,6 @@ export type ConstType = {
 	U2F_LEGACY_APPID: string
 	EXECUTE_KDF_MIGRATION: boolean
 }
-
-export const Const: ConstType = {
-	INITIAL_UPGRADE_REMINDER_INTERVAL_MS: 14 * TimeConstants.DAY_IN_MILLIS,
-	REPEATED_UPGRADE_REMINDER_INTERVAL_MS: 90 * TimeConstants.DAY_IN_MILLIS,
-	MEMORY_GB_FACTOR: 1000000000,
-	MEMORY_WARNING_FACTOR: 0.9,
-	// Sets the current date for testing date dependent services. Only available in test environments.
-	CURRENT_DATE: null,
-	CURRENCY_SYMBOL_EUR: "€",
-	DEFAULT_APP_DOMAIN: "app.tuta.com",
-	LEGACY_WEBAUTHN_RP_ID: "tutanota.com",
-	WEBAUTHN_RP_ID: "tuta.com",
-	U2f_APPID_SUFFIX: "/u2f-appid.json",
-	// this is fetched from the website assets (even though the server has a hardcoded response for this)
-	// we keep it at tutanota.com since we're matching on it in the code and old keys are saved with this
-	// URL as appId.
-	// we'll still get the contents
-	// because it will be redirected to tuta.com after new domain deploy.
-	U2F_LEGACY_APPID: "https://tutanota.com/u2f-appid.json",
-	EXECUTE_KDF_MIGRATION: true,
-} as const
-
-export const TUTA_MAIL_ADDRESS_DOMAINS: ReadonlyArray<string> = TsObject.freeze([
-	"tuta.com",
-	"tutamail.com",
-	"tuta.io",
-	"tutanota.com",
-	"tutanota.de",
-	"keemail.me",
-])
-export const TUTA_MAIL_ADDRESS_SIGNUP_DOMAINS = TUTA_MAIL_ADDRESS_DOMAINS
-export const DEFAULT_PAID_MAIL_ADDRESS_SIGNUP_DOMAIN = "tuta.com"
-export const DEFAULT_FREE_MAIL_ADDRESS_SIGNUP_DOMAIN = "tutamail.com"
 
 // Keep non-const for admin
 export enum ApprovalStatus {
@@ -161,10 +205,6 @@ export enum PresentableKeyVerificationState {
 	ALERT = "2",
 }
 
-export const MAX_LOGO_SIZE = 1024 * 100
-export const MAX_BASE64_IMAGE_SIZE = MAX_LOGO_SIZE
-export const ALLOWED_IMAGE_FORMATS = ["png", "jpg", "jpeg", "svg"]
-
 // Keep non-const for admin
 export enum FeatureType {
 	DisableContacts = "0",
@@ -195,18 +235,8 @@ export enum FeatureType {
 	SolutionPartner = "23",
 	ImapSyncMigration = "24",
 	RespectMxRecord = "25",
+	DrivePublicBeta = "26",
 }
-
-export const GENERATED_ID_MAX_TIMESTAMP: number = TsMath.pow(2, 42) - 1 // maximum Timestamp is 42 bit long (see GeneratedIdData.java)
-export const GENERATED_ID_MIN_TIMESTAMP: number = 0
-
-export const FULL_INDEXED_TIMESTAMP: number = GENERATED_ID_MIN_TIMESTAMP
-export const NOTHING_INDEXED_TIMESTAMP: number = GENERATED_ID_MAX_TIMESTAMP
-
-export const METERED_CONNECTION_DOWNLOAD_LIMIT_IN_BYTES = 50_000_000
-export const MAX_EXPECTED_ARCHIVE_SIZE_IN_BYTES = 250_000_000
-
-export const ENTITY_EVENT_BATCH_TTL_DAYS: number = 45 // 45 days (see InstanceDbMapperEventNotifier.java)
 
 export const enum PaymentDataResultType {
 	OK = "0",
@@ -296,8 +326,6 @@ export const enum EndType {
 	UntilDate = "2",
 }
 
-export const DEFAULT_CALENDAR_COLOR = "2196f3"
-
 export const enum EventTextTimeOption {
 	START_TIME = "startTime",
 	END_TIME = "endTime",
@@ -354,6 +382,8 @@ export const enum UnsubscribeFailureReason {
 	HAS_SCHEDULED_MAILS = "unsubscribe.has_scheduled_mails",
 	DRIVE_NOT_EMPTY = "unsubscribe.drive_not_empty",
 	NO_PAYMENT_METHOD = "unsubscribe.no_payment_method",
+	HAS_RUNNING_MIGRATIONS = "unsubscribe.has_running_migrations",
+	CUSTOM_SIGNATURE_LIMIT_EXCEEDED = "unsubscribe.custom_signature_limit_exceeded",
 }
 
 // legacy, should be deleted after clients older than 3.114 have been disabled.
@@ -451,10 +481,6 @@ export enum UsageTestMetricType {
 	STRING = "3",
 }
 
-export const FREE_OFFLINE_STORAGE_DEFAULT_TIME_RANGE_DAYS = 31
-
-export const PAID_OFFLINE_STORAGE_DEFAULT_TIME_RANGE_DAYS = 2 * 365
-
 export enum UsageTestParticipationMode {
 	Once = "0",
 	Unlimited = "1",
@@ -483,18 +509,7 @@ export enum GroupKeyRotationType {
 	InstanceKeySharingAfterInternalMailGroupRotation = "8",
 }
 
-export const EXTERNAL_CALENDAR_SYNC_INTERVAL = 60 * 30 * 1000 // 30 minutes
-
-export const DEFAULT_ERROR = "defaultError"
-
-export const BIRTHDAY_CALENDAR_BASE_ID = "birthday_calendar"
-export const DEFAULT_BIRTHDAY_CALENDAR_COLOR = "FF9933"
-export const MAX_LABELS_PER_FREE_USER = 3
-export const MAX_LABELS_PER_MAIL = 5
-export const TUTA_MAIL_GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=de.tutao.tutanota"
-export const TUTA_MAIL_APP_STORE_URL = "https://apps.apple.com/app/secure-mail-client-tuta/id922429609"
-export const TUTA_CALENDAR_GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=de.tutao.calendar"
-export const TUTA_CALENDAR_APP_STORE_URL = "https://apps.apple.com/app/tuta-calendar-planner-app/id6657977811"
+export const MAX_CUSTOM_EMAIL_SIGNATURES_PER_FREE_USER = 1
 
 export enum RolloutType {
 	UserIdentityKeyCreation = "0",
@@ -515,17 +530,6 @@ export enum DeactivationReason {
 	Custom,
 	MassSignup,
 }
-
-export const PLAN_SELECTOR_SELECTED_BOX_SCALE = "1.03"
-
-export const CANCEL_UPLOAD_EVENT = "CANCEL_UPLOAD_EVENT"
-/**
- * We pick a max word frequency of 2^5 so that we can compress it together
- * with the index (which is 2^11 =2048) into two bytes
- */
-export const MAX_WORD_FREQUENCY = 31
-export const DEFAULT_VECTOR_MAX_LENGTH = 2048
-export const UNDO_SEND_TIMEOUT_SECONDS = 10
 
 export const enum OperationStatus {
 	SUCCESS = "0",
@@ -575,6 +579,8 @@ export enum UpgradePromptType {
 	SUBSCRIPTION_VIEWER,
 	APPLE_IN_APP_EVENT,
 	DRIVE,
+	COMPANY_SIGNATURE,
+	MORE_SIGNATURES_NEEDED,
 }
 
 /**
@@ -605,12 +611,4 @@ export enum CredentialEncryptionMode {
 	 * keychain.
 	 */
 	APP_PASSWORD = "APP_PASSWORD",
-}
-
-export function getClientType(): ClientType {
-	return EnvProvider.get().isApp()
-		? ClientType.App
-		: EnvProvider.get().isDesktop() || EnvProvider.get().isAdminClient()
-			? ClientType.Desktop
-			: ClientType.Browser
 }

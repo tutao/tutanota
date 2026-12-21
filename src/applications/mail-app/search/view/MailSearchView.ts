@@ -60,7 +60,7 @@ import { UserError } from "../../../common/api/main/UserError"
 import { showUserError } from "../../../common/misc/ErrorHandlerImpl"
 import { MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
 import { ContactModel } from "../../../common/contactsFunctionality/ContactModel"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { SelectAllCheckbox } from "../../../../ui/SelectAllCheckbox"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { BottomNav } from "../../gui/BottomNav"
@@ -83,8 +83,8 @@ import { AppPromo } from "../../../common/gui/AppPromo"
 import { SearchViewSearchBar } from "../../../common/search/SearchViewSearchBar"
 import { PaidFunctionResult } from "../../../common/search/SearchUtils"
 import { Styles } from "../../../../ui/styles"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { showEditFolderDialog } from "../../mail/view/EditFolderDialog"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export interface MailSearchViewAttrs extends TopLevelAttrs {
 	drawerAttrs: DrawerMenuAttrs
@@ -174,7 +174,7 @@ export class MailSearchView extends BaseTopLevelView implements TopLevelView<Mai
 				maxWidth: layout_size.third_col_max_width,
 			},
 		)
-		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.resultListColumn, this.resultDetailsColumn], WindowFacadeSingleton.windowFacade)
 	}
 
 	private getResultColumnLayout(): Children {
@@ -900,7 +900,7 @@ export class MailSearchView extends BaseTopLevelView implements TopLevelView<Mai
 						},
 						icon: Icons.CalendarFilled,
 					},
-					!ClientDetector.get().isMailApp() && this.searchViewModel.isDriveEnabled()
+					!ClientDetectorSingleton.clientDetector.isMailApp() && this.searchViewModel.isDriveEnabled()
 						? {
 								label: "driveView_action",
 								click: () => {

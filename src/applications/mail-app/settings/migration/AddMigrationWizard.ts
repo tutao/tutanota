@@ -1,7 +1,7 @@
 import { MigrationCredentialsPage, MigrationCredentialsPageAttrs } from "./MigrationCredentialsPage.js"
 import MigrationConfigurePage, { MigrationConfigurePageAttrs } from "./MigrationConfigurePage.js"
 import { EnvProvider } from "@tutao/app-env"
-import { MailboxMigrationProvider, OauthConfigParams } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider, OauthConfigParams } from "../../../common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 import { TokenEndpointResponse } from "openid-client"
 import { MigrationMailbox } from "../../../common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { FolderSystem } from "../../../common/api/common/mail/FolderSystem"
@@ -10,7 +10,7 @@ import { createWizardDialog, wizardPageWrapper } from "../../../../ui/base/Wizar
 import { MigrationProviderSelectionPage, MigrationProviderSelectionPageAttrs } from "./MigrationProviderSelectionPage"
 import { MigrationIntroductionPage, MigrationIntroductionPageAttrs } from "./MigrationIntroductionPage"
 import MigrationSummaryPage, { MigrationSummaryPageAttrs } from "./MigrationSummaryPage"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { Dialog, DialogType } from "../../../../ui/base/Dialog"
 import { MailboxMigrationSyncStatus } from "../../../../entities/tutanota/Utils"
 import { MailSetMapping } from "../../workerUtils/migration/MailboxImporter"
@@ -19,7 +19,7 @@ import { mailLocator } from "../../mailLocator"
 EnvProvider.assertMainOrNode()
 
 export type MigrationData = {
-	provider: MailboxMigrationProvider
+	provider: MigrationProvider
 	isExchange: boolean
 	username: string
 	imapHost?: string
@@ -71,7 +71,7 @@ export function showAddMigrationWizard(migrationData: MigrationData): Promise<vo
 				return Promise.resolve()
 			},
 			dialogType: DialogType.SetupWizard,
-			windowFacade: windowFacade,
+			windowFacade: WindowFacadeSingleton.windowFacade,
 		})
 		const wizard = wizardBuilder.dialog
 		wizard.show()

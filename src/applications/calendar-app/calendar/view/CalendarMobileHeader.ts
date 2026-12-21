@@ -18,8 +18,8 @@ import { locator } from "../../../common/api/main/CommonLocator.js"
 import { NavButton } from "../../../../ui/base/NavButton.js"
 import { CalendarViewType, formatJSDate } from "../../../common/api/common/utils/CommonCalendarUtils.js"
 import { Icons } from "../../../../ui/base/icons/Icons.js"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector.js"
-import { EnvProvider } from "../../../../platform-kit/app-env"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 export interface CalendarMobileHeaderAttrs extends AppHeaderAttrs {
 	viewType: CalendarViewType
@@ -67,7 +67,7 @@ export class CalendarMobileHeader implements Component<CalendarMobileHeaderAttrs
 					click: attrs.onToday,
 				}),
 				this.renderViewSelector(attrs),
-				ClientDetector.get().isCalendarApp()
+				ClientDetectorSingleton.clientDetector.isCalendarApp()
 					? this.renderSearchNavigationButton()
 					: m(IconButton, {
 							icon: Icons.Plus,
@@ -119,7 +119,7 @@ export class CalendarMobileHeader implements Component<CalendarMobileHeaderAttrs
 	}
 
 	private renderDateNavigation(attrs: CalendarMobileHeaderAttrs) {
-		if (EnvProvider.get().isApp() || !(Styles.get().isSingleColumnLayout() || Styles.get().isTwoColumnLayout())) {
+		if (EnvProviderSingleton.envProvider.isApp() || !(Styles.get().isSingleColumnLayout() || Styles.get().isTwoColumnLayout())) {
 			return null
 		}
 

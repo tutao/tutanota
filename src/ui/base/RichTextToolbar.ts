@@ -2,28 +2,33 @@ import m, { Children, Component, Vnode, VnodeDOM } from "mithril"
 import { Icons } from "./icons/Icons"
 import type { Editor, Listing, Style } from "../editor/Editor"
 import { Alignment } from "../editor/Editor"
-import { numberRange } from "../../platform-kit/utils"
+import { isEmpty, isNotEmpty, numberRange } from "../../platform-kit/utils"
 import { font_size, px } from "../size"
 import { createDropdown, DropdownButtonAttrs } from "./Dropdown.js"
 import { lang, MaybeTranslation, TranslationKey } from "../utils/LanguageViewModel"
 import { animations, height, opacity } from "../animation/Animations"
-import { ClientDetector } from "../../platform-kit/app-env/boot/ClientDetector"
 import { BrowserType } from "../../platform-kit/app-env/boot/ClientConstants"
 import { ToggleButton } from "./buttons/ToggleButton.js"
 import { IconButton, IconButtonAttrs } from "./IconButton.js"
 import { ButtonSize } from "./ButtonSize.js"
+import { Dialog } from "./Dialog.js"
+import { ColorPickerView } from "./colorPicker/ColorPickerView.js"
+import { theme } from "../theme"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 export interface RichTextToolbarAttrs {
 	editor: Editor
 	imageButtonClickHandler?: ((ev: Event, editor: Editor) => unknown) | null
 	alignmentEnabled?: boolean
 	fontSizeEnabled?: boolean
+	leadingButtonAttrs?: Array<IconButtonAttrs>
 	customButtonAttrs?: Array<IconButtonAttrs>
+	isNonElevatedBackground?: boolean
 }
 
 export class RichTextToolbar implements Component<RichTextToolbarAttrs> {
 	selectedSize = font_size.base
-
+	recentTextColors: string[] = []
 	constructor({ attrs }: Vnode<RichTextToolbarAttrs>) {
 		try {
 			this.selectedSize = parseInt(attrs.editor.squire!.getFontInfo()?.size!.slice(0, -2))
@@ -44,13 +49,13 @@ export class RichTextToolbar implements Component<RichTextToolbarAttrs> {
 
 	view({ attrs }: Vnode<RichTextToolbarAttrs>): Children {
 		return m(
-			".elevated-bg.overflow-hidden",
+			`${attrs.isNonElevatedBackground ? "" : ".elevated-bg"}.overflow-hidden`,
 			{
 				style: {
 					top: "0px",
 					position:
-						ClientDetector.get().browser === BrowserType.SAFARI
-							? ClientDetector.get().isMacOS
+						ClientDetectorSingleton.clientDetector.browser === BrowserType.SAFARI
+							? ClientDetectorSingleton.clientDetector.isMacOS
 								? "-webkit-sticky" // safari on macos
 								: "inherit" // sticky changes the rendering order on iOS
 							: "sticky", // normal browsers
@@ -59,10 +64,12 @@ export class RichTextToolbar implements Component<RichTextToolbarAttrs> {
 			[
 				m(
 					".flex-end.wrap.items-center.mb-4.mt-4.ml-between-4",
+					(attrs.leadingButtonAttrs ?? []).map((attrs) => m(IconButton, attrs)),
 					this.renderStyleButtons(attrs),
 					this.renderCustomButtons(attrs),
 					this.renderAlignDropDown(attrs),
 					this.renderSizeButtons(attrs),
+					this.renderTextColorButton(attrs),
 					this.renderRemoveFormattingButton(attrs),
 				),
 			],
@@ -202,6 +209,70 @@ export class RichTextToolbar implements Component<RichTextToolbarAttrs> {
 							}
 						}),
 				})(e, dom)
+			},
+		})
+	}
+
+	private renderTextColorButton({ editor }: RichTextToolbarAttrs): Children {
+		const MAX_RECENT_COLORS = 8
+		return m(IconButton, {
+			label: "formatTextColor_action",
+			icon: Icons.TextColor,
+			size: ButtonSize.Compact,
+			click: (e) => {
+				e.stopPropagation()
+				let color = ""
+				editor.squire!.focus()
+				const applyColor = (value: string) => {
+					this.recentTextColors.splice(
+						0,
+						this.recentTextColors.length,
+						...[value, ...this.recentTextColors.filter((recent) => recent !== value)].slice(0, MAX_RECENT_COLORS),
+					)
+					editor.squire!.setTextColor(value)
+				}
+				const dialog = Dialog.showActionDialog({
+					title: "formatTextColor_action",
+					child: () => [
+						isNotEmpty(this.recentTextColors)
+							? m(".mt-16", [
+									m(".small.mb-8", lang.getTranslationText("recentTextColors_label")),
+									m(
+										".flex.wrap.gap-8",
+										this.recentTextColors.map((recent) =>
+											m("button.border-radius.flash", {
+												"aria-label": recent,
+												style: {
+													width: px(30),
+													height: px(30),
+													backgroundColor: recent,
+													border: `1px solid ${theme.outline}`,
+													cursor: "pointer",
+												},
+												onclick: () => {
+													dialog.close()
+													applyColor(recent)
+												},
+											}),
+										),
+									),
+								])
+							: null,
+						m(
+							`${isEmpty(this.recentTextColors) ? ".mt-32" : ".mt-16"}`,
+							m(ColorPickerView, {
+								value: color,
+								onselect: (newColor) => {
+									color = newColor
+								},
+							}),
+						),
+					],
+					okAction: (dialog) => {
+						dialog.close()
+						applyColor(color)
+					},
+				})
 			},
 		})
 	}

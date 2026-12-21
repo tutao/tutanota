@@ -1,9 +1,9 @@
 import m from "mithril"
 import Mithril, { Children, ClassComponent, Component, RouteDefs, RouteResolver, Vnode, VnodeDOM } from "mithril"
 import { disableErrorHandlingDuringLogout, handleUncaughtError } from "../common/misc/ErrorHandler.js"
-import { AppType, DomainConfig, EnvProvider, PaymentSetup, ProgrammingError } from "../../platform-kit/app-env"
+import { AppType, DomainConfig, EnvProvider, EnvProviderSingleton, PaymentSetup, ProgrammingError } from "@tutao/app-env"
 import { assertNotNull } from "../../platform-kit/utils"
-import { windowFacade } from "../common/misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../common/misc/WindowFacade.js"
 import { deviceConfig } from "../common/misc/DeviceConfig.js"
 import { Logger, replaceNativeLogger } from "../common/api/common/Logger.js"
 import type { LoginView, LoginViewAttrs } from "../common/login/LoginView.js"
@@ -22,7 +22,6 @@ import { Styles } from "../../ui/styles"
 import { AppHeaderAttrs } from "../../ui/Header"
 import { DRIVE_PREFIX } from "../../ui/utils/RouteChange"
 import { TopLevelAttrs, TopLevelView } from "../../ui/base/TopLevelView"
-import { ClientDetector } from "../../platform-kit/app-env/boot/ClientDetector"
 import { initUiSingletons, MakeViewResolverOptions } from "../common/app-common"
 import { NamedClientModel } from "@tutao/instance-pipeline"
 import { AppNameEnum } from "@tutao/meta"
@@ -35,35 +34,33 @@ import { monitorModelInfo, monitorTypeModels } from "@tutao/entities/monitor"
 import { usageModelInfo, usageTypeModels } from "@tutao/entities/usage"
 import { accountingModelInfo, accountingTypeModels } from "@tutao/entities/accounting"
 import { initClientModels } from "../common/api/common/ClientModelInfoInitializer"
+import { CheckBrowser } from "../../ui/CheckBrowser"
 import { DriveSearchView, DriveSearchViewAttrs } from "./search/view/DriveSearchView"
 import { DriveSearchViewModel } from "./search/view/DriveSearchViewModel"
 import { FolderItem } from "./drive/view/DriveUtils"
 import { KeyManager } from "../../ui/utils/KeyManager"
 import { PickedDestinationAction } from "./drive/view/DriveItemPicker"
+import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNodeBoot()
 EnvProvider.bootFinished()
 
 const urlQueryParams = m.parseQueryString(location.search)
 
-assignEnvPlatformId(urlQueryParams)
 assignEnvPaymentSetup(urlQueryParams)
 replaceNativeLogger(window, new Logger())
+await ClientDetectorSingleton.init(EnvProviderSingleton.envProvider, navigator.userAgent, navigator.platform, AppType.Drive)
+CheckBrowser.ensureIsSupported(ClientDetectorSingleton.clientDetector)
+WindowFacadeSingleton.createSingleton(ClientDetectorSingleton.clientDetector)
 
 let currentView: Component<unknown> | null = null
 window.tutao = {
-	client: ClientDetector.get(),
+	client: ClientDetectorSingleton.clientDetector,
 	m,
 	lang,
 	root,
 	currentView,
 	locator: null,
-}
-
-ClientDetector.get().init(navigator.userAgent, navigator.platform, AppType.Drive)
-
-if (!ClientDetector.get().isSupported()) {
-	throw new Error("Unsupported")
 }
 
 // Setup exception handling after checking for client support, because in android the Error is caught by the unhandled rejection handler
@@ -92,14 +89,13 @@ import("../../ui/translations/en.js")
 			{ app: "usage", clientModel: usageTypeModels, modelInfo: usageModelInfo },
 			{ app: "accounting", clientModel: accountingTypeModels, modelInfo: accountingModelInfo },
 		]
+
 		await driveLocator.init(initClientModels(apps))
-
 		initCommonLocator(driveLocator)
-		await initUiSingletons(windowFacade, driveLocator.themeController)
+		WindowFacadeSingleton.windowFacade.init(driveLocator.logins, driveLocator.connectivityModel)
+		await initUiSingletons(WindowFacadeSingleton.windowFacade, driveLocator.themeController)
 
-		// this needs to stay after client.init
-		windowFacade.init(driveLocator.logins, driveLocator.connectivityModel)
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			import("../common/native/UpdatePrompt.js").then(({ registerForUpdates }) => registerForUpdates(driveLocator.desktopSettingsFacade))
 		}
 
@@ -119,7 +115,7 @@ import("../../ui/translations/en.js")
 		driveLocator.logins.addPostLoginAction(async () => {
 			return {
 				async onPartialLoginSuccess() {
-					if (EnvProvider.get().isApp()) {
+					if (EnvProviderSingleton.envProvider.isApp()) {
 						driveLocator.fileApp.clearFileData().catch((e) => console.log("Failed to clean file data", e))
 					}
 				},
@@ -334,7 +330,7 @@ import("../../ui/translations/en.js")
 
 		// We need to initialize native once we start the mithril routing, specifically for the case of mailto handling in android
 		// If native starts telling the web side to navigate too early, mithril won't be ready and the requests will be lost
-		if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			await driveLocator.native.init()
 		}
 		// if (isDesktop()) {
@@ -433,7 +429,7 @@ function makeViewResolver<FullAttrs extends TopLevelAttrs = never, ComponentType
 			} else if (!requireLogin && logins.isUserLoggedIn() && !args.keepSession) {
 				await disableErrorHandlingDuringLogout()
 				await logins.logout(false)
-				windowFacade.reload(args)
+				WindowFacadeSingleton.windowFacade.reload(args)
 				return null
 			} else {
 				const prepared = await prepareRoute(cache)
@@ -466,22 +462,6 @@ function makeViewResolver<FullAttrs extends TopLevelAttrs = never, ComponentType
 				}),
 			)
 		},
-	}
-}
-
-// PlatformId is passed by the native part in the URL
-function assignEnvPlatformId(urlQueryParams: Mithril.Params) {
-	const platformId = urlQueryParams["platformId"]
-
-	if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
-		if (
-			(EnvProvider.get().isApp() && (platformId === "android" || platformId === "ios")) ||
-			(EnvProvider.get().isDesktop() && (platformId === "linux" || platformId === "win32" || platformId === "darwin"))
-		) {
-			env.platformId = platformId
-		} else {
-			throw new ProgrammingError(`Invalid platform id: ${String(platformId)}`)
-		}
 	}
 }
 

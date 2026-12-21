@@ -1,4 +1,4 @@
-import { concat, KeyVersion } from "@tutao/utils"
+import { concat } from "@tutao/utils"
 import { EnvProvider } from "@tutao/app-env"
 import {
 	Aes256Key,
@@ -10,6 +10,7 @@ import {
 	keyToUint8Array,
 	MacTag,
 	PQPublicKeys,
+	KeyVersion,
 } from "@tutao/crypto"
 import { KeyMac } from "@tutao/entities/sys"
 

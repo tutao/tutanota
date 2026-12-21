@@ -1,13 +1,14 @@
 import { PluginHostApi } from "../../sdk/hostApi/PluginHostApi"
-import { assertNotNull, isNotNull, Nullable } from "../../../platform-kit/utils"
+import { assertNotNull, isNotNull, Nullable } from "../../../lang-api/common"
 import { PluginFileReference } from "../../sdk/FileImportExtensionPoint"
 import { PluginDataFile } from "../../sdk/PluginDataFile"
 import { NextcloudPlugin } from "./NextcloudPlugin"
-import { isNull } from "../../../platform-kit/utils/Utils"
+import { isNull } from "../../../lang-api/common"
 import { CustomerConfigPluginError, GeneralPluginError } from "../../sdk/PluginError"
 import { PluginVersion } from "../../sdk/PluginManifest"
-import { HttpClient, HttpClientJavascript, HttpMethod, HttpResponse, MediaType, RestBinaryBody } from "../../../platform-kit/http-client"
-import { EnvProvider } from "../../../platform-kit/app-env"
+import { HttpClient, HttpMethod, HttpResponse, MediaType, RestBinaryBody } from "../../../platform-kit/http-client"
+import { EnvProviderSingleton, TimeConstants } from "../../../platform-kit/app-env"
+import { HttpClientJavascript } from "../../../lang-api/dependencies/HttpClientJavascript"
 
 export type NextcloudCredentials = {
 	appPassword: string
@@ -15,8 +16,16 @@ export type NextcloudCredentials = {
 	server: string
 }
 
+/**
+ * In the case of an invalid auth token in the Authorization header, nextcloud will answer with 401 BEFORE our proxy.
+ * So we set a custom header and forward internally on the Nextcloud server as Authorization.
+ */
+export const PROXY_AUTHORIZATION_HEADER = "X-Tuta-Authorization"
+
+const PROXIED_HOSTS: ReadonlyArray<string> = ["app.tuta.com", "app.test.tuta.com", "app.local.tuta.com", "localhost"]
+
 export class NextcloudApi {
-	private static httpClient: HttpClient = new HttpClientJavascript()
+	private static httpClient: HttpClient = null!
 	private nextCloudCredentials: Nullable<NextcloudCredentials>
 
 	public constructor(
@@ -26,6 +35,10 @@ export class NextcloudApi {
 		private readonly nextcloudPlugin: NextcloudPlugin,
 	) {
 		this.nextCloudCredentials = null
+	}
+
+	public static initializeHttpClient() {
+		NextcloudApi.httpClient = new HttpClientJavascript(EnvProviderSingleton.envProvider)
 	}
 
 	public setNextcloudCredentials(nextcloudCredentials: NextcloudCredentials): this {
@@ -54,7 +67,7 @@ export class NextcloudApi {
 				"OCS-APIRequest": "true",
 			},
 			MediaType.Json,
-			EnvProvider.get().getTimeOutValue(),
+			EnvProviderSingleton.envProvider.getTimeOutValue(),
 			null,
 			null,
 			null,
@@ -82,7 +95,7 @@ export class NextcloudApi {
 					"Content-Type": "application/x-www-form-urlencoded",
 				},
 				MediaType.Json,
-				EnvProvider.get().getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -121,7 +134,7 @@ export class NextcloudApi {
 		const authToken = await this.getAuthToken()
 
 		const headers = {
-			Authorization: `Basic ${authToken}`,
+			...this.authorizationHeader(authToken),
 			"OCS-APIRequest": "true",
 		}
 
@@ -133,7 +146,7 @@ export class NextcloudApi {
 				null,
 				headers,
 				MediaType.Binary,
-				EnvProvider.get().getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -172,7 +185,7 @@ export class NextcloudApi {
 		const putHeaders = {
 			"If-None-Match": "*", // do not override already existing files,
 			"X-NC-WebDAV-Auto-Mkcol": 1, // auto create parent folder
-			Authorization: `Basic ${authToken}`,
+			...this.authorizationHeader(authToken),
 			"OCS-APIRequest": "true",
 		}
 
@@ -183,7 +196,7 @@ export class NextcloudApi {
 				new RestBinaryBody(dataFile.data),
 				putHeaders,
 				MediaType.Json,
-				EnvProvider.get().getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -210,7 +223,7 @@ export class NextcloudApi {
 		const postHeaders = {
 			"OCS-APIRequest": "true",
 			Accept: "application/json",
-			Authorization: `Basic ${authToken}`,
+			...this.authorizationHeader(authToken),
 		}
 
 		const roomCreationUrl = this.proxyIfNeeded(`/ocs/v2.php/apps/spreed/api/v4/room?roomType=3&roomName=${roomName}`)
@@ -221,7 +234,7 @@ export class NextcloudApi {
 				null,
 				postHeaders,
 				MediaType.Json,
-				EnvProvider.get().getTimeOutValue(),
+				EnvProviderSingleton.envProvider.getTimeOutValue(),
 				null,
 				null,
 				null,
@@ -261,12 +274,17 @@ export class NextcloudApi {
 		return btoa(`${nextcloudCredentials.loginName}:${nextcloudCredentials.appPassword}`)
 	}
 
+	private needsProxy(): boolean {
+		return PROXIED_HOSTS.includes(this.host)
+	}
+
 	private proxyIfNeeded(targetUrl: string): string {
-		if (["app.tuta.com", "app.test.tuta.com", "app.local.tuta.com", "localhost"].includes(this.host)) {
-			return `${this.nextCloudUrl}/index.php/apps/tutamail/api/v1/proxy${targetUrl}`
-		} else {
-			return `${this.nextCloudUrl}${targetUrl}`
-		}
+		return this.needsProxy() ? this.proxy(targetUrl) : `${this.nextCloudUrl}${targetUrl}`
+	}
+
+	private authorizationHeader(authToken: string): Record<string, string> {
+		const value = `Basic ${authToken}`
+		return this.needsProxy() ? { [PROXY_AUTHORIZATION_HEADER]: value } : { Authorization: value }
 	}
 
 	private proxy(targetUrl: string): string {
@@ -282,9 +300,9 @@ export class NextcloudApi {
 				null,
 				{},
 				MediaType.Json,
-				EnvProvider.get().getTimeOutValue(),
+				TimeConstants.secondsToMillis(5),
 				null,
-				null,
+				true,
 				null,
 				null,
 			)

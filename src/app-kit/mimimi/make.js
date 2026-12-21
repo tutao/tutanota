@@ -2,10 +2,11 @@ import { Argument, program } from "commander"
 import { usePowerShell } from "zx"
 import { rm } from "node:fs/promises"
 import { NapiCli } from "@napi-rs/cli"
+import { getCanonicalPlatformName } from "../../../buildSrc/buildUtils.js"
 
 program
 	.usage("[options] [win|linux|darwin|native]")
-	.addArgument(new Argument("platform").choices(["win", "linux", "darwin", "native"]).default("native").argOptional())
+	.addArgument(new Argument("platform").choices(["Win32", "Linux", "Darwin"]).default(getCanonicalPlatformName(process.platform)).argOptional())
 	.option("-c, --clean", "clean build artifacts")
 	.option("-r, --release", "run a release build")
 	.action(run)
@@ -17,16 +18,13 @@ program
  */
 function getTargets(platform) {
 	switch (platform) {
-		case "win":
-		case "win32":
+		case "Win32":
 			usePowerShell()
 			return ["x86_64-pc-windows-msvc"]
-		case "linux":
+		case "Linux":
 			return ["x86_64-unknown-linux-gnu"]
-		case "darwin":
+		case "Darwin":
 			return ["x86_64-apple-darwin", "aarch64-apple-darwin"]
-		case "native":
-			return getTargets(process.platform)
 		default:
 			throw new Error(`unknown platform ${platform}`)
 	}

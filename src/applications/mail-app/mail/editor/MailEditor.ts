@@ -37,18 +37,18 @@ import { MailboxDetail, MailboxModel } from "../../../common/mailFunctionality/M
 import { checkApprovalStatus } from "../../../common/misc/LoginUtils"
 import { locator } from "../../../common/api/main/CommonLocator"
 import {
-	ALLOWED_IMAGE_FORMATS,
-	EnvProvider,
+	EnvProviderSingleton,
 	FeatureType,
 	MailAuthenticationStatus,
 	ProgrammingError,
 	TimeConstants,
-	UNDO_SEND_TIMEOUT_SECONDS,
+	TutanotaConstants,
 	UpgradePromptType,
-} from "../../../../platform-kit/app-env"
-import { isOfflineError, TooManyRequestsError } from "../../../../platform-kit/rest-client/error"
+} from "@tutao/app-env"
+import { isOfflineError, TooManyRequestsError } from "@tutao/rest-client/error"
 import type { DialogHeaderBarAttrs } from "../../../../ui/base/DialogHeaderBar"
 import { Button, ButtonColor, ButtonType } from "../../../../ui/base/Button.js"
+import { DropType, renderDragElement } from "../../../../ui/base/GuiUtils.js"
 import { attachDropdown, createDropdown, DropdownChildAttrs } from "../../../../ui/base/Dropdown.js"
 import { Icons } from "../../../../ui/base/icons/Icons"
 import { animations, onbeforeremoveColapseAnimation, oncreateExpandAnimation, opacity } from "../../../../ui/animation/Animations"
@@ -56,11 +56,11 @@ import type { LegacyTextFieldAttrs } from "../../../../ui/base/LegacyTextField.j
 import { Autocomplete, LegacyTextField } from "../../../../ui/base/LegacyTextField.js"
 import { attachDriveFile, chooseAndAttachFile, cleanupInlineAttachments, createAttachmentBubbleAttrs, getConfidentialStateMessage } from "./MailEditorViewModel"
 import { ExpanderPanel } from "../../../../ui/base/Expander"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { UserError } from "../../../common/api/main/UserError"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
 import { getHtmlSanitizer, HtmlSanitizer } from "../../../common/misc/HtmlSanitizer"
-import { DropDownSelector } from "../../../../ui/base/DropDownSelector.js"
+import { DropDownSelector, SelectorItemList } from "../../../../ui/base/DropDownSelector.js"
 import { FileOpenError } from "../../../common/api/common/error/FileOpenError"
 import {
 	assertNotNull,
@@ -87,7 +87,16 @@ import {
 	showUndoMailSnackbar,
 	UndoSnackbarResult,
 } from "../view/MailGuiUtils"
-import { appendEmailSignature } from "../signature/Signature"
+import {
+	appendEmailSignature,
+	applyDarkThemeFixToSignatureHtml,
+	EmailSignature,
+	EmailSignatureContext,
+	getAppliedSignatureElement,
+	getSelectedEmailSignatureName,
+	loadCustomEmailSignatures,
+	replaceEmailSignature,
+} from "../signature/Signature"
 import { showTemplatePopupInEditor } from "../../templates/view/TemplatePopup"
 import { registerTemplateShortcutListener } from "../../templates/view/TemplateShortcutListener"
 import { TemplatePopupModel } from "../../templates/model/TemplatePopupModel"
@@ -121,8 +130,9 @@ import {
 	checkAttachmentSize,
 	createNewContact,
 	dialogTitleTranslationKey,
-	getEnabledMailAddressesWithUser,
 	getMailAddressDisplayText,
+	getMailboxName,
+	isUserMailbox,
 	RecipientField,
 } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { mailLocator } from "../../mailLocator.js"
@@ -143,7 +153,6 @@ import { showInfoSnackbar } from "../../../../ui/base/SnackBar"
 import { loadMailDetails } from "../view/MailViewerUtils"
 import { canSeeTutaLinks } from "../../../common/gui/base/TutaLinkUtils"
 import { createDataFile } from "../../../common/api/worker/utils/DataFile"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 import { DriveFile } from "@tutao/entities/drive"
 import { ArchiveDataType } from "../../../../entities/sys/Utils"
@@ -152,6 +161,8 @@ import type { NativeFileApp } from "../../../../app-kit/native-bridge/common/Fil
 import { formatDate, formatDateWithWeekdayAndYear } from "../../../../ui/utils/Formatter"
 import { AriaPopupType } from "../../../../ui/AriaUtils"
 import { keyboardEventFrom } from "../../../../ui/base/GuiUtils" // Interval where we save drafts locally.
+// Interval where we save drafts locally.
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 // Interval where we save drafts locally.
 //
@@ -163,7 +174,7 @@ const AUTOSAVE_LOCAL_TIMEOUT: number = TimeConstants.secondsToMillis(5)
 const AUTOSAVE_REMOTE_TIMEOUT: number = TimeConstants.minutesToMillis(5)
 
 // Maximum allowed time before the undo button hides.
-const UNDO_SEND_TIMEOUT: number = TimeConstants.secondsToMillis(UNDO_SEND_TIMEOUT_SECONDS)
+const UNDO_SEND_TIMEOUT: number = TimeConstants.secondsToMillis(TutanotaConstants.UNDO_SEND_TIMEOUT_SECONDS)
 
 export type MailEditorAttrs = {
 	model: SendMailModel
@@ -260,7 +271,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					blockExternalContent: !isPaste && this.blockExternalContent,
 				})
 
-				if (isPaste && EnvProvider.get().isIOSApp()) {
+				if (isPaste && EnvProviderSingleton.envProvider.isIOSApp()) {
 					// For iOS, we want to clear styling because WebKit, when copying, includes way more styling than
 					// desired (regardless of the origin of the text) and all of this styling is then pasted in. This
 					// results in emails being sent with light text and sans-serif fonts that the user did not manually
@@ -307,7 +318,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 
 		// call this async because the editor is not initialized before this mail editor dialog is shown
 		this.editor.initialized.promise.then(() => {
-			this.editor.setHTML(model.getBody())
+			this.setEditorHtml(model.getBody())
 
 			const editorDom = this.editor.getDOM()
 
@@ -514,6 +525,16 @@ export class MailEditor implements Component<MailEditorAttrs> {
 		})
 	}
 
+	private setEditorHtml(html: string) {
+		const template = document.createElement("template")
+		template.innerHTML = html
+		const signatureElement = getAppliedSignatureElement(template.content)
+		if (signatureElement != null) {
+			signatureElement.innerHTML = applyDarkThemeFixToSignatureHtml(signatureElement.innerHTML)
+		}
+		this.editor.setHTML(template.innerHTML)
+	}
+
 	private getBodyHtml(editorDom: HTMLElement): string {
 		const modifiedDom = replaceInlineImagesWithCids(editorDom)
 		const collapsedQuote = modifiedDom.querySelector("[tuta-collapsed-quote=true]")
@@ -612,6 +633,37 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					})
 				: null
 
+		const availableEmailSignatures = this.sendMailModel.getAvailableEmailSignatures()
+		const appliedSignatureName = getSelectedEmailSignatureName(this.sendMailModel.getBody())
+		const signatureSelectButton = m(
+			IconButton,
+			attachDropdown({
+				mainButtonAttrs: {
+					label: "selectSignature_action",
+					icon: Icons.SignatureFilled,
+					size: ButtonSize.Compact,
+				},
+				childAttrs: async () => {
+					const applySignature = (signature: EmailSignature | null) => {
+						// the user changed the signature that is currently applied, so we must not throw their changes away
+						this.setEditorHtml(replaceEmailSignature(this.sendMailModel.getBody(), signature))
+						this.sendMailModel.setBody(this.getBodyHtml(this.editor.getDOM()))
+					}
+					return availableEmailSignatures
+						.map((signature) => ({
+							label: lang.makeTranslation("signature", signature.name),
+							click: () => applySignature(signature),
+							icon: appliedSignatureName === signature.name ? Icons.Checkmark : undefined,
+						}))
+						.concat({
+							label: lang.getTranslation("comboBoxSelectionNone_msg"),
+							click: () => applySignature(null),
+							icon: appliedSignatureName === null ? Icons.Checkmark : undefined,
+						})
+				},
+			}),
+		)
+
 		const subjectFieldAttrs: LegacyTextFieldAttrs = {
 			label: "subject_label",
 			helpLabel: () => getConfidentialStateMessage(model.isConfidential()),
@@ -625,7 +677,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 			() => {
 				return this.editor.getDOM()
 			},
-			this.sendMailModel.isDriveEnabled(),
+			this.sendMailModel.isDriveActionAvailable(),
 		)
 
 		let editCustomNotificationMailAttrs: IconButtonAttrs | null = null
@@ -713,15 +765,10 @@ export class MailEditor implements Component<MailEditorAttrs> {
 						},
 						m(DropDownSelector, {
 							label: "sender_label",
-							items: getEnabledMailAddressesWithUser(model.mailboxDetails, model.user().userGroupInfo)
-								.sort()
-								.map((mailAddress) => ({
-									name: mailAddress,
-									value: mailAddress,
-								})),
+							items: this.getEnabledSenderAddresses(model),
 							selectedValue: a.model.getSender(),
 							selectedValueDisplay: getMailAddressDisplayText(a.model.getSenderName(), a.model.getSender(), false),
-							selectionChangedHandler: (selection: string) => model.setSender(selection),
+							selectionChangedHandler: (selection: string) => model.selectSender(selection).then(() => m.redraw()),
 							dropdownWidth: 250,
 						}),
 					),
@@ -815,6 +862,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				// Toolbar icons, ordered: confidential, light theme toggle, knowledgebase, schedule, text toolbar, attach
 				// schedule, text toolbar, attach are always there and should not move around when the others appear
 				m(".row.flex-end.mb-4.mt-8.ml-between-4.items-center", [
+					model.user().isInternalUser() ? signatureSelectButton : null,
 					showConfidentialButton ? m(ToggleButton, confidentialButtonAttrs) : null,
 					isDarkTheme()
 						? m(IconButton, {
@@ -855,7 +903,9 @@ export class MailEditor implements Component<MailEditorAttrs> {
 					this.templateModel ? m(IconButton, templatePopupButtonAttrs) : null,
 					toolbarButton(),
 					m(IconButton, attachFilesButtonAttrs),
-					this.sendMailModel.isDriveEnabled() && !EnvProvider.get().isApp() ? m(IconButton, attachDriveFilesButtonAttrs) : null,
+					this.sendMailModel.isDriveActionAvailable() && !EnvProviderSingleton.envProvider.isApp()
+						? m(IconButton, attachDriveFilesButtonAttrs)
+						: null,
 				]),
 				m("hr.hr"),
 				m(
@@ -1010,7 +1060,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				m(RichTextToolbar, {
 					editor: this.editor,
 					//Inline images require transporting over IPC boundary and we have not implemented a suitable way yet
-					imageButtonClickHandler: EnvProvider.get().isApp()
+					imageButtonClickHandler: EnvProviderSingleton.envProvider.isApp()
 						? null
 						: (event: Event) => this.imageButtonClickHandler(model, (event.target as HTMLElement).getBoundingClientRect()),
 				}),
@@ -1020,7 +1070,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 	}
 
 	private async imageButtonClickHandler(model: SendMailModel, rect: DOMRect): Promise<void> {
-		const files = await chooseAndAttachFile(model, rect, ALLOWED_IMAGE_FORMATS)
+		const files = await chooseAndAttachFile(model, rect, TutanotaConstants.ALLOWED_IMAGE_FORMATS)
 		if (!files || files.length === 0) return
 		return await this.insertInlineImages(model, files)
 	}
@@ -1064,6 +1114,24 @@ export class MailEditor implements Component<MailEditorAttrs> {
 		)
 	}
 
+	private getEnabledSenderAddresses(model: SendMailModel): SelectorItemList<string> {
+		const senders = model.getSelectableSenders()
+		let mailboxDetails = Array.from(new Set(senders.map((s) => s.mailboxDetails)))
+		mailboxDetails = mailboxDetails.sort((mailboxDetail) => (isUserMailbox(mailboxDetail) ? -1 : 0))
+
+		return mailboxDetails.flatMap((mailboxDetail) =>
+			senders
+				.filter((s) => s.mailboxDetails === mailboxDetail)
+				.map((s) => s.address)
+				.sort()
+				.map((address) => ({
+					name: address,
+					value: address,
+					group: mailboxDetails.length > 1 ? getMailboxName(locator.logins, mailboxDetail) : undefined,
+				})),
+		)
+	}
+
 	private renderRecipientField(field: RecipientField, fieldText: Stream<string>, search: RecipientsSearchModel): Children {
 		const label = (
 			{
@@ -1097,6 +1165,21 @@ export class MailEditor implements Component<MailEditorAttrs> {
 				return this.getRecipientClickedContextButtons(recipient, field)
 			},
 			disabled: !this.sendMailModel.logins.isInternalUserLoggedIn(),
+			onRecipientDragStart: (address, event) => {
+				const recipient = this.sendMailModel.getRecipient(field, address)
+				event.dataTransfer?.setDragImage(renderDragElement(recipient?.name || address, Icons.PersonFilled, 1), 10, 10)
+				event.dataTransfer?.setData(DropType.Recipient, JSON.stringify({ data: address, recipientField: field }))
+				// the collapsed cc and bcc fields have to be visible to be dropped on. Delayed, because changing the DOM in dragstart cancels the drag
+				setTimeout(() => {
+					this.areDetailsExpanded = true
+					m.redraw()
+				}, 0)
+			},
+			canDrop: (event) => event.dataTransfer?.types.includes(DropType.Recipient.toLowerCase()) ?? false,
+			onDrop: (event) => {
+				const { data, recipientField } = JSON.parse(event.dataTransfer!.getData(DropType.Recipient))
+				this.sendMailModel.moveRecipient(data, recipientField, field)
+			},
 			injectionsRight:
 				field === RecipientField.TO && this.sendMailModel.logins.isInternalUserLoggedIn()
 					? m(
@@ -1135,7 +1218,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 						recipient.setName(getContactDisplayName(contact))
 						recipient.setContact(contact)
 					} else {
-						this.sendMailModel.removeRecipient(recipient, field, false)
+						this.sendMailModel.removeRecipient(recipient, field)
 					}
 				})
 			})
@@ -1171,7 +1254,7 @@ export class MailEditor implements Component<MailEditorAttrs> {
 		if (canRemoveBubble) {
 			contextButtons.push({
 				label: "remove_action",
-				click: () => this.sendMailModel.removeRecipient(recipient, field, false),
+				click: () => this.sendMailModel.removeRecipient(recipient, field),
 			})
 		}
 
@@ -1238,7 +1321,7 @@ async function createMailEditorDialog(
 			// Nothing needs to be done if the result is "overwrite", it will go on to the save code below
 		}
 
-		const savePromise = model.saveDraft(true, MailMethod.NONE)
+		const savePromise = model.saveDraft(MailMethod.NONE)
 
 		if (manuallySave) {
 			await showProgressDialog("save_msg", savePromise)
@@ -1433,7 +1516,7 @@ async function createMailEditorDialog(
 			saveStatus = stream<SaveStatus>({ status: SaveStatusEnum.Saved })
 		}
 
-		if (ClientDetector.get().isCalendarApp()) {
+		if (ClientDetectorSingleton.clientDetector.isCalendarApp()) {
 			return dialog.close()
 		}
 
@@ -1445,15 +1528,15 @@ async function createMailEditorDialog(
 	const headerBarAttrs: DialogHeaderBarAttrs = {
 		leftChildren: () =>
 			Styles.get().isMobileLayout()
-				? m(
-						".ml-negative-8",
-						m(IconButton, {
-							label: "close_alt",
-							click: () => minimize(),
-							icon: Icons.X,
-							colors: ButtonColor.Primary,
-						}),
-					)
+				? m(IconButton, {
+						label: "close_alt",
+						click: () => minimize(),
+						icon: Icons.X,
+						colors: ButtonColor.Primary,
+						style: {
+							marginLeft: px(-size.spacing_8),
+						},
+					})
 				: m(Button, {
 						label: "close_alt",
 						click: () => minimize(),
@@ -1481,12 +1564,12 @@ async function createMailEditorDialog(
 		},
 		middle: dialogTitleTranslationKey(model.getConversationType()),
 		create: () => {
-			if (EnvProvider.get().isBrowser()) {
+			if (EnvProviderSingleton.envProvider.isBrowser()) {
 				// Have a simple listener on browser, so their browser will make the user ask if they are sure they want to close when closing the tab/window
-				windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {})
-			} else if (EnvProvider.get().isDesktop()) {
+				windowCloseUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(() => {})
+			} else if (EnvProviderSingleton.envProvider.isDesktop()) {
 				// Simulate clicking the Close button when on the desktop so they can see they can save a draft rather than completely closing it
-				windowCloseUnsubscribe = windowFacade.addWindowCloseListener(() => {
+				windowCloseUnsubscribe = WindowFacadeSingleton.windowFacade.addWindowCloseListener(() => {
 					minimize()
 				})
 			}
@@ -1599,8 +1682,13 @@ export async function newMailEditor(mailboxDetails: MailboxDetail): Promise<Dial
 	// We check approval status so as to get a dialog informing the user that they cannot send mails
 	// but we still want to open the mail editor because they should still be able to contact invoice@tutao.de
 	await checkApprovalStatus(locator.logins, false)
-	const { appendEmailSignature } = await import("../signature/Signature")
-	const signature = appendEmailSignature("", locator.logins.getUserController().props)
+	const props = locator.logins.getUserController().props
+	const signature = appendEmailSignature(
+		"",
+		props,
+		await loadCustomEmailSignatures(locator.entityClient, locator.logins.getUserController()),
+		EmailSignatureContext.NewMail,
+	)
 	const detailsProperties = await getMailboxDetailsAndProperties(mailboxDetails)
 	return newMailEditorFromTemplate(detailsProperties.mailboxDetails, {}, "", signature)
 }
@@ -1740,7 +1828,7 @@ async function confirmNewEditor(autosaveFacade: AutosaveFacade, minimizedEditorV
  * Prompts for confirmation, resolves attachments, check for the size limit.
  */
 async function processMailtoAttachmentsOnDesktop(fileApp: NativeFileApp, rawAttachmentUrls: readonly string[]): Promise<Attachment[]> {
-	if (!EnvProvider.get().isDesktop()) {
+	if (!EnvProviderSingleton.envProvider.isDesktop()) {
 		throw new ProgrammingError()
 	}
 	// Limit number of attachments as untrusted URL could lock up the app otherwise
@@ -1796,10 +1884,11 @@ export async function newMailtoUrlMailEditor(mailtoUrl: string, confidential: bo
 
 	const detailsProperties = await getMailboxDetailsAndProperties(mailboxDetails)
 
+	const props = logins.getUserController().props
 	const mailTo = parseMailtoUrl(mailtoUrl)
 	let attachments: readonly Attachment[]
 
-	if (EnvProvider.get().isDesktop() && mailTo.attach) {
+	if (EnvProviderSingleton.envProvider.isDesktop() && mailTo.attach) {
 		attachments = await processMailtoAttachmentsOnDesktop(locator.fileApp, mailTo.attach)
 	} else {
 		attachments = []
@@ -1809,7 +1898,12 @@ export async function newMailtoUrlMailEditor(mailtoUrl: string, confidential: bo
 		detailsProperties.mailboxDetails,
 		mailTo.recipients,
 		mailTo.subject || "",
-		/** bodyText= */ appendEmailSignature(mailTo.body || "", logins.getUserController().props),
+		/** bodyText= */ appendEmailSignature(
+			mailTo.body || "",
+			props,
+			await loadCustomEmailSignatures(locator.entityClient, locator.logins.getUserController()),
+			EmailSignatureContext.NewMail,
+		),
 		attachments,
 		confidential,
 		/** senderMailAddress= */ undefined,
@@ -1839,7 +1933,7 @@ export async function newMailEditorFromTemplate(
 		model,
 		new AttachmentDownloader(
 			locator.fileController,
-			EnvProvider.get().isBrowser() ? null : mailLocator.fileApp,
+			EnvProviderSingleton.envProvider.isBrowser() ? null : mailLocator.fileApp,
 			locator.transferProgressDispatcher,
 			driveModel,
 			(action) => mailLocator.showDriveDestinationPickerDialog(action),
@@ -1910,13 +2004,17 @@ export async function writeGiftCardMail(link: string, mailboxDetails?: MailboxDe
 	const driveModel = await mailLocator.driveModel()
 	locator
 		.sendMailModel(detailsProperties.mailboxDetails, detailsProperties.mailboxProperties)
-		.then((model) => model.initWithTemplate({}, giftCardSubject, appendEmailSignature(bodyText, locator.logins.getUserController().props), [], false))
+		.then(async (model) => {
+			const props = locator.logins.getUserController().props
+			const signatures = await loadCustomEmailSignatures(locator.entityClient, locator.logins.getUserController())
+			return model.initWithTemplate({}, giftCardSubject, appendEmailSignature(bodyText, props, signatures, EmailSignatureContext.NewMail), [], false)
+		})
 		.then((model) =>
 			createMailEditorDialog(
 				model,
 				new AttachmentDownloader(
 					locator.fileController,
-					EnvProvider.get().isBrowser() ? null : locator.fileApp,
+					EnvProviderSingleton.envProvider.isBrowser() ? null : locator.fileApp,
 					locator.transferProgressDispatcher,
 					driveModel,
 					(action) => mailLocator.showDriveDestinationPickerDialog(action),

@@ -34,8 +34,7 @@ import {
 	AesKey,
 	CryptoWrapper,
 	KdfNonce,
-	PublicKeyIdentifier,
-	PublicKeyIdentifierType,
+	KeyVersion,
 	random,
 	SymmetricCipherUtils,
 	VersionedAes256Key,
@@ -44,9 +43,9 @@ import {
 } from "../../../../../src/platform-kit/crypto"
 import { TypeModelResolver } from "../../../../../src/platform-kit/instance-pipeline"
 import { EntityClient } from "../../../../../src/platform-kit/network/EntityClient"
-import { CryptoFacade, RecipientKeyData } from "../../../../../src/platform-kit/base/base-crypto/CryptoFacade"
-import { ProgrammingError, SessionType } from "../../../../../src/platform-kit/app-env"
-import { assertNotNull, KeyVersion, Nullable } from "../../../../../src/platform-kit/utils"
+import { CryptoFacade } from "../../../../../src/platform-kit/base/base-crypto/CryptoFacade"
+import { EnvProviderSingleton, ProgrammingError, SessionType } from "../../../../../src/platform-kit/app-env"
+import { assertNotNull, Nullable } from "../../../../../src/platform-kit/utils"
 import { GroupType } from "../../../../../src/entities/sys/Utils"
 import { AdminKeyLoaderFacade } from "../../../../../src/platform-kit/base/base-crypto/AdminKeyLoaderFacade"
 import { IServiceExecutor } from "../../../../../src/platform-kit/network/ServiceRequest"
@@ -372,7 +371,7 @@ o.spec("InstanceKeyFacadeTest", function () {
 			return { currentPermissionOwnerGroupKey, symEncSessionKey, symEncInstanceKey }
 		}
 
-		o.spec("asymmetricEncryption", function () {
+		o.spec("cannot resolve permission owner group key", function () {
 			const bucketEncInstanceKey: Uint8Array<ArrayBuffer> = object()
 			const pubEncRecipientKeyData: PubEncKeyData = object()
 			const permissionOwnerGroupId = "permissionOwnerGroupId"
@@ -394,21 +393,11 @@ o.spec("InstanceKeyFacadeTest", function () {
 
 				when(adminKeyLoaderFacade.getCurrentGroupKeyViaAdminEncGKey(permissionOwnerGroupId)).thenReject(new Error("should not be called"))
 				when(cryptoWrapper.encryptKey(anything(), versionedDerivedInstanceKey.object)).thenReturn(bucketEncInstanceKey)
-				when(
-					cryptoFacade.encryptBucketKeyForInternalRecipient(
-						assertNotNull(instance._ownerGroup),
-						anything(),
-						{ identifier: permissionOwnerGroupId, identifierType: PublicKeyIdentifierType.GROUP_ID },
-						[],
-						[],
-					),
-				).thenResolve(new RecipientKeyData(pubEncRecipientKeyData, null))
 			})
 			o.test("accountingInfo success", async function () {
 				const instanceKeyInstanceData = await instanceKeyFacade.prepareInstanceKeysForSharedInstance(instance)
-				checkInstanceKeyData(instanceKeyInstanceData, null, bucketEncInstanceKey, null, versionedDerivedInstanceKey.version, [], pubEncRecipientKeyData)
-				const recipientIdentifier: PublicKeyIdentifier = { identifier: permissionOwnerGroupId, identifierType: PublicKeyIdentifierType.GROUP_ID }
-				verify(cryptoFacade.encryptBucketKeyForInternalRecipient(instanceGroupId, anything(), recipientIdentifier, [], []), { times: 1 }) // make sure we really used the asymmetric code path
+				checkInstanceKeyData(instanceKeyInstanceData, null, null, null, null, [], null, 0)
+				verify(cryptoFacade.encryptBucketKeyForInternalRecipient(anything(), anything(), anything(), anything(), anything()), { times: 0 }) // make sure we really don't use the asymmetric code path
 			})
 		})
 	})
@@ -416,11 +405,12 @@ o.spec("InstanceKeyFacadeTest", function () {
 	function checkInstanceKeyData(
 		instanceKeyInstanceData: InstanceKeyInstanceData,
 		expectedSymEncSessionKey: Nullable<Uint8Array<ArrayBuffer>>,
-		expectedSymEncInstanceKey: Uint8Array<ArrayBuffer>,
+		expectedSymEncInstanceKey: Nullable<Uint8Array<ArrayBuffer>>,
 		expectedSymKeyVersion: Nullable<KeyVersion>,
-		expectedInstanceKeyVersion: KeyVersion,
+		expectedInstanceKeyVersion: Nullable<KeyVersion>,
 		expectedFormerInstanceKeys: FormerInstanceKeyData[] = [],
 		expectedPubEncKeyData: Nullable<PubEncKeyData> = null,
+		expectedPermissionDataListLength: number = 1,
 	) {
 		const sharedInstanceReferenceData = instanceKeyInstanceData.sharedInstanceReferenceData
 		o.check(sharedInstanceReferenceData.instanceElementId).equals(instance._id[1])
@@ -430,12 +420,13 @@ o.spec("InstanceKeyFacadeTest", function () {
 		o.check(sharedInstanceReferenceData.typeInfo.application).equals(instance._type.app)
 		o.check(sharedInstanceReferenceData.typeInfo.typeId).equals(instance._type.typeId.toString())
 		const permissionDataList = instanceKeyInstanceData.permissionData
-		o.check(permissionDataList.length).equals(1)
+		o.check(permissionDataList.length).equals(expectedPermissionDataListLength)
+		if (permissionDataList.length < 1) return
 		const permissionData = permissionDataList[0]
 		o.check(permissionData.symEncSessionKey).deepEquals(expectedSymEncSessionKey)
-		o.check(permissionData.symEncInstanceKey).deepEquals(expectedSymEncInstanceKey)
+		o.check(permissionData.symEncInstanceKey).deepEquals(assertNotNull(expectedSymEncInstanceKey))
 		o.check(permissionData.symKeyVersion).equals(expectedSymKeyVersion != null ? expectedSymKeyVersion.toString() : null)
-		o.check(permissionData.instanceKeyVersion).equals(expectedInstanceKeyVersion.toString())
+		o.check(permissionData.instanceKeyVersion).equals(assertNotNull(expectedInstanceKeyVersion).toString())
 		o.check(permissionData.pubEncKeyData).deepEquals(expectedPubEncKeyData)
 	}
 })
@@ -446,7 +437,12 @@ o.spec("InstanceKeySharingRolloutAction", function () {
 		const user: User = object()
 		when(userFacadeMock.getUser()).thenReturn(user)
 
-		const rolloutAction = new InstanceKeySharingRolloutAction(instanceKeyFacadeMock, userFacadeMock, SessionType.Persistent)
+		const rolloutAction = new InstanceKeySharingRolloutAction(
+			EnvProviderSingleton.envProvider,
+			instanceKeyFacadeMock,
+			userFacadeMock,
+			SessionType.Persistent,
+		)
 		await rolloutAction.execute()
 		verify(instanceKeyFacadeMock.loadAndProcessPendingInstanceKeySharing(user), { times: 1 })
 	})

@@ -4,15 +4,12 @@ import {
 	downcast,
 	first,
 	isNotNull,
-	KeyVersion,
 	lazy,
 	neverNull,
-	Nullable,
 	ofClass,
 	promiseMap,
 	stringToUtf8Uint8Array,
 	uint8ArrayToBase64,
-	Versioned,
 } from "@tutao/utils"
 import { CryptoProtocolVersion, EncryptionAuthStatus, EnvProvider, PresentableKeyVerificationState, ProgrammingError } from "@tutao/app-env"
 import {
@@ -40,12 +37,15 @@ import {
 	isVersionedPqPublicKey,
 	KeyEncryption,
 	keyToUint8Array,
+	KeyVersion,
 	OwnerKeyProvider,
 	PublicKey,
 	PublicKeyIdentifier,
 	PublicKeyIdentifierType,
+	SessionKeyProvider,
 	sha256Hash,
 	SymmetricCipherUtils,
+	Versioned,
 	validateKdfNonceLength,
 	VersionedEncryptedKey,
 	VersionedKey,
@@ -108,6 +108,7 @@ import { OutgoingServerJson } from "../../instance-pipeline/TypeMapper"
 import { isNull } from "../../utils/Utils"
 import { TypeChecks } from "../../app-env/TsTypeChecks"
 import { InstanceKeyProviderMaker } from "./InstanceKeyProviderMaker"
+import { Nullable } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -124,13 +125,14 @@ export class RecipientKeyData {
 }
 
 export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetworkHelper {
+	private networkDebuggingEnabled: boolean = false
 	constructor(
 		private readonly userFacade: UserFacade,
 		private readonly entityClient: EntityClient,
 		private readonly restClient: RestClientInterface,
 		private readonly serviceExecutor: IServiceExecutor,
 		private readonly instancePipeline: InstancePipeline,
-		private readonly cache: () => Promise<CacheManager> | null,
+		private readonly cache: () => Nullable<Promise<CacheManager>>,
 		private readonly symGroupKeyLoader: SymmetricGroupKeyLoader,
 		private readonly asymmetricCryptoFacade: AsymmetricCryptoFacade,
 		private readonly publicEncryptionKeyProvider: PublicEncryptionKeyProvider,
@@ -149,17 +151,21 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		return this.instanceKeyProviderMaker.makeInstanceKeyProvider(instance)
 	}
 
+	public enableNetworkDebugging(): void {
+		this.networkDebuggingEnabled = true
+	}
+
 	/** Resolve a session key an {@param instance} using an already known {@param ownerKey}. */
 	decryptSessionKeyWithOwnerKey(ownerEncSessionKey: Uint8Array<ArrayBuffer>, ownerKey: AesKey): AesKey {
 		return this.keyEncryption.decryptKey(ownerKey, ownerEncSessionKey)
 	}
 
-	async resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider: OwnerKeyProvider | null, migratedEntity: PersistentEntity): Promise<Nullable<AesKey>> {
-		const ownerKey = ownerKeyProvider != null ? await ownerKeyProvider(cryptoUtils.parseKeyVersion(migratedEntity._ownerKeyVersion ?? "0")) : null
+	async resolveSessionKeyWithOwnerKeyProvider(ownerKeyProvider: Nullable<OwnerKeyProvider>, migratedEntity: PersistentEntity): Promise<Nullable<AesKey>> {
+		const ownerKey = isNotNull(ownerKeyProvider) ? await ownerKeyProvider(cryptoUtils.parseKeyVersion(migratedEntity._ownerKeyVersion ?? "0")) : null
 		return this.resolveSessionKeyWithOwnerKey(ownerKey, migratedEntity)
 	}
 
-	async resolveSessionKeyWithOwnerKey(ownerKey: AesKey | null, migratedEntity: PersistentEntity): Promise<Nullable<AesKey>> {
+	async resolveSessionKeyWithOwnerKey(ownerKey: Nullable<AesKey>, migratedEntity: PersistentEntity): Promise<Nullable<AesKey>> {
 		try {
 			if (isNotNull(ownerKey) && isNotNull(migratedEntity._ownerEncSessionKey)) {
 				return this.decryptSessionKeyWithOwnerKey(migratedEntity._ownerEncSessionKey, ownerKey)
@@ -222,15 +228,15 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	}
 
 	/** Helper for the rare cases when we needed it on the client side. */
-	async resolveSessionKeyForInstanceBinary(instance: PersistentEntity): Promise<Uint8Array<ArrayBuffer> | null> {
+	async resolveSessionKeyForInstanceBinary(instance: PersistentEntity): Promise<Nullable<Uint8Array<ArrayBuffer>>> {
 		const key = await this.resolveSessionKey(instance)
-		return key == null ? null : keyToUint8Array(key)
+		return isNull(key) ? null : keyToUint8Array(key)
 	}
 
 	/**
 	 * Resolves session keys using the bucket key on the instance.
 	 * @param instance with a set bucketKey
-	 * @throws {Error} if `instance.bucketKey == null`
+	 * @throws {Error} if `isNull(instance.bucketKey)`
 	 */
 	public async resolveWithBucketKey(instance: PersistentEntity): Promise<ResolvedSessionKeys> {
 		const instanceSessionKeysFromCache = this.instanceSessionKeysCache.get(instance)
@@ -262,8 +268,8 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		const bucketKey = assertNotNull(instance.bucketKey)
 
 		let decryptedBucketKey: AesKey
-		let unencryptedSenderAuthStatus: EncryptionAuthStatus | null = null
-		let pqMessageSenderKey: X25519PublicKey | null = null
+		let unencryptedSenderAuthStatus: Nullable<EncryptionAuthStatus> = null
+		let pqMessageSenderKey: Nullable<X25519PublicKey> = null
 		if (isNotNull(bucketKey.keyGroup) && isNotNull(bucketKey.pubEncBucketKey)) {
 			// bucket key is encrypted with public key for internal recipient
 			const { decryptedAesKey, senderIdentityPubKey } = await this.asymmetricCryptoFacade.loadKeyPairAndDecryptSymKey(
@@ -369,8 +375,8 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		}
 	}
 
-	private async trySymmetricPermission(listPermissions: Permission[]): Promise<AesKey | null> {
-		const symmetricPermission: Permission | null =
+	private async trySymmetricPermission(listPermissions: Permission[]): Promise<Nullable<AesKey>> {
+		const symmetricPermission: Nullable<Permission> =
 			listPermissions.find(
 				(p) =>
 					(p.type === PermissionType.Public_Symmetric || p.type === PermissionType.Symmetric) &&
@@ -397,14 +403,14 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	private async collectAllInstanceSessionKeysAndAuthenticate(
 		instance: PersistentEntity,
 		decBucketKey: AesKey,
-		encryptionAuthStatus: EncryptionAuthStatus | null,
-		pqMessageSenderKey: X25519PublicKey | null,
+		encryptionAuthStatus: Nullable<EncryptionAuthStatus>,
+		pqMessageSenderKey: Nullable<X25519PublicKey>,
 	): Promise<ResolvedSessionKeys> {
 		const bucketKey = assertNotNull(instance.bucketKey)
 
 		const elementId: Id = instance._id[1]
 
-		let resolvedSessionKeyForInstance: AesKey | null = null
+		let resolvedSessionKeyForInstance: Nullable<AesKey> = null
 		const instanceSessionKeys = await promiseMap(bucketKey.bucketEncSessionKeys, async (instanceSessionKey) => {
 			const decryptedSessionKey = this.keyEncryption.decryptKey(decBucketKey, instanceSessionKey.symEncSessionKey)
 			const groupKey = await this.symGroupKeyLoader.getCurrentSymGroupKey(assertNotNull(instance._ownerGroup))
@@ -423,7 +429,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 					pqMessageSenderKey,
 					pqSenderKeyVersion,
 					instance,
-					resolvedSessionKeyForInstance,
+					async (): Promise<AesKey> => decryptedSessionKey,
 					instanceSessionKeyWithOwnerEncSessionKey,
 					decryptedSessionKey,
 					bucketKey.keyGroup,
@@ -442,14 +448,14 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	}
 
 	private async authenticateMainInstance(
-		encryptionAuthStatus: EncryptionAuthStatus | null,
-		pqMessageSenderKey: Uint8Array<ArrayBuffer> | null,
-		pqMessageSenderKeyVersion: KeyVersion | null,
+		encryptionAuthStatus: Nullable<EncryptionAuthStatus>,
+		pqMessageSenderKey: Nullable<Uint8Array<ArrayBuffer>>,
+		pqMessageSenderKeyVersion: Nullable<KeyVersion>,
 		instance: PersistentEntity,
-		resolvedSessionKeyForInstance: AesKey,
+		resolvedSessionKeyForInstance: SessionKeyProvider,
 		instanceSessionKeyWithOwnerEncSessionKey: InstanceSessionKey,
 		decryptedSessionKey: AesKey,
-		keyGroup: Id | null,
+		keyGroup: Nullable<Id>,
 	): Promise<void> {
 		// we only authenticate mail instances
 		const isMailInstance = isSameTypeRef(MailTypeRef, instance._type)
@@ -495,7 +501,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		}
 	}
 
-	private async getDecryptedMailFromAdapter(instance: PersistentEntity, resolvedSessionKeyForInstance: AesKey): Promise<Mail> {
+	private async getDecryptedMailFromAdapter(instance: PersistentEntity, resolvedSessionKeyForInstance: SessionKeyProvider): Promise<Mail> {
 		if (isNotNull(instance.isAdapter) && instance.isAdapter) {
 			const entityAdapter = downcast<EntityAdapter>(instance)
 			const parsedInstance = await this.instancePipeline.cryptoMapper.decryptParsedInstance(
@@ -558,7 +564,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	private async resolveWithPublicOrExternalPermission(listPermissions: Permission[], instance: PersistentEntity): Promise<AesKey> {
 		const pubOrExtPermission = listPermissions.find((p) => p.type === PermissionType.Public || p.type === PermissionType.External) ?? null
 
-		if (pubOrExtPermission == null) {
+		if (isNull(pubOrExtPermission)) {
 			const typeName = `${instance._type.app}/${instance._type.typeId}`
 			throw new SessionKeyNotFoundError(`could not find permission for instance of type ${typeName} with id ${stringifyId(instance._id)}`)
 		}
@@ -569,7 +575,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		)
 
 		// find the bucket permission with the same group as the permission and public type
-		if (bucketPermission == null) {
+		if (isNull(bucketPermission)) {
 			throw new SessionKeyNotFoundError("no corresponding bucket permission found")
 		}
 
@@ -583,7 +589,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	private async decryptWithExternalBucket(bucketPermission: BucketPermission, pubOrExtPermission: Permission, instance: Entity): Promise<AesKey> {
 		let bucketKey
 
-		if (bucketPermission.ownerEncBucketKey != null) {
+		if (isNotNull(bucketPermission.ownerEncBucketKey)) {
 			const ownerGroupKey = await this.symGroupKeyLoader.loadSymGroupKey(
 				neverNull(bucketPermission._ownerGroup),
 				cryptoUtils.parseKeyVersion(bucketPermission.ownerKeyVersion ?? "0"),
@@ -612,13 +618,13 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		instance: Entity,
 	): Promise<AesKey> {
 		const pubEncBucketKey = bucketPermission.pubEncBucketKey
-		if (pubEncBucketKey == null) {
+		if (isNull(pubEncBucketKey)) {
 			throw new SessionKeyNotFoundError(
 				`PubEncBucketKey is not defined for BucketPermission ${bucketPermission._id.toString()} (Instance: ${JSON.stringify(instance)})`,
 			)
 		}
 		const bucketEncSessionKey = pubOrExtPermission.bucketEncSessionKey
-		if (bucketEncSessionKey == null) {
+		if (isNull(bucketEncSessionKey)) {
 			throw new SessionKeyNotFoundError(
 				`BucketEncSessionKey is not defined for Permission ${pubOrExtPermission._id.toString()} (Instance: ${JSON.stringify(instance)})`,
 			)
@@ -646,7 +652,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		return sk
 	}
 
-	async resolveServiceSessionKey(instance: EntityAdapter): Promise<AesKey | null> {
+	async resolveServiceSessionKey(instance: EntityAdapter): Promise<Nullable<AesKey>> {
 		if (isNotNull(instance._ownerPublicEncSessionKey)) {
 			// we assume the server uses the current key pair of the recipient
 			const keypair = await this.symGroupKeyLoader.loadCurrentKeyPair(assertNotNull(instance._ownerGroup), null)
@@ -668,7 +674,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		recipientMailAddress: string,
 		notFoundRecipients: Array<string>,
 		keyVerificationMismatchRecipients: Array<string>,
-	): Promise<RecipientKeyData | null> {
+	): Promise<Nullable<RecipientKeyData>> {
 		const recipientPubKeyIdentifier = {
 			identifier: recipientMailAddress,
 			identifierType: PublicKeyIdentifierType.MAIL_ADDRESS,
@@ -688,7 +694,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 		recipientPubKeyIdentifier: PublicKeyIdentifier,
 		notFoundRecipients: Array<string>,
 		keyVerificationMismatchRecipients: Array<string>,
-	): Promise<RecipientKeyData | null> {
+	): Promise<Nullable<RecipientKeyData>> {
 		try {
 			const publicKey = await this.publicEncryptionKeyProvider.loadCurrentPublicEncryptionKey(recipientPubKeyIdentifier)
 
@@ -744,7 +750,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 			recipientKeyVersion: pubEncBucketKey.recipientKeyVersion.toString(),
 			senderIdentifier: senderGroupId,
 			senderIdentifierType: PublicKeyIdentifierType.GROUP_ID,
-			senderKeyVersion: pubEncBucketKey.senderKeyVersion != null ? pubEncBucketKey.senderKeyVersion.toString() : null,
+			senderKeyVersion: isNotNull(pubEncBucketKey.senderKeyVersion) ? pubEncBucketKey.senderKeyVersion.toString() : null,
 			pubEncSymKey: pubEncBucketKey.pubEncSymKeyBytes,
 			symKeyMac: null,
 		})
@@ -853,7 +859,11 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 	 * the entity must already have an _ownerGroup
 	 * @returns the generated key
 	 */
-	async setNewOwnerEncSessionKey(clientTypeModel: ClientTypeModel, instance: Entity, keyToEncryptSessionKey: Nullable<VersionedKey>): Promise<AesKey | null> {
+	async setNewOwnerEncSessionKey(
+		clientTypeModel: ClientTypeModel,
+		instance: Entity,
+		keyToEncryptSessionKey: Nullable<VersionedKey>,
+	): Promise<Nullable<AesKey>> {
 		const ownerGroup = assertNotNull(instance._ownerGroup, `no owner group set  ${JSON.stringify(instance)}`)
 
 		if (clientTypeModel.encrypted) {
@@ -898,7 +908,7 @@ export class CryptoFacade implements SessionAndInstanceKeyResolver, CryptoNetwor
 
 		let ownerEncSessionKeyAttributeIdStr = assertNotNull(AttributeModel.getAttributeId(typeModel, "_ownerEncSessionKey")).toString()
 		let ownerKeyVersionAttributeIdStr = assertNotNull(AttributeModel.getAttributeId(typeModel, "_ownerKeyVersion")).toString()
-		if (EnvProvider.get().networkDebuggingEnabled()) {
+		if (this.networkDebuggingEnabled) {
 			ownerEncSessionKeyAttributeIdStr += ":_ownerEncSessionKey"
 			ownerKeyVersionAttributeIdStr += ":_ownerKeyVersion"
 		}

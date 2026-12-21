@@ -13,18 +13,18 @@ import {
 } from "@tutao/rest-client/error"
 import { Dialog } from "../../../ui/base/Dialog"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { CancelledError, EnvProvider, InvalidModelError } from "@tutao/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, InvalidModelError } from "@tutao/app-env"
 import { assertNotNull, newPromise, noOp } from "@tutao/utils"
 import { OutOfSyncError } from "../../../platform-kit/app-env/OutOfSyncError"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import { IndexingNotSupportedError } from "../api/common/error/IndexingNotSupportedError"
-import { windowFacade } from "./WindowFacade"
+import { WindowFacadeSingleton } from "./WindowFacade"
 import { QuotaExceededError } from "../api/common/error/QuotaExceededError"
 import { UserError } from "../api/main/UserError"
 import { showMoreStorageNeededOrderDialog } from "./SubscriptionDialogs"
 import { showSnackBar } from "../../../ui/base/SnackBar"
 import { credentialsToUnencrypted } from "./credentials/Credentials"
-import { showErrorDialogNotLoggedIn, showErrorNotification } from "./ErrorReporter"
+import { sendErrorToServer, showErrorDialogNotLoggedIn, showErrorNotification } from "./ErrorReporter"
 import { SessionType } from "../../../platform-kit/app-env/SessionType.js"
 import { OfflineDbClosedError } from "../api/common/error/OfflineDbClosedError.js"
 import { showRequestPasswordDialog } from "./passwords/PasswordRequestDialog.js"
@@ -35,6 +35,8 @@ import { locator } from "../api/main/CommonLocator"
 import { UserTypeRef } from "@tutao/entities/sys"
 import { elementIdToId } from "@tutao/meta"
 import { errToErrorInfo } from "../../../platform-kit/utils/ErrorInfo"
+import { SQLError } from "../../../platform-kit/app-env/SQLError"
+import { ButtonType } from "../../../ui/base/Button"
 
 EnvProvider.assertMainOrNode()
 
@@ -48,6 +50,7 @@ let requestTimeoutDialogActive = false
 let shownQuotaError = false
 let showingImportError = false
 let odbUnavailableDialogShown = false
+let showingCorruptedDbError = false
 const ignoredMessages = ["webkitExitFullScreen", "googletag", "avast_submit"]
 
 const indexingNotAvailableHandlers: (() => unknown)[] = []
@@ -57,7 +60,7 @@ export function registerIndexingNotAvailableHandler(handler: () => unknown) {
 }
 
 export async function handleUncaughtErrorImpl(e: Error) {
-	const { logins, interWindowEventSender, worker } = locator
+	const { logins, interWindowEventSender, worker, desktopSystemFacade } = locator
 
 	if (isLoggingOut) {
 		// ignore all errors while logging out
@@ -90,10 +93,39 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		}
 	} else if (e instanceof SessionExpiredError) {
 		reloginForExpiredSession()
+	} else if (e instanceof SQLError && EnvProviderSingleton.envProvider.isDesktop()) {
+		if (!showingCorruptedDbError) {
+			showingCorruptedDbError = true
+			Dialog.confirmMultiple(
+				"offlineDbError_msg",
+				[
+					{
+						label: "quit_action",
+						type: ButtonType.Secondary,
+						click: () => desktopSystemFacade.forceQuit(),
+					},
+					{
+						label: "sendErrorReport_action",
+						type: ButtonType.Primary,
+						click: async () => {
+							try {
+								await sendErrorToServer(errToErrorInfo(e))
+							} catch (_) {
+								// no-op
+							}
+							// force quit even if sending error failed
+							await desktopSystemFacade.forceQuit()
+						},
+					},
+				],
+				() => desktopSystemFacade.forceQuit(),
+			)
+			await new Promise(noOp) // never resolves, wait for client to force quit
+		}
 	} else if (e instanceof OutOfSyncError || e instanceof InvalidModelError) {
 		const isOffline =
-			!EnvProvider.get().isBrowser() &&
-			!EnvProvider.get().isAdminClient() &&
+			!EnvProviderSingleton.envProvider.isBrowser() &&
+			!EnvProviderSingleton.envProvider.isAdminClient() &&
 			logins.isUserLoggedIn() &&
 			logins.getUserController().sessionType === SessionType.Persistent
 
@@ -104,12 +136,12 @@ export async function handleUncaughtErrorImpl(e: Error) {
 		}
 
 		const { userId } = logins.getUserController()
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			await interWindowEventSender?.localUserDataInvalidated(userId)
 		}
 		await worker.getWorkerInterface().cacheStorage.purgeStorage()
 		await logins.logout(false)
-		await windowFacade.reload({ noAutoLogin: true })
+		await WindowFacadeSingleton.windowFacade.reload({ noAutoLogin: true })
 	} else if (e instanceof InsufficientStorageError) {
 		if (logins.getUserController().isGlobalAdmin()) {
 			showMoreStorageNeededOrderDialog("insufficientStorageAdmin_msg")
@@ -192,7 +224,7 @@ function showOfflineMessage() {
 
 function logoutIfNoPasswordPrompt() {
 	if (!loginDialogActive) {
-		windowFacade.reload({})
+		WindowFacadeSingleton.windowFacade.reload({})
 	}
 }
 
@@ -252,7 +284,7 @@ export async function reloginForExpiredSession() {
 		cancel: {
 			textId: "logout_label",
 			action() {
-				windowFacade.reload({})
+				WindowFacadeSingleton.windowFacade.reload({})
 			},
 		},
 	})
@@ -291,7 +323,7 @@ function handleImportError() {
 		showingImportError = false
 
 		if (reload) {
-			windowFacade.reload({})
+			WindowFacadeSingleton.windowFacade.reload({})
 		}
 	})
 }

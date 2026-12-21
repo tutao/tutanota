@@ -5,7 +5,7 @@ import androidx.annotation.VisibleForTesting
 import de.tutao.tutasdk.ApiCallException
 import de.tutao.tutasdk.ByRule
 import de.tutao.tutasdk.ByRuleType
-import de.tutao.tutasdk.DateTime
+import de.tutao.tutasdk.TimestampMillis
 import de.tutao.tutasdk.EventFacade
 import de.tutao.tutasdk.EventRepeatRule
 import de.tutao.tutashared.isAllDayEventByTimes
@@ -83,12 +83,13 @@ object AlarmModel {
 				intervalAfterNow += 1
 			}
 
-			var expandedEvents: List<DateTime> = listOf()
+			var expandedEvents: List<TimestampMillis> = listOf()
 			try {
 				expandedEvents = eventFacade.generateFutureInstances(
 					calendar.time.time.toULong(),
 					EventRepeatRule(frequency.toSdkPeriod(), byRules),
-					startTime
+					startTime,
+					timeZone.id
 				)
 			} catch (e: ApiCallException.InternalSdkException) {
 				Log.e(TAG, "InternalSdkException occurred", e)

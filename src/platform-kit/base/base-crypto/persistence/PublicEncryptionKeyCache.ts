@@ -1,5 +1,5 @@
-import { KeyVersion } from "@tutao/utils"
-import { PublicKeyIdentifier, PublicKeyIdentifierType } from "@tutao/crypto"
+import { isNotNull, Nullable } from "@tutao/utils"
+import { PublicKeyIdentifier, PublicKeyIdentifierType, KeyVersion } from "@tutao/crypto"
 import { SYSTEM_GROUP_MAIL_ADDRESS } from "../../../../entities/sys/Utils"
 import { MaybeSignedPublicKey } from "../MaybeSignedPublicKey"
 
@@ -20,7 +20,7 @@ export class PublicEncryptionKeyCache {
 			return
 		}
 		if (
-			publicEncryptionKey.signature != null ||
+			isNotNull(publicEncryptionKey.signature) ||
 			(publicKeyIdentifier.identifierType === PublicKeyIdentifierType.MAIL_ADDRESS && publicKeyIdentifier.identifier === SYSTEM_GROUP_MAIL_ADDRESS)
 		) {
 			// we only want to cache keys with signatures to ensure that we can always verify them.
@@ -34,7 +34,7 @@ export class PublicEncryptionKeyCache {
 	/**
 	 * Return a cached public encryption key or null if it is not cached.
 	 */
-	get(publicKeyIdentifier: PublicKeyIdentifier, version: KeyVersion): MaybeSignedPublicKey | null {
+	get(publicKeyIdentifier: PublicKeyIdentifier, version: KeyVersion): Nullable<MaybeSignedPublicKey> {
 		return this.cache.get(this.makeLookupKey(publicKeyIdentifier, version)) ?? null
 	}
 

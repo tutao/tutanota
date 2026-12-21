@@ -1,8 +1,8 @@
-import { ALLOWED_IMAGE_FORMATS, EncryptionAuthStatus, EnvProvider, MAX_BASE64_IMAGE_SIZE, TUTA_MAIL_ADDRESS_DOMAINS } from "@tutao/app-env"
+import { EncryptionAuthStatus, EnvProvider, TutanotaConstants } from "@tutao/app-env"
 import { fullNameToFirstAndLastName, mailAddressToFirstAndLastName } from "../misc/parsing/MailAddressParser.js"
 import { assertNotNull, endsWith, neverNull, uint8ArrayToBase64 } from "@tutao/utils"
 import { UserController } from "../api/main/UserController.js"
-import { getEnabledMailAddressesForGroupInfo, getGroupInfoDisplayName, isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupUtils.js"
+import { getEnabledMailAddressesForGroupInfo, isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupUtils.js"
 import { lang, Language, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { MailboxDetail } from "./MailboxModel.js"
 import { LoginController } from "../api/main/LoginController.js"
@@ -139,10 +139,12 @@ export function getSenderNameForUser(mailboxDetails: MailboxDetail, userControll
 export function getMailboxName(logins: LoginController, mailboxDetails: MailboxDetail): string {
 	if (!logins.isInternalUserLoggedIn()) {
 		return lang.get("mailbox_label")
-	} else if (isUserMailbox(mailboxDetails)) {
-		return neverNull(logins.getUserController().userGroupInfo.mailAddress)
 	} else {
-		return getGroupInfoDisplayName(assertNotNull(mailboxDetails.mailGroupInfo, "mailboxDetails without mailGroupInfo?"))
+		const userGroupInfo = logins.getUserController().userGroupInfo
+		const mailGroupInfo = mailboxDetails.mailGroupInfo
+		return isUserMailbox(mailboxDetails)
+			? neverNull(userGroupInfo.name !== "" ? userGroupInfo.name : userGroupInfo.mailAddress)
+			: neverNull(mailGroupInfo.name !== "" ? mailGroupInfo.name : mailGroupInfo.mailAddress)
 	}
 }
 
@@ -219,7 +221,7 @@ export enum RecipientField {
 }
 
 export function isTutaMailAddress(mailAddress: string): boolean {
-	return TUTA_MAIL_ADDRESS_DOMAINS.some((tutaDomain) => mailAddress.endsWith("@" + tutaDomain))
+	return TutanotaConstants.TUTA_MAIL_ADDRESS_DOMAINS.some((tutaDomain) => mailAddress.endsWith("@" + tutaDomain))
 }
 
 export function hasValidEncryptionAuthForTeamOrSystemMail({ encryptionAuthStatus }: Mail): boolean {
@@ -281,11 +283,11 @@ export function isNoReplyTeamAddress(address: string): boolean {
 }
 
 export function insertInlineImageB64ClickHandler(ev: Event, handler: ImageHandler) {
-	showFileChooser(FileChooserMultiMode.Multi, ALLOWED_IMAGE_FORMATS).then((files) => {
+	showFileChooser(FileChooserMultiMode.Multi, TutanotaConstants.ALLOWED_IMAGE_FORMATS).then((files) => {
 		const tooBig: DataFile[] = []
 
 		for (let file of files) {
-			if (file.size > MAX_BASE64_IMAGE_SIZE) {
+			if (file.size > TutanotaConstants.MAX_BASE64_IMAGE_SIZE) {
 				tooBig.push(file)
 			} else {
 				const b64 = uint8ArrayToBase64(file.data)
@@ -299,7 +301,7 @@ export function insertInlineImageB64ClickHandler(ev: Event, handler: ImageHandle
 		if (tooBig.length > 0) {
 			Dialog.message(
 				lang.getTranslation("tooBigInlineImages_msg", {
-					"{size}": MAX_BASE64_IMAGE_SIZE / 1024,
+					"{size}": TutanotaConstants.MAX_BASE64_IMAGE_SIZE / 1024,
 				}),
 			)
 		}

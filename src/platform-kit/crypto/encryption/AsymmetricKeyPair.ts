@@ -1,6 +1,6 @@
 import { RsaKeyPair, RsaPublicKey, RsaX25519KeyPair, RsaX25519PublicKey } from "./RsaKeyPair.js"
 import { PQKeyPairs, PQPublicKeys } from "./PQKeyPairs.js"
-import { Versioned } from "@tutao/utils"
+import { Versioned } from "../CryptoTypes"
 
 export enum KeyPairType {
 	RSA,

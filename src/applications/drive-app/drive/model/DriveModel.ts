@@ -19,16 +19,16 @@ import {
 } from "../view/DriveUtils"
 import { DriveTransferController, DriveTransfers, DriveTransferState } from "../view/DriveTransferController"
 import { DownloadProgressInfo, TransferId, UploadProgressInfo } from "../../../../entities/drive/Utils"
-import { EnvProvider, OperationStatus } from "@tutao/app-env"
+import { OperationStatus, EnvProviderSingleton } from "@tutao/app-env"
 import { DriveFacade } from "../../../common/api/worker/facades/lazy/DriveFacade"
 import { MoveCycleError } from "../../../common/api/common/error/MoveCycleError"
 import { UserError } from "../../../common/api/main/UserError"
 import { MoveToTrashError } from "../../../common/api/common/error/MoveToTrashError"
 import { MoveDestinationIsSourceError } from "../../../common/api/common/error/MoveDestinationIsSourceError"
-import { assertNotNull, filterInt, isNotEmpty, lazyMemoized, noOp, partition } from "@tutao/utils"
+import { assertNotNull, filterInt, first, isNotEmpty, lazyMemoized, noOp, ofClass, partition } from "@tutao/utils"
 import { EntityClient, loadMultipleFromLists } from "../../../../platform-kit/network/EntityClient"
-import { DriveFile, DriveFileTypeRef, DriveFolder, DriveFolderTypeRef } from "@tutao/entities/drive"
-import { handleRestError } from "@tutao/rest-client/error"
+import { DriveFile, DriveFileTypeRef, DriveFolder, DriveFolderTypeRef, DriveGroupRoot, DriveGroupRootTypeRef } from "@tutao/entities/drive"
+import { handleRestError, NotFoundError, PreconditionFailedError } from "@tutao/rest-client/error"
 import { EventController } from "../../../common/api/main/EventController"
 import { TransferProgressDispatcher } from "../../../common/api/main/TransferProgressDispatcher"
 import { DataFile, FileReference, WebFile } from "../../../../entities/tutanota/Utils"
@@ -36,6 +36,11 @@ import { isWebFile } from "../../../../ui/utils/FileUtils"
 import { WindowFacade } from "../../../common/misc/WindowFacade"
 import { isDriveFile } from "../../../common/api/common/drive/DriveUtils"
 import { DuplicateFilesDialogDecision } from "../view/DriveDuplicateFileDialog"
+import { EntityUpdateData, isUpdateForTypeRef, ListenerPriority } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
+import { idToElementId, OperationType } from "@tutao/meta"
+import { ClientDetector, ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { LoginController } from "../../../common/api/main/LoginController"
+import { drivePreconditionAsUserError } from "../../../common/misc/DriveUtils"
 
 export const enum ClipboardAction {
 	Cut,
@@ -47,8 +52,13 @@ export interface DriveClipboard {
 	action: ClipboardAction
 }
 
+function wrapInNicerErrorIfPossible(e: PreconditionFailedError): PreconditionFailedError | UserError {
+	return e instanceof PreconditionFailedError ? drivePreconditionAsUserError(e) : e
+}
+
 export class DriveModel {
 	#operationUpdates: Stream<OperationUpdate | null> = stream(null)
+	/** Un-buffered (only stores `null`) stream of operation updates. */
 	get operationUpdates(): Stream<OperationUpdate | null> {
 		return this.#operationUpdates
 	}
@@ -65,6 +75,9 @@ export class DriveModel {
 	}
 	private deleteWindowCloseListener: (() => unknown) | null = null
 
+	/** DriveGroupRoot if drive is initialized for the current user */
+	private driveGroupRoot: DriveGroupRoot | null = null
+
 	constructor(
 		private readonly transferController: DriveTransferController,
 		private readonly driveFacade: DriveFacade,
@@ -72,6 +85,7 @@ export class DriveModel {
 		private readonly eventController: EventController,
 		private readonly transferProgressDispatcher: TransferProgressDispatcher,
 		private readonly windowFacade: WindowFacade,
+		private readonly logins: LoginController,
 		private readonly showWindowCloseConfirmation: () => Promise<boolean>,
 	) {
 		this.setAllTransfersDoneListener()
@@ -79,7 +93,7 @@ export class DriveModel {
 	private ensureWindowCloseListener() {
 		if (this.deleteWindowCloseListener == null) {
 			this.deleteWindowCloseListener = this.windowFacade.addWindowCloseListener(async () => {
-				if (EnvProvider.get().isDesktop()) {
+				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					const cancelAndClose: boolean = await this.showWindowCloseConfirmation()
 
 					if (cancelAndClose) {
@@ -102,7 +116,7 @@ export class DriveModel {
 					error = null
 				}
 
-				this.operationUpdates({
+				this.sendOperationUpdate({
 					type: op.type,
 					count: op.count,
 					status: update.status as OperationStatus,
@@ -114,9 +128,46 @@ export class DriveModel {
 			}
 		})
 
+		this.eventController.addEntityUpdatesListener({
+			id: "driveModel",
+			priority: ListenerPriority.NORMAL,
+			onEntityUpdatesReceived: async (updates) => await this.onEntityUpdatesReceived(updates),
+		})
+
 		this.transferProgressDispatcher.addUploadListener(this.uploadListener)
 		this.transferProgressDispatcher.addDownloadListener(this.downloadListener)
+
+		// load GroupRoot on init because it will be queried synchronously later
+		await this.loadDriveGroupRoot()
 	})
+
+	private async loadDriveGroupRoot() {
+		const fileGroupMembership = first(this.logins.getUserController().getFileGroupMemberships())
+		if (fileGroupMembership != null) {
+			this.driveGroupRoot = await this.entityClient
+				.load(DriveGroupRootTypeRef, idToElementId(fileGroupMembership.group))
+				// if there's a group root but no drive it has not been initialized yet
+				.catch(ofClass(NotFoundError, () => null))
+		}
+	}
+
+	private async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>) {
+		for (const update of updates) {
+			if (isUpdateForTypeRef(DriveGroupRootTypeRef, update) && update.operation === OperationType.CREATE) {
+				this.driveGroupRoot = await this.entityClient.load(DriveGroupRootTypeRef, idToElementId(update.instanceId))
+			}
+		}
+	}
+
+	/** Whether actions requiring initialized drive can be used. */
+	areDriveActionsAvailable(): boolean {
+		return (
+			(EnvProviderSingleton.envProvider.isBrowser() ||
+				EnvProviderSingleton.envProvider.isDesktop() ||
+				ClientDetectorSingleton.clientDetector.isDriveApp()) &&
+			this.driveGroupRoot != null
+		)
+	}
 
 	cut(items: readonly FolderItem[]) {
 		this._clipboard = {
@@ -161,7 +212,7 @@ export class DriveModel {
 		} catch (e) {
 			if (e instanceof MoveToTrashError) {
 				throw new UserError("cannotCopyToTrash_msg")
-			} else throw e
+			} else throw wrapInNicerErrorIfPossible(e)
 		}
 	}
 
@@ -261,18 +312,18 @@ export class DriveModel {
 		const { fileIds, folderIds } = itemsIntoIds(items)
 		try {
 			await this.driveFacade.moveToTrash(fileIds, folderIds)
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Trash,
 				count: items.length,
 				status: OperationStatus.SUCCESS,
 				error: null,
 			})
 		} catch (e) {
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Trash,
 				count: items.length,
 				status: OperationStatus.FAILURE,
-				error: e,
+				error: wrapInNicerErrorIfPossible(e),
 			})
 		}
 	}
@@ -284,25 +335,25 @@ export class DriveModel {
 		const { fileIds, folderIds } = itemsIntoIds(items.map(folderItemToId))
 		try {
 			await this.driveFacade.restoreFromTrash(fileIds, folderIds)
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Restore,
 				count: items.length,
 				status: OperationStatus.SUCCESS,
 				error: null,
 			})
 		} catch (e) {
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Restore,
 				count: items.length,
 				status: OperationStatus.FAILURE,
-				error: e,
+				error: wrapInNicerErrorIfPossible(e),
 			})
 		}
 	}
 	async moveItems(items: readonly FolderItemId[], destinationId: IdTuple): Promise<void> {
 		try {
 			await moveItems(this.entityClient, this.driveFacade, items, destinationId)
-			this.operationUpdates({
+			this.sendOperationUpdate({
 				type: DriveOperationType.Move,
 				count: items.length,
 				status: OperationStatus.SUCCESS,
@@ -316,11 +367,11 @@ export class DriveModel {
 			} else if (e instanceof MoveDestinationIsSourceError) {
 				noOp()
 			} else {
-				this.operationUpdates({
+				this.sendOperationUpdate({
 					type: DriveOperationType.Move,
 					count: items.length,
 					status: OperationStatus.FAILURE,
-					error: e,
+					error: wrapInNicerErrorIfPossible(e),
 				})
 			}
 		}
@@ -361,5 +412,10 @@ export class DriveModel {
 				this.deleteWindowCloseListener = null
 			}
 		})
+	}
+
+	private sendOperationUpdate(update: OperationUpdate) {
+		this.#operationUpdates(update)
+		this.#operationUpdates(null)
 	}
 }

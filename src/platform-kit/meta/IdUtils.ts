@@ -1,10 +1,10 @@
 import { idToElementId } from "./EntityUtils"
 
 import { AnyEntityId } from "./EntityTypes"
-import { Nullable } from "@tutao/utils"
+import { isNotNull, Nullable } from "@tutao/utils"
 
-export function collapseId(listId: Id | null, elementId: Id): AnyEntityId {
-	if (listId != null) {
+export function collapseId(listId: Nullable<Id>, elementId: Id): AnyEntityId {
+	if (isNotNull(listId)) {
 		return [listId, elementId]
 	} else {
 		return idToElementId(elementId)

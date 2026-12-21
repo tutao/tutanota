@@ -4,7 +4,7 @@ import { getLanguage, lang, LanguageCode, languageCodeToTag, languageNative } fr
 import { locator } from "../api/main/CommonLocator"
 import { Styles } from "../../../ui/styles"
 import { DropDownSelectorLink } from "../../../ui/base/DropDownSelectorLink"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { DeviceConfig } from "../misc/DeviceConfig"
 
 interface LanguageDropdownAttrs {
@@ -45,7 +45,7 @@ export class LanguageDropdown implements Component<LanguageDropdownAttrs> {
 					: getLanguage()
 				await lang.setLanguage(newLanguage)
 
-				if (EnvProvider.get().isDesktop()) {
+				if (EnvProviderSingleton.envProvider.isDesktop()) {
 					await locator.desktopSettingsFacade.changeLanguage(newLanguage.code, newLanguage.languageTag)
 				}
 

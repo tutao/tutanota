@@ -48,7 +48,7 @@ export function nodeGypPlugin({ rootDir, platform, architecture, nodeModule, env
 			const dstDir = path.normalize(opts.dir)
 			for (let [architecture, modulePath] of Object.entries(modulePaths)) {
 				const targetTuple = getTargetTupleWithLibc(platform, /** @type {import("./nativeLibraryProvider.js").BuildArch} */ (architecture))
-				const normalDst = path.join(dstDir, `${resolvedTargetName}.${targetTuple}.node`)
+				const normalDst = path.join(dstDir, `${resolvedTargetName}.${targetTuple}.node`.toLowerCase())
 				await fs.promises.mkdir(dstDir, { recursive: true })
 				await fs.promises.copyFile(modulePath, normalDst)
 			}

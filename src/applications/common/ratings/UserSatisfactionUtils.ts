@@ -4,7 +4,7 @@ import { locator } from "../api/main/CommonLocator.js"
 import { Stage } from "@tutao/usagetests"
 import { isEmpty } from "@tutao/utils"
 import { showUserSatisfactionDialog } from "./UserSatisfactionDialog.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { AvailablePlanType, LegacyBusinessPlans, NewBusinessPlans, PlanType } from "../../../entities/sys/Utils"
 import { PlanTypeToName } from "../subscription/utils/SubscriptionUtils"
 import { showSnackBar } from "../../../ui/base/SnackBar"
@@ -114,7 +114,7 @@ export async function showUserSatisfactionDialogAfterUpgrade(currentPlan: PlanTy
 
 	if (currentPlan === PlanType.Free || (currentPlan === PlanType.Revolutionary && newPlan === PlanType.Legend)) {
 		// We show the rating dialog after a successful upgrade. The account age and app installation age are not checked here.
-		const disallowReasons = (await evaluateRatingEligibility(new Date(), deviceConfig, EnvProvider.get().isApp())).filter(
+		const disallowReasons = (await evaluateRatingEligibility(new Date(), deviceConfig, EnvProviderSingleton.envProvider.isApp())).filter(
 			(r) => r !== RatingDisallowReason.APP_INSTALLATION_TOO_YOUNG && r !== RatingDisallowReason.ACCOUNT_TOO_YOUNG,
 		)
 		if (isEmpty(disallowReasons)) {
@@ -171,7 +171,7 @@ export function scheduleSatisfactionDialog() {
 	We track how and if the user would like to support Tuta.
  */
 
-export type TriggerType = "Mail" | "Calendar" | "Upgrade" | "DidUpgrade" | "DeclineUpgrade" | "ManualFeedback"
+export type TriggerType = "Mail" | "Calendar" | "Upgrade" | "DidUpgrade" | "DeclineUpgrade" | "ManualFeedback" | "DriveBeta"
 type EvaluationButtonType = "LoveIt" | "NeedsWork" | "NotNow"
 type RatingButtonType = "RateUs" | "MaybeLater"
 export type SupportTutaButtonType = "Upgrade" | "Donate" | "Refer"
@@ -197,7 +197,7 @@ export function completeEvaluationStage(triggerType: TriggerType, buttonType: Ev
 }
 
 export function completeRatingStage(triggerType: TriggerType, buttonType: RatingButtonType) {
-	if (!EnvProvider.get().isApp()) return
+	if (!EnvProviderSingleton.envProvider.isApp()) return
 	const stage = getStage(2)
 
 	stage.setMetric({
@@ -208,7 +208,7 @@ export function completeRatingStage(triggerType: TriggerType, buttonType: Rating
 }
 
 export function completeSupportTutaStage(buttonType: SupportTutaButtonType, planType: PlanType) {
-	const stage = getStage(EnvProvider.get().isAndroidApp() ? 3 : 2) // 3 for android, 2 for ios or web
+	const stage = getStage(EnvProviderSingleton.envProvider.isAndroidApp() ? 3 : 2) // 3 for android, 2 for ios or web
 	stage.setMetric({
 		name: "button",
 		value: buttonType + "_" + PlanTypeToName[planType],
@@ -217,7 +217,7 @@ export function completeSupportTutaStage(buttonType: SupportTutaButtonType, plan
 }
 
 export function completeUpgradeStage(oldPlan: PlanType, newPlan: PlanType) {
-	const stage = getStage(EnvProvider.get().isAndroidApp() ? 4 : 3)
+	const stage = getStage(EnvProviderSingleton.envProvider.isAndroidApp() ? 4 : 3)
 	stage.setMetric({
 		name: "plan",
 		value: PlanTypeToName[oldPlan] + "_to_" + PlanTypeToName[newPlan],
@@ -227,11 +227,11 @@ export function completeUpgradeStage(oldPlan: PlanType, newPlan: PlanType) {
 
 function getStage(stageNumber: number): Stage {
 	let testName
-	if (!EnvProvider.get().isApp() && EnvProvider.get().isDesktop()) {
+	if (!EnvProviderSingleton.envProvider.isApp() && EnvProviderSingleton.envProvider.isDesktop()) {
 		testName = "rating.desktop"
-	} else if (!EnvProvider.get().isApp() && EnvProvider.get().isBrowser()) {
+	} else if (!EnvProviderSingleton.envProvider.isApp() && EnvProviderSingleton.envProvider.isBrowser()) {
 		testName = "rating.web"
-	} else if (EnvProvider.get().isAndroidApp()) {
+	} else if (EnvProviderSingleton.envProvider.isAndroidApp()) {
 		testName = "rating.android"
 	} else {
 		testName = "rating.ios"

@@ -1,4 +1,3 @@
-import { KeyVersion, Nullable } from "@tutao/utils"
 import { KdfNonce } from "../../encryption/symmetric/SymmetricCipherUtils"
 import { AesCbcFacade } from "../../encryption/symmetric/AesCbcFacade"
 import { AeadFacade } from "../../encryption/symmetric/AeadFacade"
@@ -11,15 +10,16 @@ import {
 	AesCbcDecryptor,
 	ValueDecryptor,
 } from "./ValueDecryptor"
+import { isNotNull, isNull, Nullable } from "@tutao/lang-api"
 import {
 	ParsedCiphertextAeadWithInstanceKey,
 	ParsedCiphertextAeadWithSessionKey,
 	ParsedCiphertextAesCbc,
 	parseVersionedCiphertext,
 } from "../../encryption/symmetric/ParsedCiphertext"
-import { VersionedAes256Key, VersionedKey } from "../../CryptoTypes"
+import { KeyVersion, VersionedAes256Key, VersionedKey } from "../../CryptoTypes"
 import { InstanceSubKeyCache } from "./SubKeyCache"
-import { AesKey } from "../../encryption/symmetric/AesKey"
+import { AesKey, SessionKeyProvider } from "../../encryption/symmetric/AesKey"
 import { AssociatedData, KeyDerivationContext } from "../../encryption/symmetric/AssociatedData"
 
 export interface OwnerKeyProvider {
@@ -35,7 +35,7 @@ export class InstanceDecryptor {
 	private readonly instanceAeadSubKeyCache = new InstanceSubKeyCache<AeadSubKeys>()
 
 	constructor(
-		private readonly sessionKey: Nullable<AesKey>,
+		private readonly sessionKeyProvider: Nullable<SessionKeyProvider>,
 		private readonly kdfNonce: Nullable<KdfNonce>,
 		private readonly instanceKeyProvider: Nullable<InstanceKeyProvider>,
 		private readonly ownerKeyProvider: Nullable<OwnerKeyProvider>,
@@ -48,12 +48,12 @@ export class InstanceDecryptor {
 	async getValueDecryptor(versionedCiphertext: Uint8Array<ArrayBuffer>, associatedData: AssociatedData): Promise<ValueDecryptor> {
 		const parsedCiphertext = parseVersionedCiphertext(versionedCiphertext)
 		if (parsedCiphertext instanceof ParsedCiphertextAesCbc) {
-			if (this.sessionKey == null) {
+			if (isNull(this.sessionKeyProvider)) {
 				throw new SessionKeyNotFoundError("Missing session key")
 			}
-			return new AesCbcDecryptor(parsedCiphertext, this.symmetricKeyDeriver, this.instanceAesSubKeyCache, this.aesCbcFacade, this.sessionKey)
+			return new AesCbcDecryptor(parsedCiphertext, this.symmetricKeyDeriver, this.instanceAesSubKeyCache, this.aesCbcFacade, this.sessionKeyProvider)
 		} else if (parsedCiphertext instanceof ParsedCiphertextAeadWithInstanceKey) {
-			if (this.instanceKeyProvider != null) {
+			if (isNotNull(this.instanceKeyProvider)) {
 				const instanceKey = await this.getInstanceKey(parsedCiphertext.groupKeyVersion, this.instanceKeyProvider)
 				return new AeadWithInstanceKeyFromInstanceKeyDecryptor(
 					parsedCiphertext,
@@ -64,7 +64,7 @@ export class InstanceDecryptor {
 					associatedData,
 					instanceKey,
 				)
-			} else if (this.kdfNonce != null) {
+			} else if (isNotNull(this.kdfNonce)) {
 				const groupKey = await this.getOwnerKey(parsedCiphertext.groupKeyVersion, this.ownerKeyProvider)
 				return new AeadWithInstanceKeyFromGroupKeyDecryptor(
 					parsedCiphertext,
@@ -80,7 +80,7 @@ export class InstanceDecryptor {
 				throw new CryptoError("no kdf nonce or instance key for Aead with instance key encrypted value")
 			}
 		} else if (parsedCiphertext instanceof ParsedCiphertextAeadWithSessionKey) {
-			if (this.sessionKey == null) {
+			if (isNull(this.sessionKeyProvider)) {
 				throw new SessionKeyNotFoundError("Missing session key")
 			}
 			return new AeadWithSessionKeyDecryptor(
@@ -90,18 +90,18 @@ export class InstanceDecryptor {
 				this.aeadFacade,
 				this.keyDerivationContext,
 				associatedData,
-				this.sessionKey,
+				this.sessionKeyProvider,
 			)
 		}
 		throw new CryptoError(`Unsupported cipher version ${parsedCiphertext.cipherVersion.constructor.name}`)
 	}
 
 	canAttemptDecryption(): boolean {
-		return this.sessionKey != null || (this.kdfNonce != null && this.ownerKeyProvider != null) || this.instanceKeyProvider != null
+		return isNotNull(this.sessionKeyProvider) || (isNotNull(this.kdfNonce) && isNotNull(this.ownerKeyProvider)) || isNotNull(this.instanceKeyProvider)
 	}
 
 	private async getOwnerKey(requiredOwnerKeyVersion: KeyVersion, ownerKeyProvider: Nullable<OwnerKeyProvider>): Promise<VersionedKey> {
-		if (ownerKeyProvider == null) {
+		if (isNull(ownerKeyProvider)) {
 			throw new CryptoError("Cannot load owner key. Missing owner key provider.")
 		}
 		const ownerKey = await ownerKeyProvider(requiredOwnerKeyVersion)
@@ -114,7 +114,7 @@ export class InstanceDecryptor {
 
 	public async updateForTransferAggregatedType(keyDerivationContext: KeyDerivationContext): Promise<InstanceDecryptor> {
 		return new InstanceDecryptor(
-			this.sessionKey,
+			this.sessionKeyProvider,
 			this.kdfNonce,
 			this.instanceKeyProvider,
 			this.ownerKeyProvider,
@@ -123,5 +123,9 @@ export class InstanceDecryptor {
 			this.aeadFacade,
 			this.symmetricKeyDeriver,
 		)
+	}
+
+	public async forceResolveSessionKey(): Promise<void> {
+		await this.sessionKeyProvider?.()
 	}
 }

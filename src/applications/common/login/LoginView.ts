@@ -1,10 +1,9 @@
 import m, { Children, Vnode } from "mithril"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector.js"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 import { lang, TranslationKey } from "../../../ui/utils/LanguageViewModel.js"
 import { defer, DeferredObject } from "@tutao/utils"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { DeviceType } from "../../../platform-kit/app-env/boot/ClientConstants.js"
 import { Button, ButtonType } from "../../../ui/base/Button.js"
 import { AriaLandmarks, landmarkAttrs, liveDataAttrs } from "../../../ui/AriaUtils"
@@ -24,6 +23,7 @@ import { showSnackBar } from "../../../ui/base/SnackBar.js"
 import { Icons } from "../../../ui/base/icons/Icons"
 import { px } from "../../../ui/size"
 import { Dialog } from "../../../ui/base/Dialog"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 EnvProvider.assertMainOrNode()
 
@@ -88,10 +88,12 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 		return m(
 			"#login-view.main-view.flex.col.nav-bg",
 			{
-				oncreate: () => windowFacade.addKeyboardSizeListener(this.keyboardListener),
-				onremove: () => windowFacade.removeKeyboardSizeListener(this.keyboardListener),
+				oncreate: () => WindowFacadeSingleton.windowFacade.addKeyboardSizeListener(this.keyboardListener),
+				onremove: () => WindowFacadeSingleton.windowFacade.removeKeyboardSizeListener(this.keyboardListener),
 				style: {
-					marginBottom: EnvProvider.get().isAndroidApp() ? `calc(var(--safe-area-inset-bottom) + ${this.keyboardHeight}px)` : px(this.keyboardHeight),
+					marginBottom: EnvProviderSingleton.envProvider.isAndroidApp()
+						? `calc(var(--safe-area-inset-bottom) + ${this.keyboardHeight}px)`
+						: px(this.keyboardHeight),
 				},
 			},
 			[
@@ -103,7 +105,9 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 						{
 							...landmarkAttrs(
 								AriaLandmarks.Main,
-								EnvProvider.get().isApp() || EnvProvider.get().isDesktop() ? lang.get("addAccount_action") : lang.get("login_label"),
+								EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
+									? lang.get("addAccount_action")
+									: lang.get("login_label"),
 							),
 							oncreate: (vnode) => {
 								;(vnode.dom as HTMLElement).focus()
@@ -119,7 +123,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 								this.renderMoreOptions(),
 							),
 							m(".flex-grow"),
-							!(EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) && this.viewModel.shouldShowAppButtons()
+							!(EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) && this.viewModel.shouldShowAppButtons()
 								? this._renderAppButtons()
 								: null,
 							renderInfoLinks(),
@@ -212,11 +216,11 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 						click: () => locator.themeController.setThemePreference("true_dark"),
 					},
 					{
-						label: ClientDetector.get().isCalendarApp() ? "light_red_label" : "light_blue_label",
+						label: ClientDetectorSingleton.clientDetector.isCalendarApp() ? "light_red_label" : "light_blue_label",
 						click: () => locator.themeController.setThemePreference("light_secondary"),
 					},
 					{
-						label: ClientDetector.get().isCalendarApp() ? "dark_red_label" : "dark_blue_label",
+						label: ClientDetectorSingleton.clientDetector.isCalendarApp() ? "dark_red_label" : "dark_blue_label",
 						click: () => locator.themeController.setThemePreference("dark_secondary"),
 					},
 				]
@@ -280,6 +284,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 				accessExpired: this.viewModel.state === LoginState.AccessExpired,
 				accessDeactivated: this.viewModel.state === LoginState.AccessDeactivated,
 				accessGone: this.viewModel.state === LoginState.AccessGone,
+				notAuthorized: this.viewModel.state === LoginState.NotAuthorized,
 			}),
 		])
 	}
@@ -296,6 +301,8 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 			if (this.viewModel.state === LoginState.AccessDeactivated) {
 				term = "deactivatedAccessLogin_msg"
 			} else if (this.viewModel.state === LoginState.AccessGone) {
+				term = "accountErased_msg"
+			} else if (this.viewModel.state === LoginState.NotAuthorized) {
 				term = "accessGone_msg"
 			} else {
 				return
@@ -343,7 +350,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 
 	_renderAppButtons(): Children {
 		return m(".flex-center.pt-32.ml-between-4", [
-			ClientDetector.get().isDesktopDevice() || ClientDetector.get().device === DeviceType.ANDROID
+			ClientDetectorSingleton.clientDetector.isDesktopDevice() || ClientDetectorSingleton.clientDetector.device === DeviceType.ANDROID
 				? m(IconButton, {
 						label: "appInfoAndroidImageAlt_alt",
 						click: (e) => {
@@ -354,7 +361,9 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 						icon: Icons.LogoAndroid,
 					})
 				: null,
-			ClientDetector.get().isDesktopDevice() || ClientDetector.get().device === DeviceType.IPAD || ClientDetector.get().device === DeviceType.IPHONE
+			ClientDetectorSingleton.clientDetector.isDesktopDevice() ||
+			ClientDetectorSingleton.clientDetector.device === DeviceType.IPAD ||
+			ClientDetectorSingleton.clientDetector.device === DeviceType.IPHONE
 				? m(IconButton, {
 						label: "appInfoIosImageAlt_alt",
 						click: (e) => {
@@ -365,7 +374,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 						icon: Icons.LogoApple,
 					})
 				: null,
-			ClientDetector.get().isDesktopDevice() || ClientDetector.get().device === DeviceType.ANDROID
+			ClientDetectorSingleton.clientDetector.isDesktopDevice() || ClientDetectorSingleton.clientDetector.device === DeviceType.ANDROID
 				? m(IconButton, {
 						label: "appInfoFDroidImageAlt_alt",
 						click: (e) => {

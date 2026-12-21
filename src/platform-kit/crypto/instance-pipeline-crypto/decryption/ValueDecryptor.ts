@@ -11,9 +11,11 @@ import {
 } from "../../encryption/symmetric/ParsedCiphertext"
 import { InstanceSubKeyCache } from "./SubKeyCache"
 import { SymmetricCipherVersion } from "../../encryption/symmetric/SymmetricCipherVersion"
-import { AesKey, KeyDerivationContext, VersionedAes256Key, VersionedKey } from "@tutao/crypto"
+import { isNull } from "@tutao/lang-api"
+import { KeyDerivationContext, SessionKeyProvider, VersionedAes256Key, VersionedKey } from "@tutao/crypto"
 import { ProgrammingError } from "@tutao/app-env"
 import { AssociatedData } from "../../encryption/symmetric/AssociatedData"
+import { Nullable } from "@tutao/utils"
 
 /**`
  * Decrypts one attribute of one given instance.
@@ -25,7 +27,7 @@ export abstract class ValueDecryptor {
 		protected readonly instanceSubKeyCache: InstanceSubKeyCache<SymmetricSubKeys>,
 	) {}
 
-	abstract getValue(): Uint8Array<ArrayBuffer>
+	abstract getValue(): Promise<Uint8Array<ArrayBuffer>>
 }
 
 export abstract class AeadValueDecryptor extends ValueDecryptor {
@@ -47,20 +49,24 @@ export class AesCbcDecryptor extends ValueDecryptor {
 		symmetricKeyDeriver: SymmetricKeyDeriver,
 		instanceSubKeyCache: InstanceSubKeyCache<AesCbcSubKeys>,
 		private readonly aesCbcFacade: AesCbcFacade,
-		private readonly sessionKey: AesKey,
+		private readonly sessionKeyProvider: Nullable<SessionKeyProvider>,
 	) {
 		super(parsedCiphertext, symmetricKeyDeriver, instanceSubKeyCache)
 	}
 
-	getValue(): Uint8Array<ArrayBuffer> {
+	async getValue(): Promise<Uint8Array<ArrayBuffer>> {
 		const cipherVersion = this.parsedCiphertext.cipherVersion
+		if (isNull(this.sessionKeyProvider)) {
+			throw new ProgrammingError("needed a session key, but there is no session key provider")
+		}
+		const sessionKey = await this.sessionKeyProvider()
 		const instanceAesSubKeyCacheKey = {
 			cipherVersion,
-			aesKey: this.sessionKey,
+			aesKey: sessionKey,
 		}
 		let subKeys = this.instanceSubKeyCache.get(instanceAesSubKeyCacheKey)
-		if (subKeys == null) {
-			subKeys = this.symmetricKeyDeriver.deriveSubKeysAesCbc(this.sessionKey, cipherVersion)
+		if (isNull(subKeys)) {
+			subKeys = this.symmetricKeyDeriver.deriveSubKeysAesCbc(sessionKey, cipherVersion)
 			this.instanceSubKeyCache.set(instanceAesSubKeyCacheKey, subKeys)
 		}
 		return this.aesCbcFacade.decrypt(subKeys, this.parsedCiphertext, PaddingStandard.Pkcs5)
@@ -84,13 +90,13 @@ export class AeadWithInstanceKeyFromGroupKeyDecryptor extends AeadValueDecryptor
 		super(parsedCiphertext, symmetricKeyDeriver, instanceSubKeyCache, aeadFacade, keyDerivationContext, associatedData)
 	}
 
-	getValue(): Uint8Array<ArrayBuffer> {
+	async getValue(): Promise<Uint8Array<ArrayBuffer>> {
 		const instanceAeadSubKeyCacheKey = {
 			cipherVersion: SymmetricCipherVersion.AeadWithInstanceKey,
 			aesKey: this.groupKey.object,
 		}
 		let subKeys = this.instanceSubKeyCache.get(instanceAeadSubKeyCacheKey)
-		if (subKeys == null) {
+		if (isNull(subKeys)) {
 			subKeys = this.symmetricKeyDeriver.deriveSubKeysAeadWithInstanceKeyFromGroupKey(this.groupKey, this.kdfNonce, this.keyDerivationContext)
 			this.instanceSubKeyCache.set(instanceAeadSubKeyCacheKey, subKeys)
 		}
@@ -111,13 +117,13 @@ export class AeadWithInstanceKeyFromInstanceKeyDecryptor extends AeadValueDecryp
 		super(parsedCiphertext, symmetricKeyDeriver, instanceSubKeyCache, aeadFacade, keyDerivationContext, associatedData)
 	}
 
-	getValue(): Uint8Array<ArrayBuffer> {
+	async getValue(): Promise<Uint8Array<ArrayBuffer>> {
 		const instanceAeadSubKeyCacheKey = {
 			cipherVersion: SymmetricCipherVersion.AeadWithInstanceKey,
 			aesKey: this.instanceKey.object,
 		}
 		let subKeys = this.instanceSubKeyCache.get(instanceAeadSubKeyCacheKey)
-		if (subKeys == null) {
+		if (isNull(subKeys)) {
 			subKeys = this.symmetricKeyDeriver.deriveSubKeysAeadWithInstanceKeyFromInstanceKey(this.instanceKey, this.keyDerivationContext)
 			this.instanceSubKeyCache.set(instanceAeadSubKeyCacheKey, subKeys)
 		}
@@ -133,18 +139,22 @@ export class AeadWithSessionKeyDecryptor extends AeadValueDecryptor {
 		aeadFacade: AeadFacade,
 		keyDerivationContext: KeyDerivationContext,
 		associatedData: AssociatedData,
-		private readonly sessionKey: AesKey,
+		private readonly sessionKeyProvider: Nullable<SessionKeyProvider>,
 	) {
 		super(parsedCiphertext, symmetricKeyDeriver, instanceSubKeyCache, aeadFacade, keyDerivationContext, associatedData)
 	}
-	getValue(): Uint8Array<ArrayBuffer> {
+	async getValue(): Promise<Uint8Array<ArrayBuffer>> {
+		if (isNull(this.sessionKeyProvider)) {
+			throw new ProgrammingError("needed a session key, but there is no session key provider")
+		}
+		const sessionKey = await this.sessionKeyProvider()
 		const instanceAeadSubKeyCacheKey = {
 			cipherVersion: SymmetricCipherVersion.AeadWithSessionKey,
-			aesKey: this.sessionKey,
+			aesKey: sessionKey,
 		}
 		let subKeys = this.instanceSubKeyCache.get(instanceAeadSubKeyCacheKey)
-		if (subKeys == null) {
-			subKeys = this.symmetricKeyDeriver.deriveSubKeysAeadWithSessionKey(this.sessionKey, this.keyDerivationContext)
+		if (isNull(subKeys)) {
+			subKeys = this.symmetricKeyDeriver.deriveSubKeysAeadWithSessionKey(sessionKey, this.keyDerivationContext)
 			this.instanceSubKeyCache.set(instanceAeadSubKeyCacheKey, subKeys)
 		}
 		return this.aeadFacade.decrypt(subKeys, this.parsedCiphertext, this.associatedData)

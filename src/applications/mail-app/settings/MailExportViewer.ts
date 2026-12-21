@@ -1,5 +1,5 @@
 import m, { Children } from "mithril"
-import { EnvProvider } from "../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../../platform-kit/app-env"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { UpdatableSettingsViewer } from "../../common/settings/Interfaces.js"
 import { mailLocator } from "../mailLocator.js"
@@ -15,7 +15,7 @@ export class MailExportViewer implements UpdatableSettingsViewer {
 	constructor() {
 		this.view = this.view.bind(this)
 
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			// export is only available on desktop
 			mailLocator.mailExportController().then((controller) => {
 				this.mailExportController = controller
@@ -29,7 +29,7 @@ export class MailExportViewer implements UpdatableSettingsViewer {
 			m(
 				".fill-absolute.scroll.plr-24.pb-48",
 				m(".h4.mt-32", lang.get("mailExportSettings_label")),
-				EnvProvider.get().isDesktop() ? this.renderMailExportSettings() : this.renderExportOnlyOnDesktopText(),
+				EnvProviderSingleton.envProvider.isDesktop() ? this.renderMailExportSettings() : this.renderExportOnlyOnDesktopText(),
 			),
 		]
 	}
@@ -45,7 +45,7 @@ export class MailExportViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderExportOnlyOnDesktopText() {
-		const pathPrefix = EnvProvider.get().getPathPrefix()
+		const pathPrefix = EnvProviderSingleton.envProvider.getPathPrefix()
 		return [
 			m(
 				".flex-column.mt-16",
@@ -57,7 +57,7 @@ export class MailExportViewer implements UpdatableSettingsViewer {
 						label: "downloadDesktopClient_label",
 						onclick: () => {
 							const desktopClientDownloadUri = "https://tuta.com#download"
-							if (EnvProvider.get().isBrowser()) {
+							if (EnvProviderSingleton.envProvider.isBrowser()) {
 								open(desktopClientDownloadUri)
 							} else {
 								mailLocator.systemFacade.openLink(desktopClientDownloadUri)

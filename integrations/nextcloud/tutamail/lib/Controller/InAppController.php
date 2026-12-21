@@ -27,8 +27,8 @@ class InAppController extends OCSController {
 	{
 	    $version = [
            	"major" => 1,
-           	"minor" => 3,
-           	"patch" => 3712611230,
+           	"minor" => 4,
+           	"patch" => 3752612021,
     	];
 
 

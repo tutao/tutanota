@@ -15,7 +15,6 @@ import {
 import { BulkMailLoader, MailWithDetails } from "../index/BulkMailLoader"
 import { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade"
 import { getSpamConfidence } from "../../../common/api/common/utils/spamClassificationUtils/SpamMailProcessor"
-import { EnvProvider } from "../../../../platform-kit/app-env"
 import {
 	ClientSpamTrainingDatum,
 	ClientSpamTrainingDatumIndexEntryTypeRef,
@@ -31,6 +30,8 @@ import {
 } from "@tutao/entities/tutanota"
 import { MailSetKind, MAX_NBR_OF_MAILS_SYNC_OPERATION, SpamDecision } from "../../../../entities/tutanota/Utils"
 import { getMailSetKind, isFolder } from "../../mail/MailUtils"
+
+import { EnvProviderSingleton } from "@tutao/app-env"
 
 // visible for testing
 export const SINGLE_TRAIN_INTERVAL_TRAINING_DATA_LIMIT = 1000
@@ -65,14 +66,14 @@ export class SpamClassifierDataDealer {
 		const MAX_MAILS_CAP_APPLE = 500
 		const MAX_MAILS_CAP = 1000
 
-		if (EnvProvider.get().isAppleDevice()) {
-			if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isAppleDevice()) {
+			if (EnvProviderSingleton.envProvider.isDesktop()) {
 				return MAX_MAILS_CAP_DESKTOP_APPLE
 			} else {
 				return MAX_MAILS_CAP_APPLE
 			}
 		} else {
-			if (EnvProvider.get().isDesktop()) {
+			if (EnvProviderSingleton.envProvider.isDesktop()) {
 				return MAX_MAILS_CAP_DESKTOP
 			} else {
 				return MAX_MAILS_CAP
@@ -275,7 +276,7 @@ export class SpamClassifierDataDealer {
 			async (mailWithDetail) => {
 				const { mail, mailDetails } = mailWithDetail
 				const allMailFolders = mailSets.filter((mailSet) => isFolder(mailSet)).map((mailFolder) => mailFolder._id)
-				const mailFolderId = assertNotNull(mail.sets.find((setId) => allMailFolders.find((folderId) => isSameId(setId, folderId))) ?? null)
+				const mailFolderId = assertNotNull(mail.sets.find((setId: IdTuple) => allMailFolders.find((folderId) => isSameId(setId, folderId))) ?? null)
 				const mailFolder = assertNotNull(mailSets.find((set) => isSameId(set._id, mailFolderId)) ?? null)
 				const isSpam = getMailSetKind(mailFolder) === MailSetKind.SPAM
 				const { uploadableVectorLegacy, uploadableVector } = await mailFacade.createModelInputAndUploadableVectors(mail, mailDetails)

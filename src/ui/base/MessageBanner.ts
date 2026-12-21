@@ -4,6 +4,8 @@ import { theme } from "../theme"
 import { Translation } from "../utils/LanguageViewModel"
 import { px } from "../size"
 import { Icons } from "./icons/Icons"
+import { BaseButtonAttrs } from "./buttons/BaseButton"
+import { SecondaryButton } from "./buttons/VariantButtons"
 
 type MessageBannerType = "success" | "warning" | "error" | "base"
 const COLUMN_THRESHOLD = 120
@@ -11,6 +13,7 @@ interface MessageBannerAttrs {
 	translation: Translation
 	type: MessageBannerType
 	icon?: AllIcons
+	button?: BaseButtonAttrs
 }
 
 function getBannerTheme(type: MessageBannerType): { background: string; color: string; icon: AllIcons } {
@@ -69,7 +72,7 @@ export class MessageBanner implements Component<MessageBannerAttrs> {
 		this.isTall = dom.getBoundingClientRect().height > COLUMN_THRESHOLD
 	}
 
-	view({ attrs: { translation, type, icon: customIcon } }: Vnode<MessageBannerAttrs>) {
+	view({ attrs: { translation, type, icon: customIcon, button } }: Vnode<MessageBannerAttrs>) {
 		const { background, color, icon } = getBannerTheme(type)
 		const bannerIcon = customIcon ?? icon
 		const flexDir = this.isTall ? ".col" : ".row"
@@ -94,6 +97,11 @@ export class MessageBanner implements Component<MessageBannerAttrs> {
 				},
 			}),
 			m(".left.normal-font-size", translation.text),
+			button &&
+				m(SecondaryButton, {
+					label: button.label,
+					onclick: button.onclick,
+				}),
 		)
 	}
 }

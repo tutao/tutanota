@@ -17,6 +17,7 @@ import {
 	cryptoUtils,
 	KeyPairType,
 	keyToUint8Array,
+	KeyVersion,
 	KyberPublicKey,
 	PQKeyPairs,
 	PQPublicKeys,
@@ -28,11 +29,11 @@ import {
 	RsaPublicKey,
 	RsaX25519PublicKey,
 	SymmetricCipherUtils,
+	Versioned,
 	X25519KeyPair,
 } from "../../../../src/platform-kit/crypto"
 import { KeyLoaderFacade } from "../../../../src/platform-kit/base/base-crypto/KeyLoaderFacade.js"
 import { IServiceExecutor } from "../../../../src/platform-kit/network/ServiceRequest.js"
-import { KeyVersion, Versioned } from "../../../../src/platform-kit/utils"
 
 import { createTestEntity } from "../../TestUtils.js"
 import { VerifiedPublicEncryptionKey } from "../../../../src/platform-kit/base/facades/lazy/KeyVerificationFacade"

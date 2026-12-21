@@ -1,5 +1,4 @@
 import * as env from "../buildSrc/env.js"
-import { preludeEnvPlugin } from "../buildSrc/env.js"
 import fs from "fs-extra"
 import path, { dirname } from "node:path"
 import { renderHtml } from "../buildSrc/LaunchHtml.js"
@@ -16,7 +15,7 @@ import { buildArgon2, buildLibOqs } from "../buildSrc/buildWasm.js"
 const currentDir = dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(path.join(currentDir, ".."))
 
-export async function runTestBuild({ networkDebugging = false, clean, ci }) {
+export async function runTestBuild({ clean, ci }) {
 	const buildDir = path.resolve("build")
 	const version = await getTutanotaAppVersion()
 	const localEnv = env.create({
@@ -25,7 +24,7 @@ export async function runTestBuild({ networkDebugging = false, clean, ci }) {
 		mode: "Test",
 		dist: false,
 		domainConfigs,
-		networkDebugging,
+		networkDebugging: false,
 	})
 
 	if (clean) {
@@ -107,7 +106,7 @@ export async function runTestBuild({ networkDebugging = false, clean, ci }) {
 				"memcpy", // optional dep of oxmsg
 			],
 			plugins: [
-				preludeEnvPlugin(localEnv),
+				env.preludeEnvPlugin(localEnv),
 				resolveLibs(".."),
 				nodeGypPlugin({
 					rootDir: projectRoot,

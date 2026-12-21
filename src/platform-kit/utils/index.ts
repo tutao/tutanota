@@ -8,6 +8,7 @@ export {
 	arrayHashUnsigned,
 	remove,
 	clear,
+	arrayUnzip,
 	findAll,
 	findAndRemove,
 	findAllAndRemove,
@@ -117,9 +118,9 @@ export {
 } from "./Encoding.js"
 export { LazyLoaded } from "./LazyLoaded.js"
 export { mergeMaps, getFromMap, addMapEntry, deleteMapEntry, mapMap, takeFromMap } from "./MapUtils.js"
-export { pMap } from "./PromiseMap.js"
+export { promiseMap } from "./PromiseMap.js"
 export type { Mapper } from "./PromiseMap.js"
-export { promiseMap, delay, tap, ofClass, promiseFilter, settledThen } from "./PromiseUtils.js"
+export * from "./PromiseUtils.js"
 export { SortedArray } from "./SortedArray.js"
 export type { CompareFn } from "./SortedArray.js"
 export { pad, startsWith, capitalizeFirstLetter, endsWith, repeat, cleanMatch, NBSP, splitAt, toLowerCase, localeCompare, byteLength } from "./StringUtils.js"
@@ -130,6 +131,7 @@ export {
 	neverNull,
 	assertNotNull,
 	assertNonNull,
+	assertNull,
 	assert,
 	isNotNull,
 	isNull,
@@ -148,14 +150,12 @@ export {
 	mapNullable,
 	mapObject,
 	BoundedExecutor,
-	freshVersioned,
-	isKeyVersion,
 	isSessionStorageAvailable,
 	assertValidURL,
 	createResizeObserver,
 	isAsciiChar,
 } from "./Utils.js"
-export type { Callback, lazy, lazyAsync, Thunk, Versioned, Nullable } from "./Utils"
+export type { Callback, lazy, lazyAsync, Thunk, Nullable } from "./Utils"
 
 export { callWebAssemblyFunctionWithArguments, allocateBuffer, type Ptr, type ConstPtr, type FreeFN, type WASMExports } from "./WebAssembly.js"
 
@@ -164,16 +164,15 @@ export { mod, clamp } from "./MathUtils.js"
 export { renderCsv, renderCsvBody, renderCsvHeader } from "./Csv.js"
 
 export { tokenize } from "./Tokenizer.js"
-export { memoizedWithHiddenArgument, memoized, deepMemoized, lazyMemoized } from "./memoized.js"
+export { lazyMemoized } from "./lazyMemoized.js"
 
 export { parseUrl, getUrlDomain } from "./URLUtils.js"
-export * from "./ErrorUtils.js"
 export * from "./SyncMetrics.js"
 export * from "./DateProvider.js"
-export * from "./FormatUtils.js"
 export { type DeepEquals } from "./Utils"
-
+export * from "./lazyMemoized.js"
 export { secureFree } from "./WebAssemblyArgument"
 export { mutableSecureFree } from "./WebAssemblyArgument"
 export { mutable } from "./WebAssemblyArgument"
-export * from "./TsUtils"
+export * from "./DeepEquals"
+export { newPromise, Enumerate, Require, BrandedType, TsBrand } from "@tutao/lang-api"

@@ -1,4 +1,4 @@
-import { Const, CryptoProtocolVersion, EnvProvider, FeatureType, ProgrammingError } from "@tutao/app-env"
+import { CryptoProtocolVersion, EnvProvider, FeatureType, ProgrammingError, TutanotaConstants } from "@tutao/app-env"
 import { assertNotNull, lazyAsync, neverNull, noOp, Nullable, ofClass, stringToUtf8Uint8Array, uint8ArrayToBase64, uint8ArrayToHex } from "@tutao/utils"
 import { CryptoFacade } from "../../../../../../platform-kit/base/base-crypto/CryptoFacade.js"
 import type { UserManagementFacade } from "./UserManagementFacade.js"
@@ -64,6 +64,7 @@ import {
 import { Country, CountryType, getByAbbreviation } from "../../../../gui/CountryList"
 import { idToElementId, NULL_ENTITY } from "@tutao/meta"
 import { InvoiceData } from "../../../../subscription/utils/PaymentUtils"
+import { urlEncodeHtmlTags } from "../../../../../../ui/utils/FormatUtils"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -192,10 +193,10 @@ export class CustomerFacade {
 						}
 
 						availableStorage = Math.max(bookedStorage, availableStorage)
-						return availableStorage * Const.MEMORY_GB_FACTOR
+						return availableStorage * TutanotaConstants.Const.MEMORY_GB_FACTOR
 					})
 				} else {
-					return availableStorage * Const.MEMORY_GB_FACTOR
+					return availableStorage * TutanotaConstants.Const.MEMORY_GB_FACTOR
 				}
 			})
 		})
@@ -335,7 +336,7 @@ export class CustomerFacade {
 
 		const data = createCustomerAccountCreateData({
 			authToken,
-			date: Const.CURRENT_DATE,
+			date: TutanotaConstants.Const.CURRENT_DATE,
 			lang: currentLanguage,
 			code: registrationCode,
 			userData: await this.userManagement.generateUserAccountData(
@@ -448,7 +449,7 @@ export class CustomerFacade {
 		const customerInfo = await this.entityClient.load(CustomerInfoTypeRef, customer.customerInfo)
 		const invoiceData = await this.serviceExecutor.execute(InvoiceDataService_GET, createInvoiceDataGetIn({ invoiceNumber }), null)
 		const { XRechnungInvoiceGenerator } = await import("../../invoicegen/XRechnungInvoiceGenerator.js")
-		const { urlEncodeHtmlTags } = await import("../../../../../../platform-kit/utils")
+		const { urlEncodeHtmlTags } = await import("../../../../../../ui/utils/FormatUtils.js")
 		const xRechnungGenerator = new XRechnungInvoiceGenerator(
 			invoiceData,
 			invoiceNumber,

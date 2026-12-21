@@ -1,10 +1,9 @@
-import { EnvProvider, IdentityKeySourceOfTrust, ProgrammingError, SessionType } from "../../platform-kit/app-env"
-import { bytesToEd25519PublicKey, cryptoUtils, ed25519PublicKeyToBytes, SigningKeyPairType } from "../../platform-kit/crypto"
-import { lazy, Versioned } from "../../platform-kit/utils"
+import { EnvProvider, IdentityKeySourceOfTrust, ProgrammingError, SessionType } from "@tutao/app-env"
+import { bytesToEd25519PublicKey, cryptoUtils, ed25519PublicKeyToBytes, SigningKeyPairType, SigningPublicKey, Versioned } from "@tutao/crypto"
+import { lazy } from "@tutao/utils"
 import { sql } from "./Sql"
 import { SqlCipherFacade } from "@tutao/native-bridge/generatedIpc/types"
 import type { OfflineStorageTable } from "./OfflineStorage"
-import { SigningPublicKey } from "../../platform-kit/crypto/encryption/Ed25519"
 import { TaggedSqlValue } from "./Types.js"
 import { IdentityKeyTrustDatabase, TrustDBEntry } from "../../platform-kit/base/base-crypto/persistence/IdentityKeyTrustDatabase"
 import { SessionTypeProvider } from "../../platform-kit/base/facades/SessionTypeProvider"
@@ -31,12 +30,13 @@ export class LocalIdentityKeyTrustDatabase implements IdentityKeyTrustDatabase {
 	constructor(
 		private readonly sqlCipherFacade: SqlCipherFacade,
 		private readonly lazyLoginFacade: lazy<SessionTypeProvider>,
+		private readonly envProvider: EnvProvider,
 	) {}
 
 	async isIdentityKeyTrustDatabaseSupported(): Promise<boolean> {
 		const loginFacade = this.lazyLoginFacade()
 		const sessionType = await loginFacade.getSessionType()
-		return !EnvProvider.get().isBrowser() && sessionType === SessionType.Persistent
+		return !this.envProvider.isBrowser() && sessionType === SessionType.Persistent
 	}
 
 	/**

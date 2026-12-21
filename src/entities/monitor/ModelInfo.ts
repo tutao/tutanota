@@ -1,5 +1,5 @@
 const modelInfo = {
-	version: 42,
+	version: 44,
 }
 
 export default modelInfo

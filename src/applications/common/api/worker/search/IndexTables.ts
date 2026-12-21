@@ -1,4 +1,4 @@
-import { KeyVersion } from "@tutao/utils"
+import { KeyVersion } from "@tutao/crypto"
 
 export type ObjectStoreName = string
 export type IndexName = string

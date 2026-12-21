@@ -1,5 +1,5 @@
 import type { TranslationKey } from "./LanguageViewModel"
-import { EnvProvider } from "../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../platform-kit/app-env"
 import { isNotNull, lazy, mod, Nullable } from "../../platform-kit/utils"
 import m from "mithril"
 import { Keys } from "./KeyboardKeys"
@@ -35,7 +35,7 @@ export type Key = {
  * @param event event to convert
  */
 export function keyboardEventToKeyPress(event: KeyboardEvent): KeyPress {
-	const ctrlOrCmd = EnvProvider.get().isAppleDevice() ? event.metaKey : event.ctrlKey
+	const ctrlOrCmd = EnvProviderSingleton.envProvider.isAppleDevice() ? event.metaKey : event.ctrlKey
 
 	let key = fixWaylandKeyIssue(event)
 
@@ -379,5 +379,5 @@ export function isModifierKeyPressed(key?: Key | string) {
 		return false
 	}
 
-	return EnvProvider.get().isAppleDevice() ? parsedKey === Keys.META : parsedKey === Keys.CTRL
+	return EnvProviderSingleton.envProvider.isAppleDevice() ? parsedKey === Keys.META : parsedKey === Keys.CTRL
 }

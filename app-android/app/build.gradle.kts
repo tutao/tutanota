@@ -15,11 +15,11 @@ android {
 	namespace = "de.tutao.tutanota"
 
 	defaultConfig {
-		compileSdk = 36
+		compileSdk = 37
 		applicationId = "de.tutao.tutanota"
 		minSdk = 26
-		targetSdk = 36
-		versionCode = 396753
+		targetSdk = 37
+		versionCode = 396767
 		versionName = project.properties["de.tutao.versionName"] as String
 
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

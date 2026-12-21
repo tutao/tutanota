@@ -8,12 +8,12 @@ import { LanguageDropdown } from "../gui/LanguageDropdown"
 import { DropDownSelector, DropDownSelectorAttrs } from "../../../ui/base/DropDownSelector"
 import { ThemeId, themeOptions, ThemePreference } from "../../../ui/theme"
 import { lang } from "../../../ui/utils/LanguageViewModel"
-import { ClientDetector } from "../../../platform-kit/app-env/boot/ClientDetector"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { getHourCycle } from "../../../entities/tutanota/Utils"
 import { UserSettingsGroupRootTypeRef } from "@tutao/entities/tutanota"
 import { deviceConfig } from "../misc/DeviceConfig"
 import { idToElementId } from "@tutao/meta"
+import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
 
 export class AppearanceSettingsViewer implements UpdatableSettingsViewer {
 	private _customThemes: Array<ThemeId> | null = null
@@ -70,7 +70,7 @@ export class AppearanceSettingsViewer implements UpdatableSettingsViewer {
 		const themeDropDownAttrs: DropDownSelectorAttrs<ThemePreference> = {
 			label: "switchColorTheme_action",
 			items: [
-				...themeOptions(ClientDetector.get().isCalendarApp()).map(({ name, value }) => ({
+				...themeOptions(ClientDetectorSingleton.clientDetector.isCalendarApp()).map(({ name, value }) => ({
 					name: lang.get(name),
 					value: value,
 				})),

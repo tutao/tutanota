@@ -5,7 +5,7 @@ import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { getContactListName } from "../../../common/contactsFunctionality/ContactUtils"
 import type { LiveSearchResult, QuickSearchQuery, SearchQuery } from "../../../common/search/SearchUtils"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { EnvProvider } from "@tutao/app-env"
+import { EnvProvider, EnvProviderSingleton } from "@tutao/app-env"
 
 export interface ContactSearchBarAttrs {
 	loadResults: (searchQuery: QuickSearchQuery) => Promise<LiveSearchResult<Contact>>
@@ -26,7 +26,7 @@ export class ContactQuickSearchBar implements ClassComponent<ContactSearchBarAtt
 			shouldOfferUpgrade: false,
 			confirmSearch: async () => {
 				if (!(await attrs.indexingSupported())) {
-					Dialog.message(EnvProvider.get().isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
+					Dialog.message(EnvProviderSingleton.envProvider.isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
 					return false
 				} else {
 					return true

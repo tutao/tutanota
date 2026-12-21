@@ -23,6 +23,7 @@ import {
 	random,
 	RsaPublicKey,
 	SymmetricCipherUtils,
+	Versioned,
 	VersionedAes256Key,
 	VersionedEncryptedKey,
 	VersionedKey,
@@ -44,11 +45,12 @@ import {
 	RolloutType,
 	SessionType,
 	ShareCapability,
+	EnvProviderSingleton,
 	TutanotaError,
 } from "../../../../../src/platform-kit/app-env"
 
 import { CryptoFacade, RecipientKeyData } from "../../../../../src/platform-kit/base/base-crypto/CryptoFacade.js"
-import { assertNotNull, concat, findAllAndRemove, lazyAsync, lazyMemoized, Versioned } from "../../../../../src/platform-kit/utils"
+import { assertNotNull, concat, findAllAndRemove, lazyAsync, lazyMemoized } from "../../../../../src/platform-kit/utils"
 import { RecoverCodeFacade } from "../../../../../src/platform-kit/base/facades/lazy/RecoverCodeFacade.js"
 import { UserFacade } from "../../../../../src/platform-kit/base/facades/UserFacade.js"
 import { ShareFacade } from "../../../../../src/platform-kit/base/facades/lazy/ShareFacade.js"
@@ -2258,6 +2260,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,
@@ -2280,7 +2283,15 @@ o.spec("KeyRotationFacade", function () {
 				const rolloutType = RolloutType.AdminOrUserGroupKeyRotation
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
-				const rolloutAction = new KeyRotationRolloutAction(keyRotationFacadeMock, userFacadeMock, rolloutType, passphraseKey, true, SessionType.Login)
+				const rolloutAction = new KeyRotationRolloutAction(
+					EnvProviderSingleton.envProvider,
+					keyRotationFacadeMock,
+					userFacadeMock,
+					rolloutType,
+					passphraseKey,
+					true,
+					SessionType.Login,
+				)
 				await rolloutAction.execute()
 
 				verify(keyRotationFacadeMock.loadAndProcessPendingKeyRotations(matchers.anything(), matchers.anything()), { times: 0 })
@@ -2295,6 +2306,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,
@@ -2316,6 +2328,7 @@ o.spec("KeyRotationFacade", function () {
 				const passphraseKey: Aes256Key = symmetricCipherUtils.aes256RandomKey()
 
 				const rolloutAction = new KeyRotationRolloutAction(
+					EnvProviderSingleton.envProvider,
 					keyRotationFacadeMock,
 					userFacadeMock,
 					rolloutType,

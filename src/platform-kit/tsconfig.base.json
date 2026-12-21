@@ -13,6 +13,9 @@
 		},
 		{
 			"path": "../entities/tsconfig.entities.tutanota.json"
+		},
+		{
+			"path": "../lang-api/tsconfig.js-http-client.json"
 		}
 	]
 }

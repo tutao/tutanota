@@ -1,5 +1,5 @@
-import { Versioned } from "@tutao/utils"
-import { SigningPublicKey } from "@tutao/crypto"
+import { Nullable } from "@tutao/utils"
+import { SigningPublicKey, Versioned } from "@tutao/crypto"
 import { IdentityKeySourceOfTrust } from "@tutao/app-env"
 
 export type TrustDBEntry = {
@@ -30,5 +30,5 @@ export interface IdentityKeyTrustDatabase {
 	 *
 	 * @param mailAddress
 	 */
-	getTrustedEntry(mailAddress: string): Promise<TrustDBEntry | null>
+	getTrustedEntry(mailAddress: string): Promise<Nullable<TrustDBEntry>>
 }

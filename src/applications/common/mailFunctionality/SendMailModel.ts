@@ -1,10 +1,11 @@
-import { ApprovalStatus, EnvProvider, ProgrammingError, TimeConstants } from "@tutao/app-env"
+import { ApprovalStatus, EnvProvider, FeatureType, ProgrammingError, TimeConstants } from "@tutao/app-env"
 import { elementIdPart, elementIdToId, getElementId, idToElementId, isSameId, isSameSingleId, OperationType } from "@tutao/meta"
 import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import {
 	ContactTypeRef,
 	ConversationEntry,
 	ConversationEntryTypeRef,
+	CustomEmailSignatureTypeRef,
 	File,
 	FileTypeRef,
 	Mail,
@@ -13,12 +14,14 @@ import {
 	MailDetails,
 	MailDetailsDraftTypeRef,
 	MailTypeRef,
+	TutanotaPropertiesTypeRef,
 } from "@tutao/entities/tutanota"
 import {
 	Attachment,
 	CalendarAttendeeStatus,
 	ConversationType,
 	MailMethod,
+	MailSetKind,
 	MAX_ATTACHMENT_SIZE,
 	PartialRecipient,
 	Recipient,
@@ -30,7 +33,6 @@ import {
 import { CustomerPropertiesTypeRef, GroupInfoTypeRef } from "@tutao/entities/sys"
 import {
 	assertNotNull,
-	cleanMailAddress,
 	cleanMatch,
 	contains,
 	DateProvider,
@@ -40,7 +42,6 @@ import {
 	downcast,
 	findAndRemove,
 	getFromMap,
-	isMailAddress,
 	LazyLoaded,
 	mapAndFilterNull,
 	neverNull,
@@ -56,6 +57,7 @@ import stream from "mithril/stream"
 import {
 	checkAttachmentSize,
 	getDefaultSender,
+	getEnabledMailAddressesWithUser,
 	getTemplateLanguages,
 	isAliasEnabledWithUser,
 	isSharedMailbox,
@@ -108,7 +110,9 @@ import { Time } from "../calendar/Time"
 import { UndoModel } from "../../mail-app/UndoModel"
 import { isAliasEnabledForGroupInfo } from "../../../platform-kit/network/GroupUtils"
 import { createApprovalMail } from "@tutao/entities/monitor"
-import { isDriveEnabled } from "../misc/DriveUtils"
+import { type EmailSignature } from "../../mail-app/mail/signature/Signature"
+import { cleanMailAddress, isMailAddress } from "../../../ui/utils/FormatUtils"
+import { DriveModel } from "../../drive-app/drive/model/DriveModel"
 
 EnvProvider.assertMainOrNode()
 
@@ -158,7 +162,6 @@ type InitArgs = {
 export class SendMailModel {
 	private initialized: DeferredObject<void> | null = null
 	onMailChanged: Stream<null> = stream(null)
-	onRecipientDeleted: Stream<{ field: RecipientField; recipient: Recipient } | null> = stream(null)
 	onBeforeSend: () => void = noOp
 	loadedInlineImages: InlineImages = new Map()
 
@@ -171,7 +174,19 @@ export class SendMailModel {
 	private senderAddress: string
 	private confidential: boolean
 	private sendAt: Date | null = null
-
+	private emailSignatures: LazyLoaded<EmailSignature[]> = new LazyLoaded(async () => {
+		if (this.user().isInternalUser()) {
+			const { loadCustomEmailSignatures, getDefaultEmailSignature, isCompanyEmailSignature } = await import("../../mail-app/mail/signature/Signature")
+			const defaultTutaSignature: EmailSignature[] = !this.logins.isEnabled(FeatureType.DisableDefaultSignature) ? [getDefaultEmailSignature()] : []
+			const loaded = await loadCustomEmailSignatures(this.entity, this.user())
+			return loaded
+				.filter(isCompanyEmailSignature)
+				.concat(defaultTutaSignature)
+				.concat(loaded.filter((signature) => !isCompanyEmailSignature(signature)))
+		} else {
+			return []
+		}
+	})
 	// contains either Files from Tutanota or DataFiles of locally loaded files. these map 1:1 to the _attachmentButtons
 	private attachments: Array<Attachment> = []
 	// We want to keep track of these for use in the mail editor, to allowing undo of deleting images
@@ -218,7 +233,7 @@ export class SendMailModel {
 		public readonly mailboxModel: MailboxModel,
 		public readonly contactModel: ContactModel,
 		private readonly eventController: EventController,
-		public readonly mailboxDetails: MailboxDetail,
+		public mailboxDetails: MailboxDetail,
 		private readonly recipientsModel: RecipientsModel,
 		private readonly dateProvider: DateProvider,
 		private mailboxProperties: MailboxProperties,
@@ -226,6 +241,7 @@ export class SendMailModel {
 		private readonly needNewDraft: (mail: Mail) => Promise<boolean>,
 		private readonly syncTracker: SyncTracker,
 		readonly undoModel: UndoModel | null,
+		private readonly driveModel: DriveModel | null,
 	) {
 		const userProps = logins.getUserController().props
 		this.senderAddress = this.getDefaultSender()
@@ -259,8 +275,9 @@ export class SendMailModel {
 			this.availableNotificationTemplateLanguages = filteredLanguages
 		}
 	}
-	isDriveEnabled(): boolean {
-		return isDriveEnabled(this.logins)
+
+	isDriveActionAvailable(): boolean {
+		return this.driveModel != null && this.driveModel.areDriveActionsAvailable()
 	}
 
 	user(): UserController {
@@ -339,6 +356,26 @@ export class SendMailModel {
 
 	getSender(): string {
 		return this.senderAddress
+	}
+
+	getSelectableSenders(): ReadonlyArray<{ address: string; mailboxDetails: MailboxDetail }> {
+		const allMailboxes = this.mailboxModel.mailboxDetails() ?? [this.mailboxDetails]
+		const userGroupInfo = this.user().userGroupInfo
+		return allMailboxes.flatMap((mailboxDetails) =>
+			getEnabledMailAddressesWithUser(mailboxDetails, userGroupInfo).map((address) => ({ address, mailboxDetails })),
+		)
+	}
+
+	async selectSender(senderAddress: string): Promise<void> {
+		const cleaned = cleanMailAddress(senderAddress)
+		const target = this.getSelectableSenders().find((s) => s.address === cleaned)
+		if (target != null && !isSameId(target.mailboxDetails.mailGroup._id, this.mailboxDetails.mailGroup._id)) {
+			const properties = await this.mailboxModel.getMailboxProperties(target.mailboxDetails.mailboxGroupRoot)
+			this.mailboxDetails = target.mailboxDetails
+			this.mailboxProperties = properties
+			this.markAsChangedIfNecessary(true)
+		}
+		this.setSender(cleaned)
 	}
 
 	/**
@@ -640,6 +677,7 @@ export class SendMailModel {
 				: this.getDefaultSender()
 		this.confidential = confidential ?? !this.user().props.defaultUnconfidential
 		this.attachments = []
+		await this.emailSignatures.reload()
 
 		if (attachments) {
 			this.nonInlineAttachmentsCids = new Set(
@@ -663,8 +701,7 @@ export class SendMailModel {
 			this.setMailSavedAt(this.mailChangedAt + 1)
 		}
 
-		this.mailRemotelyUpdatedAt = this.mailChangedAt
-		this.setMailSavedAt(this.mailChangedAt)
+		this.setMailRemotelyUpdatedAt(this.mailSavedAt)
 		this._draftSavedRecently = false
 
 		assertNotNull(this.initialized, "somehow got to the end of init without startInit called").resolve()
@@ -780,11 +817,23 @@ export class SendMailModel {
 		return findRecipientWithAddress(this.getRecipientList(type), address)
 	}
 
+	moveRecipient(address: string, source: RecipientField, destination: RecipientField) {
+		const recipient = this.getRecipient(source, address)
+		if (recipient == null || source === destination) {
+			return
+		}
+		if (this.getRecipient(destination, address) == null) {
+			this.getRecipientList(destination).push(recipient)
+		}
+		this.removeRecipient(recipient, source)
+		this.onMailChanged(null)
+	}
+
 	removeRecipientByAddress(address: string, recipientFields: RecipientField[], notify: boolean = true) {
 		for (const recipientField of recipientFields) {
 			const recipient = findRecipientWithAddress(this.getRecipientList(recipientField), address)
 			if (recipient) {
-				this.removeRecipient(recipient, recipientField, notify)
+				this.removeRecipient(recipient, recipientField)
 			}
 		}
 	}
@@ -793,19 +842,11 @@ export class SendMailModel {
 	 * remove recipient from the recipient list
 	 * @return true if the recipient was removed
 	 */
-	removeRecipient(recipient: Recipient, type: RecipientField, notify: boolean = true): boolean {
+	removeRecipient(recipient: Recipient, type: RecipientField): boolean {
 		const recipients = this.recipients.get(type) ?? []
 		const cleanRecipientAddress = cleanMailAddress(recipient.address)
 		const didRemove = findAndRemove(recipients, (r) => cleanMailAddress(r.address) === cleanRecipientAddress)
 		this.markAsChangedIfNecessary(didRemove)
-
-		if (didRemove && notify) {
-			this.onRecipientDeleted({
-				field: type,
-				recipient,
-			})
-		}
-
 		return didRemove
 	}
 
@@ -917,6 +958,10 @@ export class SendMailModel {
 
 	getSendAtDate(): Date | null {
 		return this.sendAt
+	}
+
+	getAvailableEmailSignatures() {
+		return this.emailSignatures.isLoaded() ? this.emailSignatures.getLoaded() : []
 	}
 
 	setDefaultSendAtDate(): void {
@@ -1064,7 +1109,7 @@ export class SendMailModel {
 			// So load up-to-date mail when checking if a new draft is needed
 			if (this.hasMailChanged() || this.draft == null || (await this.needNewDraft(await this.entity.load(MailTypeRef, this.draft._id)))) {
 				// Don't save unnecessarily.
-				await this.saveDraft(true, mailMethod)
+				await this.saveDraft(mailMethod)
 			}
 
 			await this.updateContacts(recipients)
@@ -1185,18 +1230,18 @@ export class SendMailModel {
 		return !isSecurePassword(minimalPasswordStrength)
 	}
 
-	saveDraft(saveAttachments: boolean, mailMethod: MailMethod): Promise<void> {
+	saveDraft(mailMethod: MailMethod): Promise<void> {
 		if (this.currentSavePromise == null) {
 			this.currentSavePromise = Promise.resolve().then(async () => {
 				try {
-					await this.doSaveDraft(saveAttachments, mailMethod)
+					await this.doSaveDraft(mailMethod)
 				} finally {
 					// If there is an error, we still need to reset currentSavePromise
 					this.currentSavePromise = null
 				}
 				if (this.hasMailChanged() && this.doSaveAgain) {
 					this.doSaveAgain = false
-					await this.saveDraft(saveAttachments, mailMethod)
+					await this.saveDraft(mailMethod)
 				}
 			})
 		} else {
@@ -1212,20 +1257,17 @@ export class SendMailModel {
 
 	/**
 	 * Saves the draft.
-	 * @param saveAttachments True if also the attachments shall be saved, false otherwise.
 	 * @param mailMethod
 	 * @returns {Promise} When finished.
 	 * @throws FileNotFoundError when one of the attachments could not be opened
 	 * @throws PreconditionFailedError when the draft is locked
 	 */
-	private async doSaveDraft(saveAttachments: boolean, mailMethod: MailMethod): Promise<void> {
+	private async doSaveDraft(mailMethod: MailMethod): Promise<void> {
 		if (this.initialized == null) {
 			throw new ProgrammingError("init for SendMailModel was not called")
 		}
 		await this.initialized
 		try {
-			const attachments = saveAttachments ? this.attachments : null
-
 			// We also want to create new drafts for drafts edited from trash or spam folder
 			const body = await this.getSanitizedBody()
 
@@ -1235,10 +1277,20 @@ export class SendMailModel {
 			// the draft might have been moved, sent, or scheduled from another client.
 			// Load up-to-date mail when checking if a new draft is needed
 			const upToDateDraft = this.draft && (await this.entity.load(MailTypeRef, this.draft._id))
-			this.draft =
-				upToDateDraft == null || (await this.needNewDraft(upToDateDraft))
-					? await this.createDraft(body, attachments, mailMethod)
-					: await this.updateDraft(body, attachments, upToDateDraft)
+			const needsNewDraft = upToDateDraft == null || (await this.needNewDraft(upToDateDraft))
+			// the sender was changed to an address of another mailbox, the draft must be moved there
+			const draftInOtherMailbox =
+				upToDateDraft != null && !isSameId(idToElementId(assertNotNull(upToDateDraft._ownerGroup)), this.mailboxDetails.mailGroup._id)
+			if (needsNewDraft || draftInOtherMailbox) {
+				// when moving, existing attachments must be re-attached to the new draft, so we cannot skip them
+				this.draft = await this.createDraft(body, this.attachments, mailMethod)
+				if (draftInOtherMailbox && !needsNewDraft) {
+					await this.mailFacade.simpleMoveMails([upToDateDraft._id], MailSetKind.TRASH)
+					await this.mailFacade.deleteMails([upToDateDraft._id], null)
+				}
+			} else {
+				this.draft = await this.updateDraft(body, this.attachments, upToDateDraft)
+			}
 
 			const attachmentIds = await this.mailFacade.getAttachmentIds(this.draft)
 			const newAttachments = await promiseMap(attachmentIds, (fileId) => this.entity.load<File>(FileTypeRef, fileId), {
@@ -1399,7 +1451,7 @@ export class SendMailModel {
 						for (const recipient of matching) {
 							// if the mail address no longer exists on the contact then delete the recipient
 							if (!contact.mailAddresses.some((ma) => cleanMatch(ma.address, recipient.address))) {
-								changed = changed || this.removeRecipient(recipient, fieldType, true)
+								changed = changed || this.removeRecipient(recipient, fieldType)
 							} else {
 								// else just modify the recipient
 								recipient.setName(getContactDisplayName(contact))
@@ -1415,7 +1467,7 @@ export class SendMailModel {
 						const toDelete = recipients.filter((recipient) => (recipient.contact && isSameId(recipient.contact._id, contactId)) || false)
 
 						for (const r of toDelete) {
-							changed = changed || this.removeRecipient(r, fieldType, true)
+							changed = changed || this.removeRecipient(r, fieldType)
 						}
 					}
 				}
@@ -1430,7 +1482,9 @@ export class SendMailModel {
 						this._draftSavedRecently = false
 					} else {
 						this.mailRemotelyUpdatedAt = this.dateProvider.now()
-						if (this.mailRemotelyUpdatedAt < this.mailSavedAt) {
+
+						// handle potentially receiving an update at the same time it was saved (to force a conflict state)
+						if (this.mailRemotelyUpdatedAt <= this.mailSavedAt) {
 							this.mailRemotelyUpdatedAt = this.mailSavedAt + 1
 						}
 						await this.makeLocalAutosave()
@@ -1443,6 +1497,9 @@ export class SendMailModel {
 						this.senderAddress = this.getDefaultSender()
 					}
 				}
+			}
+			if (isUpdateForTypeRef(CustomEmailSignatureTypeRef, update) || isUpdateForTypeRef(TutanotaPropertiesTypeRef, update)) {
+				await this.emailSignatures.reload()
 			}
 			this.markAsChangedIfNecessary(changed)
 		}

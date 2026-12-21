@@ -5,7 +5,7 @@ import type { ImapFlow, ListTreeResponse } from "imapflow"
 import { ImapFlowFactory, ImapSyncConfig, ImapSyncSession } from "../../../../../src/applications/common/desktop/migration/imapsync/ImapSyncSession"
 import { SyncSessionState } from "../../../../../src/applications/common/desktop/migration/MigrationSyncSession"
 import {
-	MigrationCredentials,
+	MigrationCredential,
 	MigrationMailboxState,
 	MigrationSyncContext,
 } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationSyncContext"
@@ -14,7 +14,7 @@ import { MigrationSessionMailbox } from "../../../../../src/applications/common/
 import { CertificateProvider } from "../../../../../src/applications/common/desktop/CertificateProvider"
 import { MigrationMailboxSpecialUse } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationMailbox"
 import { getFirstOrThrow } from "../../../../../src/platform-kit/utils"
-import { MailboxMigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
+import { MigrationProvider } from "../../../../../src/applications/common/api/common/utils/migrationImportUtils/MigrationKnownConfigs"
 
 o.spec("ImapSyncSession", () => {
 	let eventListenerMock: MigrationSyncEventListener
@@ -24,7 +24,7 @@ o.spec("ImapSyncSession", () => {
 	let session: ImapSyncSession
 	let certificateProviderMock: CertificateProvider
 
-	const imapCredentials: MigrationCredentials = {
+	const imapCredentials: MigrationCredential = {
 		host: "localhost",
 		port: 993,
 		username: "user",
@@ -32,11 +32,11 @@ o.spec("ImapSyncSession", () => {
 		ignoreCertificateErrors: false,
 		isLegacy: false,
 		customCertificateData: null,
-		provider: MailboxMigrationProvider.Other,
+		provider: MigrationProvider.Other,
 		useSSL: true,
 	}
 	const imapSyncContext: MigrationSyncContext = {
-		migrationCredentials: imapCredentials,
+		migrationCredential: imapCredentials,
 		migrationMailboxStates: [],
 		isGmail: false,
 	}
@@ -126,7 +126,7 @@ o.spec("ImapSyncSession", () => {
 		}
 		when(imapFlowMock.listTree()).thenResolve(listTreeResponse)
 		const imapSyncContextWithStates: MigrationSyncContext = {
-			migrationCredentials: imapCredentials,
+			migrationCredential: imapCredentials,
 			migrationMailboxStates: [],
 			isGmail: false,
 		}
@@ -160,7 +160,7 @@ o.spec("ImapSyncSession", () => {
 		}
 		when(imapFlowMock.listTree()).thenResolve(listTreeResponse)
 		const imapSyncContextWithStates: MigrationSyncContext = {
-			migrationCredentials: imapCredentials,
+			migrationCredential: imapCredentials,
 			migrationMailboxStates: [],
 			isGmail: false,
 		}
@@ -196,7 +196,7 @@ o.spec("ImapSyncSession", () => {
 		}
 		when(imapFlowMock.listTree()).thenResolve(listTreeResponse)
 		const imapSyncContextWithStates: MigrationSyncContext = {
-			migrationCredentials: imapCredentials,
+			migrationCredential: imapCredentials,
 			migrationMailboxStates: [],
 			isGmail: false,
 		}
@@ -227,7 +227,7 @@ o.spec("ImapSyncSession", () => {
 		}
 		when(imapFlowMock.listTree()).thenResolve(listTreeResponse)
 		const imapSyncContextWithStates: MigrationSyncContext = {
-			migrationCredentials: imapCredentials,
+			migrationCredential: imapCredentials,
 			migrationMailboxStates: [],
 			isGmail: true,
 		}

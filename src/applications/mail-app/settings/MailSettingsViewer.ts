@@ -1,25 +1,19 @@
 import m, { Children } from "mithril"
-import { Const, EnvProvider, FeatureType, UNDO_SEND_TIMEOUT_SECONDS } from "../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton, FeatureType, TutanotaConstants } from "../../../platform-kit/app-env"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { OperationType } from "../../../platform-kit/meta"
 import { LazyLoaded, ofClass } from "../../../platform-kit/utils"
 import { MailAddressTable } from "../../common/settings/mailaddress/MailAddressTable.js"
 import { Dialog } from "../../../ui/base/Dialog"
-import { Icons } from "../../../ui/base/icons/Icons"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
 import stream from "mithril/stream"
 import Stream from "mithril/stream"
 import type { DropDownSelectorAttrs } from "../../../ui/base/DropDownSelector.js"
 import { DropDownSelector } from "../../../ui/base/DropDownSelector.js"
-import type { LegacyTextFieldAttrs } from "../../../ui/base/LegacyTextField.js"
 import { LegacyTextField } from "../../../ui/base/LegacyTextField.js"
 import { IndexingNotSupportedError } from "../../common/api/common/error/IndexingNotSupportedError"
-import { showEditOutOfOfficeNotificationDialog } from "./EditOutOfOfficeNotificationDialog"
-import { formatActivateState, loadOutOfOfficeNotification } from "../../common/misc/OutOfOfficeNotificationUtils"
-import { getSignatureType, show as showEditSignatureDialog } from "./EditSignatureDialog"
+import { OutOfOfficeSettingsTable } from "./OutOfOfficeSettingsTable"
 import { deviceConfig, ListAutoSelectBehavior, MailListDisplayMode } from "../../common/misc/DeviceConfig"
-import { IconButton, IconButtonAttrs } from "../../../ui/base/IconButton.js"
-import { ButtonSize } from "../../../ui/base/ButtonSize.js"
 import { getReportMovedMailsType } from "../../common/misc/MailboxPropertiesUtils.js"
 import { MailAddressTableModel } from "../../common/settings/mailaddress/MailAddressTableModel.js"
 import { getEnabledMailAddressesForGroupInfo } from "../../../platform-kit/network/GroupUtils.js"
@@ -33,7 +27,6 @@ import {
 	MailboxGroupRoot,
 	MailboxProperties,
 	MailboxPropertiesTypeRef,
-	OutOfOfficeNotification,
 	OutOfOfficeNotificationTypeRef,
 	TutanotaProperties,
 	TutanotaPropertiesTypeRef,
@@ -41,7 +34,7 @@ import {
 import { ReportMovedMailsType } from "../../../entities/tutanota/Utils"
 import { CustomerInfo } from "@tutao/entities/sys"
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
-import { windowFacade } from "../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../common/misc/WindowFacade"
 import { MailSearchModel } from "../search/model/MailSearchModel"
 import { MailIndexingAbortReason } from "../workerUtils/index/MailIndexer"
 
@@ -50,7 +43,6 @@ EnvProvider.assertMainOrNode()
 const MINIMUM_DISPLAYED_STORAGE_IN_BYTES = 10000
 
 export class MailSettingsViewer implements UpdatableSettingsViewer {
-	_signature: Stream<string>
 	_mailboxProperties: LazyLoaded<MailboxProperties>
 	_reportMovedMails: ReportMovedMailsType
 	_defaultSender: string
@@ -59,8 +51,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 	_noAutomaticContacts: boolean | null
 	_enableMailIndexing: boolean | null
 	_indexStateWatch: Stream<any> | null
-	_outOfOfficeNotification: LazyLoaded<OutOfOfficeNotification | null>
-	_outOfOfficeStatus: Stream<string> // stores the status label, based on whether the notification is/ or will really be activated (checking start time/ end time)
+	private readonly outOfOfficeTable = new OutOfOfficeSettingsTable()
 	private _storageFieldValue: Stream<string>
 	private customerInfo: CustomerInfo | null
 	private mailAddressTableModel: MailAddressTableModel | null = null
@@ -69,14 +60,12 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 
 	constructor() {
 		this._defaultSender = getDefaultSenderFromUser(mailLocator.logins.getUserController())
-		this._signature = stream(getSignatureType(mailLocator.logins.getUserController().props).name)
 		this._reportMovedMails = getReportMovedMailsType(null) // loaded later
 		this._defaultUnconfidential = mailLocator.logins.getUserController().props.defaultUnconfidential
 		this._sendPlaintext = mailLocator.logins.getUserController().props.sendPlaintextOnly
 		this._noAutomaticContacts = mailLocator.logins.getUserController().props.noAutomaticContacts
 		this._enableMailIndexing = mailLocator.mailModel.indexingSupported
 		this.mailAddressTableExpanded = false
-		this._outOfOfficeStatus = stream(lang.get("deactivated_label"))
 		this._indexStateWatch = null
 
 		this.mailSearchModel = new LazyLoaded(() => {
@@ -97,10 +86,6 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 		})
 
 		this._updateMailboxPropertiesSettings()
-
-		this._outOfOfficeNotification = new LazyLoaded(() => loadOutOfOfficeNotification(), null)
-
-		this._outOfOfficeNotification.getAsync().then(() => this._updateOutOfOfficeNotification())
 
 		this.customerInfo = null
 		this._storageFieldValue = stream("")
@@ -123,7 +108,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 		// Done to avoid displaying negative storage capacity to the user, storage counter will be modified in the future to fix the negative values bug
 		let sizeInBytesCorrected = sizeInBytes > MINIMUM_DISPLAYED_STORAGE_IN_BYTES ? sizeInBytes : MINIMUM_DISPLAYED_STORAGE_IN_BYTES
 		const usedStorage = formatStorageSize(sizeInBytesCorrected)
-		const totalStorage = formatStorageSize(Number(customerInfo.perUserStorageCapacity) * Const.MEMORY_GB_FACTOR)
+		const totalStorage = formatStorageSize(Number(customerInfo.perUserStorageCapacity) * TutanotaConstants.Const.MEMORY_GB_FACTOR)
 		this._storageFieldValue(
 			lang.get("amountUsedOf_label", {
 				"{amount}": usedStorage,
@@ -154,37 +139,6 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 			},
 			helpLabel: () => lang.get("defaultSenderMailAddressInfo_msg"),
 			dropdownWidth: 300,
-		}
-
-		const changeSignatureButtonAttrs: IconButtonAttrs = {
-			label: "userEmailSignature_label",
-			click: () => showEditSignatureDialog(mailLocator.logins.getUserController().props),
-			icon: Icons.PenFilled,
-			size: ButtonSize.Compact,
-		}
-		const signatureAttrs: LegacyTextFieldAttrs = {
-			label: "userEmailSignature_label",
-			value: this._signature(),
-			oninput: this._signature,
-			isReadOnly: true,
-			injectionsRight: () => [m(IconButton, changeSignatureButtonAttrs)],
-		}
-
-		const editOutOfOfficeNotificationButtonAttrs: IconButtonAttrs = {
-			label: "outOfOfficeNotification_title",
-			click: () => {
-				this._outOfOfficeNotification.getAsync().then((notification) => showEditOutOfOfficeNotificationDialog(notification))
-			},
-			icon: Icons.PenFilled,
-			size: ButtonSize.Compact,
-		}
-
-		const outOfOfficeAttrs: LegacyTextFieldAttrs = {
-			label: "outOfOfficeNotification_title",
-			value: this._outOfOfficeStatus(),
-			oninput: this._outOfOfficeStatus,
-			isReadOnly: true,
-			injectionsRight: () => [m(IconButton, editOutOfOfficeNotificationButtonAttrs)],
 		}
 
 		const defaultUnconfidentialAttrs: DropDownSelectorAttrs<boolean> = {
@@ -245,7 +199,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 				if (mailIndexEnabled) {
 					showProgressDialog("pleaseWait_msg", mailLocator.indexerFacade.enableMailIndexing()).catch(
 						ofClass(IndexingNotSupportedError, () => {
-							Dialog.message(EnvProvider.get().isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
+							Dialog.message(EnvProviderSingleton.envProvider.isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
 						}),
 					)
 				} else {
@@ -344,15 +298,14 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 					m(".h4.mt-32#general", lang.get("general_label")),
 					m("#conversationthread", m(DropDownSelector, conversationViewDropdownAttrs)),
 					m("#maillistgrouping", m(DropDownSelector, mailListDisplayMode)),
-					EnvProvider.get().isBrowser() ? m("#mailindexing", m(DropDownSelector, enableMailIndexingAttrs)) : null,
+					EnvProviderSingleton.envProvider.isBrowser() ? m("#mailindexing", m(DropDownSelector, enableMailIndexingAttrs)) : null,
 					m("#behavioraftermovingemail", m(DropDownSelector, behaviorAfterMoveEmailAction)),
 					m(".h4.mt-32#emailsending", lang.get("emailSending_label")),
 					m("#defaultsender", m(DropDownSelector, defaultSenderAttrs)),
-					m("#signature", m(LegacyTextField, signatureAttrs)),
 					mailLocator.logins.isEnabled(FeatureType.InternalCommunication) ? null : m(DropDownSelector, defaultUnconfidentialAttrs),
 					mailLocator.logins.isEnabled(FeatureType.InternalCommunication) ? null : m(DropDownSelector, sendPlaintextAttrs),
 					m("#spamreports", m(DropDownSelector, reportMovedMailsAttrs)),
-					m("#outofoffice", m(LegacyTextField, outOfOfficeAttrs)),
+					m("#outofoffice", m(this.outOfOfficeTable)),
 					m("#undoSend", m(DropDownSelector, this.makeUndoSendMailsDropdownAttrs())),
 					this.renderLocalDataSection(),
 					this.mailAddressTableModel
@@ -371,7 +324,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 	}
 
 	private renderLocalDataSection(): Children {
-		if (EnvProvider.get().isOfflineStorageAvailable()) {
+		if (EnvProviderSingleton.envProvider.isOfflineStorageAvailable()) {
 			return [m(".h4.mt-32#localdata", lang.get("localDataSection_label")), this.renderRebuildSearchIndex(), this.renderClearCacheButton()]
 		} else {
 			return null
@@ -448,7 +401,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 
 					// we need to reload the page, as purging storage will put the client in a broken state
 					await mailLocator.logins.logout(false)
-					await windowFacade.reload({})
+					await WindowFacadeSingleton.windowFacade.reload({})
 				}),
 			)
 		}
@@ -464,8 +417,6 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 		this._noAutomaticContacts = props.noAutomaticContacts
 
 		this._sendPlaintext = props.sendPlaintextOnly
-
-		this._signature(getSignatureType(props).name)
 	}
 
 	_updateMailboxPropertiesSettings() {
@@ -476,14 +427,6 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 		})
 	}
 
-	_updateOutOfOfficeNotification(): void {
-		const notification = this._outOfOfficeNotification.getLoaded()
-
-		this._outOfOfficeStatus(formatActivateState(notification))
-
-		m.redraw()
-	}
-
 	async onEntityUpdatesReceived(updates: ReadonlyArray<EntityUpdateData>): Promise<void> {
 		for (const update of updates) {
 			const { operation } = update
@@ -491,7 +434,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 				const props = await mailLocator.entityClient.load(TutanotaPropertiesTypeRef, mailLocator.logins.getUserController().props._id)
 				this._updateTutanotaPropertiesSettings(props)
 			} else if (isUpdateForTypeRef(OutOfOfficeNotificationTypeRef, update)) {
-				this._outOfOfficeNotification.reload().then(() => this._updateOutOfOfficeNotification())
+				await this.outOfOfficeTable.init()
 			} else if (isUpdateForTypeRef(MailboxPropertiesTypeRef, update)) {
 				this._mailboxProperties.reload().then(() => this._updateMailboxPropertiesSettings())
 			}
@@ -513,7 +456,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 			dropdownWidth: 350,
 			helpLabel: () =>
 				lang.getTranslation("undoSendMail_msg", {
-					"{time}": UNDO_SEND_TIMEOUT_SECONDS,
+					"{time}": TutanotaConstants.UNDO_SEND_TIMEOUT_SECONDS,
 				}).text,
 		}
 	}

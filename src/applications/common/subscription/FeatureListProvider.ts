@@ -5,6 +5,8 @@ import { PlanPrices } from "@tutao/entities/sys"
 import { PlanType } from "../../../entities/sys/Utils"
 import { PlanTypeToName } from "./utils/SubscriptionUtils"
 
+import { EnvProviderSingleton } from "@tutao/app-env"
+
 /**
  * tutanota-3 has a typeRef for plan prices, while the web site defines the type with only
  * some of the properties of the model type. using this method to maintain symmetry.

@@ -3,7 +3,7 @@ import { ViewSlider } from "../../../../ui/nav/ViewSlider.js"
 import { ColumnType, ViewColumn } from "../../../../ui/base/ViewColumn"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { Dialog } from "../../../../ui/base/Dialog"
-import { CancelledError, EnvProvider, FeatureType, MAX_LABELS_PER_FREE_USER, UpgradePromptType } from "../../../../platform-kit/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, FeatureType, TutanotaConstants, UpgradePromptType } from "../../../../platform-kit/app-env"
 import { AppHeaderAttrs, Header } from "../../../../ui/Header.js"
 import { assertNotNull, first, getFirstOrThrow, isEmpty, isNotEmpty, noOp, ofClass, Thunk } from "../../../../platform-kit/utils"
 import { MailListView } from "./MailListView"
@@ -78,7 +78,7 @@ import { Mail, MailSet } from "@tutao/entities/tutanota"
 import { MailSetKind, SystemFolderType } from "../../../../entities/tutanota/Utils"
 import { elementIdToId, getElementId, isSameId, isSameSingleId } from "../../../../platform-kit/meta"
 import { getMailFolderType, isFolder, isFolderReadOnly, isPermanentDeleteAllowedForFolder } from "../MailUtils"
-import { windowFacade } from "../../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../../calendar-app/gui/HeaderButtons"
 import { ExpanderPanel } from "../../../../ui/base/Expander"
 import { MailLabelsView } from "./MailLabelsView"
@@ -355,7 +355,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 				testId: "mail-area",
 			},
 		)
-		this.viewSlider = new ViewSlider([this.folderColumn, this.listColumn, this.mailColumn], windowFacade)
+		this.viewSlider = new ViewSlider([this.folderColumn, this.listColumn, this.mailColumn], WindowFacadeSingleton.windowFacade)
 		this.viewSlider.focusedColumn = this.listColumn
 
 		const shortcuts = this.getShortcuts()
@@ -642,7 +642,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 											.then(() => true)
 											.catch(
 												ofClass(IndexingNotSupportedError, () => {
-													Dialog.message(EnvProvider.get().isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
+													Dialog.message(EnvProviderSingleton.envProvider.isApp() ? "searchDisabledApp_msg" : "searchDisabled_msg")
 													return false
 												}),
 											),
@@ -1241,11 +1241,11 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 					},
 				)
 			}
-		} else if (args.action === "supportMail" && locator.logins.isGlobalAdminUserLoggedIn()) {
+		} else if (args.action === "supportMail") {
 			import("../../../common/support/SupportDialog.js").then(({ showSupportDialog }) => showSupportDialog(locator.logins))
 		}
 
-		if (EnvProvider.get().isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			let userGroupInfo = locator.logins.getUserController().userGroupInfo
 			locator.pushService.closePushNotification(
 				userGroupInfo.mailAddressAliases.map((alias) => alias.mailAddress).concat(userGroupInfo.mailAddress || []),
@@ -1282,15 +1282,23 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 
 	private async handleFileDrop(fileDrop: FileDropData) {
 		try {
-			const [mailbox, dataFiles, { appendEmailSignature }, { newMailEditorFromTemplate }] = await Promise.all([
-				this.mailViewModel.getMailboxDetails(),
-				readLocalFiles(fileDrop.files),
-				import("../signature/Signature"),
-				import("../editor/MailEditor"),
-			])
+			const [mailbox, dataFiles, { appendEmailSignature, loadCustomEmailSignatures, EmailSignatureContext }, { newMailEditorFromTemplate }] =
+				await Promise.all([
+					this.mailViewModel.getMailboxDetails(),
+					readLocalFiles(fileDrop.files),
+					import("../signature/Signature"),
+					import("../editor/MailEditor"),
+				])
 
 			if (mailbox != null) {
-				const dialog = await newMailEditorFromTemplate(mailbox, {}, "", appendEmailSignature("", locator.logins.getUserController().props), dataFiles)
+				const props = locator.logins.getUserController().props
+				const signature = appendEmailSignature(
+					"",
+					props,
+					await loadCustomEmailSignatures(locator.entityClient, locator.logins.getUserController()),
+					EmailSignatureContext.NewMail,
+				)
+				const dialog = await newMailEditorFromTemplate(mailbox, {}, "", signature, dataFiles)
 				dialog?.show()
 			}
 		} catch (e) {
@@ -1512,7 +1520,7 @@ export class MailView extends BaseTopLevelView implements TopLevelView<MailViewA
 			!label &&
 			// free users can only have 3 labels at once
 			locator.logins.getUserController().isFreeAccount() &&
-			assertNotNull(this.mailViewModel.mailModel.getLabelsByGroupId(mailGroupId)).size >= MAX_LABELS_PER_FREE_USER
+			assertNotNull(this.mailViewModel.mailModel.getLabelsByGroupId(mailGroupId)).size >= TutanotaConstants.MAX_LABELS_PER_FREE_USER
 		) {
 			await showNotAvailableForFreeDialog(UpgradePromptType.MORE_LABELS_NEEDED)
 		} else {

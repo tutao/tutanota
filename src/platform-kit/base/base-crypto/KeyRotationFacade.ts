@@ -4,20 +4,7 @@ import { RecipientsNotFoundError } from "../../network/error/RecipientsNotFoundE
 import { EntityClient } from "../../network/EntityClient.js"
 import { getUserGroupMemberships } from "../../network/GroupUtils.js"
 import { CryptoProtocolVersion, EnvProvider, GroupKeyRotationType, RolloutType, SessionType, TutanotaError } from "@tutao/app-env"
-import {
-	assertNotNull,
-	downcast,
-	getFirstOrThrow,
-	groupBy,
-	isEmpty,
-	isNotEmpty,
-	isNotNull,
-	KeyVersion,
-	lazyAsync,
-	Nullable,
-	promiseMap,
-	Versioned,
-} from "@tutao/utils"
+import { assertNotNull, downcast, getFirstOrThrow, groupBy, isEmpty, isNotEmpty, isNotNull, lazyAsync, Nullable, promiseMap } from "@tutao/utils"
 import {
 	Aes256Key,
 	AesKey,
@@ -30,10 +17,12 @@ import {
 	HkdfKeyDerivationDomains,
 	isVersionedPqPublicKey,
 	keyToUint8Array,
+	KeyVersion,
 	PQKeyPairs,
 	PQPublicKeys,
 	PublicKey,
 	PublicKeyIdentifierType,
+	Versioned,
 	uint8ArrayToKey,
 	VersionedAes256Key,
 	VersionedEncryptedKey,
@@ -120,6 +109,7 @@ import { asPublicKeyIdentifier } from "./Constants"
 import { GroupInvitationPostData } from "@tutao/entities/tutanota"
 import { InstanceKeyFacade } from "./InstanceKeyFacade"
 import { CacheManager } from "./persistence/CacheManager"
+import { isNull } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -136,7 +126,7 @@ export enum MultiAdminGroupKeyAdminActionPath {
 export type PendingKeyRotation = {
 	//If we rotate the admin group we always want to rotate the user group for the admin user.
 	// Therefore, we do not need to save two different key rotations for this case.
-	adminOrUserGroupKeyRotation: KeyRotation | null
+	adminOrUserGroupKeyRotation: Nullable<KeyRotation>
 	teamOrCustomerGroupKeyRotations: Array<KeyRotation>
 	userAreaGroupsKeyRotations: Array<KeyRotation>
 }
@@ -148,20 +138,20 @@ type PreparedUserAreaGroupKeyRotation = {
 
 type GeneratedGroupKeys = {
 	symGroupKey: VersionedAes256Key
-	encryptedKeyPair: EncryptedPqKeyPairs | null
+	encryptedKeyPair: Nullable<EncryptedPqKeyPairs>
 }
 
 type EncryptedGroupKeys = {
 	newGroupKeyEncCurrentGroupKey: VersionedEncryptedKey
-	keyPair: EncryptedPqKeyPairs | null
-	adminGroupKeyEncNewGroupKey: VersionedEncryptedKey | null
+	keyPair: Nullable<EncryptedPqKeyPairs>
+	adminGroupKeyEncNewGroupKey: Nullable<VersionedEncryptedKey>
 }
 
 type EncryptedUserGroupKeys = {
 	newUserGroupKeyEncCurrentGroupKey: VersionedEncryptedKey
 	passphraseKeyEncNewUserGroupKey: VersionedEncryptedKey
 	keyPair: KeyPair
-	recoverCodeData: RecoverCodeData | null
+	recoverCodeData: Nullable<RecoverCodeData>
 	newAdminGroupKeyEncNewUserGroupKey: VersionedEncryptedKey
 	distributionKeyEncNewUserGroupKey: Uint8Array<ArrayBuffer>
 	authVerifier: Uint8Array<ArrayBuffer>
@@ -257,9 +247,9 @@ export class KeyRotationFacade {
 	 * Processes the internal list of @PendingKeyRotation. Key rotations and (if existent) password keys are deleted after processing.
 	 * @VisibleForTesting
 	 */
-	async processPendingKeyRotation(pendingKeyRotations: PendingKeyRotation, user: User, pwKey: Aes256Key | null): Promise<void> {
+	async processPendingKeyRotation(pendingKeyRotations: PendingKeyRotation, user: User, pwKey: Nullable<Aes256Key>): Promise<void> {
 		// first admin, then user and then user area
-		const adminOrUserGroupKeyRotationWasExecuted = pendingKeyRotations.adminOrUserGroupKeyRotation != null
+		const adminOrUserGroupKeyRotationWasExecuted = isNotNull(pendingKeyRotations.adminOrUserGroupKeyRotation)
 		if (isNotNull(pendingKeyRotations.adminOrUserGroupKeyRotation) && isNotNull(pwKey)) {
 			const groupKeyRotationType = assertEnumValue(GroupKeyRotationType, pendingKeyRotations.adminOrUserGroupKeyRotation.groupKeyRotationType)
 			switch (groupKeyRotationType) {
@@ -282,7 +272,7 @@ export class KeyRotationFacade {
 		let customerGroupKeyRotationWasExecuted = false
 		if (!isEmpty(pendingKeyRotations.teamOrCustomerGroupKeyRotations)) {
 			const groupKeyRotationData = await this.rotateCustomerOrTeamGroupKeys(user, pendingKeyRotations)
-			if (groupKeyRotationData != null) {
+			if (isNotNull(groupKeyRotationData)) {
 				serviceData.groupKeyUpdates = groupKeyRotationData
 				customerGroupKeyRotationWasExecuted = pendingKeyRotations.teamOrCustomerGroupKeyRotations.some(
 					(r) => r.groupKeyRotationType === GroupKeyRotationType.Customer,
@@ -296,7 +286,7 @@ export class KeyRotationFacade {
 		if (!isEmpty(pendingKeyRotations.userAreaGroupsKeyRotations)) {
 			const { groupKeyRotationData, preparedReInvites } = await this.rotateUserAreaGroupKeys(user, pendingKeyRotations)
 			invitationData = preparedReInvites
-			if (groupKeyRotationData != null) {
+			if (isNotNull(groupKeyRotationData)) {
 				const internalMailGroupId = this.userFacade.getGroupId(GroupType.Mail)
 				internalMailGroupWasRotated = pendingKeyRotations.userAreaGroupsKeyRotations.some((keyRotation) =>
 					isSameSingleId(keyRotation._id[1], internalMailGroupId),
@@ -380,7 +370,7 @@ export class KeyRotationFacade {
 		//group key rotation is skipped if
 		// * user is not an admin user
 		const adminGroupMembership = user.memberships.find((m) => m.groupType === GroupType.Admin)
-		if (adminGroupMembership == null) {
+		if (isNull(adminGroupMembership)) {
 			console.log("Only admin user can rotate the group")
 			return null
 		}
@@ -664,9 +654,9 @@ export class KeyRotationFacade {
 		}
 	}
 
-	private async reencryptRecoverCodeIfExists(user: User, passphraseKey: AesKey, newUserGroupKeys: GeneratedGroupKeys): Promise<RecoverCodeData | null> {
-		let recoverCodeData: RecoverCodeData | null = null
-		if (user.auth?.recoverCode != null) {
+	private async reencryptRecoverCodeIfExists(user: User, passphraseKey: AesKey, newUserGroupKeys: GeneratedGroupKeys): Promise<Nullable<RecoverCodeData>> {
+		let recoverCodeData: Nullable<RecoverCodeData> = null
+		if (isNotNull(user.auth?.recoverCode)) {
 			const recoverCodeFacade = await this.recoverCodeFacade()
 			const recoverCode = await recoverCodeFacade.getRawRecoverCode(passphraseKey)
 			const recoverData = recoverCodeFacade.encryptRecoveryCode(recoverCode, newUserGroupKeys.symGroupKey)
@@ -776,7 +766,7 @@ export class KeyRotationFacade {
 					notFoundRecipients,
 					keyVerificationMismatchRecipients,
 				)
-				if (recipientKeyData != null && recipientKeyData.pubEncRecipientKeyData != null) {
+				if (isNotNull(recipientKeyData) && isNotNull(recipientKeyData.pubEncRecipientKeyData)) {
 					const groupKeyUpdateData = createGroupKeyUpdateData({
 						sessionKeyEncGroupKey: this.cryptoWrapper.encryptBytes(sessionKey, keyToUint8Array(newGroupKey.object)),
 						sessionKeyEncGroupKeyVersion: String(newGroupKey.version),
@@ -852,7 +842,7 @@ export class KeyRotationFacade {
 		const identityKeyPair = group.identityKeyPair
 
 		const newGroupKeyVersion = cryptoUtils.checkKeyVersionConstraints(cryptoUtils.parseKeyVersion(group.groupKeyVersion) + 1)
-		if (identityKeyPair != null && maybeKeyPair != null) {
+		if (isNotNull(identityKeyPair) && isNotNull(maybeKeyPair)) {
 			const { encryptedKeyPair, plaintextKeyPair } = maybeKeyPair
 			encryptedKeyPair.signature = await this.publicKeySignatureFacade.signPublicKey(
 				{ object: plaintextKeyPair, version: newGroupKeyVersion },
@@ -864,14 +854,14 @@ export class KeyRotationFacade {
 				object: symGroupKeyBytes,
 				version: newGroupKeyVersion,
 			},
-			encryptedKeyPair: maybeKeyPair != null ? maybeKeyPair.encryptedKeyPair : null,
+			encryptedKeyPair: isNotNull(maybeKeyPair) ? maybeKeyPair.encryptedKeyPair : null,
 		}
 	}
 
 	/**
 	 * Not all groups have key pairs, but if they do we need to rotate them as well.
 	 */
-	private async createNewKeyPairValue(groupToRotate: Group, newSymmetricGroupKey: Aes256Key): Promise<EncryptedAndPlaintextPqKeyPairs | null> {
+	private async createNewKeyPairValue(groupToRotate: Group, newSymmetricGroupKey: Aes256Key): Promise<Nullable<EncryptedAndPlaintextPqKeyPairs>> {
 		if (isNotNull(groupToRotate.currentKeys)) {
 			return this.generateAndEncryptPqKeyPairs(newSymmetricGroupKey)
 		} else {
@@ -957,12 +947,12 @@ export class KeyRotationFacade {
 		)
 		const recoverCodeData = await this.reencryptRecoverCodeIfExists(user, pwKey, newUserGroupKeys)
 
-		let pubAdminGroupEncUserGroupKey: null | PubEncKeyData = null
-		let adminGroupEncUserGroupKey: null | Uint8Array<ArrayBuffer> = null
-		let userGroupEncAdminGroupKey: null | Uint8Array<ArrayBuffer> = null
+		let pubAdminGroupEncUserGroupKey: Nullable<PubEncKeyData> = null
+		let adminGroupEncUserGroupKey: Nullable<Uint8Array<ArrayBuffer>> = null
+		let userGroupEncAdminGroupKey: Nullable<Uint8Array<ArrayBuffer>> = null
 		let adminGroupKeyVersion: NumberString
 		//optionally decrypt new admin group key
-		if (userGroupKeyRotation.distEncAdminGroupSymKey != null) {
+		if (isNotNull(userGroupKeyRotation.distEncAdminGroupSymKey)) {
 			const encryptedKeysForAdmin = await this.handleUserGroupKeyRotationAsAdmin(
 				userGroupKeyRotation,
 				adminGroupId,
@@ -1019,7 +1009,7 @@ export class KeyRotationFacade {
 		adminGroupId: Id,
 		newUserGroupKeys: GeneratedGroupKeys,
 	): Promise<EncryptedKeysForUser> {
-		if (userGroupKeyRotation.adminPubKeyMac == null) {
+		if (isNull(userGroupKeyRotation.adminPubKeyMac)) {
 			throw new Error("The hash encrypted by admin is not present in the user group key rotation !")
 		}
 
@@ -1079,7 +1069,7 @@ export class KeyRotationFacade {
 	): Promise<EncryptedKeysForAdmin> {
 		const distEncAdminGroupSymKey = assertNotNull(userGroupKeyRotation.distEncAdminGroupSymKey, "missing new admin group key")
 		const pubAdminEncGKeyAuthHash = brandKeyMac(assertNotNull(distEncAdminGroupSymKey.symKeyMac, "missing new admin group key encrypted hash"))
-		if (userGroupKeyRotation.adminDistKeyPair == null || !isEncryptedPqKeyPairs(userGroupKeyRotation.adminDistKeyPair)) {
+		if (isNull(userGroupKeyRotation.adminDistKeyPair) || !isEncryptedPqKeyPairs(userGroupKeyRotation.adminDistKeyPair)) {
 			throw new Error("missing some required parameters for a user group key rotation as admin")
 		}
 		//derive adminDistKeyPairDistributionKey
@@ -1177,7 +1167,7 @@ export class KeyRotationFacade {
 			recipientIdentifierType: PublicKeyIdentifierType.GROUP_ID,
 			pubEncSymKey: pubEncSymKey.pubEncSymKeyBytes,
 			protocolVersion: pubEncSymKey.cryptoProtocolVersion,
-			senderKeyVersion: pubEncSymKey.senderKeyVersion != null ? pubEncSymKey.senderKeyVersion.toString() : null,
+			senderKeyVersion: isNotNull(pubEncSymKey.senderKeyVersion) ? pubEncSymKey.senderKeyVersion.toString() : null,
 			recipientKeyVersion: pubEncSymKey.recipientKeyVersion.toString(),
 			senderIdentifier: userGroupId,
 			senderIdentifierType: PublicKeyIdentifierType.GROUP_ID,
@@ -1248,7 +1238,6 @@ export class KeyRotationFacade {
 				throw new TutanotaError(
 					"MultiAdminGroupKeyAdminActionPathImpossibleStateMetError",
 					"Impossible state met while performing multi admin key rotation",
-					null,
 				)
 		}
 	}
@@ -1420,8 +1409,8 @@ function hasNonQuantumSafeKeys(...keys: AesKey[]): boolean {
 	return keys.some((key) => !isQuantumSafe(key))
 }
 
-function makeKeyPair(keyPair: EncryptedPqKeyPairs | null): KeyPair | null {
-	if (keyPair == null) {
+function makeKeyPair(keyPair: Nullable<EncryptedPqKeyPairs>): Nullable<KeyPair> {
+	if (isNull(keyPair)) {
 		return null
 	} else {
 		const signature = keyPair.signature
@@ -1444,6 +1433,7 @@ function makeKeyPair(keyPair: EncryptedPqKeyPairs | null): KeyPair | null {
  */
 export class KeyRotationRolloutAction implements RolloutAction {
 	constructor(
+		private readonly envProvider: EnvProvider,
 		private readonly keyRotationFacade: KeyRotationFacade,
 		private readonly userFacade: UserFacade,
 		private readonly rolloutType: RolloutType,
@@ -1454,7 +1444,7 @@ export class KeyRotationRolloutAction implements RolloutAction {
 
 	public async execute(): Promise<void> {
 		// If we have not migrated to argon2 we postpone key rotation.
-		if (!EnvProvider.get().isAdminClient() && this.sessionType !== SessionType.Temporary && this.modernKdfType) {
+		if (!this.envProvider.isAdminClient() && this.sessionType !== SessionType.Temporary && this.modernKdfType) {
 			const user = this.userFacade.getUser()
 			if (isNotNull(user) && user.accountType !== AccountType.EXTERNAL) {
 				let requiredPasswordKey: Nullable<Aes256Key> = null

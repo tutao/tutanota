@@ -23,6 +23,7 @@ import {
 	splitInChunks,
 	symmetricDifference,
 } from "../../../src/platform-kit/utils"
+import { comparePointer } from "../../../src/lang-api/common"
 
 type ObjectWithId = {
 	v: number
@@ -622,31 +623,34 @@ o.spec("array utils", function () {
 			a: 20,
 		}
 		o(
-			deduplicate([
-				null,
-				1,
-				null,
-				2,
-				3,
-				0,
-				0,
-				"word",
-				"word",
-				"anotherword",
-				undefined,
-				undefined,
-				{
-					a: 10,
-				},
-				{
-					a: 10,
-				},
-				object,
-				object,
-				{
-					a: 20,
-				},
-			]),
+			deduplicate(
+				[
+					null,
+					1,
+					null,
+					2,
+					3,
+					0,
+					0,
+					"word",
+					"word",
+					"anotherword",
+					undefined,
+					undefined,
+					{
+						a: 10,
+					},
+					{
+						a: 10,
+					},
+					object,
+					object,
+					{
+						a: 20,
+					},
+				],
+				comparePointer,
+			),
 		).deepEquals([
 			null,
 			1,

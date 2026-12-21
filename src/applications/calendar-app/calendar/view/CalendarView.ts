@@ -16,15 +16,15 @@ import {
 	ofClass,
 	stringToBase64,
 } from "../../../../platform-kit/utils"
-import { elementIdPart, elementIdToId } from "../../../../platform-kit/meta"
+import { elementIdPart, elementIdToId, isSameId } from "../../../../platform-kit/meta"
 import { Group, GroupInfo, User } from "@tutao/entities/sys"
 import { GroupType, hasCapabilityOnGroup, NewPaidPlans } from "../../../../entities/sys/Utils"
 import {
-	DEFAULT_CALENDAR_COLOR,
-	EnvProvider,
+	EnvProviderSingleton,
 	ProgrammingError,
 	ShareCapability,
 	TimeFormat,
+	TutanotaConstants,
 	UpgradePromptType,
 	WeekStart,
 } from "../../../../platform-kit/app-env"
@@ -110,8 +110,7 @@ import {
 	GroupSettings,
 } from "@tutao/entities/tutanota"
 import { PartialRecipient } from "../../../../entities/tutanota/Utils"
-import { windowFacade } from "../../../common/misc/WindowFacade"
-import { ClientDetector } from "../../../../platform-kit/app-env/boot/ClientDetector"
+import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
 import { renderHeaderButtons } from "../../gui/HeaderButtons"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
 
@@ -123,6 +122,7 @@ import { ImportInteractionHandler } from "../../../common/calendar/gui/ImportInt
 import { EventSeriesResolver } from "../../../common/calendar/import/EventSeriesResolver"
 import { reverse } from "../../../common/misc/EnumUtils"
 import { CalendarQuickSearchBar } from "./CalendarQuickSearchBar"
+import { ClientDetectorSingleton } from "../../../../platform-kit/app-env/boot/ClientDetector"
 
 export type GroupColors = Map<Id, string>
 
@@ -162,7 +162,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 					m(FolderColumnView, {
 						drawer: attrs.drawerAttrs,
 						button:
-							!EnvProvider.get().isApp() && Styles.get().isDesktopLayout()
+							!EnvProviderSingleton.envProvider.isApp() && Styles.get().isDesktopLayout()
 								? {
 										label: "newEvent_action",
 										click: () => this.createNewEventDialog(),
@@ -194,7 +194,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 										label: "addCalendar_action",
 										colors: ButtonColor.Nav,
 										click:
-											(EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) &&
+											(EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) &&
 											findFirstPrivateCalendar(attrs.calendarViewModel.calendarInfos)
 												? createDropdown({
 														lazyButtons: () => [
@@ -408,7 +408,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 									onEventClicked: (event, domEvent) => {
 										if (Styles.get().isDesktopLayout()) {
 											this.viewModel.updatePreviewedEvent(event)
-										} else if (EnvProvider.get().isApp()) {
+										} else if (EnvProviderSingleton.envProvider.isApp()) {
 											this.viewModel.updatePreviewedEvent(event).then(() => {
 												const eventId = base64ToBase64Url(stringToBase64(event._id.join("/")))
 												this.setUrl(this.currentViewType, this.viewModel.selectedDate(), false, false, eventId)
@@ -472,7 +472,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 		const columns = [this.sidebarColumn, this.contentColumn]
 
 		// Adds eventDetails column to show events at agenda view as full page instead of a popover
-		if (EnvProvider.get().isApp()) {
+		if (EnvProviderSingleton.envProvider.isApp()) {
 			this.eventDetails = new ViewColumn(
 				{
 					view: () => this.renderEventDetailsColumn(attrs),
@@ -492,7 +492,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 			columns.push(this.eventDetails)
 		}
 
-		this.viewSlider = new ViewSlider(columns, windowFacade)
+		this.viewSlider = new ViewSlider(columns, WindowFacadeSingleton.windowFacade)
 
 		const shortcuts = this.setupShortcuts()
 
@@ -544,7 +544,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 			return null
 		}
 
-		if (!EnvProvider.get().isApp()) {
+		if (!EnvProviderSingleton.envProvider.isApp()) {
 			this.viewSlider.focus(this.viewSlider.getMainColumn())
 			return null
 		}
@@ -650,7 +650,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 	}
 
 	private renderFab(): Children {
-		if (ClientDetector.get().isCalendarApp()) {
+		if (ClientDetectorSingleton.clientDetector.isCalendarApp()) {
 			return m(FloatingActionButton, {
 				icon: Icons.Plus,
 				title: "newEvent_action",
@@ -952,7 +952,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 				calendarInfo = {
 					id: calendarGroupId,
 					name: "",
-					color: DEFAULT_CALENDAR_COLOR,
+					color: TutanotaConstants.DEFAULT_CALENDAR_COLOR,
 					type: CalendarType.External,
 				}
 			}
@@ -1042,8 +1042,8 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 	private handleDelete(calendarInfo: CalendarInfo) {
 		const calendarName = getSharedGroupName(calendarInfo.groupInfo, locator.logins.getUserController().userSettingsGroupRoot, false)
 		loadGroupMembers(calendarInfo.group, locator.entityClient).then((members) => {
-			const ownerMail = locator.logins.getUserController().userGroupInfo.mailAddress
-			const otherMembers = members.filter((member) => member.info.mailAddress !== ownerMail)
+			const ownerUserGroupInfo = locator.logins.getUserController().userGroupInfo
+			const otherMembers = members.filter((member) => isSameId(member.userGroupInfo, ownerUserGroupInfo._id))
 			Dialog.confirm(
 				lang.makeTranslation(
 					"confirm_msg",
@@ -1133,7 +1133,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 
 	view({ attrs }: Vnode<CalendarViewAttrs>): Children {
 		return m(
-			".main-view" + (EnvProvider.get().isAndroidApp() && Styles.get().isAppNotUsingBottomNav() ? ".mb-safe-inset" : ""),
+			".main-view" + (EnvProviderSingleton.envProvider.isAndroidApp() && Styles.get().isAppNotUsingBottomNav() ? ".mb-safe-inset" : ""),
 			m(this.viewSlider, {
 				header: m(Header, {
 					firstColWidth: this.sidebarColumn.width,
@@ -1176,14 +1176,14 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 					m.redraw()
 				}
 
-				if (eventIdParam && (!EnvProvider.get().isApp() || this.eventDetails)) {
+				if (eventIdParam && (!EnvProviderSingleton.envProvider.isApp() || this.eventDetails)) {
 					try {
 						const decodedEventId = decodeBase64("utf-8", base64UrlToBase64(eventIdParam)).split("/")
 						locator.logins.waitForPartialLogin().then(() => {
 							this.viewModel.setPreviewedEventId([decodedEventId[0], decodedEventId[1]]).then(() => {
-								if (EnvProvider.get().isApp() && this.viewSlider.focusedColumn !== this.eventDetails && this.eventDetails) {
+								if (EnvProviderSingleton.envProvider.isApp() && this.viewSlider.focusedColumn !== this.eventDetails && this.eventDetails) {
 									this.viewSlider.focus(this.eventDetails)
-								} else if (!EnvProvider.get().isApp() && !Styles.get().isDesktopLayout()) {
+								} else if (!EnvProviderSingleton.envProvider.isApp() && !Styles.get().isDesktopLayout()) {
 									const eventElement = document.getElementById(eventIdParam)
 									if (eventElement && this.viewModel.previewedEventTuple()?.event) {
 										this.showCalendarEventPopup(
@@ -1234,7 +1234,7 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 	}
 
 	private buildRouteState(view: string, resetState: boolean, dateString: string) {
-		const shouldBuild = EnvProvider.get().isApp() && !resetState && view === CalendarViewType.AGENDA
+		const shouldBuild = EnvProviderSingleton.envProvider.isApp() && !resetState && view === CalendarViewType.AGENDA
 		if (!shouldBuild) return undefined
 
 		const returnDate = history.state?.dateString ?? dateString
@@ -1452,11 +1452,11 @@ export class CalendarView extends BaseTopLevelView implements TopLevelView<Calen
 	}
 
 	private canExport(group: Group, user: User): boolean {
-		return !EnvProvider.get().isApp() && group.type === GroupType.Calendar && hasCapabilityOnGroup(user, group, ShareCapability.Read)
+		return !EnvProviderSingleton.envProvider.isApp() && group.type === GroupType.Calendar && hasCapabilityOnGroup(user, group, ShareCapability.Read)
 	}
 
 	private canSync(isExternal: boolean): boolean {
-		return (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) && isExternal
+		return (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) && isExternal
 	}
 
 	private handleShare(userController: UserController, groupInfo: GroupInfo, shared: boolean) {

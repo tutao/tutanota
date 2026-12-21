@@ -50,7 +50,7 @@ import { AppearanceSettingsViewer } from "../../common/settings/AppearanceSettin
 import { createMoreActionButtonAttrs, getConfirmation } from "../../../ui/base/GuiUtils"
 import { Icons } from "../../../ui/base/icons/Icons.js"
 import { IconButton } from "../../../ui/base/IconButton"
-import { CancelledError, EnvProvider, FeatureType, PaymentSetup } from "@tutao/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, FeatureType, PaymentSetup } from "@tutao/app-env"
 import { BaseTopLevelView } from "../../../ui/BaseTopLevelView"
 import { TopLevelView } from "../../../ui/base/TopLevelView"
 import { ViewSlider } from "../../../ui/nav/ViewSlider"
@@ -65,7 +65,7 @@ import { MobileHeader } from "../../../ui/MobileHeader"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { getNullableSharedGroupName, getSharedGroupName } from "../../common/sharing/GroupUtils"
 import { Styles } from "../../../ui/styles"
-import { windowFacade } from "../../common/misc/WindowFacade"
+import { WindowFacadeSingleton } from "../../common/misc/WindowFacade"
 import { Header } from "../../../ui/Header"
 import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { NavButtonAttrs, NavButtonColor } from "../../../ui/base/NavButton"
@@ -81,6 +81,8 @@ import { ButtonType } from "../../../ui/base/Button"
 import { renderHeaderButtons } from "../../calendar-app/gui/HeaderButtons"
 import MigrationSettingsViewer from "./migration/MigrationSettingsViewer.js"
 import { InboxRuleSettingsViewer } from "./InboxRuleSettingsViewer"
+import { SpamFilteringSettingsViewer } from "./SpamFilteringSettingsViewer"
+import { SignatureSettingsViewer } from "./SignatureSettingsViewer"
 
 EnvProvider.assertMainOrNode()
 
@@ -115,7 +117,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		super()
 		this.logins = vnode.attrs.logins
 		this._userFolders = [
-			loginSettings(locator.credentialsProvider, EnvProvider.get().isApp() ? locator.systemFacade : null),
+			loginSettings(locator.credentialsProvider, EnvProviderSingleton.envProvider.isApp() ? locator.systemFacade : null),
 			new SettingsFolder(
 				() => "email_label",
 				() => Icons.MailFilled,
@@ -128,6 +130,20 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 				() => Icons.FunnelFilled,
 				"inboxrules",
 				() => new InboxRuleSettingsViewer(mailLocator.mailboxModel, mailLocator.entityClient, mailLocator.inboxRuleModel, mailLocator.inboxRuleHandler),
+				undefined,
+			),
+			new SettingsFolder(
+				() => "spamFiltering_label",
+				() => Icons.BugFilled,
+				"spamfiltering",
+				() => new SpamFilteringSettingsViewer(mailLocator.mailboxModel, mailLocator.entityClient),
+				undefined,
+			),
+			new SettingsFolder(
+				() => "signaturesSettings_label",
+				() => Icons.SignatureFilled,
+				"signatures",
+				() => new SignatureSettingsViewer(mailLocator.entityClient, mailLocator.logins),
 				undefined,
 			),
 			new SettingsFolder(
@@ -174,7 +190,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 			),
 		]
 
-		if (EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isDesktop()) {
 			this._userFolders.push(
 				new SettingsFolder(
 					() => "desktop_label",
@@ -199,7 +215,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 					() => Icons.CloudUploadFilled,
 					"mailImport",
 					() => {
-						if (EnvProvider.get().isDesktop()) {
+						if (EnvProviderSingleton.envProvider.isDesktop()) {
 							return new DesktopMailImportSettingsViewer(() => mailLocator.getMailImporter())
 						} else {
 							return new WebMailImportSettingsViewer(true)
@@ -218,7 +234,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 						() => Icons.DownloadFilled,
 						"migration",
 						() => {
-							if (EnvProvider.get().isDesktop()) {
+							if (EnvProviderSingleton.envProvider.isDesktop()) {
 								return new MigrationSettingsViewer(() => mailLocator.getMailboxMigrationController())
 							} else {
 								return new WebMailImportSettingsViewer(false)
@@ -414,7 +430,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		)
 		this.viewSlider = this.standardViewSlider = new ViewSlider(
 			[this._settingsFoldersColumn, this._settingsColumn, this._settingsDetailsColumn],
-			windowFacade,
+			WindowFacadeSingleton.windowFacade,
 		)
 
 		this._customDomains = new LazyLoaded(async () => {
@@ -447,7 +463,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 						new UserListView(
 							(viewer) => this.replaceDetailsViewer(viewer),
 							() => this.focusSettingsDetailsColumn(),
-							() => !EnvProvider.get().isApp() && this._customDomains.isLoaded() && this._customDomains.getLoaded().length > 0,
+							() => !EnvProviderSingleton.envProvider.isApp() && this._customDomains.isLoaded() && this._customDomains.getLoaded().length > 0,
 							() => showUserImportDialog(this._customDomains.getLoaded()),
 							() => this.doExportUsers(),
 						),
@@ -513,7 +529,9 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 						() => Icons.TrophyFilled,
 						"subscription",
 						() =>
-							new SubscriptionSettingsViewer(EnvProvider.get().getPaymentSetup() !== PaymentSetup.Default ? locator.mobilePaymentsFacade : null),
+							new SubscriptionSettingsViewer(
+								EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default ? locator.mobilePaymentsFacade : null,
+							),
 						undefined,
 					),
 				)
@@ -598,7 +616,7 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 		const isUpgrading = this._currentViewer instanceof SubscriptionSettingsViewer && this._currentViewer.isUpgradeVisible
 		if (isUpgrading && this.viewSlider === this.standardViewSlider) {
 			// Give the shared plan selector room to position personal and business plans within the same page.
-			this.viewSlider = new ViewSlider([this._settingsFoldersColumn, this._settingsColumn], windowFacade)
+			this.viewSlider = new ViewSlider([this._settingsFoldersColumn, this._settingsColumn], WindowFacadeSingleton.windowFacade)
 		} else if (!isUpgrading) {
 			this.viewSlider = this.standardViewSlider
 		}
@@ -870,9 +888,9 @@ export class SettingsView extends BaseTopLevelView implements TopLevelView<Setti
 			}
 		}
 
-		await this._currentViewer?.onEntityUpdatesReceived(updates)
+		await this._currentViewer?.onEntityUpdatesReceived(updates, eventOwnerGroupId)
 
-		await this.detailsViewer?.onEntityUpdatesReceived(updates)
+		await this.detailsViewer?.onEntityUpdatesReceived(updates, eventOwnerGroupId)
 	}
 
 	private async reloadTemplateData(): Promise<SettingsFolder<TemplateGroupInstance>[]> {

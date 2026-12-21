@@ -19,7 +19,7 @@ export class WorkerSqlCipher implements SqlCipherFacade {
 	constructor(dbPath: string, integrityCheck: boolean) {
 		// All entry points are bundled into the same directory
 		const require = createRequire(import.meta.url)
-		const worker = new Worker(require.resolve("./sqlworker.js"), {
+		const worker = new Worker(require.resolve("./sqlworker-bootstrap.js"), {
 			workerData: { dbPath, integrityCheck },
 		}).on("error", (error) => {
 			// this is where uncaught errors in the worker end up.

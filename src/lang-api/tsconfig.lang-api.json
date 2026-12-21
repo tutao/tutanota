@@ -1,0 +1,11 @@
+{
+	"extends": "../../tsconfig_common.json",
+	"include": ["./common/", "../types/"],
+	"compilerOptions": {
+		"rootDir": "./common/",
+		"outDir": "../../build/lang-api/common",
+		"tsBuildInfoFile": "../../build/lang-api/common/tsbuildinfo",
+		"composite": true
+	},
+	"references": []
+}

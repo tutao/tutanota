@@ -1,12 +1,12 @@
 import { EnvProvider, ShareCapability } from "@tutao/app-env"
 import { elementIdPart, EntityIdEncoding, getEtId, idToElementId, listIdPart, sortCompareById } from "@tutao/meta"
-import { assertNotNull, cleanMailAddress, first, getFirstOrThrow, isNotNull, LazyLoaded, ofClass, promiseMap } from "@tutao/utils"
+import { assertNotNull, first, getFirstOrThrow, isNotNull, LazyLoaded, ofClass, promiseMap } from "@tutao/utils"
 import Stream from "mithril/stream"
 import stream from "mithril/stream"
 import { EntityClient, loadMultipleFromLists } from "../../../platform-kit/network/EntityClient.js"
 import { LoginController } from "../api/main/LoginController.js"
 import { EventController } from "../api/main/EventController.js"
-import { DbError } from "../api/common/error/DbError.js"
+import { DbError, GenericDbError } from "../api/common/error/DbError.js"
 import { LoginIncompleteError, NotAuthorizedError, NotFoundError } from "@tutao/rest-client/error"
 
 import { ContactSearchFacade } from "../../mail-app/workerUtils/index/ContactSearchFacade"
@@ -22,6 +22,7 @@ import {
 import { EntityUpdateData, EntityUpdatesListener, isUpdateForTypeRef, ListenerPriority } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { Group, GroupInfo, GroupInfoTypeRef, GroupMembership, GroupTypeRef } from "@tutao/entities/sys"
 import { hasCapabilityOnGroup, isSharedGroupOwner } from "../../../entities/sys/Utils"
+import { cleanMailAddress } from "../../../ui/utils/FormatUtils"
 
 EnvProvider.assertMainOrNode()
 
@@ -136,7 +137,7 @@ export class ContactModel {
 	 */
 	async searchForContacts(query: string, field: "mailAddresses" | null, minSuggestionCount: number): Promise<Contact[]> {
 		if (!this.contactSearchFacade) {
-			throw new DbError("Cannot search for contacts through db")
+			throw new GenericDbError("Cannot search for contacts through db")
 		}
 		if (!this.loginController.isFullyLoggedIn()) {
 			throw new LoginIncompleteError("cannot search for contacts as online login is not completed")

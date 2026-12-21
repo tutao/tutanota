@@ -1,10 +1,19 @@
 import m from "mithril"
 import { LoginController } from "../api/main/LoginController"
 import { assertNotNull, DateProvider, isEmpty, LazyLoaded, neverNull, newPromise, noOp, ofClass } from "@tutao/utils"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { checkApprovalStatus } from "../misc/LoginUtils.js"
 import { locator } from "../api/main/CommonLocator"
-import { Const, CredentialEncryptionMode, EnvProvider, FeatureType, LOGIN_TITLE, SecondFactorType, SessionType, UpgradePromptType } from "@tutao/app-env"
+import {
+	CredentialEncryptionMode,
+	EnvProviderSingleton,
+	FeatureType,
+	LOGIN_TITLE,
+	SecondFactorType,
+	SessionType,
+	TutanotaConstants,
+	UpgradePromptType,
+} from "@tutao/app-env"
 import { showMoreStorageNeededOrderDialog } from "../misc/SubscriptionDialogs.js"
 import { notifications } from "../../../ui/Notifications"
 import { LockedError, NotAuthorizedError } from "@tutao/rest-client/error"
@@ -57,7 +66,7 @@ export class PostLoginActions implements PostLoginAction {
 
 	async onPartialLoginSuccess(loggedInEvent: LoggedInEvent): Promise<void> {
 		// We establish websocket connection even for temporary sessions because we need to get updates e.g. during signup
-		windowFacade.addOnlineListener(() => {
+		WindowFacadeSingleton.windowFacade.addOnlineListener(() => {
 			console.log(new Date().toISOString(), "online - try reconnect")
 			if (this.logins.isFullyLoggedIn()) {
 				// When we try to connect after receiving online event it might not succeed so we delay reconnect attempt by 2s
@@ -67,7 +76,7 @@ export class PostLoginActions implements PostLoginAction {
 				this.logins.retryAsyncLogin()
 			}
 		})
-		windowFacade.addOfflineListener(() => {
+		WindowFacadeSingleton.windowFacade.addOfflineListener(() => {
 			console.log(new Date().toISOString(), "offline - pause event bus")
 			this.connectivityModel.close(CloseEventBusOption.Pause)
 		})
@@ -99,7 +108,7 @@ export class PostLoginActions implements PostLoginAction {
 		})
 
 		// We already have user data to load themes
-		if (EnvProvider.get().isApp() || EnvProvider.get().isDesktop()) {
+		if (EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()) {
 			await this.storeNewCustomThemes()
 		}
 	}
@@ -127,12 +136,12 @@ export class PostLoginActions implements PostLoginAction {
 
 		this.secondFactorHandler.setupAcceptOtherClientLoginListener()
 
-		if (!EnvProvider.get().isAdminClient()) {
+		if (!EnvProviderSingleton.envProvider.isAdminClient()) {
 			// If it failed during the partial login due to missing cache entries we will give it another spin here. If it didn't fail then it's just a noop
 			await locator.mailboxModel.init()
 		}
 
-		if (this.logins.isGlobalAdminUserLoggedIn() && !EnvProvider.get().isAdminClient()) {
+		if (this.logins.isGlobalAdminUserLoggedIn() && !EnvProviderSingleton.envProvider.isAdminClient()) {
 			const receiveInfoData = createReceiveInfoServiceData({
 				language: lang.code,
 			})
@@ -251,12 +260,12 @@ export class PostLoginActions implements PostLoginAction {
 			await showChangeOwnPasswordDialog(false)
 		}
 
-		if (location.hostname === Const.DEFAULT_APP_DOMAIN) {
+		if (location.hostname === TutanotaConstants.Const.DEFAULT_APP_DOMAIN) {
 			const user = this.logins.getUserController().user
 			const secondFactors = await this.entityClient.loadAll(SecondFactorTypeRef, assertNotNull(user.auth).secondFactors)
 			const webauthnFactors = secondFactors.filter((f) => f.type === SecondFactorType.webauthn || f.type === SecondFactorType.u2f)
 			// If there are webauthn factors but none of them are for the default domain, show a message
-			if (webauthnFactors.length > 0 && !webauthnFactors.some((f) => f.u2f && f.u2f?.appId === Const.WEBAUTHN_RP_ID)) {
+			if (webauthnFactors.length > 0 && !webauthnFactors.some((f) => f.u2f && f.u2f?.appId === TutanotaConstants.Const.WEBAUTHN_RP_ID)) {
 				const dialog = Dialog.confirmMultiple("noKeysForThisDomain_msg", [
 					{
 						label: "skip_action",
@@ -354,7 +363,7 @@ export class PostLoginActions implements PostLoginAction {
 	// Show the onboarding wizard if this is the first time the app has been opened since install
 	private async showSetupWizardIfNeeded(): Promise<void> {
 		const isSetupComplete = deviceConfig.getIsSetupComplete()
-		if (EnvProvider.get().isApp() && !isSetupComplete) {
+		if (EnvProviderSingleton.envProvider.isApp() && !isSetupComplete) {
 			await this.showSetupWizard()
 		}
 	}

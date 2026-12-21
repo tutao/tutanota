@@ -4,7 +4,7 @@ import { isNotNull } from "../../../platform-kit/utils"
 import { LoginController } from "../api/main/LoginController"
 import { SETTINGS_PREFIX } from "../../../ui/utils/RouteChange"
 import { QuickAction } from "../misc/quickactions/QuickActionsModel"
-import { EnvProvider } from "../../../platform-kit/app-env"
+import { EnvProvider, EnvProviderSingleton } from "../../../platform-kit/app-env"
 
 export async function quickSettingsActions(router: Router, logins: LoginController): Promise<readonly QuickAction[]> {
 	return [
@@ -107,7 +107,7 @@ function emailSettings(router: Router): readonly QuickAction[] {
 			description: `${emailSettingsLabel} ${lang.getTranslationText("mailListGrouping_label")}`,
 			exec: () => routeToFolderSection(router, folder, "maillistgrouping"),
 		},
-		EnvProvider.get().isBrowser()
+		EnvProviderSingleton.envProvider.isBrowser()
 			? {
 					description: `${emailSettingsLabel} ${lang.getTranslationText("searchMailbox_label")}`,
 					exec: () => routeToFolderSection(router, folder, "mailindexing"),
@@ -126,8 +126,8 @@ function emailSettings(router: Router): readonly QuickAction[] {
 			exec: () => routeToFolderSection(router, folder, "defaultsender"),
 		},
 		{
-			description: `${emailSettingsLabel} ${lang.getTranslationText("userEmailSignature_label")}`,
-			exec: () => routeToFolderSection(router, folder, "signature"),
+			description: `${lang.getTranslationText("userEmailSignature_label")}`,
+			exec: () => routeToFolder(router, "signatures"),
 		},
 		{
 			description: `${emailSettingsLabel} ${lang.getTranslationText("spamReports_label")}`,
@@ -141,7 +141,7 @@ function emailSettings(router: Router): readonly QuickAction[] {
 			description: `${emailSettingsLabel} ${lang.getTranslationText("undoSend_label")}`,
 			exec: () => routeToFolderSection(router, folder, "undoSend"),
 		},
-		!EnvProvider.get().isBrowser() && !EnvProvider.get().isAdminClient()
+		!EnvProviderSingleton.envProvider.isBrowser() && !EnvProviderSingleton.envProvider.isAdminClient()
 			? {
 					description: `${emailSettingsLabel} ${lang.getTranslationText("localDataSection_label")}`,
 					exec: () => routeToFolderSection(router, folder, "localdata"),
@@ -166,7 +166,7 @@ function contactSettings(router: Router): readonly QuickAction[] {
 			description: `${contactsSettingsLabel} ${lang.getTranslationText("contactsManagement_label")}`,
 			exec: () => routeToFolder(router, folder),
 		},
-		EnvProvider.get().isApp()
+		EnvProviderSingleton.envProvider.isApp()
 			? {
 					description: `${contactsSettingsLabel} ${lang.getTranslationText("importFromContactBook_label")}`,
 					exec: () => routeToFolderSection(router, folder, "importcontacts"),
@@ -176,7 +176,7 @@ function contactSettings(router: Router): readonly QuickAction[] {
 			description: `${contactsSettingsLabel} ${lang.getTranslationText("createContacts_label")}`,
 			exec: () => routeToFolderSection(router, folder, "createcontacts"),
 		},
-		EnvProvider.get().isApp()
+		EnvProviderSingleton.envProvider.isApp()
 			? {
 					description: `${contactsSettingsLabel} ${lang.getTranslationText("contactsSynchronization_label")}`,
 					exec: () => routeToFolderSection(router, folder, "contactsync"),
@@ -233,7 +233,7 @@ function notificationSettings(router: Router): readonly QuickAction[] {
 			description: `${notificationsSettingsLabel}`,
 			exec: () => routeToFolder(router, folder),
 		},
-		EnvProvider.get().isApp() || EnvProvider.get().isDesktop()
+		EnvProviderSingleton.envProvider.isApp() || EnvProviderSingleton.envProvider.isDesktop()
 			? {
 					description: `${notificationsSettingsLabel} ${lang.getTranslationText("notificationContent_label")}`,
 					exec: () => routeToFolderSection(router, folder, "content"),

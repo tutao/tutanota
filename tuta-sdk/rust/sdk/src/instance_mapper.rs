@@ -9,7 +9,7 @@ use std::fmt::Display;
 use std::sync::Arc;
 use thiserror::Error;
 
-use crate::date::DateTime;
+use crate::date::TimestampMillis;
 use crate::element_value::{ElementValue, ParsedEntity};
 use crate::entities::Entity;
 use crate::metamodel::{AssociationType, AttributeId, Cardinality, ModelAssociation, TypeModel};
@@ -965,7 +965,7 @@ impl<'t> Serializer for ElementValueSerializer<'t> {
 						"timestamp {timestamp} was negative"
 					)));
 				};
-				Ok(ElementValue::Date(DateTime::from_millis(timestamp)))
+				Ok(ElementValue::Date(TimestampMillis::from_millis(timestamp)))
 			},
 			other => unsupported(other),
 		}
@@ -1575,7 +1575,10 @@ mod tests {
 		);
 		let mapper = InstanceMapper::new(type_model_provider);
 		let group_info: GroupInfo = mapper.parse_entity(parsed_entity).unwrap();
-		assert_eq!(DateTime::from_millis(1533116004052), group_info.created);
+		assert_eq!(
+			TimestampMillis::from_millis(1533116004052),
+			group_info.created
+		);
 	}
 
 	#[test]
@@ -1674,7 +1677,7 @@ mod tests {
 					oofn_type_model
 						.get_attribute_id_by_attribute_name("endDate")
 						.unwrap(),
-					ElementValue::Date(DateTime::from_millis(1723193495816)),
+					ElementValue::Date(TimestampMillis::from_millis(1723193495816)),
 				),
 				(
 					oofn_type_model
@@ -1695,7 +1698,10 @@ mod tests {
 		let result: OutOfOfficeNotification = InstanceMapper::new(type_model_provider)
 			.parse_entity(parsed_entity)
 			.unwrap();
-		assert_eq!(Some(DateTime::from_millis(1723193495816)), result.endDate)
+		assert_eq!(
+			Some(TimestampMillis::from_millis(1723193495816)),
+			result.endDate
+		)
 	}
 
 	#[test]
@@ -1917,7 +1923,7 @@ mod tests {
 			_ownerKeyVersion: None,
 			_kdfNonce: None,
 			_permissions: GeneratedId::test_random(),
-			created: DateTime::from_millis(1533116004052),
+			created: TimestampMillis::from_millis(1533116004052),
 			deleted: None,
 			groupType: None,
 			mailAddress: None,
@@ -1946,7 +1952,7 @@ mod tests {
 				.unwrap()
 		);
 		assert_eq!(
-			ElementValue::Date(DateTime::from_millis(1533116004052)),
+			ElementValue::Date(TimestampMillis::from_millis(1533116004052)),
 			*parsed_entity
 				.get(
 					&gi_type_model

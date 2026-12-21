@@ -40,6 +40,7 @@ o.spec("GmailApiClient", () => {
 	function client(fetchFunction: typeof fetch, sleeps: number[] = []) {
 		return new GmailApiClient(
 			"token",
+			1,
 			fetchFunction,
 			new ApiClientRequestPacer(
 				async (ms) => {

@@ -9,14 +9,14 @@ import Stream from "mithril/stream"
 import stream from "mithril/stream"
 import { theme } from "../../../ui/theme.js"
 import { boxShadowHigh } from "../../../ui/main-styles.js"
-import { windowFacade } from "../misc/WindowFacade.js"
+import { WindowFacadeSingleton } from "../misc/WindowFacade.js"
 import { PaymentIntervalSwitch } from "./components/PaymentIntervalSwitch.js"
 import { PersonalPlanContainer } from "./components/PersonalPlanContainer.js"
 import { BusinessPlanContainer } from "./components/BusinessPlanContainer.js"
 import { getSafeAreaInsetBottom } from "../../../ui/HtmlUtils.js"
 import { DiscountDetails, hasRelevantGlobalFirstYearCampaign, isPersonalPlanAvailable, shouldFixButtonPosition } from "./utils/PlanSelectorUtils.js"
 import { Styles } from "../../../ui/styles"
-import { EnvProvider, PaymentSetup } from "@tutao/app-env"
+import { EnvProviderSingleton, PaymentSetup } from "@tutao/app-env"
 import { AvailablePlanType, NewBusinessPlans, NewPersonalPlans, PlanType, SubscriptionType } from "../../../entities/sys/Utils"
 
 export type PlanSelectorAttr = {
@@ -35,6 +35,7 @@ export type PlanSelectorAttr = {
 	newSignupFlow?: boolean
 	personalPlansAvailable: boolean
 	forceMobileBusinessLayout?: boolean
+	isResubscribe: boolean
 }
 
 export class PlanSelector implements Component<PlanSelectorAttr> {
@@ -47,11 +48,11 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 
 	oncreate({ attrs: { availablePlans, currentPlan } }: Vnode<PlanSelectorAttr>) {
 		this.handleResize()
-		windowFacade.addResizeListener(this.handleResize)
+		WindowFacadeSingleton.windowFacade.addResizeListener(this.handleResize)
 	}
 
 	onbeforeremove(): void {
-		windowFacade.removeResizeListener(this.handleResize)
+		WindowFacadeSingleton.windowFacade.removeResizeListener(this.handleResize)
 	}
 
 	view({
@@ -70,6 +71,7 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 			newSignupFlow = false,
 			personalPlansAvailable = true,
 			forceMobileBusinessLayout,
+			isResubscribe,
 		},
 	}: Vnode<PlanSelectorAttr>): Children {
 		const isYearly = options.paymentInterval() === PaymentInterval.Yearly
@@ -127,8 +129,12 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 						const targetInterval = value === "left" ? PaymentInterval.Yearly : PaymentInterval.Monthly
 						options.paymentInterval(targetInterval)
 						// Switch the selectedPlan to another plan to do not select the current plan with the current interval
-						if (targetInterval === currentPaymentInterval && this.selectedPlan() === currentPlan) {
-							this.selectedPlan(currentPlan === PlanType.Revolutionary ? PlanType.Legend : PlanType.Revolutionary)
+						if (targetInterval === currentPaymentInterval && this.selectedPlan() === currentPlan && !isResubscribe) {
+							if (options.businessUse()) {
+								this.selectedPlan(currentPlan === PlanType.Advanced ? PlanType.Unlimited : PlanType.Advanced)
+							} else {
+								this.selectedPlan(currentPlan === PlanType.Revolutionary ? PlanType.Legend : PlanType.Revolutionary)
+							}
 						}
 					},
 					ariaLabel: lang.get("emptyString_msg"),
@@ -164,6 +170,7 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 					showMultiUser,
 					discountDetails,
 					forceMobileLayout: forceMobileBusinessLayout,
+					isResubscribe: isResubscribe,
 				}),
 				m(
 					`#continue-wrapper.flex-v-start.items-center.pt-16${newSignupFlow ? "" : ".plr-16"}`,
@@ -218,14 +225,14 @@ export class PlanSelector implements Component<PlanSelectorAttr> {
 	}
 
 	private renderAdditionalButton(newSignupFlow: undefined | boolean, options: SelectedSubscriptionOptions) {
-		if (!newSignupFlow || EnvProvider.get().getPaymentSetup() !== PaymentSetup.Default) {
+		if (!newSignupFlow || EnvProviderSingleton.envProvider.getPaymentSetup() !== PaymentSetup.Default) {
 			return null
 		}
 		if (options.businessUse()) {
 			return m(SecondaryButton, {
 				label: "contactSales_action",
 				width: "flex",
-				onclick: () => windowFacade.openLink(InfoLink.Sales),
+				onclick: () => WindowFacadeSingleton.windowFacade.openLink(InfoLink.Sales),
 				style: {
 					order: Styles.get().isMobileLayout() ? 1 : -1,
 				},

@@ -14,10 +14,10 @@ import {
 	ParsedCiphertextUnusedReservedUnauthenticated,
 	parseVersionedCiphertext,
 } from "../../../src/platform-kit/crypto/encryption/symmetric/ParsedCiphertext"
-import { concat, KeyVersion } from "../../../src/platform-kit/utils"
+import { concat } from "../../../src/platform-kit/utils"
 import { CryptoError } from "../../../src/platform-kit/crypto/error"
 import { SymmetricCipherVersion } from "@tutao/crypto/symmetric-cipher-version"
-import { MacTag, random } from "../../../src/platform-kit/crypto"
+import { MacTag, random, KeyVersion } from "../../../src/platform-kit/crypto"
 
 o.spec("ParsedCiphertextTest", () => {
 	o.spec("happy path", () => {

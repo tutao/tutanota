@@ -27,7 +27,7 @@ import { EntityClient } from "../../../src/platform-kit/network/EntityClient"
 import { CryptoFacade } from "../../../src/platform-kit/base/base-crypto/CryptoFacade"
 import { UserFacade } from "../../../src/platform-kit/base/facades/UserFacade"
 import { defer, DeferredObject, uint8ArrayToBase64 } from "../../../src/platform-kit/utils"
-import { Const, RolloutType } from "../../../src/platform-kit/app-env"
+import { RolloutType, EnvProviderSingleton, TutanotaConstants } from "../../../src/platform-kit/app-env"
 import { SessionType } from "../../../src/platform-kit/app-env/SessionType"
 import { EventBusClient } from "../../../src/app-kit/local-store/event/EventBusClient.js"
 import { BlobAccessTokenFacade } from "../../../src/platform-kit/network/BlobAccessTokenFacade.js"
@@ -67,6 +67,7 @@ import { InstanceKeyFacade } from "../../../src/platform-kit/base/base-crypto/In
 import { InstanceKeySharingRolloutAction } from "../../../src/platform-kit/base/base-crypto/InstanceKeySharingRolloutAction"
 import { AeadFacade } from "@tutao/crypto/aead-facade"
 import { SymmetricKeyDeriver } from "@tutao/crypto/symmetric-key-deriver"
+import { TsIterator } from "../../../src/lang-api/common"
 
 const { anything, argThat } = matchers
 
@@ -223,11 +224,12 @@ o.spec("LoginFacadeTest", function () {
 			symmetricCipherUtils,
 			random,
 			new Bcrypt(random),
+			EnvProviderSingleton.envProvider,
 		)
 
 		eventBusClientMock = instance(EventBusClient)
 
-		when(rolloutFacade.getScheduledRolloutTypes()).thenResolve([])
+		when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([]))
 	})
 
 	o.spec("Creating new sessions", function () {
@@ -287,7 +289,7 @@ o.spec("LoginFacadeTest", function () {
 
 			o.spec("Rollouts are configured", function () {
 				o.test("AdminOrUserGroupKeyRotation rollout is configured", async function () {
-					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve([RolloutType.AdminOrUserGroupKeyRotation])
+					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([RolloutType.AdminOrUserGroupKeyRotation]))
 
 					await facade.createSession(login, passphrase, "client", SessionType.Persistent, null)
 					verify(
@@ -300,7 +302,7 @@ o.spec("LoginFacadeTest", function () {
 				})
 
 				o.test("OtherGroupKeyRotation rollout is configured", async function () {
-					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve([RolloutType.OtherGroupKeyRotation])
+					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([RolloutType.OtherGroupKeyRotation]))
 
 					await facade.createSession(login, passphrase, "client", SessionType.Persistent, null)
 					verify(
@@ -312,7 +314,7 @@ o.spec("LoginFacadeTest", function () {
 					verify(eventBusClientMock.connect(ConnectMode.Initial))
 				})
 				o.test("InstanceKeySharing rollout is configured", async function () {
-					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve([RolloutType.InstanceKeySharing])
+					when(rolloutFacade.getScheduledRolloutTypes()).thenResolve(TsIterator.fromIterable([RolloutType.InstanceKeySharing]))
 
 					await facade.createSession(login, passphrase, "client", SessionType.Persistent, null)
 					verify(
@@ -968,7 +970,7 @@ o.spec("LoginFacadeTest", function () {
 			user.salt = SALT
 
 			when(userFacade.getCurrentUserGroupKey()).thenReturn({ object: new Aes128Key([1, 2, 3, 4]), version: 0 })
-			Const.EXECUTE_KDF_MIGRATION = true
+			;(TutanotaConstants.Const.EXECUTE_KDF_MIGRATION satisfies boolean) = true
 			await facade.migrateKdfType(KdfType.Argon2id, "hunter2", user)
 
 			verify(
@@ -991,7 +993,7 @@ o.spec("LoginFacadeTest", function () {
 			verify(cacheManagmentFacadeMock.reloadUser())
 		})
 		o.afterEach(() => {
-			Const.EXECUTE_KDF_MIGRATION = false
+			;(TutanotaConstants.Const.EXECUTE_KDF_MIGRATION satisfies boolean) = false
 		})
 	})
 })

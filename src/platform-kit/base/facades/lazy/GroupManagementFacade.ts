@@ -1,12 +1,12 @@
 import { EnvProvider } from "@tutao/app-env"
-import { freshVersioned, getFirstOrThrow, isNotNull, neverNull } from "@tutao/utils"
+import { getFirstOrThrow, isNotNull, neverNull, Nullable } from "@tutao/utils"
 import { CounterFacade } from "../../../network/CounterFacade.js"
 import { EntityClient } from "../../../network/EntityClient.js"
 import { IServiceExecutor } from "../../../network/ServiceRequest.js"
 import { UserFacade } from "../UserFacade.js"
 import { PQFacade } from "../../base-crypto/PQFacade.js"
 import { KeyLoaderFacade } from "../../base-crypto/KeyLoaderFacade.js"
-import { AesKey, CryptoWrapper, PQKeyPairs, VersionedKey } from "@tutao/crypto"
+import { AesKey, CryptoWrapper, freshVersioned, PQKeyPairs, VersionedKey } from "@tutao/crypto"
 import { IdentityKeyCreator } from "../../base-crypto/IdentityKeyCreator"
 import { AdminKeyLoaderFacade } from "../../base-crypto/AdminKeyLoaderFacade"
 import { CounterType } from "../../../../entities/monitor/Utils"
@@ -42,7 +42,7 @@ import {
 import { CacheManager, UserAndGroup } from "../../base-crypto/persistence/CacheManager"
 import { DEFAULT_EXTRA_SERVICE_PARAMS } from "../../../instance-pipeline/RestClientOptions"
 import { elementIdToId, idToElementId } from "@tutao/meta"
-import { isNull } from "../../../utils/Utils"
+import { isNull } from "@tutao/lang-api"
 
 EnvProvider.assertWorkerOrNode()
 
@@ -116,7 +116,7 @@ export class GroupManagementFacade {
 		const userGroup = await this.entityClient.load(GroupTypeRef, idToElementId(this.userFacade.getUserGroupId()))
 		const adminGroupId = neverNull(userGroup.admin) // user group has always admin group
 
-		let adminGroupKey: VersionedKey | null = null
+		let adminGroupKey: Nullable<VersionedKey> = null
 
 		if (this.userFacade.getAllGroupIds().indexOf(adminGroupId) !== -1) {
 			// getGroupKey throws an error if user is not member of that group - so check first
@@ -210,7 +210,7 @@ export class GroupManagementFacade {
 		keyPair: PQKeyPairs,
 		groupKey: AesKey,
 		groupInfoSessionKey: AesKey,
-		adminGroupId: Id | null,
+		adminGroupId: Nullable<Id>,
 		adminGroupKey: VersionedKey,
 		ownerGroupKey: VersionedKey,
 	): InternalGroupData {

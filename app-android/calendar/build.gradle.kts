@@ -18,11 +18,11 @@ android {
 	namespace = "de.tutao.calendar"
 
 	defaultConfig {
-		compileSdk = 36
+		compileSdk = 37
 		applicationId = "de.tutao.calendar"
 		minSdk = 26
-		targetSdk = 36
-		versionCode = 393
+		targetSdk = 37
+		versionCode = 407
 		versionName = project.properties["de.tutao.versionName"] as String
 
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
