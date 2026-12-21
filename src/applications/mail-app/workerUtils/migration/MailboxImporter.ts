@@ -45,10 +45,12 @@ import { MigrationSyncFacade, MigrationSyncSystemFacade } from "@tutao/native-br
 import { MailboxMigrationUiSession } from "../../settings/migration/MailboxMigrationController"
 import { CacheMode, DEFAULT_ENTITY_RESTCLIENT_LOAD_OPTIONS } from "../../../../platform-kit/instance-pipeline/RestClientOptions"
 import { UserFacade } from "../../../../platform-kit/base/facades/UserFacade"
+import { InsufficientStorageError, LockedError, PreconditionFailedError } from "@tutao/http-client/error"
 
 const DEFAULT_TUTA_SERVER_SUSPENSION_POSTPONE_TIME = 120 * 1000 // 120 seconds
 const DEFAULT_TUTA_SERVER_STORAGE_ERROR_POSTPONE_TIME = 25 * 60 * 60 * 1000 // 25 hours
 const DEFAULT_TUTA_SERVER_ERROR_POSTPONE_TIME = 60 * 1000 // 60 seconds
+const DEFAULT_TUTA_SERVER_IMPORT_DISABLED_POSTPONE_TIME = 60 * 60 * 1000 // 1 hour
 
 type BaseInitializeMigrationParams = {
 	mailGroupId: Id
@@ -547,27 +549,31 @@ export class MailboxImporter implements MigrationSyncFacade {
 				try {
 					await this.importMailFacade.importMails(importMailParamsList, mailGroupId)
 				} catch (error) {
-					// we need to check the name instead of instanceof
-					if (error.name === "SuspensionError") {
+					if (error instanceof SuspensionError) {
 						console.log("SuspensionError while importing using mailbox importer ... ", error)
 						await this.postponeImport(
 							mailboxMigrationSyncStateId,
 							new Date(Date.now() + (error.data ? parseInt(error.data) : DEFAULT_TUTA_SERVER_SUSPENSION_POSTPONE_TIME)),
 						)
-					} else if (error.name === "InsufficientStorageError") {
+					} else if (error instanceof InsufficientStorageError) {
 						console.error("There was a storage error while importing using mailbox importer, postponing for a day ... ", error)
 						await this.postponeImport(
 							mailboxMigrationSyncStateId,
 							new Date(Date.now() + (error.data ? parseInt(error.data) : DEFAULT_TUTA_SERVER_STORAGE_ERROR_POSTPONE_TIME)),
 						)
-					} else if (error.name === "LockedError") {
+					} else if (error instanceof LockedError) {
 						console.error(
 							"There was a locked error while importing using mailbox importer, caused by two clients importing simultaneously. Stopping sync on this client ... ",
 							error,
 						)
 						await this.stopLocalImport(mailboxMigrationSyncStateId)
-					} else if (error.name === "PreconditionFailedError") {
-						console.error("The mails could not be imported since the syncing folder was permanently deleted...")
+					} else if (error instanceof PreconditionFailedError) {
+						if (error.data?.startsWith("import.target_folder_deleted")) {
+							console.error("The mails could not be imported since the syncing folder was permanently deleted...")
+						} else if (error.data?.startsWith("import.disabled")) {
+							console.error("The mails could not be imported because import is disabled temporarily...")
+							await this.postponeImport(mailboxMigrationSyncStateId, new Date(Date.now() + DEFAULT_TUTA_SERVER_IMPORT_DISABLED_POSTPONE_TIME))
+						}
 					} else {
 						console.error("There was some unknown error while importing using mailbox importer ... ", error)
 						await this.postponeImport(
