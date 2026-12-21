@@ -2,7 +2,7 @@ import { component_size, font_size, px } from "../../../../ui/size"
 import m, { Children, Component, Vnode } from "mithril"
 import stream from "mithril/stream"
 import { WindowFacadeSingleton } from "../../../common/misc/WindowFacade"
-import { CancelledError, EnvProvider, FeatureType } from "../../../../platform-kit/app-env"
+import { CancelledError, EnvProvider, EnvProviderSingleton, FeatureType } from "../../../../platform-kit/app-env"
 import { lang } from "../../../../ui/utils/LanguageViewModel"
 import { assertNonNull, assertNotNull, createResizeObserver, defer, DeferredObject, isNotNull, noOp, ofClass } from "../../../../platform-kit/utils"
 import { IconMessageBox } from "../../../../ui/base/ColumnEmptyMessageBox"
@@ -355,17 +355,28 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				// Clear dom body in case there will be a new one, we want promise to be up-to-date
 				this.clearDomBody()
 			},
-			onsubmit: (event: Event) => {
-				// use the default confirm dialog here because the submit can not be done async
-				if (!confirm(lang.get("reallySubmitContent_msg"))) {
-					event.preventDefault()
-				}
-			},
+			onsubmit: (event: Event) => this.onSubmit(event),
 			style: {
 				"line-height": this.bodyLineHeight ? this.bodyLineHeight.toString() : font_size.line_height,
 				"transform-origin": "top left",
 			},
 		})
+	}
+
+	private onSubmit(event: Event) {
+		const form = event.target as Element
+		if (EnvProviderSingleton.envProvider.isApp() && form.getAttribute("method")?.toLowerCase() === "post") {
+			// Disallow forms with POST in mobile apps. There's no good way to handle them inside webview
+			console.log("prevent submitting method=post in mobile apps")
+			event.preventDefault()
+		} else if (form.getAttribute("target") !== "_blank") {
+			// Disallow forms without target="_blank". It should already be handled by sanitizer.
+			console.log("prevent submitting form without target=_blank")
+			event.preventDefault()
+		} else if (!confirm(lang.getTranslationText("reallySubmitContent_msg"))) {
+			// use the builtin confirm dialog here because submit can not be done async
+			event.preventDefault()
+		}
 	}
 
 	private createPinchZoom(zoomable: HTMLElement, viewport: HTMLElement) {
@@ -506,6 +517,11 @@ export class MailViewer implements Component<MailViewerAttrs> {
 				if (this.eventTargetWithKeyboardInput(target)) {
 					event.stopPropagation()
 				}
+			})
+
+			// submit event does not bubble through the shadow DOM root, we have to attach the listener on the inside
+			this.shadowDomRoot.getRootNode().addEventListener("submit", (event: Event) => {
+				this.onSubmit(event)
 			})
 		}
 

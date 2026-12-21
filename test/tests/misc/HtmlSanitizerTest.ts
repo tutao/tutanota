@@ -79,6 +79,13 @@ o.spec("HtmlSanitizer", function () {
 				o.check(sanitizedHtml.includes(">here</a>")).equals(true)
 				o.check(links.map((element) => element.getAttribute("href"))).deepEquals(["https://tutanota.com"])
 			})
+			o.test("given form it sets target _blank", function () {
+				const form = `<form method="post" action="https://exampple.com"></form>`
+				const { fragment: sanitizedFragment } = htmlSanitizer.sanitizeFragment(form)
+				const formElement = sanitizedFragment.children[0]
+				o.check(formElement.tagName).equals("FORM")
+				o.check(formElement.getAttribute("target")).equals("_blank")
+			})
 			o.test("given a long html link it adds target and rel attributes and adds link to sanitized result", function () {
 				const htmlLink =
 					'<a href="https://www.coursera.org/maestro/auth/normal/change_email.php?payload=9722E7n3bcN/iM08q79eG2plUafuyc6Yj631JIMAuZgGAQL0UdTqbP7w2bH8b7fmpsljKMVVVpF81l0zD1HMVQ==|Iv5+NfeRQh0Gk7/Idr0jsIZfC69Mnixw0FNbTRNmuUTgIqLefDMOhKBqY8prtvyBB7jV8kZy9XtGDue7uuUMwNYv1ucDvn/RYt76LAVXIQrY9BhW1Y381ZyMbuhB14LERDe05DUJgQI6XkM9gxM3APT7RZs48ERUIb/MstkJtxw=">here</a>'

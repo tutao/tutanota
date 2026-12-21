@@ -287,7 +287,21 @@ export class EventPreviewView implements Component<EventPreviewViewAttrs> {
 
 	private renderDescription(sanitizedDescription: string | null, highlightedStrings?: readonly SearchToken[]) {
 		if (sanitizedDescription == null || sanitizedDescription.length === 0) return null
-		return this.renderRow(Icons.TextAlignLeft, [m.trust(sanitizedDescription)], true)
+		return this.renderRow(
+			Icons.TextAlignLeft,
+			[
+				m(
+					"",
+					{
+						onsubmit: (event: Event) => {
+							event.preventDefault()
+						},
+					},
+					m.trust(sanitizedDescription),
+				),
+			],
+			true,
+		)
 	}
 
 	private renderCalendar(calendarName: string, calendarColor: string, calendarType: TranslationKey) {

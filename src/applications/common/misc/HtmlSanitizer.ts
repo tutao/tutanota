@@ -288,6 +288,12 @@ export class HtmlSanitizer {
 			}
 		}
 
+		// Ensure the forms have target=_blank, without it the result is opened inline and that's never something that
+		// we want.
+		if (htmlNode.tagName === "FORM") {
+			htmlNode.setAttribute("rel", "noopener noreferrer")
+			htmlNode.setAttribute("target", "_blank")
+		}
 		if (htmlNode.attributes) {
 			this.replaceAttributeValue(htmlNode, config)
 		}
@@ -527,7 +533,7 @@ export class HtmlSanitizer {
 	 */
 	private readonly clickableHrefRule: Rule = {
 		attributes: ["href"],
-		tags: ["a", "area", "form"],
+		tags: ["a", "area"],
 		handler: (element, attributeName, attributeValue, config) => {
 			if (!config.allowRelativeLinks && !isAllowedLink(attributeValue)) {
 				element.setAttribute(attributeName, "javascript:void(0)")
