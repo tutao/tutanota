@@ -37,7 +37,7 @@ impl TimestampMillis {
 		Self(seconds * 1000)
 	}
 
-    #[must_use]
+	#[must_use]
 	pub fn from_offset_date_time(offset_date_time: OffsetDateTime) -> TimestampMillis {
 		TimestampMillis::from_seconds(offset_date_time.unix_timestamp().unsigned_abs())
 	}

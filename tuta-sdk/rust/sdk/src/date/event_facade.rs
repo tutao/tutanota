@@ -184,7 +184,7 @@ impl EventFacade {
 		max_date: TimestampMillis,
 		time_zone: String,
 	) -> Result<Vec<TimestampMillis>, ApiCallError> {
-        if repeat_interval <= 0 {
+		if repeat_interval <= 0 {
 			log::error!("Invalid repeat rule interval={repeat_interval} <= 0! Recovering by using interval=1.");
 			repeat_interval = 1;
 		}
@@ -233,9 +233,9 @@ impl EventFacade {
 			EndType::UntilDate => {
 				max_occurrence_count = None;
 				if is_all_day_event {
-					end_date = Some(EventFacade::get_all_day_time(&TimestampMillis::from_millis(
-						end_value.unwrap(),
-					))?)
+					end_date = Some(EventFacade::get_all_day_time(
+						&TimestampMillis::from_millis(end_value.unwrap()),
+					)?)
 				} else {
 					end_date = Some(TimestampMillis::from_millis(end_value.unwrap()))
 				}
@@ -362,15 +362,15 @@ impl EventFacade {
 			// Advance to next occurrence date at the bottom, absolutely from initial_start_time
 			iteration += 1;
 			let old_occurrence_timestamp = current_occurrence_date.as_millis();
-            let current_primitive_occurrence_date: PrimitiveDateTime = self
-                .calculate_next_occurrence_date(
-                    &initial_primitive_start_time,
-                    repeat_interval,
-                    &repeat_rule.frequency,
-                    iteration,
-                )?;
-            current_occurrence_date =
-                TimestampMillis::from_primitive_date_time(&current_primitive_occurrence_date, tz);
+			let current_primitive_occurrence_date: PrimitiveDateTime = self
+				.calculate_next_occurrence_date(
+					&initial_primitive_start_time,
+					repeat_interval,
+					&repeat_rule.frequency,
+					iteration,
+				)?;
+			current_occurrence_date =
+				TimestampMillis::from_primitive_date_time(&current_primitive_occurrence_date, tz);
 			let new_occurrence_timestamp = current_occurrence_date.as_millis();
 			if old_occurrence_timestamp == new_occurrence_timestamp {
 				log::error!(
@@ -1429,17 +1429,18 @@ impl EventFacade {
 			return Err(ApiCallError::internal(format!(
 				"Failed to add {} weeks to {}",
 				1, date
-			)))
+			)));
 		};
 
-		let next_week = if let Some(primitive_date_time) = interval_start.checked_add(Duration::weeks(1)) {
-			primitive_date_time.assume_utc().unix_timestamp()
-		} else {
-			return Err(ApiCallError::internal(format!(
-				"Failed to add {} weeks to {}",
-				1, interval_start
-			)))
-		};
+		let next_week =
+			if let Some(primitive_date_time) = interval_start.checked_add(Duration::weeks(1)) {
+				primitive_date_time.assume_utc().unix_timestamp()
+			} else {
+				return Err(ApiCallError::internal(format!(
+					"Failed to add {} weeks to {}",
+					1, interval_start
+				)));
+			};
 
 		if new_date.assume_utc().unix_timestamp() >= next_week {
 			// The event is actually next week, so discard
@@ -1530,7 +1531,9 @@ impl EventFacade {
 
 		clean_dates = clean_dates
 			.iter()
-			.filter(|date| TimestampMillis::from_primitive_date_time(date, time_zone) >= event_start)
+			.filter(|date| {
+				TimestampMillis::from_primitive_date_time(date, time_zone) >= event_start
+			})
 			.copied()
 			.collect();
 
