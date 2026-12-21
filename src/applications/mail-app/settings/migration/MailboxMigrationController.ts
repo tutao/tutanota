@@ -48,7 +48,7 @@ export type MigrationUiGetMailboxResult = {
 	error?: ReadableMigrationError
 }
 
-const MIGRATION_RESYNC_INTERVAL_MS = 15 * 60 * 1000 // 15 minutes
+const MIGRATION_RESYNC_INTERVAL_MS = 60 * 1000 // 1 minute
 const MIGRATION_AUTH_ERROR_POSTPONE_TIME = 30 * 60 * 1000 // 30 minutes
 const MIGRATION_ERROR_POSTPONE_TIME = 60 * 1000 // 60 seconds
 
