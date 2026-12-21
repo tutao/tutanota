@@ -1,25 +1,10 @@
-group = "de.tutao"
-version = "1.0.0"
-
 plugins {
-	distribution
-	alias(libs.plugins.kotlinJvm)
+	// declared once at the root so all subprojects use the same Kotlin plugin version
+	alias(libs.plugins.kotlinJvm) apply false
 }
 
-repositories {
-	mavenCentral()
-	mavenLocal()
-	gradlePluginPortal()
-}
-
-dependencies {
-	implementation(libs.kotlinReflect)
-	implementation(libs.kotlinxCoroutines)
-}
-
-tasks.register<JavaExec>("ktfmtFormat") {
-	group = "formatting"
-	description = "Reformats Kotlin sources in place with ktfmt."
-	classpath = files("/opt/bin/ktfmt.jar")
-	args("--kotlinlang-style", "src/main/kotlin")
+allprojects {
+	// consumers using includeBuild() get de.tutao:lang-api substituted with :lang-api by group:name
+	group = "de.tutao"
+	version = "1.0.0"
 }

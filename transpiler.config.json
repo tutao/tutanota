@@ -5,13 +5,13 @@
 	"targets": {
 		"swift": {
 			"fileExtension": ".swift",
-			"outDirBase": "./app-ios/transpiled",
-			"formatterCmd": "swift format --recursive --parallel --in-place ./app-ios/transpiled"
+			"outDirBase": "./tuta-sdk/swift/Sources",
+			"formatterCmd": "swift format --recursive --parallel --in-place ./tuta-sdk/swift/Sources/PlatformKit ./tuta-sdk/swift/Sources/Types"
 		},
 		"kotlin": {
 			"fileExtension": ".kt",
-			"outDirBase": "./app-android/transpiled",
-			"formatterCmd": "./scripts/kotlin-fmt.sh ./app-android/transpiled"
+			"outDirBase": "./tuta-sdk/kotlin/platform-kit/src/main/kotlin/de/tutao",
+			"formatterCmd": "./scripts/kotlin-fmt.sh ./tuta-sdk/kotlin/platform-kit/src"
 		}
 	}
 }
