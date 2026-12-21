@@ -23,6 +23,7 @@ import {
 	findUserMigrationInfoForSyncState,
 	getFolderSyncStateForMailboxPath,
 	getMailboxMigrationCredential,
+	guessFilenameBasedOnMimeType,
 	migrationMailToImportMailParams,
 	migrationSyncStateToMigrationCredentials,
 } from "../../../common/api/common/utils/migrationImportUtils/MigrationImportUtils"
@@ -416,7 +417,7 @@ export class MailboxImporter implements MigrationSyncFacade {
 			groupMapLocal.set(fileHash, deferredPromise)
 			const importDataFile: MigrationImportDataFile = {
 				_type: "DataFile",
-				name: migrationMailAttachment.filename,
+				name: migrationMailAttachment.filename ?? guessFilenameBasedOnMimeType(migrationMailAttachment.mimeType),
 				data: migrationMailAttachment.content,
 				size: migrationMailAttachment.size,
 				mimeType: migrationMailAttachment.mimeType,
