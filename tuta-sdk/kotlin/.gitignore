@@ -42,5 +42,5 @@ bin/
 .DS_Store
 
 
-/src/main/kotlin/de/tutao/platformKit/
-/src/main/kotlin/de/tutao/types/
+/lang-api/src/main/kotlin/de/tutao/platformKit/
+/lang-api/src/main/kotlin/de/tutao/types/

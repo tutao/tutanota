@@ -4,17 +4,17 @@
 import PackageDescription
 
 let package = Package(
-  name: "Tutao_LangApi",
+  name: "PlatformKit",
   products: [
     .library(
-      name: "Tutao_LangApi",
-      targets: ["Tutao_LangApi"]
+      name: "LangApi",
+      targets: ["LangApi"]
     )
   ],
   targets: [
     .target(
-      name: "Tutao_LangApi",
-      path: "Sources/lang-api"
+      name: "LangApi",
+      path: "Sources/LangApi"
     )
   ]
 )

@@ -1,1 +1,1 @@
-rootProject.name = "lang-api"
+rootProject.name = "platform-kit"
