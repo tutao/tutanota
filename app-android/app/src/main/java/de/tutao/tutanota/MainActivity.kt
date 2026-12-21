@@ -111,6 +111,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.UnsupportedEncodingException
@@ -356,7 +357,23 @@ class MainActivity : AppCompatActivity(), ActivityUtils, WebViewReloader, Webaut
 
 			override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
 				val url = request.url
-				return if (request.method == "OPTIONS") {
+				return if (request.isForMainFrame && !request.url.toString().startsWith(BASE_WEB_VIEW_URL)) {
+					// A bad situation, there shouldn't be a navigation request away from our resources.
+					// But if there is one, give some response and reload the page (since redirect is not allowed).
+					Log.w(TAG, "Main frame request for ${request.url}")
+
+					lifecycleScope.launch {
+						startWebApp(mutableMapOf())
+					}
+					WebResourceResponse(
+						"text/html",
+						"UTF-8",
+						400,
+						"Bad request",
+						null,
+						ByteArrayInputStream("Bad request".toByteArray())
+					)
+				} else if (request.method == "OPTIONS") {
 					Log.v(TAG, "replacing OPTIONS response to $url")
 					WebResourceResponse(
 						"text/html",
@@ -663,7 +680,7 @@ class MainActivity : AppCompatActivity(), ActivityUtils, WebViewReloader, Webaut
 		}
 	}
 
-	private suspend fun getInitialUrl(parameters: MutableMap<String, String>, theme: Map<String, String>?): String {
+	private fun getInitialUrl(parameters: MutableMap<String, String>, theme: Map<String, String>?): String {
 		if (theme != null) {
 			parameters["theme"] = JSONObject.wrap(theme)!!.toString()
 		}
