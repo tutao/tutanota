@@ -24,11 +24,6 @@ class NetworkObserver (
 ) : BroadcastReceiver(), DefaultLifecycleObserver {
 	private val connectivityManager: ConnectivityManager = context.getSystemService<ConnectivityManager>()!!
 	private val networkObserverCallback = object : ConnectivityManager.NetworkCallback() {
-		override fun onAvailable(network: Network) {
-			Log.d(TAG, "onAvailable")
-			sseClient.rescheduleIfNeeded(true)
-		}
-
 		override fun onLost(network: Network) {
 			Log.d(TAG, "onLost")
 			sseClient.rescheduleIfNeeded(false)
