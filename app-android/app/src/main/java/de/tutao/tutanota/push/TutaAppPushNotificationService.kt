@@ -17,7 +17,6 @@ import de.tutao.tutashared.credentials.CredentialsEncryptionFactory
 import de.tutao.tutashared.data.AppDatabase
 import de.tutao.tutashared.file.TempFs
 import de.tutao.tutashared.offline.AndroidSqlCipherFacade
-import de.tutao.tutashared.push.NetworkObserver
 import de.tutao.tutashared.push.PushNotificationService
 import de.tutao.tutashared.push.SseClient
 import de.tutao.tutashared.push.SseStorage
@@ -43,7 +42,6 @@ class TutaAppPushNotificationService : PushNotificationService() {
 	override fun onCreate() {
 		super.onCreate()
 		Log.d(TAG, "onCreate")
-		finishJobThread.start()
 
 		val appDatabase: AppDatabase = AppDatabase.getDatabase(this, allowMainThreadAccess = true)
 		val crypto = AndroidNativeCryptoFacade(this, TempFs(this, SecureRandom(), TempDir(this)))
@@ -87,7 +85,6 @@ class TutaAppPushNotificationService : PushNotificationService() {
 	override fun getTAG(): String {
 		return TAG
 	}
-
 
 	companion object {
 		private const val TAG = "TutaPushNotificationService"

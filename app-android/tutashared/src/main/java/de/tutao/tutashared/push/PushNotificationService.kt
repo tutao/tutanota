@@ -9,18 +9,10 @@ import de.tutao.tutashared.data.SseInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.TimeUnit
 
 abstract class PushNotificationService : LifecycleJobService() {
-
-
 	@Volatile
 	private var jobParameters: JobParameters? = null
-	/** Indicates whether the service has an active job. A wrapper class is used so that the job state value can be
-	 * modified by the SseClient's NetworkObserver  */
-	private lateinit var sseClient: SseClient
-	protected val finishJobThread = LooperThread {}
-
 
 	abstract fun  getTAG(): String
 
@@ -71,16 +63,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 		return true
 	}
 
-	fun scheduleJobFinish() {
-		Log.d(getTAG(), "scheduleJobFinish, will actually schedule: ${jobParameters != null}")
-		if (jobParameters != null) {
-			finishJobThread.handler.postDelayed({
-				Log.d(getTAG(), "Executing scheduled jobFinished")
-				finishJobIfNeeded()
-			}, TimeUnit.SECONDS.toMillis(20))
-		}
-	}
-
 	fun finishJobIfNeeded() {
 		Log.d(getTAG(), "finishJobNeeded")
 		if (jobParameters != null) {
@@ -90,6 +72,4 @@ abstract class PushNotificationService : LifecycleJobService() {
 			jobParameters = null
 		}
 	}
-
-
 }
