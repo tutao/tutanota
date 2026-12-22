@@ -38,9 +38,10 @@ class SseClient(
 	private val crypto: AndroidNativeCryptoFacade,
 	private val sseStorage: SseStorage,
 	private val networkObserver: NetworkObserver,
-	private val sseListener: SseListener,
-	private val defaultClient: OkHttpClient
-) {
+	private val notificationsHandler: NotificationsHandler,
+	private val defaultClient: OkHttpClient,
+	private val pushNotificationService: PushNotificationService
+	) {
 	@Volatile
 	private var connectedSseInfo: SseInfo? = null
 
@@ -95,7 +96,7 @@ class SseClient(
 			Log.d(TAG, "sse info not available skip reconnect")
 			return
 		}
-		if (!sseListener.onStartingConnection()) {
+		if (!notificationsHandler.onConnect()) {
 			return
 		}
 		timeoutInSeconds = sseStorage.getConnectTimeoutInSeconds()
@@ -118,14 +119,13 @@ class SseClient(
 				if (shouldNotifyAboutEstablishedConnection) {
 					// We expect to get at least one event right away so we don't consider the connection "established"
 					// until it happens.
-					sseListener.onConnectionEstablished()
+					pushNotificationService.finishJobIfNeeded()
 					shouldNotifyAboutEstablishedConnection = false
 				}
 			}
 		} catch (exception: Exception) {
 			handleFailedConnection(random, connectionData.userId, exception)
 		} finally {
-			sseListener.onConnectionBroken()
 			response.set(null)
 		}
 	}
@@ -138,7 +138,7 @@ class SseClient(
 			if (response != null && response.code == 401) {
 				// unless there is another user id added there is no reason to try to reconnect
 				Log.e(TAG, "not authorized to connect, disable reconnect")
-				sseListener.onNotAuthorized(userId)
+				notificationsHandler.onNotAuthorized(userId)
 				return
 			}
 		} catch (e: IOException) {
@@ -154,7 +154,7 @@ class SseClient(
 					TAG,
 					"Too many failed connection attempts, will try to sync notifications next time system wakes app up"
 				)
-				sseListener.onStoppingReconnectionAttempts()
+				pushNotificationService.scheduleJobFinish()
 			}
 
 			networkObserver.hasNetworkConnection() -> {
@@ -168,7 +168,7 @@ class SseClient(
 
 			else -> {
 				Log.e(TAG, "network is not connected, do not reschedule ", exception)
-				sseListener.onStoppingReconnectionAttempts()
+				pushNotificationService.scheduleJobFinish()
 			}
 		}
 	}
@@ -186,7 +186,9 @@ class SseClient(
 			sseStorage.setConnectTimeoutInSeconds(timeoutInSeconds)
 			return
 		}
-		sseListener.onMessage(data, connectedSseInfo)
+		if (data == "notification") {
+			notificationsHandler.onNewNotificationAvailable(connectedSseInfo)
+		}
 		Log.d(TAG, "onMessage")
 	}
 

@@ -20,13 +20,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 	 * modified by the SseClient's NetworkObserver  */
 	protected val jobState = PushNotificationJobState(false)
 	private lateinit var sseClient: SseClient
-	// the below wrapper class is necessary because the push notification service state needs to be modifiable by function calls from the CommonPushNotificationModule.
-	// since function inputs are immutable in Kotlin, this means we can't just pass a variable with a value of PushNotificationServiceStates.
-	protected var serviceState = PushNotificationServiceStateIndicator(PushNotificationServiceState.STOPPED)
-		set(value) {
-			Log.d(getTAG(), "State $field -> $value")
-			field = value
-		}
 	protected val finishJobThread = LooperThread {}
 
 
@@ -65,11 +58,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 		val maybeSender = intent?.getStringExtra("sender")
 		Log.d(getTAG(), "onStartCommand, sender: $maybeSender")
 
-		this.serviceState.state = when (this.serviceState.state) {
-			PushNotificationServiceState.STOPPED, PushNotificationServiceState.CREATED, PushNotificationServiceState.STARTED -> PushNotificationServiceState.STARTED
-			PushNotificationServiceState.CONNECTING, PushNotificationServiceState.CONNECTED -> this.serviceState.state
-		}
-
 		return START_STICKY
 	}
 
@@ -85,7 +73,7 @@ abstract class PushNotificationService : LifecycleJobService() {
 		return true
 	}
 
-	protected fun scheduleJobFinish() {
+	fun scheduleJobFinish() {
 		Log.d(getTAG(), "scheduleJobFinish, will actually schedule: ${jobParameters != null}")
 		if (jobParameters != null) {
 			finishJobThread.handler.postDelayed({
@@ -95,7 +83,7 @@ abstract class PushNotificationService : LifecycleJobService() {
 		}
 	}
 
-	protected fun finishJobIfNeeded() {
+	fun finishJobIfNeeded() {
 		Log.d(getTAG(), "finishJobNeeded")
 		if (jobParameters != null) {
 			// We pass `true` for `wantsReschedule` here because we want to be rescheduled again if system doesn't
@@ -104,12 +92,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 			jobParameters = null
 			jobState.active = false
 		}
-	}
-
-	final override fun onDestroy() {
-		Log.d(getTAG(), "onDestroy")
-		this.serviceState.state = PushNotificationServiceState.STOPPED
-		super.onDestroy()
 	}
 
 

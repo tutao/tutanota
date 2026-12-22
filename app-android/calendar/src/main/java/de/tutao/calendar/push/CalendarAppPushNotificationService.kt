@@ -17,8 +17,6 @@ import de.tutao.tutashared.createAndroidKeyStoreFacade
 import de.tutao.tutashared.data.AppDatabase
 import de.tutao.tutashared.file.TempFs
 import de.tutao.tutashared.push.PushNotificationService
-import de.tutao.tutashared.push.SseListener
-import de.tutao.tutashared.push.PushNotificationServiceState
 import de.tutao.tutashared.push.SseClient
 import de.tutao.tutashared.push.SseStorage
 import java.security.SecureRandom
@@ -43,7 +41,6 @@ class CalendarAppPushNotificationService : PushNotificationService() {
 	override fun onCreate() {
 		super.onCreate()
 		Log.d(TAG, "onCreate")
-		serviceState.state = PushNotificationServiceState.CREATED
 		finishJobThread.start()
 
 		val appDatabase: AppDatabase = AppDatabase.getDatabase(this, allowMainThreadAccess = true)
@@ -70,13 +67,13 @@ class CalendarAppPushNotificationService : PushNotificationService() {
 			lifecycleScope,
 			suspensionHandler
 		)
-		val sseListener = SseListener(serviceState, notificationsHandler, ::finishJobIfNeeded, ::scheduleJobFinish)
 		val sseClient = SseClient(
 			crypto,
 			sseStorage,
 			NetworkObserver(this, this, jobState),
-			sseListener,
-			NetworkUtils.defaultClient
+			notificationsHandler,
+			NetworkUtils.defaultClient,
+			this
 		)
 		alarmNotificationsManager.reScheduleAlarms()
 		afterOnCreate(sseClient, sseStorage, localNotificationsFacade)

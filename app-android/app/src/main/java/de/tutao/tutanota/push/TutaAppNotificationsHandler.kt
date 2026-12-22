@@ -52,6 +52,7 @@ class TutaAppNotificationsHandler(
 			val missedNotification = json.decodeFromString<MissedNotification>(missedNotificationSerialized)
 			handleNotificationInfos(sseInfo, missedNotification.notificationInfos)
 			alarmNotificationsManager.scheduleNewAlarms(missedNotification.alarmNotifications, null)
+			// FIXME remove!!!
 			delay(15_000)
 			sseStorage.setLastProcessedNotificationId(missedNotification.lastProcessedNotificationId)
 			sseStorage.setLastMissedNotificationCheckTime(Date())
