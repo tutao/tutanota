@@ -11,7 +11,7 @@
 		"kotlin": {
 			"fileExtension": ".kt",
 			"outDirBase": "./tuta-sdk/kotlin/platform-kit/src/main/kotlin/de/tutao",
-			"formatterCmd": "./scripts/kotlin-fmt.sh ./tuta-sdk/kotlin/platform-kit/src"
+			"formatterCmd": "ktfmt ./tuta-sdk/kotlin/platform-kit/src"
 		}
 	}
 }
