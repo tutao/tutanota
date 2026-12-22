@@ -49,14 +49,18 @@ class SseClient(
 	private var timeoutInSeconds: Long = 90
 	private var failedConnectionAttempts = 0
 	private val response = AtomicReference<Response?>(null)
+	private var connectScheduled = true
 	private val looperThread = LooperThread { connect() }
 
 	var queueSize = 0
 
 	private fun reschedule(delayInSeconds: Int) {
-		if (looperThread._handler != null) {
+		if (connectScheduled) {
+			Log.d(TAG, "Call to connect already scheduled: skipping.")
+		} else if (looperThread._handler != null) {
 			queueSize += 1
 			Log.d(TAG, "queueSize = $queueSize")
+			connectScheduled = true
 			looperThread._handler!!.postDelayed({ connect() }, TimeUnit.SECONDS.toMillis(delayInSeconds.toLong()))
 		} else {
 			Log.d(TAG, "looper thread is starting, skip additional reschedule")
@@ -88,6 +92,7 @@ class SseClient(
 	}
 
 	private fun connect() {
+		connectScheduled = false
 		queueSize -= 1
 		Log.d(TAG, "Starting SSE connection")
 		val random = Random()
