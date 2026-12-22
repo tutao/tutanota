@@ -680,7 +680,7 @@ class MainActivity : AppCompatActivity(), ActivityUtils, WebViewReloader, Webaut
 		}
 	}
 
-	private fun getInitialUrl(parameters: MutableMap<String, String>, theme: Map<String, String>?): String {
+	private suspend fun getInitialUrl(parameters: MutableMap<String, String>, theme: Map<String, String>?): String {
 		if (theme != null) {
 			parameters["theme"] = JSONObject.wrap(theme)!!.toString()
 		}
