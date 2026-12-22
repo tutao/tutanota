@@ -155,28 +155,46 @@ For building calendar app run `node make prod -a calendar instead.
 
 Prerequisites:
 
-You need XCode, xcodegen.
-You might need swiftlint swift-format.
-You can install them through homebrew.
+You need Xcode (minimum deployment target is iOS 16.0), XcodeGen (at least 2.41.0) and Rust with the iOS targets
+installed (`rustup target add aarch64-apple-ios aarch64-apple-ios-sim`), because Xcode builds the Rust `tutasdk`
+framework as part of the app build. You might also want swiftlint and swift-format for the pre/post-build lint and
+format scripts. You can install the tools through homebrew: `brew install xcodegen swiftlint swift-format`.
 
-To build iOS app, build the web part (`node make prod`). Then generate iOS projects:
+To build the iOS app you first have to build the web part into the folder that the app bundles (`build/` for Mail,
+`build-calendar-app/` for Calendar, `build-drive-app/` for Drive). Use the dedicated iOS build script for this — it
+builds the web app, writes the environment/bootstrap for the chosen stage and prepares the result for mobile. Just
+opening the Xcode project (or creating an empty `build/` folder) is not enough: the app will start and then show a
+blank screen because there is no `index-app.html` for the web view to load.
 
 ```bash
-pushd tuta-sdk/ios # go into SDK directory
-xcodegen # generate XCode project
-popd # go back
-
-mkdir -p build
-mkdir -p build-calendar-app
-
-cd app-ios # go into iOS app directory, generate projects for both apps
-xcodegen --spec calendar-project.yml
-xcodegen --spec mail-project.yml
+node ios prod --app mail # or: --app calendar / --app drive; stages: prod, test, local, host <url>
 ```
 
-After that you can open `app-ios/tuta.xcworkspace` in XCode and build the mail app.
+Then generate the iOS projects. Every generated project references one of the build folders above and the workspace
+references all projects, so create all of them first if they do not exist yet:
 
-For building calendar app run `node make prod -a calenar` instead.
+```bash
+mkdir -p build build-calendar-app build-drive-app
+npm run ios:generate-project # xcodegen for mail/calendar/drive projects and for tuta-sdk/ios
+```
+
+After that you can open `app-ios/tuta.xcworkspace` in Xcode, select a scheme (e.g. `tuta debug` or `tuta prod` for
+Mail, `calendar debug`/`calendar prod` for Calendar, `drive debug`/`drive prod` for Drive) and build the app for a
+simulator or device.
+
+To build the Calendar app run `node ios prod --app calendar` instead, and for the Drive app run
+`node ios prod --app drive`.
+
+If you want to build the app under your own signing identity / bundle identifier (the projects default to Tutao's
+team `JKCH89Z3M9` and `de.tutao.tutanota*`), change `DEVELOPMENT_TEAM` and `bundleIdPrefix` in the respective
+`app-ios/*-project.yml` before generating the projects, and use a `Debug` scheme with automatic signing (the
+`Release` configurations use manual signing with Tutao's Fastlane-managed provisioning profiles). For the full
+release build instructions, including troubleshooting (e.g. the blank screen after the splash screen), see
+[BUILDING.md](./BUILDING.md#building-and-running-your-own-tuta-mail-ios-app).
+
+After changing JavaScript/TypeScript code you have to re-run `node ios ...` and rebuild in Xcode — Xcode does not
+rebuild the web part on its own. After changing a `*-project.yml` file you have to re-run `xcodegen` (or
+`npm run ios:generate-project`).
 
 ### Tests
 
