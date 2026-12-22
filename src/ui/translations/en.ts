@@ -1236,7 +1236,7 @@ export default {
 		"login_action": "Log in",
 		"login_label": "Login",
 		"login_msg": "Logging in …",
-		"loginAbuseDetected_msg": "Due to suspected violations to Tuta's Terms and Conditions, mail functionality has been restricted. Please contact appeals@tutao.de for more information.",
+		"loginAbuseDetected_msg": "Your account can not be used any more because the Tuta terms and conditions were violated, e.g. by sending spam emails.",
 		"loginCredentials_label": "Login credentials",
 		"loginFailed_msg": "Invalid login credentials. Please try again.",
 		"loginFailedOften_msg": "Too many failed login attempts. Please try again in an hour.",
@@ -2721,8 +2721,6 @@ export default {
 		"yourFolders_action": "YOUR FOLDERS",
 		"yourMessage_label": "Your message",
 		"zoomIn_action": "Zoom In",
-		"zoomOut_action": "Zoom Out",
-		"resubscribeDialog_msg": "Starting today, you will resubscribe to your old plan: {plan} {period}.\n\nAll subscription details will be displayed by your subscription provider (App Store or Google Play) in the pop-up windows that follow.\n\nPlease review them carefully before confirming.",
-		"loginAbuseDetectedAttachFile_msg": "You can optionally attach the original email so we can review it and improve our detection. Sharing is completely optional."
+		"zoomOut_action": "Zoom Out"
 	}
 }
