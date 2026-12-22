@@ -96,6 +96,7 @@ abstract class PushNotificationService : LifecycleJobService() {
 	}
 
 	protected fun finishJobIfNeeded() {
+		Log.d(getTAG(), "finishJobNeeded")
 		if (jobParameters != null) {
 			// We pass `true` for `wantsReschedule` here because we want to be rescheduled again if system doesn't
 			// mind so we can run a bit more.

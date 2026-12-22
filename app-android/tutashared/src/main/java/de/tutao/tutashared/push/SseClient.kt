@@ -34,12 +34,12 @@ import kotlin.math.abs
  * @param sseListener contains logic for responding to new messages received over SSE, or changes in the SSE connection
  * status.
  */
-class SseClient (
-    private val crypto: AndroidNativeCryptoFacade,
-    private val sseStorage: SseStorage,
-    private val networkObserver: NetworkObserver,
-    private val sseListener: SseListener,
-    private val defaultClient: OkHttpClient
+class SseClient(
+	private val crypto: AndroidNativeCryptoFacade,
+	private val sseStorage: SseStorage,
+	private val networkObserver: NetworkObserver,
+	private val sseListener: SseListener,
+	private val defaultClient: OkHttpClient
 ) {
 	@Volatile
 	private var connectedSseInfo: SseInfo? = null
@@ -49,8 +49,13 @@ class SseClient (
 	private var failedConnectionAttempts = 0
 	private val response = AtomicReference<Response?>(null)
 	private val looperThread = LooperThread { connect() }
+
+	var queueSize = 0
+
 	private fun reschedule(delayInSeconds: Int) {
 		if (looperThread._handler != null) {
+			queueSize += 1
+			Log.d(TAG, "queueSize = $queueSize")
 			looperThread._handler!!.postDelayed({ connect() }, TimeUnit.SECONDS.toMillis(delayInSeconds.toLong()))
 		} else {
 			Log.d(TAG, "looper thread is starting, skip additional reschedule")
@@ -82,6 +87,7 @@ class SseClient (
 	}
 
 	private fun connect() {
+		queueSize -= 1
 		Log.d(TAG, "Starting SSE connection")
 		val random = Random()
 		val connectedSseInfo = this.connectedSseInfo
@@ -157,7 +163,7 @@ class SseClient (
 					"error opening sse, rescheduling after $delay, failedConnectionAttempts: $failedConnectionAttempts",
 					exception
 				)
-				reschedule(delay)
+				reschedule(60)
 			}
 
 			else -> {
@@ -260,7 +266,10 @@ class SseClient (
 		networkObserver.setNetworkConnectivityListener { connected, hasActiveJob ->
 
 			val noConnection = response.get() == null
-			Log.d(TAG, "Connection state changed. Is connected? $connected. Connection is null? $noConnection. Has active job listening for push notifications? $hasActiveJob")
+			Log.d(
+				TAG,
+				"Connection state changed. Is connected? $connected. Connection is null? $noConnection. Has active job listening for push notifications? $hasActiveJob"
+			)
 			if (connected && noConnection && !hasActiveJob) {
 				Log.d(TAG, "ConnectionRef not available, schedule connect because of network state change")
 				reschedule(0)

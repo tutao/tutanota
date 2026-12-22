@@ -3,7 +3,6 @@ package de.tutao.tutanota.push
 import android.database.SQLException
 import android.util.Log
 import androidx.lifecycle.LifecycleCoroutineScope
-import de.tutao.tutashared.alarms.AlarmNotificationsManager
 import de.tutao.tutasdk.ApiCallException
 import de.tutao.tutasdk.HttpError
 import de.tutao.tutasdk.LoginException
@@ -11,34 +10,37 @@ import de.tutao.tutasdk.Sdk
 import de.tutao.tutashared.SdkFileClient
 import de.tutao.tutashared.SdkRestClient
 import de.tutao.tutashared.SuspensionHandler
+import de.tutao.tutashared.alarms.AlarmNotificationsManager
 import de.tutao.tutashared.data.SseInfo
 import de.tutao.tutashared.ipc.NativeCredentialsFacade
 import de.tutao.tutashared.ipc.wrap
 import de.tutao.tutashared.offline.AndroidSqlCipherFacade
 import de.tutao.tutashared.offline.sqlTagged
-import de.tutao.tutashared.push.NotificationsHandler
 import de.tutao.tutashared.push.MissedNotification
 import de.tutao.tutashared.push.NotificationInfo
+import de.tutao.tutashared.push.NotificationsHandler
 import de.tutao.tutashared.push.SseStorage
 import de.tutao.tutashared.push.toSdkCredentials
 import de.tutao.tutashared.toSdkIdTupleGenerated
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.io.File
-import java.util.*
+import java.util.Date
 
 class TutaAppNotificationsHandler(
-    private val localNotificationsFacade: TutaAppLocalNotificationsFacade,
-    private val sseStorage: SseStorage,
-    private val credentialsEncryption: NativeCredentialsFacade,
-    private val alarmNotificationsManager: AlarmNotificationsManager,
-    defaultClient: OkHttpClient,
-    private val lifecycleScope: LifecycleCoroutineScope,
-    private val getSqlCipherFacade: () -> AndroidSqlCipherFacade,
-    private val appDir: File,
-    private val suspensionHandler: SuspensionHandler
-) : NotificationsHandler(localNotificationsFacade, sseStorage, alarmNotificationsManager, defaultClient, suspensionHandler
-	) {
+	private val localNotificationsFacade: TutaAppLocalNotificationsFacade,
+	private val sseStorage: SseStorage,
+	private val credentialsEncryption: NativeCredentialsFacade,
+	private val alarmNotificationsManager: AlarmNotificationsManager,
+	defaultClient: OkHttpClient,
+	private val lifecycleScope: LifecycleCoroutineScope,
+	private val getSqlCipherFacade: () -> AndroidSqlCipherFacade,
+	private val appDir: File,
+	private val suspensionHandler: SuspensionHandler
+) : NotificationsHandler(
+	localNotificationsFacade, sseStorage, alarmNotificationsManager, defaultClient, suspensionHandler
+) {
 	override fun onNewNotificationAvailable(sseInfo: SseInfo?) = lifecycleScope.launch {
 		Log.d(TAG, "onNewNotificationAvailable")
 		if (sseInfo == null) {
@@ -50,6 +52,7 @@ class TutaAppNotificationsHandler(
 			val missedNotification = json.decodeFromString<MissedNotification>(missedNotificationSerialized)
 			handleNotificationInfos(sseInfo, missedNotification.notificationInfos)
 			alarmNotificationsManager.scheduleNewAlarms(missedNotification.alarmNotifications, null)
+			delay(15_000)
 			sseStorage.setLastProcessedNotificationId(missedNotification.lastProcessedNotificationId)
 			sseStorage.setLastMissedNotificationCheckTime(Date())
 		}
