@@ -39,7 +39,7 @@ export interface ResolvableRecipient extends Recipient {
 }
 
 export class RecipientsModel {
-	private executor = new BoundedExecutor(5)
+	private executor = new BoundedExecutor<[RecipientType, PresentableKeyVerificationState]>(5)
 
 	constructor(
 		private readonly contactModel: ContactModel,

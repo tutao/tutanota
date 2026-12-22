@@ -1,4 +1,4 @@
-import { downcast, isNotNull, Nullable, TypeChecks } from "@tutao/lang-api"
+import { assert, downcast, isNotNull, Nullable, TypeChecks } from "@tutao/lang-api"
 
 export {
 	TypeChecks,
@@ -214,13 +214,15 @@ export function mapObject<K extends string, V, R>(mapper: (arg0: V) => R, obj: R
 /**
  * Run jobs with defined max parallelism.
  */
-export class BoundedExecutor {
+export class BoundedExecutor<T> {
 	private runningJobsCount: number = 0
-	private currentJob: Promise<unknown> = Promise.resolve()
+	private currentJob: Nullable<Promise<T>> = null
 
-	constructor(private readonly maxParallelJobs: number) {}
+	constructor(private readonly maxParallelJobs: number) {
+		assert(this.maxParallelJobs > 1, "You probably don't need BoundedExecutor if maxParallelJobs is 1")
+	}
 
-	async run<T>(job: () => Promise<T>): Promise<T> {
+	async run(job: () => Promise<T>): Promise<T> {
 		while (this.runningJobsCount === this.maxParallelJobs) {
 			await this.currentJob
 		}
@@ -228,7 +230,7 @@ export class BoundedExecutor {
 
 		try {
 			const jobResult = job()
-			this.currentJob = jobResult.catch(noOp)
+			this.currentJob = jobResult
 			return await jobResult
 		} finally {
 			this.runningJobsCount--
