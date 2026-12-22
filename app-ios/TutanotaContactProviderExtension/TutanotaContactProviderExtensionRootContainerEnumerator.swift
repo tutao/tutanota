@@ -1,24 +1,30 @@
+import ContactProvider
 //
 //  TutanotaContactProviderExtensionRootContainerEnumerator.swift
 //  TutanotaContactProviderExtension
 //
 //  Created by Tutao GmbH on 24.11.26.
 //
-import ContactProvider
+import Contacts
+import DictionaryCoding
 import Foundation
 import OSLog
 import TutanotaSharedFramework
 
 class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumerator {
-	private let userDefaults: UserPreferencesProvider = UserPreferencesProviderImpl()
+
+	private let contactsStorage: ContactsStorage
 
 	private let logger = Logger(subsystem: "TutaContactProviderExtension", category: "ContactProvider")
+
+	init(_ contactsStorage: ContactsStorage) { self.contactsStorage = contactsStorage }
 
 	func configure(for domain: ContactProviderDomain) {
 		// TODO: If needed, configure your enumerator for the domain.
 	}
 
 	func enumerateContent(in page: ContactItemPage, for observer: ContactItemContentObserver) async {
+		let contactLists = contactsStorage.getContactLists()
 
 		// TODO: Get the database generation for the content enumeration. Will be used for the first call to enumerateChanges.
 		let generationMarker = (page == .initialPage) ? currentGenerationMarker() : page.generationMarker
@@ -27,8 +33,9 @@ class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumer
 			// TODO: Get your batch of items to enumerate.
 			let content = try fetchContent(startingAt: generationMarker, offset: page.offset, count: observer.suggestedPageSize)
 
+			let items = contactLists.compactMap(makeContactItem(from:))
 			// Send the items to the observer.
-			observer.didEnumerate(content.items)
+			observer.didEnumerate(items)
 
 			if content.moreComing {
 				// More items need to be enumerated.
@@ -123,5 +130,16 @@ class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumer
 
 	func invalidate() async {
 		// TODO: Stop the enumeration and cleanup as the extension will be terminated.
+	}
+
+	func makeContactItem(from item: StructuredContact) -> ContactItem? {
+		let contact = item.toNativeContact()
+		guard let id = item.id else {
+			TUTSLog("Tried to enumerate contact \(item.firstName) without an ID. Skipping.")
+			return nil
+		}
+		let identifier: ContactItem.Identifier = .init(id)
+		// Add the contact to the contactItems array.
+		return .contact(contact, identifier)
 	}
 }
