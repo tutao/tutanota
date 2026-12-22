@@ -43,14 +43,20 @@ class Promise<T> private constructor(private val task: Deferred<T>) {
 		TODO()
 	}
 
+	@OptIn(ExperimentalTypeInference::class)
+	@OverloadResolutionByLambdaReturnType
 	fun `catch`(action: suspend (TutanotaError) -> Promise<T>): Promise<T> {
 		TODO("not implemented")
 	}
 
+	@OptIn(ExperimentalTypeInference::class)
+	@OverloadResolutionByLambdaReturnType
 	fun `catch`(action: (TutanotaError) -> T): Promise<T> {
 		TODO("not implemented")
 	}
 
+	@OptIn(ExperimentalTypeInference::class)
+	@OverloadResolutionByLambdaReturnType
 	fun finally(action: suspend () -> Promise<Unit>): Promise<T> {
 		return Promise(GlobalScope.async {
 			val value: T
@@ -66,6 +72,8 @@ class Promise<T> private constructor(private val task: Deferred<T>) {
 		})
 	}
 
+	@OptIn(ExperimentalTypeInference::class)
+	@OverloadResolutionByLambdaReturnType
 	fun finally(action: () -> Unit): Promise<T> {
 		return Promise(GlobalScope.async {
 			val value: T

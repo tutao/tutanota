@@ -28,7 +28,8 @@
 		"fix": "npm run style:fix && npm run lint:fix",
 		"trace-imports": "node --import ./buildSrc/review/import-hooks.js",
 		"review-import-trace": "node ./buildSrc/review/review.js import-trace.json",
-		"ios:generate-project": "cd app-ios && xcodegen --spec mail-project.yml && xcodegen --spec calendar-project.yml && xcodegen --spec drive-project.yml && cd ../tuta-sdk/ios && xcodegen --spec project.yml"
+		"ios:generate-project": "cd app-ios && xcodegen --spec mail-project.yml && xcodegen --spec calendar-project.yml && xcodegen --spec drive-project.yml && cd ../tuta-sdk/ios && xcodegen --spec project.yml",
+		"transpile": "node --enable-source-maps ../tuta-transpiler/build/transpiler/main.js --config transpiler.config.json --write true"
 	},
 	"dependencies": {
 		"@fingerprintjs/botd": "1.9.1",
