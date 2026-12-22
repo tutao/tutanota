@@ -20,23 +20,23 @@ import kotlinx.coroutines.launch
 class NetworkObserver (
     context: Context,
     lifecycleOwner: LifecycleOwner,
+	private val sseClient: SseClient
 ) : BroadcastReceiver(), DefaultLifecycleObserver {
 	private val connectivityManager: ConnectivityManager = context.getSystemService<ConnectivityManager>()!!
-	private var networkConnectivityListener: NetworkConnectivityListener? = null
 	private val networkObserverCallback = object : ConnectivityManager.NetworkCallback() {
 		override fun onAvailable(network: Network) {
 			Log.d(TAG, "onAvailable")
-			networkConnectivityListener?.onNetworkConnectivityChange(true)
+			sseClient.checkIfRescheduleNeeded(true)
 		}
 
 		override fun onLost(network: Network) {
 			Log.d(TAG, "onLost")
-			networkConnectivityListener?.onNetworkConnectivityChange(false)
+			sseClient.checkIfRescheduleNeeded(false)
 		}
 
 		override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
 			val networkConnected = hasNetworkConnection(networkCapabilities)
-			networkConnectivityListener?.onNetworkConnectivityChange(networkConnected)
+			sseClient.checkIfRescheduleNeeded(networkConnected)
 		}
 	}
 
@@ -55,7 +55,7 @@ class NetworkObserver (
 		} else {
 			Log.d(TAG, "Network is UP")
 		}
-		networkConnectivityListener?.onNetworkConnectivityChange(hasConnection)
+		sseClient.checkIfRescheduleNeeded(hasConnection)
 	}
 
 	fun hasNetworkConnection(): Boolean {
@@ -69,14 +69,6 @@ class NetworkObserver (
 				&& capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 				&& if(Build.VERSION.SDK_INT < Build.VERSION_CODES.P) true else capabilities.hasCapability(
             NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
-	}
-
-	fun setNetworkConnectivityListener(networkConnectivityListener: NetworkConnectivityListener) {
-		this.networkConnectivityListener = networkConnectivityListener
-	}
-
-	fun interface NetworkConnectivityListener {
-		fun onNetworkConnectivityChange(hasNetworkConnection: Boolean)
 	}
 
 	override fun onDestroy(owner: LifecycleOwner) {

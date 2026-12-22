@@ -37,7 +37,6 @@ import kotlin.math.abs
 class SseClient(
 	private val crypto: AndroidNativeCryptoFacade,
 	private val sseStorage: SseStorage,
-	private val networkObserver: NetworkObserver,
 	private val notificationsHandler: NotificationsHandler,
 	private val defaultClient: OkHttpClient,
 	private val pushNotificationService: PushNotificationService
@@ -47,6 +46,9 @@ class SseClient(
 
 	@Volatile
 	private var timeoutInSeconds: Long = 90
+
+	private val networkObserver = NetworkObserver(pushNotificationService, pushNotificationService, this)
+
 	private var failedConnectionAttempts = 0
 	private val response = AtomicReference<Response?>(null)
 	private var connectScheduled = true
@@ -262,6 +264,18 @@ class SseClient(
 		}
 	}
 
+	fun checkIfRescheduleNeeded(hasNetworkConnection: Boolean) {
+		val responseMissing = response.get() == null
+		Log.d(
+			TAG,
+			"Connection state changed. Has network connection? $hasNetworkConnection. SSE response is null? $responseMissing."
+		)
+		if (hasNetworkConnection && responseMissing) {
+			Log.d(TAG, "ConnectionRef not available, schedule connect because of network state change")
+			reschedule(0)
+		}
+	}
+
 	private class ConnectionData(val userId: String, val url: URL)
 	companion object {
 		private const val TAG = "SSE"
@@ -270,17 +284,5 @@ class SseClient(
 
 	init {
 		looperThread.start()
-		networkObserver.setNetworkConnectivityListener { hasNetworkConnection ->
-
-			val responseMissing = response.get() == null
-			Log.d(
-				TAG,
-				"Connection state changed. Is connected to the network? $hasNetworkConnection. SSE response is null? $responseMissing."
-			)
-			if (hasNetworkConnection && responseMissing) {
-				Log.d(TAG, "ConnectionRef not available, schedule connect because of network state change")
-				reschedule(0)
-			}
-		}
 	}
 }
