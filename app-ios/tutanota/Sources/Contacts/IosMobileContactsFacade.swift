@@ -12,39 +12,19 @@ private let CONTACT_BOOK_ID = "APPLE_DEFAULT"
 /// Handles synchronization between contacts in Tuta and contacts on the device.
 final class IosMobileContactsFacade: MobileContactsFacade {
 	private let contactFacade: TutaContactFacade
+	private let contactsStorage: ContactsStorage
 
-	init(userDefaults: any UserPreferencesProvider) { self.contactFacade = TutaContactFacade(userDefaults: userDefaults) }
+	init(userDefaults: any UserPreferencesProvider) {
+		self.contactFacade = TutaContactFacade(userDefaults: userDefaults)
+		self.contactsStorage = ContactsStorage(userDefaults)
+	}
 
 	func findSuggestions(_ query: String) async throws -> [ContactSuggestion] {
 		try await acquireContactsPermission()
 		return try contactFacade.queryContactSuggestions(query: query, upTo: 10)
 	}
 
-	func saveContacts(_ username: String, _ contacts: [StructuredContact]) async throws {
-		TUTSLog("MobileContactsFacade: save with \(contacts.count) contacts")
-		try await acquireContactsPermission()
-		let contactList = try self.contactFacade.getOrCreateContactList(username: username)
-		let queryResult = try self.matchStoredContacts(against: contacts, forUser: contactList)
-		// Here is ok to have an equal count of deletedOnDevice and deletedOnServer since not all server contacts and not all local contacts are inside the contacts array
-		TUTSLog(
-			"Contact SAVE match result: editedOnDevice: \(queryResult.editedOnDevice.count) newServerContacts: \(queryResult.newServerContacts.count) existingServerContacts: \(queryResult.existingServerContacts.count) nativeContactWithoutSourceId: \(queryResult.nativeContactWithoutSourceId.count)"
-		)
-		try contactList.insert(contacts: queryResult.newServerContacts)
-		try contactList.update(contacts: queryResult.existingServerContacts)
-		contactList.setContactMapping(
-			contacts: queryResult.nativeContactWithoutSourceId.map {
-				let serverId = $0.serverId
-				return $0.contact.toStructuredContact(serverId: serverId)
-			}
-		)
-
-		// The hash will not match and that's expected as we already returned it as edited on device in sync,
-		// but we need to update those contacts, too, if they are passed to us.
-		try contactList.update(contacts: queryResult.editedOnDevice)
-
-		self.contactFacade.saveContactList(contactList)
-		TUTSLog("Contact SAVE finished")
-	}
+	func saveContacts(_ username: String, _ contacts: [StructuredContact]) async throws { contactsStorage.storeContacts(username, contacts) }
 
 	func syncContacts(_ username: String, _ contacts: [StructuredContact]) async throws -> ContactSyncResult {
 		TUTSLog("MobileContactsFacade: sync with \(contacts.count) contacts")
@@ -204,16 +184,28 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 
 			if enabled == manager.isEnabled { return }
 			if enabled {
-				try await manager.enable()
-				TUTSLog("Enabled contact provider.")
-				try await manager.signalEnumerator()
+				do {
+					try await manager.enable()
+					TUTSLog("Enabled contact provider.")
+					try await manager.signalEnumerator()
+				} catch let error as CNError {
+					// extension disabled - user declined
+					if error.errorCode == 105 {
+						throw PermissionError(message: "User declined", underlyingError: error)
+					} else {
+						throw GenericTutanotaError(
+							message: "Error enabling contact provider extension: \(error.localizedDescription), code \(error.errorCode)",
+							underlyingError: error
+						)
+					}  // else if error.code == CNError.Code....; the previous case does not seem to have one? that's why we use error code + number instead
+				}
 			} else {
 				try await manager.disable()
 				TUTSLog("Disabled contact provider.")
 			}
 		} else {
 			TUTSLog("Could not enable contact provider, iOS version is too low.")
-			throw TUTErrorFactory.createError("Contact provider isn't available on iOS versions <18.0")
+			throw UnsupportedSystemError(message: "Contact provider isn't available on iOS versions <18.0")
 		}
 	}
 

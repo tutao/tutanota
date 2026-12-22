@@ -164,6 +164,9 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET: "18.0"
         PRODUCT_NAME: "TutanotaContactProviderExtension"
         PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).TutanotaContactProviderExtension"
+      groups:
+        - "codeSigning"
+        - "extension"
     dependencies:
       - target: "TutanotaSharedFramework"
         embed: false

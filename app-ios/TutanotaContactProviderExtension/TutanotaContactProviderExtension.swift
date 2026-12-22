@@ -11,11 +11,14 @@ import OSLog
 import TutanotaSharedFramework
 
 @main class TutanotaContactProviderExtension: ContactProviderExtension {
+	private let userDefaults: UserPreferencesProvider = UserPreferencesProviderImpl()
 	private let rootContainerEnumerator: TutanotaContactProviderExtensionRootContainerEnumerator
+	private let contactsStorage: ContactsStorage
 
 	required init() {
 		// Initialize your extension here.
-		rootContainerEnumerator = TutanotaContactProviderExtensionRootContainerEnumerator()
+		contactsStorage = ContactsStorage(userDefaults)
+		rootContainerEnumerator = TutanotaContactProviderExtensionRootContainerEnumerator(contactsStorage)
 	}
 
 	func configure(for domain: ContactProviderDomain) {
