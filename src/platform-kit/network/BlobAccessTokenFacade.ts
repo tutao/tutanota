@@ -253,7 +253,7 @@ export class BlobAccessTokenFacade {
 	private getArchiveId(referencingInstances: readonly BlobReferencingInstance[]): Id {
 		const archiveIds = this.getArchiveIds(referencingInstances)
 		if (archiveIds.size !== 1) {
-			throw new Error(`only one archive id allowed, but was ${archiveIds}`)
+			throw new Error(`only one archive id allowed, but was [${Array.from(archiveIds).join(", ")}]`)
 		}
 		return archiveIds.values().next().value
 	}
