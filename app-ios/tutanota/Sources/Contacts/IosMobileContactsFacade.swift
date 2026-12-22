@@ -184,16 +184,28 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 
 			if enabled == manager.isEnabled { return }
 			if enabled {
-				try await manager.enable()
-				TUTSLog("Enabled contact provider.")
-				try await manager.signalEnumerator()
+				do {
+					try await manager.enable()
+					TUTSLog("Enabled contact provider.")
+					try await manager.signalEnumerator()
+				} catch let error as CNError {
+					// extension disabled - user declined
+					if error.errorCode == 105 {
+						throw PermissionError(message: "User declined", underlyingError: error)
+					} else {
+						throw GenericTutanotaError(
+							message: "Error enabling contact provider extension: \(error.localizedDescription), code \(error.errorCode)",
+							underlyingError: error
+						)
+					}  // else if error.code == CNError.Code....; the previous case does not seem to have one? that's why we use error code + number instead
+				}
 			} else {
 				try await manager.disable()
 				TUTSLog("Disabled contact provider.")
 			}
 		} else {
 			TUTSLog("Could not enable contact provider, iOS version is too low.")
-			throw TUTErrorFactory.createError("Contact provider isn't available on iOS versions <18.0")
+			throw UnsupportedSystemError(message: "Contact provider isn't available on iOS versions <18.0")
 		}
 	}
 

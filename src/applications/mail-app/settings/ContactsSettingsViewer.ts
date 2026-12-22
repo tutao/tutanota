@@ -18,6 +18,8 @@ import { TutanotaProperties, TutanotaPropertiesTypeRef } from "@tutao/entities/t
 import { EntityUpdateData, isUpdateForTypeRef } from "../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { OperationType } from "../../../platform-kit/meta"
 import { showProgressDialog } from "../../../ui/dialogs/ProgressDialog"
+import { PermissionError } from "../../common/api/common/error/PermissionError"
+import { UnsupportedSystemError } from "../../common/api/common/error/UnsupportedSystemError"
 
 EnvProvider.assertMainOrNode()
 
@@ -210,9 +212,16 @@ export class ContactsSettingsViewer implements UpdatableSettingsViewer {
 			await mailLocator.mobileContactsFacade.setContactProviderEnabled(state)
 			this.contactProviderEnabled = state
 		} catch (e) {
-			console.warn("Enabling contact provider failed", e)
+			if (e instanceof PermissionError) {
+				console.warn("User declined the permission request, aborting.", e)
+			} else if (e instanceof UnsupportedSystemError) {
+				console.warn("Enabling contact provider failed because version is too low", e)
+				Dialog.message("contactProviderMinimumIosVersion_msg")
+			} else {
+				console.warn("Enabling contact provider failed unexpectedly", e)
+				Dialog.message("unknownError_msg")
+			}
 			this.contactProviderEnabled = null
-			Dialog.message("contactProviderMinimumIosVersion_msg")
 		}
 		m.redraw()
 	}
