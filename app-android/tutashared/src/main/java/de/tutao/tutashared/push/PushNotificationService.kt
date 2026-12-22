@@ -18,7 +18,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 	private var jobParameters: JobParameters? = null
 	/** Indicates whether the service has an active job. A wrapper class is used so that the job state value can be
 	 * modified by the SseClient's NetworkObserver  */
-	protected val jobState = PushNotificationJobState(false)
 	private lateinit var sseClient: SseClient
 	protected val finishJobThread = LooperThread {}
 
@@ -64,7 +63,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 	final override fun onStartJob(params: JobParameters): Boolean {
 		Log.d(getTAG(), "onStartJob")
 		jobParameters = params
-		jobState.active = true
 		return true
 	}
 
@@ -90,7 +88,6 @@ abstract class PushNotificationService : LifecycleJobService() {
 			// mind so we can run a bit more.
 			jobFinished(jobParameters, true)
 			jobParameters = null
-			jobState.active = false
 		}
 	}
 

@@ -20,28 +20,23 @@ import kotlinx.coroutines.launch
 class NetworkObserver (
     context: Context,
     lifecycleOwner: LifecycleOwner,
-    private val pushNotificationJobState: PushNotificationJobState
 ) : BroadcastReceiver(), DefaultLifecycleObserver {
 	private val connectivityManager: ConnectivityManager = context.getSystemService<ConnectivityManager>()!!
 	private var networkConnectivityListener: NetworkConnectivityListener? = null
 	private val networkObserverCallback = object : ConnectivityManager.NetworkCallback() {
 		override fun onAvailable(network: Network) {
 			Log.d(TAG, "onAvailable")
-			networkConnectivityListener?.onNetworkConnectivityChange(true, pushNotificationJobState.active)
+			networkConnectivityListener?.onNetworkConnectivityChange(true)
 		}
 
 		override fun onLost(network: Network) {
 			Log.d(TAG, "onLost")
-			networkConnectivityListener?.onNetworkConnectivityChange(false, pushNotificationJobState.active)
+			networkConnectivityListener?.onNetworkConnectivityChange(false)
 		}
 
 		override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-			// only try and re-connect when not already connected
-			if (!pushNotificationJobState.active) {
-				val networkConnected = hasNetworkConnection(networkCapabilities)
-				Log.d(TAG, "Seeing if notifications should reconnect, networkConnected=$networkConnected")
-				networkConnectivityListener?.onNetworkConnectivityChange(networkConnected, pushNotificationJobState.active)
-			}
+			val networkConnected = hasNetworkConnection(networkCapabilities)
+			networkConnectivityListener?.onNetworkConnectivityChange(networkConnected)
 		}
 	}
 
@@ -60,7 +55,7 @@ class NetworkObserver (
 		} else {
 			Log.d(TAG, "Network is UP")
 		}
-		networkConnectivityListener?.onNetworkConnectivityChange(hasConnection, pushNotificationJobState.active)
+		networkConnectivityListener?.onNetworkConnectivityChange(hasConnection)
 	}
 
 	fun hasNetworkConnection(): Boolean {
@@ -81,7 +76,7 @@ class NetworkObserver (
 	}
 
 	fun interface NetworkConnectivityListener {
-		fun onNetworkConnectivityChange(connected: Boolean, hasActiveJob: Boolean)
+		fun onNetworkConnectivityChange(hasNetworkConnection: Boolean)
 	}
 
 	override fun onDestroy(owner: LifecycleOwner) {

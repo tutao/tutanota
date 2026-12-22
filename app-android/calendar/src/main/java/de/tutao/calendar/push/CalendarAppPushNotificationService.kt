@@ -70,7 +70,7 @@ class CalendarAppPushNotificationService : PushNotificationService() {
 		val sseClient = SseClient(
 			crypto,
 			sseStorage,
-			NetworkObserver(this, this, jobState),
+			NetworkObserver(this, this),
 			notificationsHandler,
 			NetworkUtils.defaultClient,
 			this

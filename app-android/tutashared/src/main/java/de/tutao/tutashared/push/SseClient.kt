@@ -262,7 +262,7 @@ class SseClient(
 		}
 	}
 
-	private class ConnectionData constructor(val userId: String, val url: URL)
+	private class ConnectionData(val userId: String, val url: URL)
 	companion object {
 		private const val TAG = "SSE"
 		const val RECONNECTION_ATTEMPTS = 3
@@ -270,14 +270,14 @@ class SseClient(
 
 	init {
 		looperThread.start()
-		networkObserver.setNetworkConnectivityListener { connected, hasActiveJob ->
+		networkObserver.setNetworkConnectivityListener { hasNetworkConnection ->
 
-			val noConnection = response.get() == null
+			val responseMissing = response.get() == null
 			Log.d(
 				TAG,
-				"Connection state changed. Is connected? $connected. Connection is null? $noConnection. Has active job listening for push notifications? $hasActiveJob"
+				"Connection state changed. Is connected to the network? $hasNetworkConnection. SSE response is null? $responseMissing."
 			)
-			if (connected && noConnection && !hasActiveJob) {
+			if (hasNetworkConnection && responseMissing) {
 				Log.d(TAG, "ConnectionRef not available, schedule connect because of network state change")
 				reschedule(0)
 			}
