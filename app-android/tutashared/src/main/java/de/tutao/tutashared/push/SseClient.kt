@@ -8,6 +8,7 @@ import de.tutao.tutashared.toBase64
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.internal.closeQuietly
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -51,21 +52,16 @@ class SseClient(
 
 	private var failedConnectionAttempts = 0
 	private val response = AtomicReference<Response?>(null)
-	private var connectScheduled = true
 	private val looperThread = LooperThread { connect() }
 
-	var queueSize = 0
-
 	private fun reschedule(delayInSeconds: Int) {
-		if (connectScheduled) {
-			Log.d(TAG, "Call to connect already scheduled: skipping.")
-		} else if (looperThread._handler != null) {
-			queueSize += 1
-			Log.d(TAG, "queueSize = $queueSize")
-			connectScheduled = true
+		if (looperThread._handler == null) {
+			Log.d(TAG, "Looper thread not started yet: unable to schedule connect.")
+		} else if (response.get() == null) {
+			Log.d(TAG, "Scheduling connect in ${delayInSeconds}s")
 			looperThread._handler!!.postDelayed({ connect() }, TimeUnit.SECONDS.toMillis(delayInSeconds.toLong()))
 		} else {
-			Log.d(TAG, "looper thread is starting, skip additional reschedule")
+			Log.d(TAG, "SSE connection already established: no need to reconnect.")
 		}
 	}
 
@@ -74,28 +70,31 @@ class SseClient(
 		connectedSseInfo = sseInfo
 		val response = response.get()
 		if (response == null) {
-			Log.d(TAG, "restart requested and connectionRef is not available, schedule connect")
 			reschedule(0)
 		} else if (
 			oldConnectedInfo == null ||
 			oldConnectedInfo.pushIdentifier != sseInfo.pushIdentifier ||
 			oldConnectedInfo.sseOrigin != sseInfo.sseOrigin
 		) {
-			// If pushIdentifier or SSE origin have changed for some reason, restart the connect.
+			// If pushIdentifier or SSE origin have changed for some reason, restart the connection.
 			// If user IDs have changed, do not restart, if current user is invalid we have either oldConnectedInfo
 			Log.d(
 				TAG,
-				"restart requested, connectionRef is available, but sseInfo has changed, call disconnect to reschedule connection"
+				"restart requested, sseInfo has changed, closing connection"
 			)
+
+			// This throws an IOException in the BufferedReader in the connect() function, which initiates a restart of the SSE connection
 			response.close()
 		} else {
-			Log.d(TAG, "restart requested but connectionRef available and didn't change, do nothing")
+			Log.d(TAG, "restart requested but response exists and sseInfo didn't change: do nothing")
 		}
 	}
 
 	private fun connect() {
-		connectScheduled = false
-		queueSize -= 1
+		if (response.get() != null) {
+			return
+		}
+
 		Log.d(TAG, "Starting SSE connection")
 		val random = Random()
 		val connectedSseInfo = this.connectedSseInfo
@@ -114,14 +113,19 @@ class SseClient(
 		Log.d(TAG, "connectiondata: ${connectionData.url} ${connectionData.userId}")
 		try {
 			var shouldNotifyAboutEstablishedConnection = true
-			val response = openSseConnection(connectionData)
-			Log.d(TAG, "connected, listening for events, ${response.code} ${response.isSuccessful}")
-			if (!response.isSuccessful) {
-				handleFailedConnection(random, connectionData.userId, null)
+			val plainResponse = openSseConnection(connectionData)
+			if (plainResponse == null) {
+				// we raced, and we lost (some other reschedule opened a connection faster)
 				return
 			}
 
-			BufferedReader(InputStreamReader(response.body.byteStream())).forEachLine {
+			Log.d(TAG, "connected, listening for events, ${plainResponse.code} ${plainResponse.isSuccessful}")
+			if (!plainResponse.isSuccessful) {
+				handleFailedConnection(plainResponse.code, random, connectionData.userId, null)
+				return
+			}
+
+			BufferedReader(InputStreamReader(plainResponse.body.byteStream())).forEachLine {
 				handleLine(it)
 				if (shouldNotifyAboutEstablishedConnection) {
 					// We expect to get at least one event right away so we don't consider the connection "established"
@@ -130,26 +134,22 @@ class SseClient(
 					shouldNotifyAboutEstablishedConnection = false
 				}
 			}
-		} catch (exception: Exception) {
-			handleFailedConnection(random, connectionData.userId, exception)
-		} finally {
 			response.set(null)
+		} catch (exception: Exception) {
+			val responseCode = response.get()?.code
+			response.set(null)
+			handleFailedConnection(responseCode, random, connectionData.userId, exception)
 		}
 	}
 
-	private fun handleFailedConnection(random: Random, userId: String, exception: Exception?) {
-		val response = response.get()
-		Log.d(TAG, "connection failed, $userId $exception ${response?.code}")
-		try {
-			// we get not authorized for the stored identifier and user ids, so remove them
-			if (response != null && response.code == 401) {
-				// unless there is another user id added there is no reason to try to reconnect
-				Log.e(TAG, "not authorized to connect, disable reconnect")
-				notificationsHandler.onNotAuthorized(userId)
-				return
-			}
-		} catch (e: IOException) {
-			// ignore Exception when getting status code.
+	private fun handleFailedConnection(responseCode: Int?, random: Random, userId: String, exception: Exception?) {
+		Log.d(TAG, "connection failed, $userId $exception ${responseCode}")
+		// we get not authorized for the stored identifier and user ids, so remove them
+		if (responseCode == 401) {
+			// unless there is another user id added there is no reason to try to reconnect
+			Log.e(TAG, "not authorized to connect, disable reconnect")
+			notificationsHandler.onNotAuthorized(userId)
+			return
 		}
 		val delayBoundary = (timeoutInSeconds * 1.5).toInt()
 		val delay = (random.nextInt(abs(timeoutInSeconds).toInt()) + delayBoundary) / 2
@@ -233,7 +233,9 @@ class SseClient(
 	}
 
 	@Throws(IOException::class)
-	private fun openSseConnection(connectionData: ConnectionData): Response {
+	private fun openSseConnection(connectionData: ConnectionData): Response? {
+		if (this.response.get() != null) return null
+
 		val request = Request.Builder()
 			.url(connectionData.url)
 			.method("GET", null)
@@ -250,6 +252,14 @@ class SseClient(
 			.build()
 			.newCall(request)
 			.execute()
+
+		// we *really* want to prevent two connections racing
+		if (this.response.get() != null) {
+			Log.d(TAG, "Closing duplicate SSE connection, created due to race condition")
+			response.close()
+			return null
+		}
+
 		this.response.set(response)
 		return response
 	}
@@ -264,14 +274,13 @@ class SseClient(
 		}
 	}
 
-	fun checkIfRescheduleNeeded(hasNetworkConnection: Boolean) {
+	fun rescheduleIfNeeded(hasNetworkConnection: Boolean) {
 		val responseMissing = response.get() == null
 		Log.d(
 			TAG,
 			"Connection state changed. Has network connection? $hasNetworkConnection. SSE response is null? $responseMissing."
 		)
 		if (hasNetworkConnection && responseMissing) {
-			Log.d(TAG, "ConnectionRef not available, schedule connect because of network state change")
 			reschedule(0)
 		}
 	}

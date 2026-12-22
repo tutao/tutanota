@@ -26,17 +26,17 @@ class NetworkObserver (
 	private val networkObserverCallback = object : ConnectivityManager.NetworkCallback() {
 		override fun onAvailable(network: Network) {
 			Log.d(TAG, "onAvailable")
-			sseClient.checkIfRescheduleNeeded(true)
+			sseClient.rescheduleIfNeeded(true)
 		}
 
 		override fun onLost(network: Network) {
 			Log.d(TAG, "onLost")
-			sseClient.checkIfRescheduleNeeded(false)
+			sseClient.rescheduleIfNeeded(false)
 		}
 
 		override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
 			val networkConnected = hasNetworkConnection(networkCapabilities)
-			sseClient.checkIfRescheduleNeeded(networkConnected)
+			sseClient.rescheduleIfNeeded(networkConnected)
 		}
 	}
 
@@ -55,7 +55,7 @@ class NetworkObserver (
 		} else {
 			Log.d(TAG, "Network is UP")
 		}
-		sseClient.checkIfRescheduleNeeded(hasConnection)
+		sseClient.rescheduleIfNeeded(hasConnection)
 	}
 
 	fun hasNetworkConnection(): Boolean {
@@ -67,8 +67,8 @@ class NetworkObserver (
 		// NetworkCapabilities.NET_CAPABILITY_INTERNET is present for Wi-Fi without internet access, that's why we need to check both
 		return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 				&& capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-				&& if(Build.VERSION.SDK_INT < Build.VERSION_CODES.P) true else capabilities.hasCapability(
-            NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
+				&& (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || capabilities.hasCapability(
+			NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED))
 	}
 
 	override fun onDestroy(owner: LifecycleOwner) {
