@@ -456,6 +456,10 @@ export async function handleSwitchAccountPreconditionFailed(customer: Customer, 
 				detailMsg = lang.getTranslationText("customSignatureLimitExceeded_msg")
 				break
 
+			case UnsubscribeFailureReason.HAS_SMTP_TOKENS:
+				detailMsg = lang.getTranslationText("hasSmtpTokens_msg")
+				break
+
 			default:
 				throw e
 		}

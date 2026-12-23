@@ -384,6 +384,7 @@ export const enum UnsubscribeFailureReason {
 	NO_PAYMENT_METHOD = "unsubscribe.no_payment_method",
 	HAS_RUNNING_MIGRATIONS = "unsubscribe.has_running_migrations",
 	CUSTOM_SIGNATURE_LIMIT_EXCEEDED = "unsubscribe.custom_signature_limit_exceeded",
+	HAS_SMTP_TOKENS = "unsubscribe.has_smtp_tokens",
 }
 
 // legacy, should be deleted after clients older than 3.114 have been disabled.
@@ -581,6 +582,7 @@ export enum UpgradePromptType {
 	DRIVE,
 	COMPANY_SIGNATURE,
 	MORE_SIGNATURES_NEEDED,
+	SMTP_SENDING,
 }
 
 /**

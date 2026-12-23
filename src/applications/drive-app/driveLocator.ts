@@ -424,6 +424,7 @@ class DriveLocator implements CommonLocator {
 			{ user: this.logins.getUserController().user, groupInfo: this.logins.getUserController().userGroupInfo },
 			nameChanger,
 			await this.redraw(),
+			null,
 		)
 	}
 
@@ -439,6 +440,7 @@ class DriveLocator implements CommonLocator {
 			mailAddressTableInfo,
 			nameChanger,
 			await this.redraw(),
+			null,
 		)
 	}
 
@@ -454,6 +456,7 @@ class DriveLocator implements CommonLocator {
 			{ user: null, groupInfo: mailGroupInfo },
 			nameChanger,
 			await this.redraw(),
+			null,
 		)
 	}
 

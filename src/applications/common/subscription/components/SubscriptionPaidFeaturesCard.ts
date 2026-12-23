@@ -81,6 +81,12 @@ function getPaidFeatures(planConfiguration: PlanConfiguration): PaidFeatureItem[
 			message: "subscriptionSettingsCustomSingaturesPaidFeature_msg",
 			route: "/settings/signatures",
 		},
+		{
+			//SMTP tokens
+			label: "smtpTokens_label",
+			message: "subscriptionSettingsSmtpTokensPaidFeature_msg",
+			route: "/settings/smtpsend",
+		},
 	]
 
 	if (planConfiguration.drive) {
