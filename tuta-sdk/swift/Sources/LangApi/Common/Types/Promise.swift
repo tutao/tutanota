@@ -38,13 +38,33 @@ public final class Promise<T: Sendable>: Sendable {
     fatalError()
   }
 
-  public func `catch`(_ action: @Sendable @escaping (TutanotaError) async throws -> Promise<T>)
+  // In TypeScript a callback may ignore its arguments, in Swift `() -> P` can not be passed as `(T) -> P`
+  public func then<P: Sendable>(_ asyncAction: @Sendable @escaping () async throws -> Promise<P>)
+    throws -> Promise<P>
+  {
+    return try self.then({ (_: T) async throws in return try await asyncAction() })
+  }
+
+  public func then<P: Sendable>(_ syncAction: @Sendable @escaping () throws -> P)
+    throws -> Promise<P>
+  {
+    return try self.then({ (_: T) throws in return try syncAction() })
+  }
+
+  public func then<P: Sendable>(
+    _ onFulfilled: @Sendable @escaping (T) throws -> P,
+    _ onRejected: @Sendable @escaping (SwError) throws -> P
+  ) throws -> Promise<P> {
+    fatalError("not implemented")
+  }
+
+  public func `catch`(_ action: @Sendable @escaping (SwError) async throws -> Promise<T>)
     throws -> Promise<T>
   {
     fatalError("not implemented")
   }
 
-  public func `catch`(_ action: @Sendable @escaping (TutanotaError) throws -> T) throws -> Promise<
+  public func `catch`(_ action: @Sendable @escaping (SwError) throws -> T) throws -> Promise<
     T
   > {
     fatalError("not implemented")

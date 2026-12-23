@@ -3,20 +3,16 @@ public protocol TutanotaErrorWithData<Data> {
   var data: Data { get }
 }
 
-open class TutanotaError: Error, @unchecked Sendable, EquitableIsIdentity {
+open class TutanotaError: SwError, @unchecked Sendable {
   private let _name: String
-  private let _message: String
 
   public var name: SwString {
     return SwString(self._name)
   }
-  public var message: SwString {
-    return SwString(self._message)
-  }
 
   public init(_ name: SwString, _ message: SwString) throws {
     self._name = name.inner
-    self._message = message.inner
+    try super.init(message)
   }
 }
 

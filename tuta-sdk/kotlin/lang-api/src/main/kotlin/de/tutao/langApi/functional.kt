@@ -2,7 +2,10 @@ package de.tutao.langApi
 
 import de.tutao.langApi.types.KtNumber
 import de.tutao.langApi.types.KtString
+import de.tutao.langApi.types.Promise
 import kotlin.reflect.full.memberProperties
+
+typealias lazyAsync<T> = suspend () -> Promise<T>
 
 fun <T> neverNull(item: T?): T {
 	if (item == null) {
