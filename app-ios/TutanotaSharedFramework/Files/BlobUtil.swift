@@ -4,6 +4,7 @@
 
 import CryptoKit
 import Foundation
+import System
 
 /**
  Functions for working with larger files from Blob Store
@@ -19,21 +20,23 @@ public class BlobUtil {
 	}
 
 	public func joinFiles(fileName: String, fileUrlsToJoin: [String]) async throws -> String {
-		let decryptedDir = try! FileUtils.getDecryptedFolder() as NSString
-		let outputFilePath = decryptedDir.appendingPathComponent(fileName)
-		let outputFileUri = URL(fileURLWithPath: outputFilePath)
+		let fileName = sanitize(filename: fileName)
 
-		let createdFile = FileManager.default.createFile(atPath: outputFilePath, contents: nil, attributes: nil)
+		let decryptedDir = try! FilePath(FileUtils.getDecryptedFolder())
+		guard let outputFilePath = decryptedDir.lexicallyResolving(FilePath(fileName)) else {
+			throw GenericTutanotaError(message: "joinFiles output file is not in the destination directory!")
+		}
+		let outputFileUri = URL(fileURLWithPath: outputFilePath.string)
+
+		let createdFile = FileManager.default.createFile(atPath: outputFilePath.string, contents: nil, attributes: nil)
 		guard createdFile else { throw FileError(message: "Could not create file \(outputFileUri)") }
 		let outputFileHandle = try! FileHandle(forWritingTo: outputFileUri)
 
 		for inputFile in fileUrlsToJoin {
-			let fileUri = URL(string: inputFile)!
-
 			let fileContent = try await self.tempFs.readAsData(uri: inputFile)
 			outputFileHandle.write(fileContent)
-			try FileUtils.delete(file: fileUri)
+			try await self.tempFs.deleteFile(uri: inputFile)
 		}
-		return URL(fileURLWithPath: outputFilePath).absoluteString
+		return outputFileUri.absoluteString
 	}
 }

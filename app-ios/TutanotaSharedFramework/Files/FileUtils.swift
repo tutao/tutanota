@@ -112,3 +112,13 @@ struct FileError: TutanotaError {
 		self.underlyingError = underlyingError
 	}
 }
+
+/// Make sure that the filename is safe to use by replacing special characters
+public func sanitize(filename: String) -> String {
+	if filename == "." || filename == ".." { return "\(filename)_" }
+	return filename.replacing(/[\/?<>\\:*|"]/, with: "_")  //  // / ? < > \ : * | "
+		.replacing(/\p{Cc}/, with: "_")  // unicode control codes
+		// trailing period in windows file names
+		// this is valid in linux but can't be checked from the browser
+		.replacing(/[. ]+$/, with: "_")
+}
