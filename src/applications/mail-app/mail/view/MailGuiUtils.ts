@@ -21,9 +21,9 @@ import {
 import {
 	CancelledError,
 	EncryptionAuthStatus,
+	EnvProviderSingleton,
 	MailAuthenticationStatus,
 	ProgrammingError,
-	EnvProviderSingleton,
 	TimeConstants,
 } from "../../../../platform-kit/app-env"
 import { getReportConfirmation } from "./MailReportDialog"
@@ -32,7 +32,6 @@ import { DownloadPostProcessing, DownloadReturn, FileController, handleDownloadE
 import { DomRectReadOnlyPolyfilled, Dropdown, DropdownChildAttrs } from "../../../../ui/base/Dropdown.js"
 import { modal } from "../../../../ui/base/Modal.js"
 import { ConversationViewModel } from "./ConversationViewModel.js"
-import { PinchZoom } from "../../../../ui/PinchZoom.js"
 import { InlineImageReference, InlineImages } from "../../../common/mailFunctionality/inlineImagesUtils.js"
 import { MailModel, MoveMode } from "../model/MailModel.js"
 import { isTutaTeamMail } from "../../../common/mailFunctionality/SharedMailUtils.js"
@@ -55,7 +54,7 @@ import { showSnackBar } from "../../../../ui/base/SnackBar"
 import { UndoModel } from "../../UndoModel"
 import { FolderSystem, IndentedMailSet } from "../../../common/api/common/mail/FolderSystem"
 import { computeColor, rgbToHSL } from "../../../../ui/base/Color"
-import { getDetachedDropdownBounds } from "../../../../ui/base/GuiUtils"
+import { DOUBLE_TAP_MAXIMUM_DISTANCE_PX, getDetachedDropdownBounds } from "../../../../ui/base/GuiUtils"
 import { DownloadListener, TransferProgressDispatcher } from "../../../common/api/main/TransferProgressDispatcher"
 import stream from "mithril/stream"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
@@ -523,8 +522,8 @@ export function replaceCidsWithInlineImages(
 						if (!touch || !startCoords || !timeoutId) return
 
 						if (
-							Math.abs(touch.clientX - startCoords.x) > PinchZoom.DRAG_THRESHOLD ||
-							Math.abs(touch.clientY - startCoords.y) > PinchZoom.DRAG_THRESHOLD
+							Math.abs(touch.clientX - startCoords.x) > DOUBLE_TAP_MAXIMUM_DISTANCE_PX ||
+							Math.abs(touch.clientY - startCoords.y) > DOUBLE_TAP_MAXIMUM_DISTANCE_PX
 						) {
 							clearTimeout(timeoutId)
 							timeoutId = null

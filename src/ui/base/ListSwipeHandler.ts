@@ -1,8 +1,9 @@
-import { Coordinate2D, SwipeHandler } from "./SwipeHandler.js"
+import { SwipeHandler } from "./SwipeHandler.js"
 import { animations, DefaultAnimationTime, opacity, transform, TransformEnum } from "../animation/Animations.js"
 import { ease } from "../animation/Easing.js"
 import { ListRow, ListSwipeDecision, ViewHolder } from "./List.js"
 import { ACTION_DISTANCE } from "./ListUtils.js"
+import { CoordinatePair } from "./GuiUtils"
 
 /** Detects swipe gestures for list elements. On mobile some lists have actions on swiping, e.g. deleting an email. */
 export class ListSwipeHandler<ElementType, VH extends ViewHolder<ElementType>> extends SwipeHandler {
@@ -15,7 +16,7 @@ export class ListSwipeHandler<ElementType, VH extends ViewHolder<ElementType>> e
 			domSwipeSpacerLeft: () => HTMLElement
 			domSwipeSpacerRight: () => HTMLElement
 			width: () => number
-			getRowForPosition: (clientCoordinates: Coordinate2D) => ListRow<ElementType, VH> | null
+			getRowForPosition: (clientCoordinates: CoordinatePair) => ListRow<ElementType, VH> | null
 			onSwipeLeft: (entity: ElementType) => Promise<ListSwipeDecision>
 			onSwipeRight: (entity: ElementType) => Promise<ListSwipeDecision>
 			isSwipeDisabledForEntity: (entity: ElementType) => boolean
@@ -48,7 +49,7 @@ export class ListSwipeHandler<ElementType, VH extends ViewHolder<ElementType>> e
 		})
 	}
 
-	onHorizontalGestureCompleted(delta: { x: number; y: number }): Promise<unknown> {
+	onHorizontalGestureCompleted(delta: CoordinatePair): Promise<unknown> {
 		if (
 			this.virtualElement &&
 			this.virtualElement.entity &&
@@ -172,7 +173,7 @@ export class ListSwipeHandler<ElementType, VH extends ViewHolder<ElementType>> e
 		return this.virtualElement
 	}
 
-	reset(delta: { x: number; y: number }): Promise<unknown> {
+	reset(delta: CoordinatePair): Promise<unknown> {
 		try {
 			if (this.xoffset !== 0) {
 				const ve = this.virtualElement
