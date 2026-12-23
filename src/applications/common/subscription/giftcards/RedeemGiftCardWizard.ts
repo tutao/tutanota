@@ -104,6 +104,7 @@ class RedeemGiftCardModel {
 	}
 
 	async loginWithStoredCredentials(encryptedCredentials: CredentialsInfo) {
+		await this.logins.waitForPendingResumeSession()
 		if (this.logins.isUserLoggedIn() && isSameId(this.logins.getUserController().user._id, idToElementId(encryptedCredentials.userId))) {
 			// If the user is logged in already (because they selected credentials and then went back) we dont have to do
 			// anything, so just move on

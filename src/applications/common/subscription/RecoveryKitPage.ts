@@ -19,6 +19,7 @@ EnvProvider.assertMainOrNode()
 
 export class RecoveryKitPage implements ClassComponent<WizardStepComponentAttrs<SignupViewModel>> {
 	private acceptedWarning: boolean = false
+	private isClosing: boolean = false
 
 	oncreate({ attrs }: Vnode<WizardStepComponentAttrs<SignupViewModel>>) {
 		attrs.ctx.lockAllPreviousSteps()
@@ -72,10 +73,12 @@ export class RecoveryKitPage implements ClassComponent<WizardStepComponentAttrs<
 							width: Styles.get().isMobileLayout() ? "full" : "flex",
 							label: "recovery_kit_page_continue_label",
 							onclick: async () => {
+								if (this.isClosing) return
+								this.isClosing = true
 								attrs.ctx.goNext()
 								await this.close(attrs.ctx.viewModel)
 							},
-							disabled: !this.acceptedWarning,
+							disabled: !this.acceptedWarning || this.isClosing,
 						}),
 					]),
 				]),
@@ -83,33 +86,30 @@ export class RecoveryKitPage implements ClassComponent<WizardStepComponentAttrs<
 		])
 	}
 	private async close(data: SignupViewModel) {
-		let promise = Promise.resolve()
-
 		if (data.newAccountData && locator.logins.isUserLoggedIn()) {
-			promise = locator.logins.logout(false)
+			await locator.logins.logout(false)
 		}
 
-		promise.then(async () => {
-			const loginViewModel = (await locator.loginViewModelFactory())()
-			loginViewModel.displayMode = DisplayMode.Form
-			loginViewModel.password(data.newAccountData!.password)
-			loginViewModel.mailAddress(data.newAccountData!.mailAddress)
-			loginViewModel.savePassword(true)
-			loginViewModel.skipPostLoginActions = true
-			await showProgressDialog("pleaseWait_msg", loginViewModel.login())
-			if (locator.logins.isUserLoggedIn()) {
-				// this ensures that all created sessions during signup process are closed
-				// either by clicking on `cancel`, closing the window, or confirm on the UpgradeCongratulationsPage
-				await locator.logins.logout(true)
-			}
+		const loginViewModel = (await locator.loginViewModelFactory())()
+		loginViewModel.displayMode = DisplayMode.Form
+		loginViewModel.password(data.newAccountData!.password)
+		loginViewModel.mailAddress(data.newAccountData!.mailAddress)
+		loginViewModel.savePassword(true)
+		loginViewModel.skipPostLoginActions = true
+		await showProgressDialog("pleaseWait_msg", loginViewModel.login())
+		if (locator.logins.isUserLoggedIn()) {
+			// this ensures that all created sessions during signup process are closed
+			// either by clicking on `cancel`, closing the window, or confirm on the UpgradeCongratulationsPage
+			await locator.logins.logout(true)
+		}
 
-			// ensure that we reload the client in order to reset any state of the client that has been set when creating a session during signup.
-			if (data.newAccountData) {
-				m.route.set("/login")
-				await WindowFacadeSingleton.windowFacade.reload({
-					noAutoLogin: false,
-				})
-			}
-		})
+		// ensure that we reload the client in order to reset any state of the client that has been set when creating a session during signup.
+		if (data.newAccountData) {
+			// Update URL without triggering Mithril routing to LoginView (which would start auto-login before reload completes)
+			history.replaceState(null, "", m.route.prefix + "/login")
+			await WindowFacadeSingleton.windowFacade.reload({
+				noAutoLogin: false,
+			})
+		}
 	}
 }

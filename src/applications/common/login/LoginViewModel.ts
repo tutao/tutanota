@@ -153,6 +153,7 @@ export class LoginViewModel implements ILoginViewModel {
 	helpText: MaybeTranslation
 	readonly savePassword: Stream<boolean>
 	private savedInternalCredentials: ReadonlyArray<CredentialsInfo>
+	private loginPromise: Promise<void> | null = null
 
 	// visibleForTesting
 	autoLoginCredentials: CredentialsInfo | null
@@ -186,8 +187,19 @@ export class LoginViewModel implements ILoginViewModel {
 		await this.updateCachedCredentials()
 	}
 
+	private isLoggingInOrLoggedIn(): boolean {
+		return this.state === LoginState.LoggingIn || this.state === LoginState.LoggedIn
+	}
+
 	async useUserId(userId: string): Promise<void> {
-		this.autoLoginCredentials = await this.credentialsProvider.getCredentialsInfoByUserId(userId)
+		if (this.isLoggingInOrLoggedIn()) {
+			return
+		}
+		const credentials = await this.credentialsProvider.getCredentialsInfoByUserId(userId)
+		if (this.isLoggingInOrLoggedIn()) {
+			return
+		}
+		this.autoLoginCredentials = credentials
 
 		if (this.autoLoginCredentials) {
 			this.displayMode = DisplayMode.Credentials
@@ -207,7 +219,13 @@ export class LoginViewModel implements ILoginViewModel {
 	}
 
 	async useCredentials(encryptedCredentials: CredentialsInfo): Promise<void> {
+		if (this.isLoggingInOrLoggedIn()) {
+			return
+		}
 		const credentialsInfo = await this.credentialsProvider.getCredentialsInfoByUserId(encryptedCredentials.userId)
+		if (this.isLoggingInOrLoggedIn()) {
+			return
+		}
 
 		if (credentialsInfo) {
 			this.autoLoginCredentials = credentialsInfo
@@ -215,10 +233,22 @@ export class LoginViewModel implements ILoginViewModel {
 		}
 	}
 
-	async login() {
-		if (this.state === LoginState.LoggingIn) return
+	async login(): Promise<void> {
+		if (this.state === LoginState.LoggingIn && this.loginPromise != null) {
+			return this.loginPromise
+		}
+		if (this.state === LoginState.LoggedIn) {
+			return
+		}
 		this.state = LoginState.LoggingIn
 
+		this.loginPromise = this.doLogin().finally(() => {
+			this.loginPromise = null
+		})
+		return this.loginPromise
+	}
+
+	private async doLogin(): Promise<void> {
 		if (this.displayMode === DisplayMode.Credentials || this.displayMode === DisplayMode.DeleteCredentials) {
 			await this.autologin()
 		} else if (this.displayMode === DisplayMode.Form) {
@@ -356,6 +386,8 @@ export class LoginViewModel implements ILoginViewModel {
 						this.state = LoginState.NotAuthenticated
 						this.helpText = "offlineLoginPremiumOnly_msg"
 					}
+				} else {
+					this.state = LoginState.NotAuthenticated
 				}
 			} else {
 				this.state = LoginState.NotAuthenticated

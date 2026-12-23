@@ -15,6 +15,7 @@ export class OpenCalendarHandler {
 	) {}
 
 	async openCalendar(userId: Id, action: CalendarOpenAction, date: string | null, eventId: string | null): Promise<void> {
+		await this.logins.waitForPendingResumeSession()
 		const dt = date ? new Date(Date.parse(date)) : new Date()
 		const parsedDate = formatJSDate(dt)
 

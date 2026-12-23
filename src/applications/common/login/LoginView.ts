@@ -67,6 +67,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 	private loginForm: DeferredObject<LoginForm>
 	private selectedRedirect: string
 	private keyboardHeight = 0
+	private loginInProgress = false
 
 	constructor({ attrs }: Vnode<LoginViewAttrs>) {
 		super()
@@ -290,24 +291,30 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 	}
 
 	async _loginWithProgressDialog() {
-		const loginPromise = this.viewModel.login()
-		const dynamicMessage = makeDynamicLoggingInMessage(loginPromise)
-		await showProgressDialog(dynamicMessage, loginPromise)
+		if (this.loginInProgress) return
+		this.loginInProgress = true
+		try {
+			const loginPromise = this.viewModel.login()
+			const dynamicMessage = makeDynamicLoggingInMessage(loginPromise)
+			await showProgressDialog(dynamicMessage, loginPromise)
 
-		if (this.viewModel.state === LoginState.LoggedIn) {
-			m.route.set(this.selectedRedirect)
-		} else {
-			let term: TranslationKey
-			if (this.viewModel.state === LoginState.AccessDeactivated) {
-				term = "deactivatedAccessLogin_msg"
-			} else if (this.viewModel.state === LoginState.AccessGone) {
-				term = "accountErased_msg"
-			} else if (this.viewModel.state === LoginState.NotAuthorized) {
-				term = "accessGone_msg"
+			if (this.viewModel.state === LoginState.LoggedIn) {
+				m.route.set(this.selectedRedirect)
 			} else {
-				return
+				let term: TranslationKey
+				if (this.viewModel.state === LoginState.AccessDeactivated) {
+					term = "deactivatedAccessLogin_msg"
+				} else if (this.viewModel.state === LoginState.AccessGone) {
+					term = "accountErased_msg"
+				} else if (this.viewModel.state === LoginState.NotAuthorized) {
+					term = "accessGone_msg"
+				} else {
+					return
+				}
+				await Dialog.message(term)
 			}
-			await Dialog.message(term)
+		} finally {
+			this.loginInProgress = false
 		}
 	}
 
@@ -406,6 +413,7 @@ export class LoginView extends BaseTopLevelView implements TopLevelView<LoginVie
 		// since we wait for something async here the URL might have already changed and
 		// we shouldn't handle any outdated URL changes.
 		if (m.route.get() !== requestedPath) return
+		if (this.viewModel.state === LoginState.LoggingIn || this.viewModel.state === LoginState.LoggedIn) return
 
 		const autoLogin = args.noAutoLogin == null || args.noAutoLogin === false
 

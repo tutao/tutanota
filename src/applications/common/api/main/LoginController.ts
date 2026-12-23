@@ -29,6 +29,7 @@ export class LoginController {
 	private preLogoutActions: Array<lazy<Promise<PreLogoutAction>>> = []
 	private fullyLoggedIn: boolean = false
 	private atLeastPartiallyLoggedIn: boolean = false
+	private pendingResumeSession: Promise<ResumeSessionResult> | null = null
 
 	constructor(
 		private readonly loginFacade: LoginFacade,
@@ -58,7 +59,7 @@ export class LoginController {
 	 * @param password
 	 */
 	async createPostSignupSession(username: string, password: string) {
-		return await this.loginFacade.createSession(
+		const newSessionData = await this.loginFacade.createSession(
 			username,
 			password,
 			ClientDetectorSingleton.clientDetector.getIdentifier(),
@@ -66,6 +67,10 @@ export class LoginController {
 			null,
 			true,
 		)
+		// Reset worker state so userFacade does not remain logged in while LoginController has no userController.
+		// This does not delete the newly created persistent session on the server.
+		await this.resetAppState()
+		return newSessionData
 	}
 
 	async createTemporarySessionOnly(username: string, password: string) {
@@ -178,11 +183,40 @@ export class LoginController {
 	}
 
 	/**
+	 * Wait for any currently in-flight {@link resumeSession} call to settle (whether it succeeds or fails).
+	 * Callers should check {@link isUserLoggedIn} afterward.
+	 */
+	async waitForPendingResumeSession(): Promise<void> {
+		if (this.pendingResumeSession != null) {
+			try {
+				await this.pendingResumeSession
+			} catch {
+				// Ignore errors from the pending resume; callers inspect isUserLoggedIn() afterward.
+			}
+		}
+	}
+
+	/**
 	 * Resume an existing session using stored credentials, may or may not unlock a persistent local database
 	 * @param unencryptedCredentials The stored credentials and optional database key for the offline db
 	 * @param externalUserKeyDeriver The KDF type and salt to resume a session
 	 */
 	async resumeSession(unencryptedCredentials: UnencryptedCredentials, externalUserKeyDeriver?: ExternalUserKeyDeriver | null): Promise<ResumeSessionResult> {
+		const resumePromise = this.doResumeSession(unencryptedCredentials, externalUserKeyDeriver)
+		this.pendingResumeSession = resumePromise
+		try {
+			return await resumePromise
+		} finally {
+			if (this.pendingResumeSession === resumePromise) {
+				this.pendingResumeSession = null
+			}
+		}
+	}
+
+	private async doResumeSession(
+		unencryptedCredentials: UnencryptedCredentials,
+		externalUserKeyDeriver?: ExternalUserKeyDeriver | null,
+	): Promise<ResumeSessionResult> {
 		const { unencryptedToCredentials } = await import("../../misc/credentials/Credentials.js")
 		const credentials = unencryptedToCredentials(unencryptedCredentials)
 		const resumeResult = await this.loginFacade.resumeSession(credentials, externalUserKeyDeriver ?? null, unencryptedCredentials.databaseKey ?? null)
@@ -288,6 +322,7 @@ export class LoginController {
 		this.userController = null
 		this.partialLogin = defer()
 		this.fullyLoggedIn = false
+		this.atLeastPartiallyLoggedIn = false
 		const loginListener = await this.loginListener()
 		loginListener.reset()
 		this.init()

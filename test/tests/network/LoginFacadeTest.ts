@@ -749,6 +749,32 @@ o.spec("LoginFacadeTest", function () {
 				verify(userFacade.setAccessToken("accessToken"))
 				verify(userFacade.unlockUserGroupKey(matchers.anything()))
 			})
+
+			o("when partial login listener fails, async resume is not started and session is reset", async function () {
+				const groupInfo = createTestEntity(GroupInfoTypeRef)
+				when(entityClientMock.load(GroupInfoTypeRef, user.userGroup.groupInfo)).thenResolve(groupInfo)
+				td.replace(loginListener, "onPartialLoginSuccess", async () => {
+					throw new Error("partial login failed")
+				})
+
+				await o(() => facade.resumeSession(credentials, null, dbKey)).asyncThrows(Error)
+
+				o(facade.asyncLoginState).deepEquals({ state: AsyncLoginStateOptions.Idle, failure: null })
+				verify(userFacade.reset())
+				verify(restClientMock.request(matchers.contains("sys/session"), HttpMethod.GET, anything()), { times: 0 })
+			})
+
+			o("resetSession resets asyncLoginState to Idle", async function () {
+				facade.asyncLoginState = {
+					state: AsyncLoginStateOptions.Failed,
+					failure: { credentials, cacheInfo: { isPersistent: true, isNewOfflineDb: false, databaseKey: dbKey } },
+				}
+
+				await facade.resetSession()
+
+				o(facade.asyncLoginState).deepEquals({ state: AsyncLoginStateOptions.Idle, failure: null })
+				verify(userFacade.reset())
+			})
 		})
 
 		o.spec("async login bcrypt", function () {

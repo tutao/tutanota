@@ -18,7 +18,7 @@ import { NativePushServiceApp } from "../../../src/applications/common/native/Na
 import { PersistedCredentials } from "../../../src/app-kit/native-bridge/common/generatedipc/types/PersistedCredentials.js"
 
 import { UnencryptedCredentials } from "../../../src/app-kit/native-bridge/common/generatedipc/types/UnencryptedCredentials.js"
-import { stringToUtf8Uint8Array, utf8Uint8ArrayToString } from "../../../src/platform-kit/utils"
+import { defer, stringToUtf8Uint8Array, utf8Uint8ArrayToString } from "../../../src/platform-kit/utils"
 import { AppLock } from "../../../src/applications/common/login/AppLock.js"
 import { lang } from "../../../src/ui/utils/LanguageViewModel.js"
 
@@ -363,6 +363,73 @@ o.spec("LoginViewModelTest", () => {
 			o(viewModel.displayMode).equals(DisplayMode.Credentials)
 			o(viewModel.getSavedCredentials()).deepEquals([unencryptedCredentials.credentialInfo])
 			o(lang.getTranslationText(viewModel.helpText)).satisfies(textIncludes("test"))
+		})
+		o("calling login again after already logged in does not resume session twice", async () => {
+			const unencryptedCredentials = credentialsToUnencrypted(testCredentials, null)
+			await credentialsProviderMock.store(unencryptedCredentials)
+			when(loginControllerMock.resumeSession(unencryptedCredentials, null)).thenResolve({
+				state: ResumeSessionState.Success,
+			})
+			const viewModel = await getViewModel()
+
+			await viewModel.useCredentials(encryptedTestCredentials.credentialInfo)
+			await viewModel.login()
+			o(viewModel.state).equals(LoginState.LoggedIn)
+
+			await viewModel.login()
+			verify(loginControllerMock.resumeSession(anything(), anything()), { times: 1 })
+		})
+		o("calling login concurrently awaits the in-flight login and only resumes session once", async () => {
+			const unencryptedCredentials = credentialsToUnencrypted(testCredentials, null)
+			await credentialsProviderMock.store(unencryptedCredentials)
+			const resumeDeferred = defer<{ state: ResumeSessionState }>()
+			when(loginControllerMock.resumeSession(unencryptedCredentials, null)).thenReturn(resumeDeferred.promise as any)
+			const viewModel = await getViewModel()
+
+			await viewModel.useCredentials(encryptedTestCredentials.credentialInfo)
+			const firstLogin = viewModel.login()
+			const secondLogin = viewModel.login()
+
+			let secondResolved = false
+			secondLogin.then(() => {
+				secondResolved = true
+			})
+			await Promise.resolve()
+			o(secondResolved).equals(false)
+
+			resumeDeferred.resolve({ state: ResumeSessionState.Success })
+			await Promise.all([firstLogin, secondLogin])
+
+			o(viewModel.state).equals(LoginState.LoggedIn)
+			verify(loginControllerMock.resumeSession(anything(), anything()), { times: 1 })
+		})
+		o("useUserId and useCredentials do not overwrite credentials while logging in or logged in", async () => {
+			const secondCredentials: Credentials = {
+				...testCredentials,
+				userId: "user-id-2",
+				login: "second@example.com",
+			}
+			const firstUnencrypted = credentialsToUnencrypted(testCredentials, null)
+			const secondUnencrypted = credentialsToUnencrypted(secondCredentials, null)
+			await credentialsProviderMock.store(firstUnencrypted)
+			await credentialsProviderMock.store(secondUnencrypted)
+
+			const resumeDeferred = defer<{ state: ResumeSessionState }>()
+			when(loginControllerMock.resumeSession(firstUnencrypted, null)).thenReturn(resumeDeferred.promise as any)
+			const viewModel = await getViewModel()
+
+			await viewModel.useCredentials(firstUnencrypted.credentialInfo)
+			const loginPromise = viewModel.login()
+
+			await viewModel.useUserId(secondCredentials.userId)
+			await viewModel.useCredentials(secondUnencrypted.credentialInfo)
+			o(viewModel.autoLoginCredentials).deepEquals(firstUnencrypted.credentialInfo)
+
+			resumeDeferred.resolve({ state: ResumeSessionState.Success })
+			await loginPromise
+
+			await viewModel.useUserId(secondCredentials.userId)
+			o(viewModel.autoLoginCredentials).deepEquals(firstUnencrypted.credentialInfo)
 		})
 	})
 	o.spec("Login with email and password", function () {

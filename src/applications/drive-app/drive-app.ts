@@ -416,6 +416,7 @@ function makeViewResolver<FullAttrs extends TopLevelAttrs = never, ComponentType
 	return {
 		// onmatch() is called for every URL change
 		async onmatch(args: Record<string, Dict>, requestedPath: string): Promise<Class<ComponentType> | null> {
+			await logins.waitForPendingResumeSession()
 			// enforce valid login state first.
 			// we have views with requireLogin: true and views with requireLogin: false, each of which enforce being logged in or being logged out respectively.
 			// in the logout case (where requireLogin: false) this will force a reload.

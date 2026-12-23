@@ -85,6 +85,9 @@ export class ExternalLoginViewModel {
 	}
 
 	async autologin(credentials: UnencryptedCredentials) {
+		if (this.autologinInProgress) {
+			return
+		}
 		this.autologinInProgress = true
 		await showProgressDialog(
 			"login_msg",
@@ -106,11 +109,26 @@ export class ExternalLoginViewModel {
 	}
 
 	async loginWithStoredCredentials() {
+		if (this.autologinInProgress) {
+			return
+		}
+		this.autologinInProgress = true
 		try {
 			const credentials = await this.credentialsProvider.getDecryptedCredentialsByUserId(this.urlData.userId)
 			if (credentials) {
-				await this.autologin(credentials)
+				await showProgressDialog(
+					"login_msg",
+					this.handleLoginPromise(this.resumeSession(credentials), () => {
+						this.autologinInProgress = false
+						m.redraw()
+					}),
+				)
+			} else {
+				this.autologinInProgress = false
 			}
+		} catch (e) {
+			this.autologinInProgress = false
+			throw e
 		} finally {
 			// in case there is an error or there are no credentials we should show the form
 			this.showAutoLoginButton = false
@@ -163,7 +181,9 @@ export class ExternalLoginViewModel {
 			const credentials = await this.credentialsProvider.getDecryptedCredentialsByUserId(this.urlData.userId)
 
 			if (credentials && args.noAutoLogin !== true) {
-				await this.autologin(credentials)
+				if (!this.autologinInProgress) {
+					await this.autologin(credentials)
+				}
 			} else {
 				this.showAutoLoginButton = credentials != null
 				m.redraw()

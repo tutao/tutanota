@@ -266,6 +266,7 @@ export class LoginFacade implements SessionTypeProvider {
 
 	async resetSession(): Promise<void> {
 		this.loginListener.onResetSession()
+		this.asyncLoginState = { state: AsyncLoginStateOptions.Idle, failure: null }
 		await this.deInitCache()
 		this.userFacade.reset()
 	}
@@ -578,8 +579,6 @@ export class LoginFacade implements SessionTypeProvider {
 					}
 				}
 
-				// Start full login async
-				const asyncResumeSession = Promise.resolve().then(() => this.asyncResumeSession(credentials, cacheInfo))
 				const data = {
 					user,
 					userGroupInfo,
@@ -587,6 +586,9 @@ export class LoginFacade implements SessionTypeProvider {
 				}
 
 				await this.triggerPartialLoginSuccess(SessionType.Persistent, cacheInfo, credentials)
+				// Start full login async only after partial login succeeds so a partial login failure
+				// cannot race with resetSession() and leave userFacade populated.
+				const asyncResumeSession = this.asyncResumeSession(credentials, cacheInfo)
 				return { state: ResumeSessionState.Success, data, asyncResumeCompleted: this.envProvider.isTest() ? asyncResumeSession : null }
 			} else {
 				return await this.finishResumeSession(credentials, externalUserKeyDeriver, cacheInfo)
@@ -1168,7 +1170,7 @@ export class LoginFacade implements SessionTypeProvider {
 		if (!arrayEquals(latestSaltHash, sha256Hash(externalUserSalt))) {
 			// Do not delete session or credentials, we can still use them if the password
 			// hasn't been changed.
-			this.resetSession()
+			await this.resetSession()
 			throw new AccessExpiredError("Salt changed, outdated link?")
 		}
 	}

@@ -18,6 +18,7 @@ export class OpenMailboxHandler {
 	) {}
 
 	async openMailbox(userId: Id, mailAddress: string, requestedPath: string | null): Promise<void> {
+		await this.logins.waitForPendingResumeSession()
 		if (this.logins.isUserLoggedIn() && isSameId(this.logins.getUserController().user._id, idToElementId(userId))) {
 			if (!requestedPath) {
 				const [mailboxDetail] = await this.mailboxModel.getMailboxDetails()

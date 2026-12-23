@@ -21,7 +21,7 @@ import { noOp, ofClass } from "@tutao/utils"
 import { showUserError } from "./ErrorHandlerImpl"
 import type { ReferralData, SubscriptionParameters } from "../subscription/UpgradeSubscriptionWizard"
 import { CredentialAuthenticationError } from "../api/common/error/CredentialAuthenticationError"
-import { Params } from "mithril"
+import m, { Params } from "mithril"
 import { LoginState } from "../login/LoginViewModel.js"
 import { showApprovalNeededMessageDialog } from "./ApprovalNeededMessageDialog.js"
 import { Customer } from "@tutao/entities/sys"
@@ -292,7 +292,17 @@ export async function showGiftCardDialog(urlHash: string) {
 				throw e
 			}
 		})
-		.catch(ofClass(UserError, showUserError))
+		.catch(
+			ofClass(UserError, async (e) => {
+				await showUserError(e)
+				// /giftcard navigates to /login with keepSession=true; if loading the wizard failed while logged in,
+				// leave keepSession so the user is not stranded on LoginView with an active session.
+				const { locator } = await import("../api/main/CommonLocator.js")
+				if (locator.logins.isUserLoggedIn()) {
+					m.route.set("/login", { noAutoLogin: true })
+				}
+			}),
+		)
 }
 
 export async function showRecoverDialog(mailAddress: string, resetAction: ResetAction) {
