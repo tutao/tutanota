@@ -18,6 +18,7 @@ import { FAILURE_USER_DISABLED, showAddAliasDialog } from "./AddAliasDialog.js"
 import { locator } from "../../api/main/CommonLocator.js"
 import { UpgradeRequiredError } from "../../api/main/UpgradeRequiredError.js"
 import { NewPaidPlans } from "../../../../entities/sys/Utils"
+import { showCreateMailSubmissionCredentialDialog, showMailSubmissionCredentialsDialog } from "./MailSubmissionCredentialDialogs.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -183,6 +184,33 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 	}
 }
 
+// Credentials can only be created for enabled addresses of an active mailbox, existing ones can always be managed so that they can be deleted.
+function mailSubmissionCredentialDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: AddressInfo): DropdownButtonAttrs[] {
+	const credentials = attrs.model.mailSubmissionCredentials
+	if (credentials == null || !credentials.isAvailable()) return []
+	const credentialCount = credentials.credentialsForAddress(addressInfo.address).length
+	const canCreate = attrs.model.isGroupActive() && addressInfo.status !== AddressStatus.DisabledAlias
+	const buttons: DropdownButtonAttrs[] = []
+	if (canCreate) {
+		buttons.push({
+			label: "createMailSubmissionCredential_action",
+			click: () => showCreateMailSubmissionCredentialDialog(credentials, addressInfo.address),
+		})
+	}
+	if (credentialCount > 0) {
+		buttons.push({
+			label: lang.getTranslation("manageMailSubmissionCredentials_action", { "{count}": credentialCount }),
+			click: () => showMailSubmissionCredentialsDialog(credentials, addressInfo.address),
+		})
+	}
+	return buttons
+}
+
+function mailSubmissionCredentialInfo(attrs: MailAddressTableAttrs, addressInfo: AddressInfo): string[] {
+	const credentialCount = attrs.model.mailSubmissionCredentials?.credentialsForAddress(addressInfo.address).length ?? 0
+	return credentialCount > 0 ? [lang.getTranslationText("mailSubmissionCredentialCount_label").replace("{count}", String(credentialCount))] : []
+}
+
 function statusLabel(addressInfo: AddressInfo): string {
 	switch (addressInfo.status) {
 		case AddressStatus.Primary:
@@ -197,7 +225,7 @@ function statusLabel(addressInfo: AddressInfo): string {
 
 export function getAliasLineAttrs(attrs: MailAddressTableAttrs): Array<TableLineAttrs> {
 	return attrs.model.addresses().map((addressInfo) => {
-		const dropdownButtons = addressDropdownButtons(attrs, addressInfo)
+		const dropdownButtons = [...addressDropdownButtons(attrs, addressInfo), ...mailSubmissionCredentialDropdownButtons(attrs, addressInfo)]
 		// do not display the "more" button if there are no available actions
 		const actionButtonAttrs: IconButtonAttrs | null =
 			dropdownButtons.length === 0
@@ -213,7 +241,10 @@ export function getAliasLineAttrs(attrs: MailAddressTableAttrs): Array<TableLine
 						childAttrs: async () => dropdownButtons,
 					})
 		return {
-			cells: () => [{ main: addressInfo.address, info: [addressInfo.name] }, { main: statusLabel(addressInfo) }],
+			cells: () => [
+				{ main: addressInfo.address, info: [addressInfo.name, ...mailSubmissionCredentialInfo(attrs, addressInfo)] },
+				{ main: statusLabel(addressInfo) },
+			],
 			actionButtonAttrs: actionButtonAttrs,
 		}
 	})

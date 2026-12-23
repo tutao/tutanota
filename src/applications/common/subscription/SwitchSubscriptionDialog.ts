@@ -456,6 +456,10 @@ export async function handleSwitchAccountPreconditionFailed(customer: Customer, 
 				detailMsg = lang.getTranslationText("customSignatureLimitExceeded_msg")
 				break
 
+			case UnsubscribeFailureReason.HAS_MAIL_SUBMISSION_CREDENTIALS:
+				detailMsg = lang.getTranslationText("hasMailSubmissionCredentials_msg")
+				break
+
 			default:
 				throw e
 		}

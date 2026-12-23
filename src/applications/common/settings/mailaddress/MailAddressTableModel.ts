@@ -20,6 +20,7 @@ import {
 } from "../../../../platform-kit/instance-pipeline/utils/EntityUpdateUtils"
 import { elementIdToId, OperationType } from "@tutao/meta"
 import { LimitReachedError } from "@tutao/rest-client/error"
+import { MailSubmissionCredentialModel } from "./MailSubmissionCredentialModel.js"
 
 export enum AddressStatus {
 	Primary,
@@ -66,7 +67,7 @@ export class MailAddressTableModel {
 
 		await this.loadNames()
 		this.redraw()
-		await this.loadAliasCount()
+		await Promise.all([this.loadAliasCount(), this.mailSubmissionCredentials?.load()])
 		this.redraw()
 	})
 
@@ -79,6 +80,7 @@ export class MailAddressTableModel {
 		private mailAddressTableInfo: MailAddressTableInfo,
 		private readonly nameChanger: MailAddressNameChanger,
 		private readonly redraw: () => unknown,
+		readonly mailSubmissionCredentials: MailSubmissionCredentialModel | null,
 	) {}
 
 	dispose() {
@@ -190,6 +192,7 @@ export class MailAddressTableModel {
 					await this.loadAliasCount()
 				}
 			}
+			await this.mailSubmissionCredentials?.entityEventsReceived(updates)
 			this.redraw()
 		},
 		priority: ListenerPriority.NORMAL,

@@ -1,5 +1,6 @@
 import type { WorkerImpl } from "./WorkerImpl.js"
 import type { UserManagementFacade } from "../../../common/api/worker/facades/lazy/UserManagementFacade.js"
+import type { MailSubmissionCredentialFacade } from "../../../common/api/worker/facades/lazy/MailSubmissionCredentialFacade.js"
 import { DefaultEntityRestCache } from "../../../common/api/worker/rest/DefaultEntityRestCache.js"
 import type { MailFacade } from "../../../common/api/worker/facades/lazy/MailFacade.js"
 import type { MailAddressFacade } from "../../../common/api/worker/facades/lazy/MailAddressFacade.js"
@@ -145,6 +146,9 @@ export type WorkerLocatorType = {
 
 	// Migration mail import
 	mailboxImporter: lazyAsync<MailboxImporter>
+
+	// Mail submission credential management
+	mailSubmissionCredential: lazyAsync<MailSubmissionCredentialFacade>
 }
 
 export const locator: WorkerLocatorType = {} as any
@@ -469,6 +473,22 @@ export async function initLocator(worker: WorkerImpl, browserData: BrowserData, 
 			locator.base.cryptoWrapper,
 			locator.base.bcrypt,
 			locator.base.cachingEntityClient,
+		)
+	})
+
+	locator.mailSubmissionCredential = lazyMemoized(async () => {
+		const { MailSubmissionCredentialFacade } = await import("../../../common/api/worker/facades/lazy/MailSubmissionCredentialFacade.js")
+		return new MailSubmissionCredentialFacade(
+			locator.base.user,
+			locator.base.cachingEntityClient,
+			locator.base.nonCachingEntityClient,
+			locator.base.serviceExecutor,
+			locator.base.keyLoader,
+			locator.base.adminKeyLoader,
+			locator.base.cryptoWrapper,
+			locator.base.symmetricCipherUtils,
+			locator.base.login,
+			locator.base.random,
 		)
 	})
 

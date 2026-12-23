@@ -26,6 +26,8 @@ import { BookingFacade } from "../common/api/worker/facades/lazy/BookingFacade.j
 import { MailAddressFacade } from "../common/api/worker/facades/lazy/MailAddressFacade.js"
 import { BlobFacade } from "../common/api/worker/facades/lazy/BlobFacade.js"
 import { UserManagementFacade } from "../common/api/worker/facades/lazy/UserManagementFacade.js"
+import { MailSubmissionCredentialFacade, MailSubmissionCredentialMailbox } from "../common/api/worker/facades/lazy/MailSubmissionCredentialFacade.js"
+import type { MailSubmissionCredentialModel } from "../common/settings/mailaddress/MailSubmissionCredentialModel.js"
 import { RecoverCodeFacade } from "../../platform-kit/base/facades/lazy/RecoverCodeFacade.js"
 import { ContactFacade } from "../common/api/worker/facades/lazy/ContactFacade.js"
 import { UsageTestController } from "@tutao/usagetests"
@@ -254,6 +256,7 @@ class MailLocator implements CommonLocator {
 	driveFileSharingFacade!: DriveFileSharingFacade
 	transferProgressDispatcher!: TransferProgressDispatcher
 	mailboxImporter!: MailboxImporter
+	mailSubmissionCredentialFacade!: MailSubmissionCredentialFacade
 
 	private nativeInterfaces: NativeInterfaces | null = null
 	private fileMailImportController: FileMailImportController | null = null
@@ -707,6 +710,7 @@ class MailLocator implements CommonLocator {
 			{ user: this.logins.getUserController().user, groupInfo: this.logins.getUserController().userGroupInfo },
 			nameChanger,
 			await this.redraw(),
+			await this.mailSubmissionCredentialModel({ mailGroupId: this.logins.getUserController().getUserMailGroupMembership().group, access: "member" }),
 		)
 	}
 
@@ -722,6 +726,7 @@ class MailLocator implements CommonLocator {
 			{ user: null, groupInfo: mailGroupInfo },
 			nameChanger,
 			await this.redraw(),
+			await this.mailSubmissionCredentialModel({ mailGroupId: mailGroupInfo.group, access: "admin", viaUser: null }),
 		)
 	}
 
@@ -737,7 +742,13 @@ class MailLocator implements CommonLocator {
 			userInfo,
 			nameChanger,
 			await this.redraw(),
+			await this.mailSubmissionCredentialModel({ mailGroupId, access: "admin", viaUser: userId }),
 		)
+	}
+
+	private async mailSubmissionCredentialModel(mailbox: MailSubmissionCredentialMailbox): Promise<MailSubmissionCredentialModel> {
+		const { MailSubmissionCredentialModel } = await import("../common/settings/mailaddress/MailSubmissionCredentialModel.js")
+		return new MailSubmissionCredentialModel(this.mailSubmissionCredentialFacade, mailbox, this.logins, await this.redraw())
 	}
 
 	async ownMailAddressNameChanger(): Promise<MailAddressNameChanger> {
@@ -900,6 +911,7 @@ class MailLocator implements CommonLocator {
 			driveFacade,
 			mailboxImporter,
 			driveFileSharingFacade,
+			mailSubmissionCredentialFacade,
 		} = this.worker.getWorkerInterface() as WorkerInterface
 		this.loginFacade = loginFacade
 		this.customerFacade = customerFacade
@@ -966,6 +978,7 @@ class MailLocator implements CommonLocator {
 		})
 		this.autosaveFacade = autosaveFacade
 		this.mailboxImporter = mailboxImporter
+		this.mailSubmissionCredentialFacade = mailSubmissionCredentialFacade
 
 		this.usageTestModel = new UsageTestModel(
 			{

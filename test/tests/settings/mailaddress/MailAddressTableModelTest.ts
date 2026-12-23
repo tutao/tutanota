@@ -45,6 +45,7 @@ o.spec("MailAddressTableModel", function () {
 			mailAddressTableModelInfo,
 			nameChanger,
 			noOp,
+			null,
 		)
 	})
 

@@ -81,6 +81,12 @@ function getPaidFeatures(planConfiguration: PlanConfiguration): PaidFeatureItem[
 			message: "subscriptionSettingsCustomSingaturesPaidFeature_msg",
 			route: "/settings/signatures",
 		},
+		{
+			//Mail submission credentials
+			label: "mailSubmissionCredentials_label",
+			message: "subscriptionSettingsMailSubmissionCredentialsPaidFeature_msg",
+			route: "/settings/smtpsend",
+		},
 	]
 
 	if (planConfiguration.drive) {

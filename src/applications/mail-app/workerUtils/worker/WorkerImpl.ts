@@ -15,6 +15,7 @@ import { ShareFacade } from "../../../../platform-kit/base/facades/lazy/ShareFac
 import { CounterFacade } from "../../../../platform-kit/network/CounterFacade.js"
 import { MailAddressFacade } from "../../../common/api/worker/facades/lazy/MailAddressFacade.js"
 import { UserManagementFacade } from "../../../common/api/worker/facades/lazy/UserManagementFacade.js"
+import { MailSubmissionCredentialFacade } from "../../../common/api/worker/facades/lazy/MailSubmissionCredentialFacade.js"
 import { DelayedImpls, exposeLocalDelayed, exposeRemote } from "../../../common/api/common/WorkerProxy.js"
 import { CryptoWrapper } from "../../../../platform-kit/crypto"
 import { NativeInterface } from "../../../../app-kit/native-bridge/common/NativeInterface.js"
@@ -105,6 +106,7 @@ export interface WorkerInterface {
 	readonly driveFacade: DriveFacade
 	readonly driveFileSharingFacade: DriveFileSharingFacade
 	readonly mailboxImporter: MailboxImporter
+	readonly mailSubmissionCredentialFacade: MailSubmissionCredentialFacade
 }
 
 type WorkerRequest = Request<WorkerRequestType>
@@ -332,6 +334,9 @@ export class WorkerImpl implements NativeInterface {
 			},
 			async driveFileSharingFacade() {
 				return locator.driveFileSharingFacade()
+			},
+			async mailSubmissionCredentialFacade() {
+				return locator.mailSubmissionCredential()
 			},
 		}
 	}
