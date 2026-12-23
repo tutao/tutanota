@@ -10,3 +10,4 @@ fdroid-metadata-workaround/
 src/platform-kit/crypto/crypto-primitives/
 target/
 src/app-kit/mimimi/tests
+.build/
