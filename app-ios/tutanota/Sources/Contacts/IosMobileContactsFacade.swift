@@ -28,6 +28,15 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 
 	func syncContacts(_ username: String, _ contacts: [StructuredContact]) async throws -> ContactSyncResult {
 		TUTSLog("MobileContactsFacade: sync with \(contacts.count) contacts")
+		if #available(iOS 18.0, *) {
+			let manager = try ContactProviderManager()
+			if manager.isEnabled {
+				do {
+					TUTSLog("enumerate changes")
+					try await manager.signalEnumerator()
+				}
+			}
+		}
 		try await acquireContactsPermission()
 		let contactList = try self.contactFacade.getOrCreateContactList(username: username)
 		let matchResult = try self.matchStoredContacts(against: contacts, forUser: contactList)
