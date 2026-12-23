@@ -305,8 +305,8 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 					mailLocator.logins.isEnabled(FeatureType.InternalCommunication) ? null : m(DropDownSelector, defaultUnconfidentialAttrs),
 					mailLocator.logins.isEnabled(FeatureType.InternalCommunication) ? null : m(DropDownSelector, sendPlaintextAttrs),
 					m("#spamreports", m(DropDownSelector, reportMovedMailsAttrs)),
-					m("#outofoffice", m(this.outOfOfficeTable)),
 					m("#undoSend", m(DropDownSelector, this.makeUndoSendMailsDropdownAttrs())),
+					m("#outofoffice", m(this.outOfOfficeTable)),
 					this.renderLocalDataSection(),
 					this.mailAddressTableModel
 						? m(
