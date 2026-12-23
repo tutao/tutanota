@@ -387,7 +387,7 @@ o.spec("DesktopFileFacade", function () {
 		})
 	})
 
-	o.spec("join", function () {
+	o.spec("joinFiles", function () {
 		o("join a single file", async function () {
 			const ws: fs.WriteStream = mockWriteStream()
 			const rs: fs.ReadStream = mockFsReadStream(new Buffer([10, 2, 3, 4]))
@@ -398,6 +398,17 @@ o.spec("DesktopFileFacade", function () {
 			const joinedFilePath = await ff.joinFiles("fileName.pdf", ["/file1"])
 			o(joinedFilePath).equals("file:///tutanota/tmp/path/unencrypted/fileName.pdf")
 			verify(tfs.assertInTmpDir("/file1"))
+		})
+
+		o.test("when joining a file with a slash it sanitizes the file name", async function () {
+			const ws: fs.WriteStream = mockWriteStream()
+			const rs: fs.ReadStream = mockFsReadStream(new Buffer([10, 2, 3, 4]))
+			when(fs.createWriteStream(matchers.anything(), matchers.anything())).thenReturn(ws)
+			when(fs.createReadStream(matchers.anything())).thenReturn(rs)
+			when(fs.promises.readdir("/tutanota/tmp/path/unencrypted")).thenResolve(["folderContents"])
+			when(tfs.ensureUnencrytpedDir()).thenResolve("/tutanota/tmp/path/unencrypted")
+			const joinedFilePath = await ff.joinFiles("../fileName.pdf", ["/file1"])
+			o.check(joinedFilePath).equals("file:///tutanota/tmp/path/unencrypted/.._fileName.pdf")
 		})
 	})
 

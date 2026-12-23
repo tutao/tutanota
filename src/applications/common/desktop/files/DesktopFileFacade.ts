@@ -177,8 +177,13 @@ export class DesktopFileFacade implements FileFacade {
 		const downloadDirectory = await this.tfs.ensureUnencrytpedDir()
 
 		const filesInDirectory = await this.fs.promises.readdir(downloadDirectory)
+		// This also sanitizes the file name
 		const newFilename = nonClobberingFilename(filesInDirectory, filename)
-		const filePath = path.join(downloadDirectory, newFilename)
+		const filePath = path.resolve(path.join(downloadDirectory, newFilename))
+		const isInDestDir = filePath.startsWith(downloadDirectory + path.sep)
+		if (!isInDestDir) {
+			throw new ProgrammingError("joinFiles output file is not in the destination directory!")
+		}
 		const outStream = this.fs.createWriteStream(filePath, { autoClose: false })
 
 		try {
