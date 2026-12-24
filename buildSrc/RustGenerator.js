@@ -178,7 +178,7 @@ function rustValueType(valueName, typeModel, value) {
 		String: "String",
 		Number: "i64",
 		Bytes: "Vec<u8>",
-		Date: "DateTime",
+		Date: "TimestampMillis",
 		Boolean: "bool",
 		GeneratedId: "GeneratedId",
 		CustomId: "CustomId",
