@@ -28,6 +28,8 @@ import de.tutao.tutashared.ipc.FileFacade
 import de.tutao.tutashared.ipc.IpcClientRect
 import de.tutao.tutashared.ipc.UploadTaskResponse
 import de.tutao.tutashared.ipc.wrap
+import de.tutao.tutashared.isAncestorOf
+import de.tutao.tutashared.sanitizeFilename
 import de.tutao.tutashared.toBase64
 import de.tutao.tutashared.toHexString
 import de.tutao.tutashared.toIntChecked
@@ -242,7 +244,7 @@ class AndroidFileFacade(
 			ContentValues().apply {
 				put(MediaStore.MediaColumns.IS_PENDING, 1)
 				put(MediaStore.MediaColumns.MIME_TYPE, getMimeType(fileUri.toString()))
-				put(MediaStore.MediaColumns.DISPLAY_NAME, fileNameToUse)
+				put(MediaStore.MediaColumns.DISPLAY_NAME, sanitizeFilename(fileNameToUse))
 				put(MediaStore.MediaColumns.SIZE, fileInfo.size)
 			},
 		) ?: throw FileOpenException("Could not insert into downloads, no output URI")
@@ -267,7 +269,8 @@ class AndroidFileFacade(
 	private fun addFileToDownloadsOld(fileUri: String, fileNameToUse: String): String {
 		val downloadsDir = ensureRandomDownloadDir()
 		val file = fileUri.toUri()
-		val newFile = File(downloadsDir, fileNameToUse)
+		val newFile = File(downloadsDir, sanitizeFilename(fileNameToUse))
+		check(downloadsDir.isAncestorOf(newFile)) { "Output path is not within the download dir" }
 		IOUtils.copyLarge(context.contentResolver.openInputStream(file), FileOutputStream(newFile), ByteArray(4096))
 		notificationSender.showDownloadNotification(newFile)
 		return Uri.fromFile(newFile).toString()

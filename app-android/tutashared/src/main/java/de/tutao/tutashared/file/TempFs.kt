@@ -8,6 +8,7 @@ import de.tutao.tutashared.FileInfo
 import de.tutao.tutashared.TempDir
 import de.tutao.tutashared.getFileInfo
 import de.tutao.tutashared.getNonClobberingFileName
+import de.tutao.tutashared.isAncestorOf
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -20,17 +21,21 @@ class TempFs(private val context: Context, private val random: SecureRandom, pri
 
 	fun createTempFileEncrypt(name: String): File {
 		val newFileName = getNonClobberingFileName(tempDir.encrypt.childNames(), name)
-		return File(tempDir.encrypt, newFileName)
+		val file = File(tempDir.encrypt, newFileName)
+		check(tempDir.encrypt.isAncestorOf(file)) { "File is not within the encrypted dir $file" }
+		return file
 	}
 
 	fun createTempFileDecrypt(name: String): File {
 		val newFileName = getNonClobberingFileName(tempDir.decrypt.childNames(), name)
-		return File(tempDir.decrypt, newFileName)
+		val file = File(tempDir.decrypt, newFileName)
+		check(tempDir.decrypt.isAncestorOf(file)) { "File is not within the decrypted dir $file" }
+		return file
 	}
 
 	private fun File.childNames(): List<String> = listFiles()?.map { it.name } ?: listOf()
 
-	fun isInTemp(path: String): Boolean = path.startsWith(tempDir.root.path)
+	fun isInTemp(path: String): Boolean = this.tempDir.root.isAncestorOf(path)
 
 	fun clearTempDir() {
 		clearDirectory(tempDir.root)
@@ -106,7 +111,7 @@ class TempFs(private val context: Context, private val random: SecureRandom, pri
 	}
 
 	private fun File.assertInTmp() {
-		if (!path.startsWith(tempDir.root.path)) {
+		if (!tempDir.root.isAncestorOf(this)) {
 			throw FileNotFoundException("File not found: $path")
 		}
 	}

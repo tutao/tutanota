@@ -52,3 +52,12 @@ fun sanitizeFilename(filename: String): String {
 		.replace(SanitizeRegexps.controlRe, "_")
 		.replace(SanitizeRegexps.windowsTrailingRe, "_")
 }
+
+/** Checks if [path] is a direct or indirect child of [this]. */
+fun File.isAncestorOf(path: String): Boolean = isAncestorOf(File(path))
+
+/** Checks if [path] is a direct or indirect child of [this]. */
+fun File.isAncestorOf(file: File): Boolean =
+	// canonicalPath does resolve the symlinks which is not something we really want or need but there's no better
+	// alternative at the moment
+	file.canonicalPath.startsWith(this.canonicalPath)
