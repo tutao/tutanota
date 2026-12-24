@@ -40,7 +40,7 @@ export nativeRootOutputDir="$PWD/android-database-sqlcipher/android-database-sql
 export androidNativeRootDir="$PWD/${nativeRootOutputDir}/external/android-libs"
 export minimumAndroidSdkVersion=21
 export minimumAndroid64BitSdkVersion=21
-bash ./build-openssl-libraries.sh "${minimumAndroidSdkVersion}" "${minimumAndroid64BitSdkVersion}" "${OPENSSL_ROOT}" "${androidNativeRootDir}"
+bash ./build-openssl-libraries.sh "${minimumAndroidSdkVersion}" "${minimumAndroid64BitSdkVersion}" "${OPENSSL_ROOT}" "${androidNativeRootDir}" 1> /dev/null
 
 # Build Amalgamation
 # This produces sqlite.h and sqlite.c
