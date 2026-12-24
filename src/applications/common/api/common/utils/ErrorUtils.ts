@@ -60,6 +60,7 @@ import { RecipientsNotFoundError } from "../../../../../platform-kit/network/err
 import { RecipientNotResolvedError } from "../../../../../platform-kit/network/error/RecipientNotResolvedError"
 import { NameTooLongError } from "../error/NameTooLongError"
 import { SQLError } from "../../../../../platform-kit/app-env/SQLError"
+import { UnsupportedSystemError } from "../error/UnsupportedSystemError"
 
 // If importing fails it is a good idea to adjust the chunking to bundle the error into common
 
@@ -160,6 +161,7 @@ const ErrorNameToType = {
 	"de.tutao.calendar.MobilePayment": MobilePaymentError,
 	"de.tutao.drive.MobilePayment": MobilePaymentError,
 	"de.tutao.tutashared.error.MobilePaymentError": MobilePaymentError,
+	"de.tutao.tutashared.UnsupportedSystemError": UnsupportedSystemError,
 }
 
 export function isSecurityError(e: any): boolean {
