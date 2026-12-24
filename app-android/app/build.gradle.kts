@@ -15,10 +15,10 @@ android {
 	namespace = "de.tutao.tutanota"
 
 	defaultConfig {
-		compileSdk = 37
+		compileSdk = 36
 		applicationId = "de.tutao.tutanota"
 		minSdk = 26
-		targetSdk = 37
+		targetSdk = 36
 		versionCode = 396770
 		versionName = project.properties["de.tutao.versionName"] as String
 

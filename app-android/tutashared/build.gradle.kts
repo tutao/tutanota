@@ -17,7 +17,7 @@ group = "de.tutao"
 
 android {
 	namespace = "de.tutao.tutashared"
-	compileSdk = 37
+	compileSdk = 36
 
 	defaultConfig {
 		minSdk = 26

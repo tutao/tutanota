@@ -14,12 +14,12 @@ group = "de.tutao"
 
 android {
 	namespace = "de.tutao.drive"
-	compileSdk = 37
+	compileSdk = 36
 
 	defaultConfig {
 		applicationId = "de.tutao.drive"
 		minSdk = 26
-		targetSdk = 37
+		targetSdk = 36
 		versionCode = 114
 		versionName = project.properties["de.tutao.versionName"] as String
 

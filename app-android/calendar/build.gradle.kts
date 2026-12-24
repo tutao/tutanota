@@ -18,10 +18,10 @@ android {
 	namespace = "de.tutao.calendar"
 
 	defaultConfig {
-		compileSdk = 37
+		compileSdk = 36
 		applicationId = "de.tutao.calendar"
 		minSdk = 26
-		targetSdk = 37
+		targetSdk = 36
 		versionCode = 410
 		versionName = project.properties["de.tutao.versionName"] as String
 
