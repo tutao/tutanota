@@ -39,6 +39,7 @@ await program
 	.option("-d,--disable-minify", "disable minification", false)
 	.option("-u,--unpacked", "don't pack the app into an installer", false)
 	.option("-o,--out-dir <outDir>", "where to copy the client")
+	.option("--no-publish", "do not publish the packaged build")
 	.action(async (stage, host, opts) => {
 		if ((stage === "host" && host == null) || (stage !== "host" && host != null)) {
 			program.outputHelp()
@@ -90,6 +91,7 @@ await program
  * @property [customDesktopRelease] {"" | "localhost"}
  * @property [disableMinify] {boolean}
  * @property [outDir] {string}
+ * @property [publish] {boolean}
  */
 
 /** @param opts {Opts} */
@@ -131,7 +133,7 @@ async function doBuild(opts) {
  * @param version {string}
  * @param opts {Opts}
  */
-async function buildDesktopClient(version, { stage, host, platform, architecture, customDesktopRelease, unpacked, outDir, disableMinify, signed }) {
+async function buildDesktopClient(version, { stage, host, platform, architecture, customDesktopRelease, unpacked, outDir, disableMinify, signed, publish }) {
 	const { buildDesktop } = await import("./DesktopBuilder.js")
 	const updateUrlObject = new URL(tutaAppUrl)
 	updateUrlObject.pathname = "desktop"
@@ -148,6 +150,7 @@ async function buildDesktopClient(version, { stage, host, platform, architecture
 		disableMinify,
 		networkDebugging: false,
 		signed: signed,
+		publish: publish ? "always" : "never",
 	}
 	if (customDesktopRelease == null) {
 		desktopBaseOpts.notarize = stage === "prod" || stage === "test"

@@ -231,6 +231,7 @@ export default defineConfig([
 		globalIgnores([
 			"buildSrc/",
 			".github/",
+			"emsdk/",
 			".rollup.cache/",
 			".run",
 			"app-android/",

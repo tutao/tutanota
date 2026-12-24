@@ -307,7 +307,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		isIn("src/applications/calendar-app/calendar-app.ts") ||
 		isIn("src/ui/CheckBrowser.ts") ||
 		code.includes("@bundleInto:boot") ||
-		moduleId.includes("libs/botd.mjs")
+		isIn("libs/botd.mjs")
 	) {
 		// if detecting this does not work even though the comment is there, add a blank line after the annotation.
 		// everything marked as assertMainOrNodeBoot goes into boot bundle right now
@@ -372,7 +372,7 @@ export function getChunkName(moduleId, { getModuleInfo }) {
 		return "main"
 	} else if (isIn("src/applications/mail-app/mail/view") || isIn("src/applications/mail-app/mail/export")) {
 		return "mail-view"
-	} else if (isIn("src/applications/mail-app/workerUtils/spamClassification") || moduleId.includes("libs/tensorflow.js")) {
+	} else if (isIn("src/applications/mail-app/workerUtils/spamClassification") || isIn("libs/tensorflow.js")) {
 		return "spam-classifier"
 	} else if (
 		isIn("src/applications/mail-app/workerUtils/worker") ||

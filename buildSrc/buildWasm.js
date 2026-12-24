@@ -13,9 +13,13 @@ export async function buildLibOqs(resolvedBuildDir) {
 	} else {
 		workingDir = `${process.cwd()}/libs/webassembly/`
 	}
+	// Make receives these paths through Git Bash on Windows. Use forward slashes so
+	// the shell does not interpret Windows path backslashes as escape characters.
+	const makeOutputPath = outputPath.replaceAll("\\", "/")
+	const makeIncludePath = includePath.replaceAll("\\", "/")
 	await runCommand("make -f Makefile_liboqs build", {
 		workingDir: workingDir,
-		env: { WASM: outputPath, WASM_INCLUDE_DIR: includePath },
+		env: { WASM: makeOutputPath, WASM_INCLUDE_DIR: makeIncludePath },
 	})
 }
 

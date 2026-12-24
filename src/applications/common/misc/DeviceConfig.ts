@@ -46,6 +46,7 @@ interface ConfigObject {
 	scheduledAlarmModelVersionPerUser: Record<Id, number>
 	_themeId: ThemePreference
 	_language: LanguageCode | null
+	mailTimeZone: string | null
 	lastSelectedCalendarView: Record<Id, CalendarViewType | undefined>
 	defaultCalendarViewSetting: Record<Id, CalendarViewType | undefined | null>
 	/** map from user id to a list of calendar grouproots*/
@@ -110,7 +111,7 @@ interface ConfigObject {
  * Device config for internal user auto login. Only one config per device is stored.
  */
 export class DeviceConfig implements UsageTestStorage, NewsItemStorage, ThemeConfigurator {
-	public static readonly Version = 10
+	public static readonly Version = 11
 	public static readonly LocalStorageKey = "tutanotaConfig"
 
 	private config!: ConfigObject
@@ -149,6 +150,7 @@ export class DeviceConfig implements UsageTestStorage, NewsItemStorage, ThemeCon
 			_themeId: loadedConfig._themeId ?? defaultThemePreference,
 			scheduledAlarmModelVersionPerUser: loadedConfig.scheduledAlarmModelVersionPerUser ?? {},
 			_language: loadedConfig._language ?? null,
+			mailTimeZone: loadedConfig.mailTimeZone ?? null,
 			lastSelectedCalendarView: loadedConfig.lastSelectedCalendarView ?? {},
 			defaultCalendarViewSetting: loadedConfig.defaultCalendarViewSetting ?? {},
 			_hiddenCalendars: loadedConfig._hiddenCalendars ?? {},
@@ -313,6 +315,17 @@ export class DeviceConfig implements UsageTestStorage, NewsItemStorage, ThemeCon
 	setLanguage(language: LanguageCode | null) {
 		this.config._language = language
 		this.writeToStorage()
+	}
+
+	getMailTimeZone(): string | null {
+		return this.config.mailTimeZone
+	}
+
+	setMailTimeZone(timeZone: string | null) {
+		if (this.config.mailTimeZone !== timeZone) {
+			this.config.mailTimeZone = timeZone
+			this.writeToStorage()
+		}
 	}
 
 	private writeToStorage() {

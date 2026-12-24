@@ -36,6 +36,7 @@ const projectRoot = path.resolve(path.join(buildSrc, ".."))
  * @property [outDir] {string} where copy the finished artifacts
  * @property unpacked {boolean} output desktop client without packing it into an installer
  * @property signed {boolean} Whether to check signature when downloading updates
+ * @property [publish] {"always"|"never"} Whether to publish the packaged build
  * @property disableMinify {boolean | undefined} whether to disible code minified
  * @property networkDebugging {boolean | undefined} whether the app should be built with API debugging (transmitting human-readible field names)
  **/
@@ -52,6 +53,7 @@ export async function buildDesktop({
 	outDir,
 	unpacked,
 	signed,
+	publish,
 	disableMinify,
 	networkDebugging,
 }) {
@@ -119,7 +121,7 @@ export async function buildDesktop({
 		win: platform === "Win32" ? [] : undefined,
 		mac: platform === "Darwin" ? [] : undefined,
 		linux: platform === "Linux" ? [] : undefined,
-		publish: "always",
+		publish: publish ?? "always",
 		project: distDir,
 		config: {
 			// probably has no effect but just in case

@@ -1,6 +1,6 @@
 import o from "@tutao/otest"
 import { lang, languageCodeToTag, languages } from "../../../src/ui/utils/LanguageViewModel.js"
-import { formatDate } from "../../../src/ui/utils/Formatter.js"
+import { formatDate, formatDateWithWeekday, formatTime } from "../../../src/ui/utils/Formatter.js"
 
 import { _getNumDaysInMonth, parseBirthday, parseDate } from "../../../src/applications/common/misc/DateParser.js"
 import { createTestEntity } from "../TestUtils.js"
@@ -10,6 +10,17 @@ const parseDateWithFormatter = (text: string) => parseDate(text, (refdate) => fo
 const parseBirthdayWithFormatter = (text: string) => parseBirthday(text, (refdate) => formatDate(refdate))
 
 o.spec("Formatter", function () {
+	o("formats mail timestamps in the selected time zone", function () {
+		lang._setLanguageTag("en-US")
+		const receivedAt = new Date("2024-01-01T23:30:00.000Z")
+		o(formatTime(receivedAt, "Asia/Tokyo")).equals(
+			new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(receivedAt),
+		)
+		o(formatDateWithWeekday(receivedAt, "Asia/Tokyo")).equals(
+			new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Tokyo" }).format(receivedAt),
+		)
+	})
+
 	o(
 		"Intl and parse support for all supported locales",
 		browser(function () {
