@@ -92,5 +92,15 @@ final class KtNumber(private val inner: Double) {
 	fun toOurString(): KtString {
 		return KtString(this.inner.toString())
 	}
+
+	/** Same as `===` in JavaScript: 0 equals -0 and NaN doesn't equal itself. */
+	override fun equals(other: Any?): Boolean {
+		return other is KtNumber && this.inner == other.inner
+	}
+
+	override fun hashCode(): Int {
+		// adding 0.0 turns -0.0 into 0.0, equal numbers need the same hash code
+		return (this.inner + 0.0).hashCode()
+	}
 }
 

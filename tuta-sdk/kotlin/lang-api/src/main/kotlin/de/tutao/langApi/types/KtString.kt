@@ -137,4 +137,13 @@ class KtString(private val inner: String) {
 	operator fun plus(other: KtString): KtString {
 		return KtString(this.inner.plus(other.inner))
 	}
+
+	/** Same as `===` in JavaScript. */
+	override fun equals(other: Any?): Boolean {
+		return other is KtString && this.inner == other.inner
+	}
+
+	override fun hashCode(): Int {
+		return this.inner.hashCode()
+	}
 }

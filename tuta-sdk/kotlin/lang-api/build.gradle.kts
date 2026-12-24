@@ -6,6 +6,11 @@ plugins {
 dependencies {
 	implementation(libs.kotlinReflect)
 	implementation(libs.kotlinxCoroutines)
+	testImplementation(libs.kotlinTest)
+}
+
+tasks.test {
+	useJUnitPlatform()
 }
 
 tasks.register<JavaExec>("ktfmtFormat") {
