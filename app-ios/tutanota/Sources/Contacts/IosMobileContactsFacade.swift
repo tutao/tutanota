@@ -32,6 +32,9 @@ final class IosMobileContactsFacade: MobileContactsFacade {
 			let manager = try ContactProviderManager()
 			if manager.isEnabled {
 				do {
+					//					let existingContactDict = contactsStorage.getContactLists()
+					//					let matchResult = try self.matchStoredContacts(against: contacts, forUser: contactList)
+					contactsStorage.storeContacts(username, contacts)
 					TUTSLog("enumerate changes")
 					try await manager.signalEnumerator()
 				}

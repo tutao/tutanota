@@ -22,7 +22,8 @@ public final class ContactsStorage: AnyObject, Sendable {
 		getContactsDictionary().flatMap { try! JSONDecoder().decode([StructuredContact].self, from: $0.value as! Data) }
 	}
 
-	public func syncContacts() {
-		
+	public func syncContacts(_ username: String, _ contacts: [StructuredContact]) {
+		let existingContacts = getContactLists()
+
 	}
 }

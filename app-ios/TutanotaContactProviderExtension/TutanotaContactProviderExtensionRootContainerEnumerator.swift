@@ -84,14 +84,16 @@ class TutanotaContactProviderExtensionRootContainerEnumerator: ContactItemEnumer
 	}
 
 	func enumerateChanges(startingAt syncAnchor: ContactItemSyncAnchor, for observer: ContactItemChangeObserver) async {
-
-		logger.notice("ContactProviderFramework")
+		let contactLists = contactsStorage.getContactLists()
+		//fixme do sync here
+		logger.notice("ContactProviderFramework enumerateChanges")
 		do {
 			// TODO: Get your batch of changed items to enumerate.
 			let changes = try fetchChanges(startingAt: syncAnchor.generationMarker, offset: syncAnchor.offset, count: observer.suggestedBatchSize)
 
+			let items = contactLists.compactMap(makeContactItem(from:))
 			// Send the changes to the observer.
-			observer.didUpdate(changes.updatedItems)
+			observer.didUpdate(items)
 			observer.didDelete(changes.deletedItemIdentifiers)
 			observer.didFinishEnumeratingChanges(upTo: changes.nextSyncAnchor, moreComing: changes.moreComing)
 		} catch {
