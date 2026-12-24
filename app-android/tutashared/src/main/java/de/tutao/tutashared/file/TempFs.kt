@@ -19,14 +19,16 @@ class TempFs(private val context: Context, private val random: SecureRandom, pri
 	private val inMemoryFiles: MutableMap<Filename, ByteArray> = ConcurrentHashMap()
 
 	fun createTempFileEncrypt(name: String): File {
-		val newFileName = getNonClobberingFileName(tempDir.encrypt, name)
-		return File(tempDir.decrypt, newFileName)
+		val newFileName = getNonClobberingFileName(tempDir.encrypt.childNames(), name)
+		return File(tempDir.encrypt, newFileName)
 	}
 
 	fun createTempFileDecrypt(name: String): File {
-		val newFileName = getNonClobberingFileName(tempDir.decrypt, name)
+		val newFileName = getNonClobberingFileName(tempDir.decrypt.childNames(), name)
 		return File(tempDir.decrypt, newFileName)
 	}
+
+	private fun File.childNames(): List<String> = listFiles()?.map { it.name } ?: listOf()
 
 	fun isInTemp(path: String): Boolean = path.startsWith(tempDir.root.path)
 

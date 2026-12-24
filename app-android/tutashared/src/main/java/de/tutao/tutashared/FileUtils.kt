@@ -2,16 +2,19 @@ package de.tutao.tutashared
 
 import java.io.File
 
-fun getNonClobberingFileName(parentFile: File, child: String): String {
-	// should only happen if parent is not a dir
-	val siblings = parentFile.listFiles() ?: return child
+/**
+ * Compares a filename to a list of filenames and finds the first number-suffixed
+ * filename not already contained in the list.
+ */
+fun getNonClobberingFileName(takenFilenames: List<String>, providedChildName: String): String {
+	val childName = sanitizeFilename(providedChildName)
 
-	val file = File(child)
+	val file = File(childName)
 	val base = file.nameWithoutExtension
 	val ext = file.extension
 
-	fun doGetNonClobberingFileName(
-		siblings: Array<File>,
+	tailrec fun doGetNonClobberingFileName(
+		siblings: List<String>,
 		base: String,
 		ext: String, suffix: Int = 0
 	): String {
@@ -20,11 +23,32 @@ fun getNonClobberingFileName(parentFile: File, child: String): String {
 		} else {
 			"$base ($suffix).$ext"
 		}
-		if (siblings.firstOrNull { it.name == nameToTry } == null) {
+		if (siblings.firstOrNull { it == nameToTry } == null) {
 			return nameToTry
 		}
 		// yay tail recursion
 		return doGetNonClobberingFileName(siblings, base, ext, suffix + 1)
 	}
-	return doGetNonClobberingFileName(siblings, base, ext)
+	return doGetNonClobberingFileName(takenFilenames, base, ext)
+}
+
+// doing a tiny optimization to (hopefully) lazily compute the regexps
+private object SanitizeRegexps {
+	// / ? < > \ : * | "
+	val illegalRe = "[/?<>\\:*|\"]".toRegex()
+
+	// Unicode control codes
+	val controlRe = "\\p{C}".toRegex()
+
+	// trailing period in Windows file names
+	// this is valid in linux but can't be checked from the browser
+	val windowsTrailingRe = "[. ]+$".toRegex()
+}
+
+/** Make sure that the name is usable as a filename */
+fun sanitizeFilename(filename: String): String {
+	return filename
+		.replace(SanitizeRegexps.illegalRe, "_")
+		.replace(SanitizeRegexps.controlRe, "_")
+		.replace(SanitizeRegexps.windowsTrailingRe, "_")
 }
