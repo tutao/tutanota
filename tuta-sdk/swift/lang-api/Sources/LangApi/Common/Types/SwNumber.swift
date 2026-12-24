@@ -60,11 +60,11 @@ public final class SwNumber: @unchecked Sendable, EquitableIsStructural, Hashabl
   }
 
   public static func % (lhs: SwNumber, rhs: SwNumber) -> SwNumber {
-    return SwNumber(pow(lhs.inner, rhs.inner))
+    return SwNumber(lhs.inner.truncatingRemainder(dividingBy: rhs.inner))
   }
 
   public static func ** (lhs: SwNumber, rhs: SwNumber) -> SwNumber {
-    return SwNumber(lhs.inner.truncatingRemainder(dividingBy: rhs.inner))
+    return SwNumber(pow(lhs.inner, rhs.inner))
   }
 
   public static func += (lhs: inout SwNumber, rhs: SwNumber) {

@@ -11,6 +11,7 @@ let package = Package(
     .library(name: "LangApi", targets: ["LangApi"])
   ],
   targets: [
-    .target(name: "LangApi")
+    .target(name: "LangApi"),
+    .testTarget(name: "LangApiTests", dependencies: ["LangApi"]),
   ]
 )
