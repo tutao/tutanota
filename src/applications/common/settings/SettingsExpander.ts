@@ -32,7 +32,7 @@ export class SettingsExpander implements Component<SettingsExpanderAttrs> {
 			m(".flex-space-between.items-center.mb-8.mt-32", [
 				m(".h4", lang.getTranslationText(title)),
 				m(ExpanderButton, {
-					label: buttonText || "show_action",
+					label: buttonText || (expanded() ? "hide_action" : "show_action"),
 					expanded: expanded(),
 					onExpandedChange: expanded,
 				}),

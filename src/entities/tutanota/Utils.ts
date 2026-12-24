@@ -518,3 +518,21 @@ export enum MailImportType {
 	FileImport = "FileImport",
 	ImapImport = "ImapImport",
 }
+
+export enum MailForwardingRuleStatus {
+	PENDING = "0",
+	ACTIVE = "1",
+	DISABLED = "2",
+}
+
+export enum MailForwardingRuleOrigin {
+	ADMIN = "0",
+	USER = "1",
+}
+
+export enum MailForwardingVerificationResult {
+	VERIFIED = "0",
+	INVALID_CODE = "1",
+	EXPIRED = "2",
+	LOCKED = "3",
+}

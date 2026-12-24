@@ -1,9 +1,11 @@
 import o, { assertThrows } from "@tutao/otest"
 import {
+	AddressStatus,
 	MailAddressNameChanger,
 	MailAddressTableModel,
 	MailAddressTableInfo,
 } from "../../../../src/applications/common/settings/mailaddress/MailAddressTableModel.js"
+import { MailForwardingModel } from "../../../../src/applications/common/settings/mailforwarding/MailForwardingModel.js"
 import { EntityClient } from "../../../../src/platform-kit/network/EntityClient.js"
 import { matchers, object, when } from "testdouble"
 import { MailAddressFacade } from "../../../../src/applications/common/api/worker/facades/lazy/MailAddressFacade.js"
@@ -19,7 +21,9 @@ import { clone } from "../../../../src/platform-kit/meta"
 
 import { PlanType } from "../../../../src/entities/sys/Utils"
 
-import { MailAddressAliasTypeRef } from "@tutao/entities/sys"
+import { GroupInfoTypeRef, MailAddressAliasTypeRef } from "@tutao/entities/sys"
+import { MailForwardingRuleTypeRef } from "@tutao/entities/tutanota"
+import { stringToBase64UrlCustomId } from "../../../../src/platform-kit/utils"
 import { LimitReachedError } from "../../../../src/platform-kit/rest-client/error"
 
 o.spec("MailAddressTableModel", function () {
@@ -80,5 +84,85 @@ o.spec("MailAddressTableModel", function () {
 
 	o("canSetPrimaryAddress is true when a user is present", async function () {
 		o(model.canSetPrimaryAddress()).equals(true)
+	})
+
+	o.spec("mail forwarding integration", function () {
+		let forwardingModel: MailForwardingModel
+		let tableModelWithForwarding: MailAddressTableModel
+
+		o.beforeEach(function () {
+			forwardingModel = object<MailForwardingModel>()
+			mailAddressTableModelInfo.groupInfo = createTestEntity(GroupInfoTypeRef, {
+				mailAddress: "primary@tuta.com",
+				deleted: null,
+				mailAddressAliases: [
+					createTestEntity(MailAddressAliasTypeRef, { mailAddress: "alias@tuta.com", enabled: true }),
+					createTestEntity(MailAddressAliasTypeRef, { mailAddress: "disabled@tuta.com", enabled: false }),
+					createTestEntity(MailAddressAliasTypeRef, { mailAddress: "info@custom.org", enabled: true }),
+				],
+			})
+			tableModelWithForwarding = new MailAddressTableModel(
+				entityClient,
+				createUpgradePriceServiceMock(clone(PLAN_PRICES)),
+				mailAddressFacade,
+				object<LoginController>(),
+				object<EventController>(),
+				mailAddressTableModelInfo,
+				nameChanger,
+				noOp,
+				forwardingModel,
+			)
+		})
+
+		o("canCreateForwardingForAddress allows only enabled custom-domain addresses and excludes built-in Tuta addresses", function () {
+			when(forwardingModel.canCreateRuleForAddress("info@custom.org")).thenReturn(true)
+			when(forwardingModel.canCreateRuleForAddress("primary@tuta.com")).thenReturn(true)
+			when(forwardingModel.canCreateRuleForAddress("alias@tuta.com")).thenReturn(true)
+
+			o(
+				tableModelWithForwarding.canCreateForwardingForAddress({
+					name: "",
+					address: "info@custom.org",
+					status: AddressStatus.Custom,
+				}),
+			).equals(true)
+			o(
+				tableModelWithForwarding.canCreateForwardingForAddress({
+					name: "",
+					address: "primary@tuta.com",
+					status: AddressStatus.Primary,
+				}),
+			).equals(false)
+			o(
+				tableModelWithForwarding.canCreateForwardingForAddress({
+					name: "",
+					address: "alias@tuta.com",
+					status: AddressStatus.Alias,
+				}),
+			).equals(false)
+			o(
+				tableModelWithForwarding.canCreateForwardingForAddress({
+					name: "",
+					address: "disabled@tuta.com",
+					status: AddressStatus.DisabledAlias,
+				}),
+			).equals(false)
+		})
+
+		o("still returns existing rules on built-in Tuta addresses and detects orphaned rules", function () {
+			const tutaRule = createTestEntity(MailForwardingRuleTypeRef, {
+				_id: ["list-1", stringToBase64UrlCustomId("primary@tuta.com")],
+				targetAddress: "ext@example.com",
+			})
+			const orphanedRule = createTestEntity(MailForwardingRuleTypeRef, {
+				_id: ["list-1", stringToBase64UrlCustomId("removed@custom.org")],
+				targetAddress: "ext2@example.com",
+			})
+			when(forwardingModel.getRuleBySourceAddress("primary@tuta.com")).thenReturn(tutaRule)
+			Object.defineProperty(forwardingModel, "rules", { value: [tutaRule, orphanedRule] })
+
+			o(tableModelWithForwarding.getForwardingRuleForAddress("primary@tuta.com")).equals(tutaRule)
+			o(tableModelWithForwarding.getOrphanedForwardingRules()).deepEquals([orphanedRule])
+		})
 	})
 })

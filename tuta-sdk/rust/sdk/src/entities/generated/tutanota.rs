@@ -1721,6 +1721,8 @@ pub struct MailboxGroupRoot {
 	pub mailboxProperties: Option<GeneratedId>,
 	#[serde(rename = "2019")]
 	pub inboxRules: Option<ExpandedInboxRuleList>,
+	#[serde(rename = "2332")]
+	pub mailForwardingRules: Option<GeneratedId>,
 }
 
 impl Entity for MailboxGroupRoot {
@@ -5998,6 +6000,205 @@ impl Entity for CompanyEmailSignatureValues {
 		TypeRef {
 			app: AppName::Tutanota,
 			type_id: TypeId::from(2268),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingRule {
+	#[serde(rename = "2286")]
+	pub _id: Option<IdTupleCustom>,
+	#[serde(rename = "2287")]
+	pub _permissions: GeneratedId,
+	#[serde(rename = "2288")]
+	pub _format: i64,
+	#[serde(rename = "2289")]
+	pub _ownerGroup: Option<GeneratedId>,
+	#[serde(rename = "2290")]
+	pub targetAddress: String,
+	#[serde(rename = "2291")]
+	pub status: i64,
+	#[serde(rename = "2292")]
+	pub keepCopy: bool,
+	#[serde(rename = "2293")]
+	#[serde(with = "serde_bytes")]
+	pub verificationCode: Option<Vec<u8>>,
+	#[serde(rename = "2294")]
+	pub verificationExpiry: Option<TimestampMillis>,
+	#[serde(rename = "2295")]
+	pub failedVerificationAttempts: i64,
+	#[serde(rename = "2296")]
+	pub lastVerificationSentAt: Option<TimestampMillis>,
+	#[serde(rename = "2297")]
+	pub createdBy: GeneratedId,
+}
+
+impl Entity for MailForwardingRule {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2284),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingPostIn {
+	#[serde(rename = "2299")]
+	pub _format: i64,
+	#[serde(rename = "2300")]
+	pub sourceAddress: String,
+	#[serde(rename = "2301")]
+	pub targetAddress: String,
+	#[serde(rename = "2302")]
+	pub keepCopy: bool,
+}
+
+impl Entity for MailForwardingPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2298),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingPostOut {
+	#[serde(rename = "2304")]
+	pub _format: i64,
+	#[serde(rename = "2305")]
+	pub nextResendAt: TimestampMillis,
+	#[serde(rename = "2306")]
+	pub mailForwardingRule: IdTupleCustom,
+}
+
+impl Entity for MailForwardingPostOut {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2303),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingPutIn {
+	#[serde(rename = "2308")]
+	pub _format: i64,
+	#[serde(rename = "2310")]
+	pub enabled: Option<bool>,
+	#[serde(rename = "2311")]
+	pub keepCopy: Option<bool>,
+	#[serde(rename = "2309")]
+	pub mailForwardingRule: IdTupleCustom,
+}
+
+impl Entity for MailForwardingPutIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2307),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingDeleteIn {
+	#[serde(rename = "2313")]
+	pub _format: i64,
+	#[serde(rename = "2314")]
+	pub mailForwardingRule: IdTupleCustom,
+}
+
+impl Entity for MailForwardingDeleteIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2312),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingVerificationPostIn {
+	#[serde(rename = "2317")]
+	pub _format: i64,
+	#[serde(rename = "2318")]
+	pub mailForwardingRule: IdTupleCustom,
+}
+
+impl Entity for MailForwardingVerificationPostIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2316),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingVerificationPostOut {
+	#[serde(rename = "2320")]
+	pub _format: i64,
+	#[serde(rename = "2321")]
+	pub verificationExpiry: TimestampMillis,
+	#[serde(rename = "2322")]
+	pub nextResendAt: TimestampMillis,
+}
+
+impl Entity for MailForwardingVerificationPostOut {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2319),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingVerificationPutIn {
+	#[serde(rename = "2324")]
+	pub _format: i64,
+	#[serde(rename = "2325")]
+	pub verificationCode: String,
+	#[serde(rename = "2326")]
+	pub mailForwardingRule: IdTupleCustom,
+}
+
+impl Entity for MailForwardingVerificationPutIn {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2323),
+		}
+	}
+}
+
+#[derive(uniffi::Record, Clone, Serialize, Deserialize)]
+#[cfg_attr(any(test, feature = "testing"), derive(PartialEq, Debug))]
+pub struct MailForwardingVerificationPutOut {
+	#[serde(rename = "2328")]
+	pub _format: i64,
+	#[serde(rename = "2329")]
+	pub result: i64,
+	#[serde(rename = "2330")]
+	pub remainingAttempts: Option<i64>,
+}
+
+impl Entity for MailForwardingVerificationPutOut {
+	fn type_ref() -> TypeRef {
+		TypeRef {
+			app: AppName::Tutanota,
+			type_id: TypeId::from(2327),
 		}
 	}
 }

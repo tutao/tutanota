@@ -439,22 +439,61 @@ class CalendarLocator implements CommonLocator {
 
 	async mailAddressTableModelForOwnMailbox(): Promise<MailAddressTableModel> {
 		const { MailAddressTableModel } = await import("../common/settings/mailaddress/MailAddressTableModel.js")
+		const { MailForwardingModel } = await import("../common/settings/mailforwarding/MailForwardingModel.js")
 		const nameChanger = await this.ownMailAddressNameChanger()
+		const redraw = await this.redraw()
+		const userController = this.logins.getUserController()
+		const mailMembership = userController.getUserMailGroupMembership()
+		const forwardingModel =
+			mailMembership != null
+				? new MailForwardingModel(
+						this.entityClient,
+						this.serviceExecutor,
+						this.customerFacade,
+						this.logins,
+						this.eventController,
+						{
+							mailGroupId: mailMembership.group,
+							groupInfo: userController.userGroupInfo,
+							ownerUserId: userController.userId,
+							ownerIsAdmin: userController.isGlobalAdmin(),
+						},
+						redraw,
+					)
+				: null
 		return new MailAddressTableModel(
 			this.entityClient,
 			this.serviceExecutor,
 			this.mailAddressFacade,
 			this.logins,
 			this.eventController,
-			{ user: this.logins.getUserController().user, groupInfo: this.logins.getUserController().userGroupInfo },
+			{ user: userController.user, groupInfo: userController.userGroupInfo },
 			nameChanger,
-			await this.redraw(),
+			redraw,
+			forwardingModel,
 		)
 	}
 
 	async mailAddressTableModelForAdmin(mailGroupId: Id, userId: Id, mailAddressTableInfo: MailAddressTableInfo): Promise<MailAddressTableModel> {
 		const { MailAddressTableModel } = await import("../common/settings/mailaddress/MailAddressTableModel.js")
+		const { MailForwardingModel } = await import("../common/settings/mailforwarding/MailForwardingModel.js")
 		const nameChanger = await this.adminNameChanger(mailGroupId, userId)
+		const redraw = await this.redraw()
+		const ownerIsAdmin = mailAddressTableInfo.user != null && mailAddressTableInfo.user.memberships.some((m) => m.groupType === GroupType.Admin)
+		const forwardingModel = new MailForwardingModel(
+			this.entityClient,
+			this.serviceExecutor,
+			this.customerFacade,
+			this.logins,
+			this.eventController,
+			{
+				mailGroupId,
+				groupInfo: mailAddressTableInfo.groupInfo,
+				ownerUserId: userId,
+				ownerIsAdmin,
+			},
+			redraw,
+		)
 		return new MailAddressTableModel(
 			this.entityClient,
 			this.serviceExecutor,
@@ -463,13 +502,30 @@ class CalendarLocator implements CommonLocator {
 			this.eventController,
 			mailAddressTableInfo,
 			nameChanger,
-			await this.redraw(),
+			redraw,
+			forwardingModel,
 		)
 	}
 
 	async mailAddressTableModelForSharedMailbox(mailGroupInfo: GroupInfo): Promise<MailAddressTableModel> {
 		const { MailAddressTableModel } = await import("../common/settings/mailaddress/MailAddressTableModel.js")
+		const { MailForwardingModel } = await import("../common/settings/mailforwarding/MailForwardingModel.js")
 		const nameChanger = await this.sharedMailboxNameChanger(mailGroupInfo.group)
+		const redraw = await this.redraw()
+		const forwardingModel = new MailForwardingModel(
+			this.entityClient,
+			this.serviceExecutor,
+			this.customerFacade,
+			this.logins,
+			this.eventController,
+			{
+				mailGroupId: mailGroupInfo.group,
+				groupInfo: mailGroupInfo,
+				ownerUserId: null,
+				ownerIsAdmin: true,
+			},
+			redraw,
+		)
 		return new MailAddressTableModel(
 			this.entityClient,
 			this.serviceExecutor,
@@ -478,7 +534,8 @@ class CalendarLocator implements CommonLocator {
 			this.eventController,
 			{ user: null, groupInfo: mailGroupInfo },
 			nameChanger,
-			await this.redraw(),
+			redraw,
+			forwardingModel,
 		)
 	}
 

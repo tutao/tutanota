@@ -11,13 +11,30 @@ import { ExpanderButton, ExpanderPanel } from "../../../../ui/base/Expander.js"
 import { attachDropdown, DropdownButtonAttrs } from "../../../../ui/base/Dropdown.js"
 import { showPlanUpgradeRequiredDialog } from "../../misc/SubscriptionDialogs.js"
 import { EnvProvider, UnsubscribeFailureReason, UpgradePromptType } from "@tutao/app-env"
-import { IconButtonAttrs } from "../../../../ui/base/IconButton.js"
+import { Icon, IconSize } from "../../../../ui/base/Icon.js"
+import { IconButton, IconButtonAttrs } from "../../../../ui/base/IconButton.js"
 import { ButtonSize } from "../../../../ui/base/ButtonSize.js"
+import { Card } from "../../../../ui/base/Card.js"
+import { MenuTitle } from "../../../../ui/titles/MenuTitle.js"
+import { theme } from "../../../../ui/theme.js"
+import { component_size, px, size } from "../../../../ui/size.js"
 import { AddressInfo, AddressStatus, MailAddressTableModel } from "./MailAddressTableModel.js"
 import { FAILURE_USER_DISABLED, showAddAliasDialog } from "./AddAliasDialog.js"
 import { locator } from "../../api/main/CommonLocator.js"
 import { UpgradeRequiredError } from "../../api/main/UpgradeRequiredError.js"
 import { NewPaidPlans } from "../../../../entities/sys/Utils"
+import { MailForwardingRule } from "@tutao/entities/tutanota"
+import { MailForwardingRuleStatus } from "../../../../entities/tutanota/Utils.js"
+import { getMailForwardingRuleSourceAddress, MailForwardingModel } from "../mailforwarding/MailForwardingModel.js"
+import { showAddMailForwardingRuleDialog } from "../mailforwarding/AddMailForwardingRuleDialog.js"
+import { showManageMailForwardingRuleDialog } from "../mailforwarding/ManageMailForwardingRuleDialog.js"
+import { showVerifyMailForwardingRuleDialog } from "../mailforwarding/VerifyMailForwardingRuleDialog.js"
+import {
+	confirmAndDeleteForwardingRule,
+	renderForwardingPolicyBadges,
+	renderForwardingRoute,
+	renderForwardingStatusBadge,
+} from "../mailforwarding/MailForwardingUiUtils.js"
 
 EnvProvider.assertMainOrNode()
 
@@ -63,13 +80,17 @@ export class MailAddressTable implements Component<MailAddressTableAttrs> {
 				{
 					expanded: attrs.expanded,
 				},
-				m(Table, {
-					columnHeading: ["mailAddress_label", "state_label"],
-					columnWidths: [ColumnWidth.Largest, ColumnWidth.Small],
-					showActionButtonColumn: true,
-					addButtonAttrs: addAliasButtonAttrs,
-					lines: getAliasLineAttrs(attrs),
-				}),
+				[
+					m(Table, {
+						columnHeading: ["mailAddress_label", "state_label"],
+						columnWidths: [ColumnWidth.Largest, ColumnWidth.Small],
+						showActionButtonColumn: true,
+						addButtonAttrs: addAliasButtonAttrs,
+						lines: getAliasLineAttrs(attrs),
+					}),
+					renderOrphanedForwardingRules(model),
+					renderForwardingEligibilityNotice(model),
+				],
 			),
 			model.aliasCount
 				? [
@@ -110,6 +131,8 @@ function setNameDropdownButton(model: MailAddressTableModel, addressInfo: Addres
 }
 
 function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: AddressInfo): DropdownButtonAttrs[] {
+	const forwardingButtons = forwardingDropdownButtons(attrs.model, addressInfo)
+
 	if (!attrs.model.isGroupActive()) {
 		if (addressInfo.status === AddressStatus.Alias && attrs.model.userCanModifyAliases()) {
 			// if the user is deactivated and the alias is somehow active, only give option to deactivate
@@ -120,14 +143,15 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 						switchAliasStatus(addressInfo, attrs)
 					},
 				},
+				...forwardingButtons,
 			]
 		} else {
-			return []
+			return forwardingButtons
 		}
 	}
 	switch (addressInfo.status) {
 		case AddressStatus.Primary:
-			return [setNameDropdownButton(attrs.model, addressInfo)]
+			return [setNameDropdownButton(attrs.model, addressInfo), ...forwardingButtons]
 		case AddressStatus.Alias: {
 			const buttons = [setNameDropdownButton(attrs.model, addressInfo)]
 			if (attrs.model.userCanModifyAliases()) {
@@ -146,10 +170,10 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 					})
 				}
 			}
-			return buttons
+			return [...buttons, ...forwardingButtons]
 		}
 		case AddressStatus.DisabledAlias: {
-			return attrs.model.userCanModifyAliases()
+			const aliasButtons: DropdownButtonAttrs[] = attrs.model.userCanModifyAliases()
 				? [
 						{
 							label: "activate_action",
@@ -159,6 +183,7 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 						},
 					]
 				: []
+			return [...aliasButtons, ...forwardingButtons]
 		}
 		case AddressStatus.Custom: {
 			const buttons = [setNameDropdownButton(attrs.model, addressInfo)]
@@ -178,9 +203,214 @@ function addressDropdownButtons(attrs: MailAddressTableAttrs, addressInfo: Addre
 					})
 				}
 			}
-			return buttons
+			return [...buttons, ...forwardingButtons]
 		}
 	}
+}
+
+function forwardingDropdownButtons(model: MailAddressTableModel, addressInfo: AddressInfo): DropdownButtonAttrs[] {
+	const forwardingModel = model.forwardingModel
+	if (forwardingModel == null) {
+		return []
+	}
+
+	const rule = model.getForwardingRuleForAddress(addressInfo.address)
+	if (rule == null) {
+		if (model.canCreateForwardingForAddress(addressInfo)) {
+			return [
+				{
+					label: "mailForwardingSetup_action",
+					click: () => showAddMailForwardingRuleDialog(forwardingModel, addressInfo.address),
+				},
+			]
+		}
+		return []
+	}
+
+	const isDisabledAlias = addressInfo.status === AddressStatus.DisabledAlias
+	const isGroupActive = model.isGroupActive()
+	const canVerify = isGroupActive && !isDisabledAlias && forwardingModel.canVerifyRule(rule)
+	const canEdit = isGroupActive && !isDisabledAlias && forwardingModel.canEditRule(rule)
+	const canDelete = forwardingModel.canDeleteRule(rule)
+
+	const buttons: DropdownButtonAttrs[] = []
+	if (canVerify) {
+		buttons.push({
+			label: "mailForwardingVerifyForwarding_action",
+			click: () => showVerifyMailForwardingRuleDialog(forwardingModel, rule),
+		})
+	}
+	if (canEdit) {
+		buttons.push({
+			label: "mailForwardingEdit_action",
+			click: () => showManageMailForwardingRuleDialog(forwardingModel, rule),
+		})
+	}
+	if (canDelete) {
+		buttons.push({
+			label: "mailForwardingDelete_action",
+			click: () => {
+				void confirmAndDeleteForwardingRule(forwardingModel, rule)
+			},
+		})
+	}
+	if (buttons.length === 0) {
+		buttons.push({
+			label: "mailForwardingDetails_action",
+			click: () => showManageMailForwardingRuleDialog(forwardingModel, rule),
+		})
+	}
+	return buttons
+}
+
+function renderAliasForwardingSummary(model: MailAddressTableModel, addressInfo: AddressInfo): Children | undefined {
+	const forwardingModel = model.forwardingModel
+	if (forwardingModel == null) {
+		return undefined
+	}
+	const rule = model.getForwardingRuleForAddress(addressInfo.address)
+	if (rule == null) {
+		return undefined
+	}
+
+	const isDisabledAlias = addressInfo.status === AddressStatus.DisabledAlias
+	const canQuickVerify = model.isGroupActive() && !isDisabledAlias && rule.status === MailForwardingRuleStatus.PENDING && forwardingModel.canVerifyRule(rule)
+
+	return m(
+		".flex.items-center.flex-wrap.mt-4",
+		{
+			style: {
+				columnGap: px(size.spacing_8),
+				rowGap: px(size.spacing_4),
+			},
+		},
+		[
+			m(
+				"span.small.text-break",
+				{
+					style: {
+						color: theme.on_surface_variant,
+					},
+				},
+				`→ ${rule.targetAddress}`,
+			),
+			renderForwardingStatusBadge(rule.status as MailForwardingRuleStatus),
+			renderForwardingPolicyBadges(forwardingModel, rule),
+			canQuickVerify
+				? m(
+						"button.small.b.bg-transparent.hover-ul.click",
+						{
+							style: {
+								color: theme.primary,
+								padding: "0",
+							},
+							onclick: (e: MouseEvent) => {
+								e.stopPropagation()
+								showVerifyMailForwardingRuleDialog(forwardingModel, rule)
+							},
+						},
+						lang.get("mailForwardingVerify_action"),
+					)
+				: null,
+		],
+	)
+}
+
+function renderForwardingEligibilityNotice(model: MailAddressTableModel): Children {
+	const forwardingModel = model.forwardingModel
+	if (forwardingModel == null || !forwardingModel.isLoaded || !model.isGroupActive() || !forwardingModel.isForwardingAllowedForCaller()) {
+		return null
+	}
+	if (forwardingModel.getAvailableSourceAddresses().length > 0) {
+		return null
+	}
+	const messageKey: TranslationKey = forwardingModel.hasEnabledSourceAddresses()
+		? "mailForwardingAllCustomDomainsUsed_msg"
+		: "mailForwardingCustomDomainOnly_msg"
+
+	return m(
+		".flex.items-start.gap-8.small.mt-12",
+		{
+			style: {
+				color: theme.on_surface_variant,
+			},
+		},
+		[
+			m(Icon, {
+				icon: Icons.InfoOutline,
+				size: IconSize.PX20,
+				style: {
+					fill: theme.on_surface_variant,
+					flexShrink: "0",
+					marginTop: px(1),
+				},
+			}),
+			m("", lang.get(messageKey)),
+		],
+	)
+}
+
+function renderOrphanedForwardingRules(model: MailAddressTableModel): Children {
+	const forwardingModel = model.forwardingModel
+	if (forwardingModel == null) {
+		return null
+	}
+	const orphanedRules = model.getOrphanedForwardingRules()
+	if (orphanedRules.length === 0) {
+		return null
+	}
+
+	return [
+		m(".mt-16.mb-8", m(MenuTitle, { content: lang.get("mailForwardingOrphaned_label") })),
+		m(
+			Card,
+			{
+				classes: ["nav-bg"],
+				shouldDivide: true,
+			},
+			orphanedRules.map((rule) => renderOrphanedRuleRow(forwardingModel, rule)),
+		),
+	]
+}
+
+function renderOrphanedRuleRow(forwardingModel: MailForwardingModel, rule: MailForwardingRule): Children {
+	const sourceAddress = getMailForwardingRuleSourceAddress(rule)
+	const canDelete = forwardingModel.canDeleteRule(rule)
+
+	return m(
+		".flex.items-center.flex-space-between.gap-8.plr-16.pt-8.pb-8",
+		{
+			style: {
+				minHeight: px(component_size.button_height_lg),
+			},
+		},
+		[
+			m(
+				".flex.items-center.flex-wrap.flex-grow.min-width-0",
+				{
+					style: {
+						columnGap: px(size.spacing_8),
+						rowGap: px(size.spacing_4),
+					},
+				},
+				[
+					renderForwardingRoute(sourceAddress, rule.targetAddress),
+					renderForwardingStatusBadge(rule.status as MailForwardingRuleStatus),
+					renderForwardingPolicyBadges(forwardingModel, rule),
+				],
+			),
+			canDelete
+				? m(IconButton, {
+						icon: Icons.TrashFilled,
+						label: "mailForwardingDelete_action",
+						size: ButtonSize.Compact,
+						click: () => {
+							void confirmAndDeleteForwardingRule(forwardingModel, rule)
+						},
+					})
+				: null,
+		],
+	)
 }
 
 function statusLabel(addressInfo: AddressInfo): string {
@@ -213,7 +443,14 @@ export function getAliasLineAttrs(attrs: MailAddressTableAttrs): Array<TableLine
 						childAttrs: async () => dropdownButtons,
 					})
 		return {
-			cells: () => [{ main: addressInfo.address, info: [addressInfo.name] }, { main: statusLabel(addressInfo) }],
+			cells: () => [
+				{
+					main: addressInfo.address,
+					info: addressInfo.name ? [addressInfo.name] : undefined,
+					infoChildren: renderAliasForwardingSummary(attrs.model, addressInfo),
+				},
+				{ main: statusLabel(addressInfo) },
+			],
 			actionButtonAttrs: actionButtonAttrs,
 		}
 	})

@@ -46,6 +46,7 @@ export type TableAttrs = {
 export type CellTextData = {
 	main: string
 	info?: string[]
+	infoChildren?: Children
 	click?: ClickHandler
 	mainStyle?: string
 }
@@ -174,25 +175,31 @@ export class Table implements Component<TableAttrs> {
 
 	private static renderHelpText(cellTextData: CellTextData, useHelpButton: boolean): Children {
 		const info = cellTextData.info
-		if (info == null) {
+		const infoChildren = cellTextData.infoChildren
+		if (info == null && infoChildren == null) {
 			return undefined
 		}
 
 		if (useHelpButton) {
-			return m(InfoIcon, { text: info.join("\n") })
+			return info != null ? m(InfoIcon, { text: info.join("\n") }) : undefined
 		} else {
-			return m(
-				".small.text-ellipsis.pr-12" + (cellTextData.click ? ".click" : ""),
-				{
-					onclick: cellTextData.click
-						? (event: MouseEvent) => {
-								const dom = downcast(event.target)
-								cellTextData.click!(event, dom)
-							}
-						: undefined,
-				},
-				info.map((line) => m("", line)),
-			)
+			return [
+				info != null
+					? m(
+							".small.text-ellipsis.pr-12" + (cellTextData.click ? ".click" : ""),
+							{
+								onclick: cellTextData.click
+									? (event: MouseEvent) => {
+											const dom = downcast(event.target)
+											cellTextData.click!(event, dom)
+										}
+									: undefined,
+							},
+							info.map((line) => m("", line)),
+						)
+					: null,
+				infoChildren != null ? m(".pr-12.pb-8", infoChildren) : null,
+			]
 		}
 	}
 }

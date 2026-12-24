@@ -280,6 +280,7 @@ export class MailSettingsViewer implements UpdatableSettingsViewer {
 						if (this._indexStateWatch) {
 							this._indexStateWatch.end(true)
 						}
+						this.mailAddressTableModel?.dispose()
 					},
 					"data-testid": "section:email-settings",
 				},

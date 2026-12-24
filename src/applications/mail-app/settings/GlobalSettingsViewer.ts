@@ -35,6 +35,7 @@ import {
 import stream from "mithril/stream"
 import { formatDateTime } from "../../../ui/utils/Formatter"
 import { Dialog } from "../../../ui/base/Dialog"
+import { DropDownSelector } from "../../../ui/base/DropDownSelector.js"
 import { LockedError, PreconditionFailedError } from "../../../platform-kit/rest-client/error"
 import { GroupData, loadEnabledTeamMailGroups, loadEnabledUserMailGroups, loadGroupDisplayName } from "./LoadingUtils"
 import { Icons } from "../../../ui/base/icons/Icons"
@@ -174,6 +175,7 @@ export class GlobalSettingsViewer implements UpdatableSettingsViewer {
 					infoLinkId: InfoLink.DomainInfo,
 				}),
 				this.renderCompanyEmailSignatureTemplateSettings(),
+				this.renderMailForwardingPolicySettings(),
 				m(AccountMaintenanceSettings, {
 					customerServerProperties: this.props,
 					setOnUpdateHandler: (fn: AccountMaintenanceUpdateNotifier) => {
@@ -313,6 +315,39 @@ export class GlobalSettingsViewer implements UpdatableSettingsViewer {
 			onEditCompanyEmailSignatureTemplate: async (signature) => await showCompanyEmailSignatureTemplateDialog(signature),
 			onRemoveCompanyEmailSignatureTemplate: async () => await removeCompanyEmailSignatureTemplate(),
 		})
+	}
+
+	private renderMailForwardingPolicySettings(): Children {
+		const props = this.props()
+		if (props == null) {
+			return null
+		}
+
+		return m("#mail-forwarding-policy.mt-32", [
+			m(".h4", lang.get("mailForwarding_label")),
+			m(DropDownSelector, {
+				label: "mailForwardingAllowUsers_label",
+				helpLabel: () => lang.get("mailForwardingAllowUsersInfo_msg"),
+				selectedValue: Boolean(props.allowUserMailForwarding),
+				selectionChangedHandler: (value: boolean) => {
+					const newProps: CustomerServerProperties = Object.assign({}, props, {
+						allowUserMailForwarding: value,
+					})
+					locator.entityClient.update(newProps).catch(ofClass(LockedError, noOp))
+				},
+				items: [
+					{
+						name: lang.get("yes_label"),
+						value: true,
+					},
+					{
+						name: lang.get("no_label"),
+						value: false,
+					},
+				],
+				dropdownWidth: 250,
+			}),
+		])
 	}
 
 	private async updateDomains(): Promise<void> {

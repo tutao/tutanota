@@ -8,8 +8,9 @@ import { UserError } from "../../api/main/UserError.js"
 import { UpgradeRequiredError } from "../../api/main/UpgradeRequiredError.js"
 import { IServiceExecutor } from "../../../../platform-kit/network/ServiceRequest.js"
 import { getAvailableMatchingPlans } from "../../subscription/utils/SubscriptionUtils.js"
-import { MailboxPropertiesTypeRef } from "@tutao/entities/tutanota"
+import { MailboxPropertiesTypeRef, MailForwardingRule } from "@tutao/entities/tutanota"
 import { GroupInfo, GroupInfoTypeRef, MailAddressAliasServiceReturn, User } from "@tutao/entities/sys"
+import { getMailForwardingRuleSourceAddress, MailForwardingModel } from "../mailforwarding/MailForwardingModel.js"
 import { isTutaMailAddress } from "../../mailFunctionality/SharedMailUtils.js"
 import {
 	EntityUpdatesListener,
@@ -66,7 +67,7 @@ export class MailAddressTableModel {
 
 		await this.loadNames()
 		this.redraw()
-		await this.loadAliasCount()
+		await Promise.all([this.loadAliasCount(), this.forwardingModel?.init() ?? Promise.resolve()])
 		this.redraw()
 	})
 
@@ -79,10 +80,43 @@ export class MailAddressTableModel {
 		private mailAddressTableInfo: MailAddressTableInfo,
 		private readonly nameChanger: MailAddressNameChanger,
 		private readonly redraw: () => unknown,
+		readonly forwardingModel: MailForwardingModel | null = null,
 	) {}
 
 	dispose() {
 		this.eventController.removeEntityUpdatesListener(this.entityUpdatesListener)
+		this.forwardingModel?.dispose()
+	}
+
+	getForwardingRuleForAddress(address: string): MailForwardingRule | null {
+		return this.forwardingModel?.getRuleBySourceAddress(address) ?? null
+	}
+
+	getOrphanedForwardingRules(): MailForwardingRule[] {
+		if (this.forwardingModel == null) {
+			return []
+		}
+		const listedAddresses = new Set<string>()
+		if (this.mailAddressTableInfo.groupInfo.mailAddress != null) {
+			listedAddresses.add(this.mailAddressTableInfo.groupInfo.mailAddress.toLowerCase())
+		}
+		for (const alias of this.mailAddressTableInfo.groupInfo.mailAddressAliases) {
+			listedAddresses.add(alias.mailAddress.toLowerCase())
+		}
+		return this.forwardingModel.rules.filter((rule) => !listedAddresses.has(getMailForwardingRuleSourceAddress(rule).toLowerCase()))
+	}
+
+	canCreateForwardingForAddress(addressInfo: AddressInfo): boolean {
+		if (this.forwardingModel == null || !this.isGroupActive()) {
+			return false
+		}
+		if (addressInfo.status === AddressStatus.DisabledAlias) {
+			return false
+		}
+		if (isTutaMailAddress(addressInfo.address.trim().toLowerCase())) {
+			return false
+		}
+		return this.forwardingModel.canCreateRuleForAddress(addressInfo.address)
 	}
 
 	userCanModifyAliases(): boolean {

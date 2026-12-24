@@ -34,6 +34,14 @@ import { CreateMailFolderData, CreateMailFolderDataTypeRef } from "./TypeRefs.js
 import { CreateMailFolderReturn, CreateMailFolderReturnTypeRef } from "./TypeRefs.js"
 import { UpdateMailFolderData, UpdateMailFolderDataTypeRef } from "./TypeRefs.js"
 import { DeleteMailFolderData, DeleteMailFolderDataTypeRef } from "./TypeRefs.js"
+import { MailForwardingPostIn, MailForwardingPostInTypeRef } from "./TypeRefs.js"
+import { MailForwardingPostOut, MailForwardingPostOutTypeRef } from "./TypeRefs.js"
+import { MailForwardingPutIn, MailForwardingPutInTypeRef } from "./TypeRefs.js"
+import { MailForwardingDeleteIn, MailForwardingDeleteInTypeRef } from "./TypeRefs.js"
+import { MailForwardingVerificationPostIn, MailForwardingVerificationPostInTypeRef } from "./TypeRefs.js"
+import { MailForwardingVerificationPostOut, MailForwardingVerificationPostOutTypeRef } from "./TypeRefs.js"
+import { MailForwardingVerificationPutIn, MailForwardingVerificationPutInTypeRef } from "./TypeRefs.js"
+import { MailForwardingVerificationPutOut, MailForwardingVerificationPutOutTypeRef } from "./TypeRefs.js"
 import { CreateMailGroupData, CreateMailGroupDataTypeRef } from "./TypeRefs.js"
 import { MailGroupPostOut, MailGroupPostOutTypeRef } from "./TypeRefs.js"
 import { DeleteGroupData, DeleteGroupDataTypeRef } from "./TypeRefs.js"
@@ -226,6 +234,38 @@ export const MailFolderService_DELETE = new DeleteService<DeleteMailFolderData, 
 	"MailFolderService",
 	DeleteMailFolderDataTypeRef,
 	NullEntityTypeRef,
+)
+
+export const MailForwardingService_POST = new PostService<MailForwardingPostIn, MailForwardingPostOut>(
+	"tutanota",
+	"MailForwardingService",
+	MailForwardingPostInTypeRef,
+	MailForwardingPostOutTypeRef,
+)
+export const MailForwardingService_PUT = new PutService<MailForwardingPutIn, NullEntity>(
+	"tutanota",
+	"MailForwardingService",
+	MailForwardingPutInTypeRef,
+	NullEntityTypeRef,
+)
+export const MailForwardingService_DELETE = new DeleteService<MailForwardingDeleteIn, NullEntity>(
+	"tutanota",
+	"MailForwardingService",
+	MailForwardingDeleteInTypeRef,
+	NullEntityTypeRef,
+)
+
+export const MailForwardingVerificationService_POST = new PostService<MailForwardingVerificationPostIn, MailForwardingVerificationPostOut>(
+	"tutanota",
+	"MailForwardingVerificationService",
+	MailForwardingVerificationPostInTypeRef,
+	MailForwardingVerificationPostOutTypeRef,
+)
+export const MailForwardingVerificationService_PUT = new PutService<MailForwardingVerificationPutIn, MailForwardingVerificationPutOut>(
+	"tutanota",
+	"MailForwardingVerificationService",
+	MailForwardingVerificationPutInTypeRef,
+	MailForwardingVerificationPutOutTypeRef,
 )
 
 export const MailGroupService_POST = new PostService<CreateMailGroupData, MailGroupPostOut>(

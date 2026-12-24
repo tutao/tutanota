@@ -114,42 +114,50 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 			injectionsRight: () => [m(IconButton, changePasswordButtonAttrs)],
 			isReadOnly: true,
 		} as const
-		return m("#user-viewer.fill-absolute.scroll.plr-24.pb-floating", [
-			m(".h4.mt-32", lang.get("userSettings_label")),
-			m("", [
-				m(LegacyTextField, {
-					label: "mailAddress_label",
-					value: this.userGroupInfo.mailAddress ?? "",
-					isReadOnly: true,
-				}),
-				m(LegacyTextField, {
-					label: "created_label",
-					value: formatDateWithMonth(this.userGroupInfo.created),
-					isReadOnly: true,
-				}),
-				m(LegacyTextField, {
-					label: "storageCapacityUsed_label",
-					value: this.usedStorage ? formatStorageSize(this.usedStorage) : lang.get("loading_msg"),
-					isReadOnly: true,
-				} as const),
-			]),
-			m("", [
-				this.renderName(),
-				m(LegacyTextField, passwordFieldAttrs),
-				locator.logins.getUserController().isGlobalAdmin() ? this.renderAdminStatusSelector() : null,
-				this.renderUserStatusSelector(),
-			]),
-			m(this.secondFactorsForm),
-			this.groupsTableAttrs ? m(".h4.mt-32.mb-8", lang.get("groups_label")) : null,
-			this.groupsTableAttrs ? m(Table, this.groupsTableAttrs) : null,
-			this.mailAddressTableModel
-				? m(MailAddressTable, {
-						model: this.mailAddressTableModel,
-						expanded: this.mailAddressTableExpanded,
-						onExpanded: (newExpanded) => (this.mailAddressTableExpanded = newExpanded),
-					})
-				: progressIcon(),
-		])
+		return m(
+			"#user-viewer.fill-absolute.scroll.plr-24.pb-floating",
+			{
+				onremove: () => {
+					this.mailAddressTableModel?.dispose()
+				},
+			},
+			[
+				m(".h4.mt-32", lang.get("userSettings_label")),
+				m("", [
+					m(LegacyTextField, {
+						label: "mailAddress_label",
+						value: this.userGroupInfo.mailAddress ?? "",
+						isReadOnly: true,
+					}),
+					m(LegacyTextField, {
+						label: "created_label",
+						value: formatDateWithMonth(this.userGroupInfo.created),
+						isReadOnly: true,
+					}),
+					m(LegacyTextField, {
+						label: "storageCapacityUsed_label",
+						value: this.usedStorage ? formatStorageSize(this.usedStorage) : lang.get("loading_msg"),
+						isReadOnly: true,
+					} as const),
+				]),
+				m("", [
+					this.renderName(),
+					m(LegacyTextField, passwordFieldAttrs),
+					locator.logins.getUserController().isGlobalAdmin() ? this.renderAdminStatusSelector() : null,
+					this.renderUserStatusSelector(),
+				]),
+				m(this.secondFactorsForm),
+				this.groupsTableAttrs ? m(".h4.mt-32.mb-8", lang.get("groups_label")) : null,
+				this.groupsTableAttrs ? m(Table, this.groupsTableAttrs) : null,
+				this.mailAddressTableModel
+					? m(MailAddressTable, {
+							model: this.mailAddressTableModel,
+							expanded: this.mailAddressTableExpanded,
+							onExpanded: (newExpanded) => (this.mailAddressTableExpanded = newExpanded),
+						})
+					: progressIcon(),
+			],
+		)
 	}
 
 	private renderName(): Children {
@@ -360,6 +368,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 	private async updateUsedStorageAndAdminFlag(): Promise<void> {
 		const user = await this.user.getAsync()
 		this.isAdmin = this.isAdminUser(user)
+		this.mailAddressTableModel?.forwardingModel?.updateTargetOwnerIsAdmin(this.isAdmin)
 		try {
 			this.usedStorage = await locator.userManagementFacade.readUsedUserStorage(user)
 			m.redraw()
@@ -429,6 +438,7 @@ export class UserViewer implements UpdatableSettingsDetailsViewer {
 				isSameId(this.userGroupInfo._id, [neverNull(instanceListId), instanceId])
 			) {
 				this.userGroupInfo = await locator.entityClient.load(GroupInfoTypeRef, this.userGroupInfo._id)
+				this.mailAddressTableModel?.forwardingModel?.updateTargetGroupInfo(this.userGroupInfo)
 				await this.updateUsedStorageAndAdminFlag()
 				m.redraw()
 			} else if (isUpdateForTypeRef(GroupInfoTypeRef, update) && operation === OperationType.CREATE) {

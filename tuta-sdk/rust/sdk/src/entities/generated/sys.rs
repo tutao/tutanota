@@ -2405,6 +2405,8 @@ pub struct CustomerServerProperties {
 	#[serde(rename = "2720")]
 	#[serde(with = "serde_bytes")]
 	pub _kdfNonce: Option<Vec<u8>>,
+	#[serde(rename = "3025")]
+	pub allowUserMailForwarding: Option<bool>,
 	#[serde(rename = "959")]
 	pub emailSenderList: Vec<EmailSenderListElement>,
 

@@ -3644,6 +3644,7 @@ export function createCustomerServerProperties(values: CustomerServerPropertiesP
 export type CustomerServerPropertiesParams = {
 	requirePasswordUpdateAfterReset: boolean
 	saveEncryptedIpAddressInSession: boolean
+	allowUserMailForwarding: null | boolean
 
 	emailSenderList: EmailSenderListElement[]
 }
@@ -3660,6 +3661,7 @@ export type CustomerServerProperties = {
 	saveEncryptedIpAddressInSession: boolean
 	_ownerKeyVersion: null | NumberString
 	_kdfNonce: null | Uint8Array<ArrayBuffer>
+	allowUserMailForwarding: null | boolean
 
 	// == associations
 

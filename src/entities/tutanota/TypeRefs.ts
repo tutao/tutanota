@@ -2356,6 +2356,7 @@ export type MailboxGroupRootParams = {
 	outOfOfficeNotificationRecipientList: null | OutOfOfficeNotificationRecipientList
 	mailboxProperties: null | Id
 	inboxRules: null | ExpandedInboxRuleList
+	mailForwardingRules: null | Id
 }
 
 export type MailboxGroupRoot = {
@@ -2375,6 +2376,7 @@ export type MailboxGroupRoot = {
 	outOfOfficeNotificationRecipientList: null | OutOfOfficeNotificationRecipientList
 	mailboxProperties: null | Id
 	inboxRules: null | ExpandedInboxRuleList
+	mailForwardingRules: null | Id
 
 	//== some entities have these and some don't
 
@@ -8947,5 +8949,366 @@ export type CompanyEmailSignatureValues = {
 	// === these are not present in metamodel
 	_type: TypeRef<CompanyEmailSignatureValues>
 	_original: Nullable<CompanyEmailSignatureValues>
+	isAdapter: false
+}
+export const MailForwardingRuleTypeRef: TypeRef<MailForwardingRule> = new TypeRef("tutanota", 2284)
+
+export function createMailForwardingRule(values: MailForwardingRuleParams): MailForwardingRule {
+	return Object.assign(create(typeModels[MailForwardingRuleTypeRef.typeId], MailForwardingRuleTypeRef), values)
+}
+
+export type MailForwardingRuleParams = {
+	targetAddress: string
+	status: NumberString
+	keepCopy: boolean
+	verificationCode: null | Uint8Array<ArrayBuffer>
+	verificationExpiry: null | Date
+	failedVerificationAttempts: NumberString
+	lastVerificationSentAt: null | Date
+
+	createdBy: Id
+}
+
+export type MailForwardingRule = {
+	// == values
+
+	_id: ListElementId
+	_permissions: Id
+	_format: NumberString
+	_ownerGroup: null | Id
+	targetAddress: string
+	status: NumberString
+	keepCopy: boolean
+	verificationCode: null | Uint8Array<ArrayBuffer>
+	verificationExpiry: null | Date
+	failedVerificationAttempts: NumberString
+	lastVerificationSentAt: null | Date
+
+	// == associations
+
+	createdBy: Id
+
+	//== some entities have these and some don't
+
+	bucketKey: null
+
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingRule>
+	_original: Nullable<MailForwardingRule>
+	isAdapter: false
+}
+export const MailForwardingPostInTypeRef: TypeRef<MailForwardingPostIn> = new TypeRef("tutanota", 2298)
+
+export function createMailForwardingPostIn(values: MailForwardingPostInParams): MailForwardingPostIn {
+	return Object.assign(create(typeModels[MailForwardingPostInTypeRef.typeId], MailForwardingPostInTypeRef), values)
+}
+
+export type MailForwardingPostInParams = {
+	sourceAddress: string
+	targetAddress: string
+	keepCopy: boolean
+}
+
+export type MailForwardingPostIn = {
+	// == values
+
+	_format: NumberString
+	sourceAddress: string
+	targetAddress: string
+	keepCopy: boolean
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingPostIn>
+	_original: Nullable<MailForwardingPostIn>
+	isAdapter: false
+}
+export const MailForwardingPostOutTypeRef: TypeRef<MailForwardingPostOut> = new TypeRef("tutanota", 2303)
+
+export function createMailForwardingPostOut(values: MailForwardingPostOutParams): MailForwardingPostOut {
+	return Object.assign(create(typeModels[MailForwardingPostOutTypeRef.typeId], MailForwardingPostOutTypeRef), values)
+}
+
+export type MailForwardingPostOutParams = {
+	nextResendAt: Date
+
+	mailForwardingRule: IdTuple
+}
+
+export type MailForwardingPostOut = {
+	// == values
+
+	_format: NumberString
+	nextResendAt: Date
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailForwardingRule: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingPostOut>
+	_original: Nullable<MailForwardingPostOut>
+	isAdapter: false
+}
+export const MailForwardingPutInTypeRef: TypeRef<MailForwardingPutIn> = new TypeRef("tutanota", 2307)
+
+export function createMailForwardingPutIn(values: MailForwardingPutInParams): MailForwardingPutIn {
+	return Object.assign(create(typeModels[MailForwardingPutInTypeRef.typeId], MailForwardingPutInTypeRef), values)
+}
+
+export type MailForwardingPutInParams = {
+	enabled: null | boolean
+	keepCopy: null | boolean
+
+	mailForwardingRule: IdTuple
+}
+
+export type MailForwardingPutIn = {
+	// == values
+
+	_format: NumberString
+	enabled: null | boolean
+	keepCopy: null | boolean
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailForwardingRule: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingPutIn>
+	_original: Nullable<MailForwardingPutIn>
+	isAdapter: false
+}
+export const MailForwardingDeleteInTypeRef: TypeRef<MailForwardingDeleteIn> = new TypeRef("tutanota", 2312)
+
+export function createMailForwardingDeleteIn(values: MailForwardingDeleteInParams): MailForwardingDeleteIn {
+	return Object.assign(create(typeModels[MailForwardingDeleteInTypeRef.typeId], MailForwardingDeleteInTypeRef), values)
+}
+
+export type MailForwardingDeleteInParams = {
+	mailForwardingRule: IdTuple
+}
+
+export type MailForwardingDeleteIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailForwardingRule: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingDeleteIn>
+	_original: Nullable<MailForwardingDeleteIn>
+	isAdapter: false
+}
+export const MailForwardingVerificationPostInTypeRef: TypeRef<MailForwardingVerificationPostIn> = new TypeRef("tutanota", 2316)
+
+export function createMailForwardingVerificationPostIn(values: MailForwardingVerificationPostInParams): MailForwardingVerificationPostIn {
+	return Object.assign(create(typeModels[MailForwardingVerificationPostInTypeRef.typeId], MailForwardingVerificationPostInTypeRef), values)
+}
+
+export type MailForwardingVerificationPostInParams = {
+	mailForwardingRule: IdTuple
+}
+
+export type MailForwardingVerificationPostIn = {
+	// == values
+
+	_format: NumberString
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailForwardingRule: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingVerificationPostIn>
+	_original: Nullable<MailForwardingVerificationPostIn>
+	isAdapter: false
+}
+export const MailForwardingVerificationPostOutTypeRef: TypeRef<MailForwardingVerificationPostOut> = new TypeRef("tutanota", 2319)
+
+export function createMailForwardingVerificationPostOut(values: MailForwardingVerificationPostOutParams): MailForwardingVerificationPostOut {
+	return Object.assign(create(typeModels[MailForwardingVerificationPostOutTypeRef.typeId], MailForwardingVerificationPostOutTypeRef), values)
+}
+
+export type MailForwardingVerificationPostOutParams = {
+	verificationExpiry: Date
+	nextResendAt: Date
+}
+
+export type MailForwardingVerificationPostOut = {
+	// == values
+
+	_format: NumberString
+	verificationExpiry: Date
+	nextResendAt: Date
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingVerificationPostOut>
+	_original: Nullable<MailForwardingVerificationPostOut>
+	isAdapter: false
+}
+export const MailForwardingVerificationPutInTypeRef: TypeRef<MailForwardingVerificationPutIn> = new TypeRef("tutanota", 2323)
+
+export function createMailForwardingVerificationPutIn(values: MailForwardingVerificationPutInParams): MailForwardingVerificationPutIn {
+	return Object.assign(create(typeModels[MailForwardingVerificationPutInTypeRef.typeId], MailForwardingVerificationPutInTypeRef), values)
+}
+
+export type MailForwardingVerificationPutInParams = {
+	verificationCode: string
+
+	mailForwardingRule: IdTuple
+}
+
+export type MailForwardingVerificationPutIn = {
+	// == values
+
+	_format: NumberString
+	verificationCode: string
+
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	mailForwardingRule: IdTuple
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingVerificationPutIn>
+	_original: Nullable<MailForwardingVerificationPutIn>
+	isAdapter: false
+}
+export const MailForwardingVerificationPutOutTypeRef: TypeRef<MailForwardingVerificationPutOut> = new TypeRef("tutanota", 2327)
+
+export function createMailForwardingVerificationPutOut(values: MailForwardingVerificationPutOutParams): MailForwardingVerificationPutOut {
+	return Object.assign(create(typeModels[MailForwardingVerificationPutOutTypeRef.typeId], MailForwardingVerificationPutOutTypeRef), values)
+}
+
+export type MailForwardingVerificationPutOutParams = {
+	result: NumberString
+	remainingAttempts: null | NumberString
+}
+
+export type MailForwardingVerificationPutOut = {
+	// == values
+
+	_format: NumberString
+	result: NumberString
+	remainingAttempts: null | NumberString
+	// == _id does not exist in metamodel, this is just to satisfy the DataTransferEntity interface
+	_id: DataTransferId
+
+	// == associations
+
+	//== some entities have these and some don't
+	_permissions: null
+	bucketKey: null
+	_ownerGroup: null
+	_ownerEncSessionKey: null
+	_ownerKeyVersion: null
+	_kdfNonce: null
+	ownerEncSessionKey: null
+	ownerEncSessionKeyVersion: null
+
+	// === these are not present in metamodel
+	_type: TypeRef<MailForwardingVerificationPutOut>
+	_original: Nullable<MailForwardingVerificationPutOut>
 	isAdapter: false
 }
