@@ -6,6 +6,7 @@ import { isTutaTeamMail } from "../../../common/mailFunctionality/SharedMailUtil
 import Badge from "../../../../ui/base/Badge"
 import { getSenderOrRecipientHeading } from "./MailViewerUtils"
 import { formatTimeOrDateOrYesterday } from "../../../../ui/utils/Formatter"
+import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
 import { Icon } from "../../../../ui/base/Icon"
 import { getMailFolderIcon } from "./MailGuiUtils"
 import { mailLocator } from "../../mailLocator"
@@ -68,7 +69,7 @@ export class MailQuickSearchBar implements ClassComponent<MailSearchBarAttrs> {
 						)
 					: null,
 				m("small.text-ellipsis", getSenderOrRecipientHeading(mail, true)),
-				m("small.text-ellipsis.flex-fixed", formatTimeOrDateOrYesterday(mail.receivedDate)),
+				m("small.text-ellipsis.flex-fixed", formatTimeOrDateOrYesterday(mail.receivedDate, deviceConfig.getMailTimeZone() ?? undefined)),
 			]),
 			m(".bottom.flex-space-between", [
 				m(".text-ellipsis", mail.subject),

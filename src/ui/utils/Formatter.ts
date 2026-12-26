@@ -24,20 +24,34 @@ export function formatDate(date: Date): string {
 	return lang.formats.simpleDate.format(date)
 }
 
-export function formatDateWithMonth(date: Date): string {
-	return lang.formats.dateWithMonth.format(date)
+export function formatDateWithMonth(date: Date, timeZone?: Intl.DateTimeFormatOptions["timeZone"]): string {
+	if (timeZone == null) return lang.formats.dateWithMonth.format(date)
+	return new Intl.DateTimeFormat(lang.languageTag, {
+		...lang.formats.dateWithMonth.resolvedOptions(),
+		timeZone,
+	} as Intl.DateTimeFormatOptions).format(date)
 }
 
-export function formatDateWithWeekday(date: Date): string {
-	if (date.getFullYear() === new Date().getFullYear()) {
-		return lang.formats.dateWithWeekday.format(date)
-	} else {
-		return lang.formats.dateWithWeekdayAndYear.format(date)
+export function formatDateWithWeekday(date: Date, timeZone?: Intl.DateTimeFormatOptions["timeZone"]): string {
+	if (timeZone == null) {
+		if (date.getFullYear() === new Date().getFullYear()) {
+			return lang.formats.dateWithWeekday.format(date)
+		} else {
+			return lang.formats.dateWithWeekdayAndYear.format(date)
+		}
 	}
+
+	const yearFormat = new Intl.DateTimeFormat(lang.languageTag, { year: "numeric", timeZone })
+	const dateFormat = yearFormat.format(date) === yearFormat.format(new Date()) ? lang.formats.dateWithWeekday : lang.formats.dateWithWeekdayAndYear
+	return new Intl.DateTimeFormat(lang.languageTag, { ...dateFormat.resolvedOptions(), timeZone } as Intl.DateTimeFormatOptions).format(date)
 }
 
-export function formatDateWithWeekdayAndYear(date: Date): string {
-	return lang.formats.dateWithWeekdayAndYear.format(date)
+export function formatDateWithWeekdayAndYear(date: Date, timeZone?: Intl.DateTimeFormatOptions["timeZone"]): string {
+	if (timeZone == null) return lang.formats.dateWithWeekdayAndYear.format(date)
+	return new Intl.DateTimeFormat(lang.languageTag, {
+		...lang.formats.dateWithWeekdayAndYear.resolvedOptions(),
+		timeZone,
+	} as Intl.DateTimeFormatOptions).format(date)
 }
 
 export function formatDateWithWeekdayAndYearLong(date: Date): string {
@@ -60,20 +74,45 @@ export function formatDateTimeFromYesterdayOn(date: Date): string {
 	return (dateString + " " + formatTime(date)).trim()
 }
 
-export function formatTimeOrDateOrYesterday(date: Date): string {
-	const startOfToday = new Date().setHours(0, 0, 0, 0)
-	if (date.getTime() >= startOfToday) {
-		return formatTime(date)
+function getDatePartsInTimeZone(date: Date, timeZone: string): { year: number; month: number; day: number } {
+	const parts = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "numeric", day: "numeric", timeZone }).formatToParts(date)
+	return {
+		year: Number(parts.find((part) => part.type === "year")!.value),
+		month: Number(parts.find((part) => part.type === "month")!.value),
+		day: Number(parts.find((part) => part.type === "day")!.value),
 	}
-	const yesterday = new Date(startOfToday)
-	yesterday.setDate(yesterday.getDate() - 1)
-	if (isSameDayOfDate(date, yesterday)) {
-		return lang.get("yesterday_label")
-	} else if (date.getFullYear() === new Date().getFullYear()) {
-		return lang.formats.dateWithoutYear.format(date)
-	} else {
-		return lang.formats.dateWithMonth.format(date)
+}
+
+export function formatTimeOrDateOrYesterday(date: Date, timeZone?: Intl.DateTimeFormatOptions["timeZone"], now: Date = new Date()): string {
+	if (timeZone == null) {
+		const startOfToday = new Date(now).setHours(0, 0, 0, 0)
+		if (date.getTime() >= startOfToday) {
+			return formatTime(date)
+		}
+		const yesterday = new Date(startOfToday)
+		yesterday.setDate(yesterday.getDate() - 1)
+		if (isSameDayOfDate(date, yesterday)) {
+			return lang.get("yesterday_label")
+		} else if (date.getFullYear() === now.getFullYear()) {
+			return lang.formats.dateWithoutYear.format(date)
+		} else {
+			return lang.formats.dateWithMonth.format(date)
+		}
 	}
+
+	const dateParts = getDatePartsInTimeZone(date, timeZone)
+	const nowParts = getDatePartsInTimeZone(now, timeZone)
+	const dateKey = Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day)
+	const todayKey = Date.UTC(nowParts.year, nowParts.month - 1, nowParts.day)
+
+	if (dateKey === todayKey) return formatTime(date, timeZone)
+	if (dateKey === todayKey - 24 * 60 * 60 * 1000) return lang.get("yesterday_label")
+	if (dateParts.year === nowParts.year) {
+		return new Intl.DateTimeFormat(lang.languageTag, { ...lang.formats.dateWithoutYear.resolvedOptions(), timeZone } as Intl.DateTimeFormatOptions).format(
+			date,
+		)
+	}
+	return formatDateWithMonth(date, timeZone)
 }
 
 /**
