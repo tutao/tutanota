@@ -46,6 +46,7 @@ import { elementIdToId } from "@tutao/meta"
 import { contextDropdown } from "../../../../ui/base/GuiUtils"
 import { ExtensionPoint, PluginLanguageCode } from "../../../../plugin-kit/sdk/hostApi/PluginHostApi"
 import { SpamFilterBehavior } from "../model/SpamClassificationHandler"
+import { deviceConfig } from "../../../common/misc/DeviceConfig"
 
 export type MailAddressDropdownCreator = (args: {
 	mailAddress: MailAddressAndName
@@ -72,8 +73,9 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 
 	view({ attrs }: Vnode<MailViewerHeaderAttrs>): Children {
 		const { viewModel } = attrs
-		const dateTime = formatDateWithWeekday(viewModel.mail.receivedDate) + " • " + formatTime(viewModel.mail.receivedDate)
-		const dateTimeFull = formatDateWithWeekdayAndYear(viewModel.mail.receivedDate) + " • " + formatTime(viewModel.mail.receivedDate)
+		const timeZone = deviceConfig.getMailTimeZone() ?? undefined
+		const dateTime = formatDateWithWeekday(viewModel.mail.receivedDate, timeZone) + " • " + formatTime(viewModel.mail.receivedDate, timeZone)
+		const dateTimeFull = formatDateWithWeekdayAndYear(viewModel.mail.receivedDate, timeZone) + " • " + formatTime(viewModel.mail.receivedDate, timeZone)
 
 		return m(
 			".header.selectable",
@@ -376,15 +378,13 @@ export class MailViewerHeader implements Component<MailViewerHeaderAttrs> {
 	private renderScheduledSendBanner(viewModel: MailViewerViewModel): Children {
 		if (viewModel.isScheduled()) {
 			const sendAt = assertNotNull(viewModel.mail.sendAt)
+			const timeZone = deviceConfig.getMailTimeZone() ?? undefined
+			const scheduledDateTime = formatDateWithWeekday(sendAt, timeZone) + " • " + formatTime(sendAt, timeZone)
 
 			return m(
 				".mb-8.mt-8." + responsiveCardHMargin(),
 				m(InfoBanner, {
-					message: () =>
-						m(
-							".small.text-break",
-							lang.getTranslation("sendScheduledForDate_msg", { "{dateTime}": formatDateWithWeekday(sendAt) + " • " + formatTime(sendAt) }).text,
-						),
+					message: () => m(".small.text-break", lang.getTranslation("sendScheduledForDate_msg", { "{dateTime}": scheduledDateTime }).text),
 					icon: Icons.SendlaterFilled,
 					buttons: [
 						{
