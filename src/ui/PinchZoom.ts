@@ -352,15 +352,15 @@ export class PinchZoom {
 		// Prevent panning the document out-of-bounds.
 		const leftBound = this.viewport.scrollWidth - zoomableScaledWidth + 1
 		const topBound = this.viewport.scrollHeight - zoomableScaledHeight + 1
-		const transformOrigin = {
+		const translation = {
 			x: clamp(newTranslation.x, Math.min(0, leftBound), 0),
 			y: clamp(newTranslation.y, Math.min(0, topBound), 0),
 		}
 
 		return {
 			scale,
-			blockVerticalScroll: transformOrigin.y === newTranslation.y,
-			translation: transformOrigin,
+			blockVerticalScroll: translation.y === newTranslation.y,
+			translation,
 		}
 	}
 
