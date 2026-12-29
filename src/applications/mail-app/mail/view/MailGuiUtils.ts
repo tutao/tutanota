@@ -54,7 +54,7 @@ import { showSnackBar } from "../../../../ui/base/SnackBar"
 import { UndoModel } from "../../UndoModel"
 import { FolderSystem, IndentedMailSet } from "../../../common/api/common/mail/FolderSystem"
 import { computeColor, rgbToHSL } from "../../../../ui/base/Color"
-import { DOUBLE_TAP_MAXIMUM_DISTANCE_PX, getDetachedDropdownBounds } from "../../../../ui/base/GuiUtils"
+import { DRAG_THRESHOLD_PIXELS, getDetachedDropdownBounds } from "../../../../ui/base/GuiUtils"
 import { DownloadListener, TransferProgressDispatcher } from "../../../common/api/main/TransferProgressDispatcher"
 import stream from "mithril/stream"
 import { showProgressDialog } from "../../../../ui/dialogs/ProgressDialog"
@@ -522,8 +522,8 @@ export function replaceCidsWithInlineImages(
 						if (!touch || !startCoords || !timeoutId) return
 
 						if (
-							Math.abs(touch.clientX - startCoords.x) > DOUBLE_TAP_MAXIMUM_DISTANCE_PX ||
-							Math.abs(touch.clientY - startCoords.y) > DOUBLE_TAP_MAXIMUM_DISTANCE_PX
+							Math.abs(touch.clientX - startCoords.x) > DRAG_THRESHOLD_PIXELS ||
+							Math.abs(touch.clientY - startCoords.y) > DRAG_THRESHOLD_PIXELS
 						) {
 							clearTimeout(timeoutId)
 							timeoutId = null
