@@ -55,11 +55,19 @@ export class DriveFileShareDialog {
 				}
 			}
 			;({ file, shareInfo } = createdShare)
+			showFileShareDialog(this.driveFileSharingFacade, this.logins, file, shareInfo)
 		} else {
-			shareInfo = await showProgressDialog("loading_msg", this.driveFileSharingFacade.getShareInfoForManagement(file))
+			try {
+				shareInfo = await showProgressDialog("loading_msg", this.driveFileSharingFacade.getShareInfoForManagement(file))
+				showFileShareDialog(this.driveFileSharingFacade, this.logins, file, shareInfo)
+			} catch (e) {
+				if (e instanceof PreconditionFailedError) {
+					throw drivePreconditionAsUserError(e)
+				} else {
+					throw e
+				}
+			}
 		}
-
-		showFileShareDialog(this.driveFileSharingFacade, this.logins, file, shareInfo)
 	}
 }
 
