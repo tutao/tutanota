@@ -17,6 +17,30 @@ import { modal } from "./Modal"
 import { KeyPress } from "../utils/KeyManager"
 import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
+/**
+ * Minimum number of milliseconds until a press event is considered a long press.
+ *
+ * Apple defines it as half a second, where Google defines it as 400 ms. See:
+ * - https://developer.apple.com/documentation/uikit/uilongpressgesturerecognizer/1616423-minimumpressduration
+ * - https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/ViewConfiguration.java
+ */
+export const LONG_PRESS_MIN_MS = 400
+
+/**
+ * Maximum number of milliseconds between two taps for it to be considered a double tap.
+ */
+export const DOUBLE_TAP_TIME_MS = 350
+
+/**
+ * The maximum distance in which a second tap is still considered a second tap.
+ */
+export const DOUBLE_TAP_MAXIMUM_DISTANCE_PX = 40
+
+/**
+ * The minimum distance before dragging is considered actual dragging rather than noise.
+ */
+export const DRAG_THRESHOLD_PIXELS = 10
+
 export const enum DropType {
 	ExternalFile = "ExternalFile",
 	Mail = "Mail",
@@ -41,6 +65,11 @@ export type FolderDropData = {
 export type DriveDropData = {
 	dropType: DropType.DriveItems
 	data: string
+}
+
+export interface CoordinatePair {
+	x: number
+	y: number
 }
 
 export type DropData = FileDropData | MailDropData | FolderDropData | DriveDropData
@@ -112,12 +141,9 @@ export function getConfirmation(message: MaybeTranslation, confirmMessage: Trans
 /**
  * Get either the coord of a mouseevent or the coord of the first touch of a touch event
  * @param event
- * @returns {{x: number, y: number}}
+ * @returns {CoordinatePair}
  */
-export function getCoordsOfMouseOrTouchEvent(event: MouseEvent | TouchEvent): {
-	x: number
-	y: number
-} {
+export function getCoordsOfMouseOrTouchEvent(event: MouseEvent | TouchEvent): CoordinatePair {
 	return event instanceof MouseEvent
 		? {
 				x: event.clientX,

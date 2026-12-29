@@ -1,19 +1,15 @@
 import { component_size } from "../size"
+import { CoordinatePair } from "./GuiUtils"
 
 export const enum DirectionLock {
 	Horizontal,
 	Vertical,
 }
 
-export interface Coordinate2D {
-	x: number
-	y: number
-}
-
 /* Tool to detect swipe gestures on certain elements. */
 export class SwipeHandler {
 	/** uses clientX/clientY thus relative to view port */
-	startPos: Coordinate2D
+	startPos: CoordinatePair
 	touchArea: HTMLElement
 	animating: Promise<unknown>
 	isAnimating: boolean = false
@@ -106,12 +102,12 @@ export class SwipeHandler {
 		// noOp
 	}
 
-	onHorizontalGestureCompleted(delta: { x: number; y: number }): Promise<unknown> {
+	onHorizontalGestureCompleted(delta: CoordinatePair): Promise<unknown> {
 		// noOp
 		return Promise.resolve()
 	}
 
-	reset(delta: { x: number; y: number }): Promise<unknown> {
+	reset(delta: CoordinatePair): Promise<unknown> {
 		return Promise.resolve()
 	}
 

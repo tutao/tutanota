@@ -8,11 +8,10 @@ import { Button, ButtonType } from "./Button.js"
 import { ListSwipeHandler } from "./ListSwipeHandler.js"
 import { applySafeAreaInsetMarginLR } from "../HtmlUtils.js"
 import { theme, ThemeId } from "../theme.js"
-import { Coordinate2D } from "./SwipeHandler.js"
 import { Styles } from "../styles.js"
 import { Keys } from "../utils/KeyboardKeys"
 import { DropdownButtonAttrs } from "./Dropdown"
-import { contextDropdown } from "./GuiUtils"
+import { contextDropdown, CoordinatePair } from "./GuiUtils"
 import { memoized } from "../utils/memoized"
 import { ClientDetectorSingleton } from "../../platform-kit/app-env/boot/ClientDetector"
 
@@ -215,9 +214,9 @@ export class List<T, VH extends ViewHolder<T>> implements ClassComponent<ListAtt
 		})
 	}
 
-	private getRowForPosition(clientCoordiante: Coordinate2D) {
+	private getRowForPosition(clientCoordinate: CoordinatePair) {
 		const touchAreaOffset = this.containerDom!.getBoundingClientRect().top
-		const relativeYPosition = this.currentPosition + clientCoordiante.y - touchAreaOffset
+		const relativeYPosition = this.currentPosition + clientCoordinate.y - touchAreaOffset
 
 		const itemIndex = Math.floor(relativeYPosition / this.lastAttrs.renderConfig.itemHeight)
 		const targetElementPosition = itemIndex * this.lastAttrs.renderConfig.itemHeight
@@ -328,7 +327,7 @@ export class List<T, VH extends ViewHolder<T>> implements ClassComponent<ListAtt
 
 		if (renderConfig.multiselectionAllowed === MultiselectMode.Enabled) {
 			let timeoutId: TimeoutID | null
-			let touchStartCoords: { x: number; y: number } | null = null
+			let touchStartCoords: CoordinatePair | null = null
 			domElement.addEventListener("touchstart", (e: TouchEvent) => {
 				touchStartTime = Date.now()
 

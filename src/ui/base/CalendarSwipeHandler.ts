@@ -1,5 +1,6 @@
 import { SwipeHandler } from "./SwipeHandler.js"
 import { animations, transform, TransformEnum } from "../animation/Animations.js"
+import { CoordinatePair } from "./GuiUtils"
 
 export class CalendarSwipeHandler extends SwipeHandler {
 	_onGestureCompleted: (next: boolean) => unknown
@@ -18,7 +19,7 @@ export class CalendarSwipeHandler extends SwipeHandler {
 		this.touchArea.style.transform = `translateX(${this._xoffset}px)`
 	}
 
-	onHorizontalGestureCompleted(delta: { x: number; y: number }): Promise<void> {
+	onHorizontalGestureCompleted(delta: CoordinatePair): Promise<void> {
 		if (Math.abs(delta.x) > 100) {
 			this._xoffset = 0
 			return animations
@@ -35,7 +36,7 @@ export class CalendarSwipeHandler extends SwipeHandler {
 		}
 	}
 
-	reset(delta: { x: number; y: number }): Promise<any> {
+	reset(delta: CoordinatePair): Promise<any> {
 		if (Math.abs(this._xoffset) > 20) {
 			animations.add(this.touchArea, transform(TransformEnum.TranslateX, delta.x, 0))
 		} else {

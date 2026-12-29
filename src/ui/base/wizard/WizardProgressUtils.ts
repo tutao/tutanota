@@ -1,7 +1,8 @@
-type Point = { x: number; y: number }
+import { CoordinatePair } from "../GuiUtils"
+
 type Range = readonly [number, number]
 
-export const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number): Point => {
+export const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number): CoordinatePair => {
 	const angleInRadians = ((angleInDegrees - 180) * Math.PI) / 180
 
 	return {

@@ -1,6 +1,7 @@
 import m, { Children, Component, Vnode } from "mithril"
 import { SwipeHandler } from "./SwipeHandler"
 import { animations, transform, TransformEnum } from "../animation/Animations"
+import { CoordinatePair } from "./GuiUtils"
 
 type Page = {
 	key: string | number
@@ -99,7 +100,7 @@ class PageSwipeHandler extends SwipeHandler {
 		this.touchArea.style.transform = `translateX(${this.xOffset}px)`
 	}
 
-	onHorizontalGestureCompleted(delta: { x: number; y: number }): Promise<void> {
+	onHorizontalGestureCompleted(delta: CoordinatePair): Promise<void> {
 		if (Math.abs(delta.x) > 100) {
 			this.xOffset = 0
 			return animations
@@ -116,7 +117,7 @@ class PageSwipeHandler extends SwipeHandler {
 		}
 	}
 
-	reset(delta: { x: number; y: number }): Promise<any> {
+	reset(delta: CoordinatePair): Promise<any> {
 		if (Math.abs(this.xOffset) > 40) {
 			animations.add(this.touchArea, transform(TransformEnum.TranslateX, delta.x, 0))
 		} else {
