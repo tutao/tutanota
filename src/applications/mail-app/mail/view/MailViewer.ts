@@ -380,6 +380,8 @@ export class MailViewer implements Component<MailViewerAttrs> {
 			const quoteIndicator = quoteWrap.children[1] as HTMLElement
 			quoteIndicator.style.display = showQuote ? "none" : ""
 		}
+
+		this.pinchZoomable?.reset()
 	}
 
 	private shouldDisplayCollapsedQuotes(): boolean {

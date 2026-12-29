@@ -252,7 +252,7 @@ export class PinchZoom {
 	/**
 	 * Reset all transformations.
 	 */
-	private reset() {
+	reset() {
 		this.recomputeZoomBounds()
 		const transformation = this.getSafeTransform({ x: 0, y: 0 }, this.zoomBounds.min)
 		this.update(transformation)
