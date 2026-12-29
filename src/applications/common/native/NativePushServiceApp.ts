@@ -1,7 +1,7 @@
-import { assertNotNull } from "@tutao/utils"
+import { assertNotNull, isNull } from "@tutao/utils"
 import { lang } from "../../../ui/utils/LanguageViewModel"
 import { LoginController } from "../api/main/LoginController"
-import { AppType, PushServiceType, EnvProviderSingleton } from "@tutao/app-env"
+import { AppType, EnvProviderSingleton, PushServiceType } from "@tutao/app-env"
 import { DeviceConfig } from "../misc/DeviceConfig"
 import { locator } from "../api/main/CommonLocator"
 import { DeviceStorageUnavailableError } from "../api/common/error/DeviceStorageUnavailableError"
@@ -14,6 +14,7 @@ import { createPushIdentifier, PushIdentifier, PushIdentifierTypeRef, sysModelIn
 import { elementIdToId, getElementId } from "@tutao/meta"
 import { AlarmFacade } from "../api/worker/facades/lazy/AlarmFacade"
 import { ClientDetectorSingleton } from "../../../platform-kit/app-env/boot/ClientDetector"
+import { PreconditionFailedError } from "@tutao/http-client/error"
 
 // keep in sync with SYS_MODEL_VERSION in app-android/gradle.properties
 // keep in sync with app-ios/TutanotaSharedFramework/Utils/Utils.swift
@@ -127,13 +128,14 @@ export class NativePushServiceApp {
 	}
 
 	private async loadPushIdentifier(identifier: string): Promise<PushIdentifier | null> {
-		const list = assertNotNull(this.logins.getUserController().user.pushIdentifierList)
+		const list = assertNotNull(this.logins.getUserController().user.pushIdentifierList, "No local push identifier list to load")
+
 		const identifiers = await this.entityClient.loadAll(PushIdentifierTypeRef, list.list)
 		return identifiers.find((i) => i.identifier === identifier) ?? null
 	}
 
 	private async createPushIdentifierInstance(identifier: string, pushServiceType: PushServiceType): Promise<PushIdentifier> {
-		const list = assertNotNull(this.logins.getUserController().user.pushIdentifierList?.list)
+		const list = assertNotNull(this.logins.getUserController().user.pushIdentifierList?.list, "No local push identifier list when creating")
 		const pushIdentifier = createPushIdentifier({
 			displayName: ClientDetectorSingleton.clientDetector.getIdentifier(),
 			pushServiceType: pushServiceType,
@@ -147,7 +149,21 @@ export class NativePushServiceApp {
 		pushIdentifier._area = "0"
 		pushIdentifier._owner = this.logins.getUserController().userGroupInfo.group
 		pushIdentifier._ownerGroup = this.logins.getUserController().userGroupInfo.group
-		const id = assertNotNull(await this.entityClient.setup(list, pushIdentifier))
+
+		let id: string
+		try {
+			id = assertNotNull(await this.entityClient.setup(list, pushIdentifier))
+		} catch (error) {
+			if (error instanceof PreconditionFailedError && error.data?.startsWith("existingId:")) {
+				// If the local cache is out of sync, an existing push identifier may already exist.
+				// In this case the server throws an error and gives the already existing Id, which is then loaded
+				console.warn(`Cannot create new push identifier, server said this identifier ${identifier} was already registered: ${error.data}`)
+				id = error.data.substring("existingId:".length)
+			} else {
+				throw error
+			}
+		}
+
 		return this.entityClient.load(PushIdentifierTypeRef, [list, id])
 	}
 
