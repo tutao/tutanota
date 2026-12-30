@@ -265,8 +265,11 @@ export class IndexedDbIndexer implements Indexer {
 	/** @private VisibleForTesting */
 	async _stopProcessing() {
 		this.core.stopProcessing()
+
+		// we need to be paused while cancelling mail indexing, else we get an error
 		this.eventQueue.pause()
 		this.mailIndexer.cancelMailIndexing()
+		this.eventQueue.resume()
 
 		await this.eventQueue.waitForEmptyQueue()
 	}
@@ -490,9 +493,7 @@ export class IndexedDbIndexer implements Indexer {
 			} else if (e instanceof InvalidDatabaseStateError) {
 				console.log("InvalidDatabaseStateError during _processEntityUpdates")
 
-				this._stopProcessing()
-
-				return this.reCreateIndex()
+				this._stopProcessing().then(() => this.reCreateIndex())
 			} else {
 				throw e
 			}
