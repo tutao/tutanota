@@ -20,28 +20,18 @@ import kotlinx.coroutines.launch
 class NetworkObserver (
     context: Context,
     lifecycleOwner: LifecycleOwner,
-    private val pushNotificationJobState: PushNotificationJobState
+	private val sseClient: SseClient
 ) : BroadcastReceiver(), DefaultLifecycleObserver {
 	private val connectivityManager: ConnectivityManager = context.getSystemService<ConnectivityManager>()!!
-	private var networkConnectivityListener: NetworkConnectivityListener? = null
 	private val networkObserverCallback = object : ConnectivityManager.NetworkCallback() {
-		override fun onAvailable(network: Network) {
-			Log.d(TAG, "onAvailable")
-			networkConnectivityListener?.onNetworkConnectivityChange(true, pushNotificationJobState.active)
-		}
-
 		override fun onLost(network: Network) {
 			Log.d(TAG, "onLost")
-			networkConnectivityListener?.onNetworkConnectivityChange(false, pushNotificationJobState.active)
+			sseClient.rescheduleIfNeeded(false)
 		}
 
 		override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-			// only try and re-connect when not already connected
-			if (!pushNotificationJobState.active) {
-				val networkConnected = hasNetworkConnection(networkCapabilities)
-				Log.d(TAG, "Seeing if notifications should reconnect, networkConnected=$networkConnected")
-				networkConnectivityListener?.onNetworkConnectivityChange(networkConnected, pushNotificationJobState.active)
-			}
+			val networkConnected = hasNetworkConnection(networkCapabilities)
+			sseClient.rescheduleIfNeeded(networkConnected)
 		}
 	}
 
@@ -60,7 +50,7 @@ class NetworkObserver (
 		} else {
 			Log.d(TAG, "Network is UP")
 		}
-		networkConnectivityListener?.onNetworkConnectivityChange(hasConnection, pushNotificationJobState.active)
+		sseClient.rescheduleIfNeeded(hasConnection)
 	}
 
 	fun hasNetworkConnection(): Boolean {
@@ -72,16 +62,8 @@ class NetworkObserver (
 		// NetworkCapabilities.NET_CAPABILITY_INTERNET is present for Wi-Fi without internet access, that's why we need to check both
 		return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 				&& capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-				&& if(Build.VERSION.SDK_INT < Build.VERSION_CODES.P) true else capabilities.hasCapability(
-            NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
-	}
-
-	fun setNetworkConnectivityListener(networkConnectivityListener: NetworkConnectivityListener) {
-		this.networkConnectivityListener = networkConnectivityListener
-	}
-
-	fun interface NetworkConnectivityListener {
-		fun onNetworkConnectivityChange(connected: Boolean, hasActiveJob: Boolean)
+				&& (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || capabilities.hasCapability(
+			NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED))
 	}
 
 	override fun onDestroy(owner: LifecycleOwner) {
