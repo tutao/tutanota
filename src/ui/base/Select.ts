@@ -130,6 +130,7 @@ export interface SelectState {
 export class Select<U extends SelectOption<T>, T> implements ClassComponent<SelectAttributes<U, T>> {
 	private dropdownContainer: OptionListContainer | null = null
 	private key: number = 0
+	private focusOutListener: ((e: FocusEvent) => void) | null = null
 
 	view({
 		attrs: {
@@ -170,10 +171,13 @@ export class Select<U extends SelectOption<T>, T> implements ClassComponent<Sele
 							oncreate?.(vnode)
 
 							const dom = vnode.dom
-							dom.addEventListener("focusout", (e: FocusEvent) => this.handleSelectFocusOut(dom as HTMLElement, e))
+							this.focusOutListener = (e: FocusEvent) => this.handleSelectFocusOut(dom as HTMLElement, e)
+							dom.addEventListener("focusout", this.focusOutListener)
 						},
 						onremove: ({ dom }: VnodeDOM<HTMLElement>) => {
-							dom.removeEventListener("focusout", (e: FocusEvent) => this.handleSelectFocusOut(dom as HTMLElement, e))
+							if (this.focusOutListener) {
+								dom.removeEventListener("focusout", this.focusOutListener)
+							}
 						},
 						class: this.resolveClasses(classes, disabled, expanded),
 						onclick: (event: MouseEvent) => {
