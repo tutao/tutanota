@@ -11,6 +11,7 @@ import { lang } from "../../../../ui/utils/LanguageViewModel.js"
 import { getMailAddressDisplayText } from "../../../common/mailFunctionality/SharedMailUtils.js"
 import { getConfidentialIcon, getFolderIconByType } from "./MailGuiUtils.js"
 import { Keys } from "../../../../ui/utils/KeyboardKeys"
+import { deviceConfig } from "../../../common/misc/DeviceConfig"
 
 export interface CollapsedMailViewAttrs {
 	viewModel: MailViewerViewModel
@@ -20,7 +21,8 @@ export class CollapsedMailView implements Component<CollapsedMailViewAttrs> {
 	view({ attrs }: Vnode<CollapsedMailViewAttrs>): Children {
 		const { viewModel } = attrs
 		const { mail } = viewModel
-		const dateTime = formatDateWithWeekday(mail.receivedDate) + " • " + formatTime(mail.receivedDate)
+		const timeZone = deviceConfig.getMailTimeZone() ?? undefined
+		const dateTime = formatDateWithWeekday(mail.receivedDate, timeZone) + " • " + formatTime(mail.receivedDate, timeZone)
 		const folderInfo = viewModel.getFolderInfo()
 		if (!folderInfo) return null
 

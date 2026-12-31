@@ -152,6 +152,7 @@ o.spec("DeviceConfig", function () {
 				_themeId: "mytheme",
 				scheduledAlarmModelVersionPerUser: {},
 				_language: "en",
+				mailTimeZone: null,
 				_defaultCalendarView: {},
 				_hiddenCalendars: {},
 				expandedMailFolders: {},
@@ -188,6 +189,7 @@ o.spec("DeviceConfig", function () {
 				_themeId: "mytheme",
 				scheduledAlarmModelVersionPerUser: {},
 				_language: "en",
+				mailTimeZone: null,
 				lastSelectedCalendarView: {}, // Renamed from _defaultCalendarView
 				defaultCalendarViewSetting: {},
 				_hiddenCalendars: {},
@@ -232,6 +234,29 @@ o.spec("DeviceConfig", function () {
 
 			// We can't just call verify on localStorageMock.setItem because the JSON string may not match perfectly
 			o(JSON.parse(storedJson)).deepEquals(migratedConfig)
+		})
+
+		o.test("invalid stored mail time zones fall back to the device time zone", function () {
+			const localStorageMock = object<Storage>()
+			when(localStorageMock.getItem(DeviceConfig.LocalStorageKey)).thenReturn(
+				JSON.stringify({ _version: DeviceConfig.Version, _signupToken: "token", mailTimeZone: "Invalid/Timezone" }),
+			)
+			const config = new DeviceConfig(localStorageMock)
+			o.check(config.getMailTimeZone()).equals(null)
+		})
+
+		o.test("mail time zone defaults to the system time zone and persists a selected zone", function () {
+			const localStorageMock = object<Storage>()
+			when(localStorageMock.getItem(DeviceConfig.LocalStorageKey)).thenReturn(JSON.stringify({ _version: DeviceConfig.Version, _signupToken: "token" }))
+			let storedJson: string | null = null
+			when(localStorageMock.setItem(DeviceConfig.LocalStorageKey, matchers.anything())).thenDo((_, value) => {
+				storedJson = value
+			})
+			const config = new DeviceConfig(localStorageMock)
+			o.check(config.getMailTimeZone()).equals(null)
+			config.setMailTimeZone("Europe/Amsterdam")
+			o.check(config.getMailTimeZone()).equals("Europe/Amsterdam")
+			o.check(JSON.parse(storedJson!).mailTimeZone).equals("Europe/Amsterdam")
 		})
 
 		o.test("new config has MailListDisplayMode CONVERSATION", function () {

@@ -1,5 +1,6 @@
 import { FontIcons } from "../../../../ui/base/icons/FontIcons"
 import { formatTimeOrDateOrYesterday } from "../../../../ui/utils/Formatter.js"
+import { deviceConfig } from "../../../common/misc/DeviceConfig.js"
 import m, { Children } from "mithril"
 import Badge from "../../../../ui/base/Badge"
 import {
@@ -97,7 +98,7 @@ export class MailRow implements VirtualRow<Mail> {
 		this.checkboxDom.checked = isInMultiSelect && selected
 		const iconInformation = this.iconsText(mail)
 		this.iconsDom.textContent = iconInformation.iconText
-		const formattedDate = formatTimeOrDateOrYesterday(mail.receivedDate)
+		const formattedDate = formatTimeOrDateOrYesterday(mail.receivedDate, deviceConfig.getMailTimeZone() ?? undefined)
 		this.dateDom.textContent = formattedDate
 
 		const senderString = getSenderOrRecipientHeading(mail, true)

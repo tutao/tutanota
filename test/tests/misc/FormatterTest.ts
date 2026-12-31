@@ -1,6 +1,6 @@
 import o from "@tutao/otest"
 import { lang, languageCodeToTag, languages } from "../../../src/ui/utils/LanguageViewModel.js"
-import { formatDate } from "../../../src/ui/utils/Formatter.js"
+import { formatDate, formatDateWithMonth, formatDateWithWeekday, formatTime, formatTimeOrDateOrYesterday } from "../../../src/ui/utils/Formatter.js"
 
 import { _getNumDaysInMonth, parseBirthday, parseDate } from "../../../src/applications/common/misc/DateParser.js"
 import { createTestEntity } from "../TestUtils.js"
@@ -10,6 +10,35 @@ const parseDateWithFormatter = (text: string) => parseDate(text, (refdate) => fo
 const parseBirthdayWithFormatter = (text: string) => parseBirthday(text, (refdate) => formatDate(refdate))
 
 o.spec("Formatter", function () {
+	o("formats mail timestamps in the selected time zone", function () {
+		lang._setLanguageTag("en-US")
+		const receivedAt = new Date(Date.UTC(new Date().getUTCFullYear() - 1, 0, 1, 23, 30, 0))
+		o(formatTime(receivedAt, "Asia/Tokyo")).equals(
+			new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(receivedAt),
+		)
+		o(formatDateWithWeekday(receivedAt, "Asia/Tokyo")).equals(
+			new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Tokyo" }).format(receivedAt),
+		)
+		const timeZone = "Asia/Tokyo"
+		const now = new Date("2025-01-01T00:30:00.000Z")
+		const today = new Date("2024-12-31T16:00:00.000Z")
+		const yesterday = new Date("2024-12-31T14:59:00.000Z")
+		const previousYear = new Date("2024-12-30T14:59:00.000Z")
+		o(formatTimeOrDateOrYesterday(today, timeZone, now)).equals(formatTime(today, timeZone))
+		o(formatTimeOrDateOrYesterday(yesterday, timeZone, now)).equals(lang.get("yesterday_label"))
+		o(formatTimeOrDateOrYesterday(previousYear, timeZone, now)).equals(formatDateWithMonth(previousYear, timeZone))
+
+		const daylightSavingTimeZone = "America/New_York"
+		const afterDaylightSavingTransition = new Date("2025-03-10T04:30:00.000Z")
+		const beforeDaylightSavingTransition = new Date("2025-03-09T05:30:00.000Z")
+		o(formatTimeOrDateOrYesterday(afterDaylightSavingTransition, daylightSavingTimeZone, afterDaylightSavingTransition)).equals(
+			formatTime(afterDaylightSavingTransition, daylightSavingTimeZone),
+		)
+		o(formatTimeOrDateOrYesterday(beforeDaylightSavingTransition, daylightSavingTimeZone, afterDaylightSavingTransition)).equals(
+			lang.get("yesterday_label"),
+		)
+	})
+
 	o(
 		"Intl and parse support for all supported locales",
 		browser(function () {

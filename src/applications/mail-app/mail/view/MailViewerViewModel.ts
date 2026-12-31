@@ -42,6 +42,7 @@ import { FileOpenError } from "../../../common/api/common/error/FileOpenError"
 import { Dialog } from "../../../../ui/base/Dialog"
 import { checkApprovalStatus } from "../../../common/misc/LoginUtils"
 import { formatDateTime } from "../../../../ui/utils/Formatter"
+import { deviceConfig } from "../../../common/misc/DeviceConfig"
 import { UserError } from "../../../common/api/main/UserError"
 import { showUserError } from "../../../common/misc/ErrorHandlerImpl"
 import { LoadingStateTracker } from "../../../common/offline/LoadingState"
@@ -1206,7 +1207,7 @@ export class MailViewerViewModel {
 		replyTos: EncryptedMailAddress[],
 		addSignature: boolean,
 	): Promise<InitAsResponseArgs> {
-		let infoLine = lang.get("date_label") + ": " + formatDateTime(this.mail.receivedDate) + "<br>"
+		let infoLine = lang.get("date_label") + ": " + formatDateTime(this.mail.receivedDate, deviceConfig.getMailTimeZone() ?? undefined) + "<br>"
 		const senderAddress = this.getDisplayedSender()?.address
 		if (senderAddress) {
 			infoLine += lang.get("from_label") + ": " + senderAddress + "<br>"
@@ -1274,7 +1275,8 @@ export class MailViewerViewModel {
 			const prefix = "Re: "
 			const mailSubject = this.getSubject()
 			const subject = mailSubject ? (startsWith(mailSubject.toUpperCase(), prefix.toUpperCase()) ? mailSubject : prefix + mailSubject) : ""
-			const infoLine = formatDateTime(this.getDate()) + " " + lang.get("by_label") + " " + sender.address + ":"
+			const infoLine =
+				formatDateTime(this.getDate(), deviceConfig.getMailTimeZone() ?? undefined) + " " + lang.get("by_label") + " " + sender.address + ":"
 			const { markQuoteInfoLine } = await import("../signature/Signature.js")
 			const body = markQuoteInfoLine(infoLine) + '<blockquote class="tutanota_quote">' + this.getMailBody() + "</blockquote>"
 			const toRecipients: MailAddress[] = []
