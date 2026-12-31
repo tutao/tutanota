@@ -123,6 +123,36 @@ o.spec("CalendarEventRepositoryTest", function () {
 				o.check(daysToEvents.get(eventStartOfDay)).equals(undefined)
 			})
 
+			o.test("shortening an event across a month boundary removes the old days", async function () {
+				const start = new Date(2026, 11, 29, 10)
+				const january = new Date(2027, 0, 1)
+				const event = createTestEntity(CalendarEventTypeRef, {
+					_ownerGroup: initialCalendarGroupId,
+					_id: [shotEventsListId, "event"],
+					startTime: start,
+					endTime: new Date(2027, 0, 1, 12),
+				})
+				const shortened = { ...event, endTime: new Date(2026, 11, 31, 12) }
+				when(calendarFacade.updateEventMap(matchers.anything(), matchers.anything(), matchers.anything(), matchers.anything())).thenResolve(new Map())
+				await calendarEventsRepository.loadMonthsIfNeeded([start, january], abortController.signal, null)
+
+				const update: EntityUpdateData = object()
+				update.typeRef = CalendarEventTypeRef
+				update.instanceListId = event._id[0]
+				update.instanceId = event._id[1]
+				update.operation = OperationType.CREATE
+				when(entityClientMock.load(CalendarEventTypeRef, event._id)).thenResolve(event)
+				await entityUpdatesListener!.onEntityUpdatesReceived([update], initialCalendarGroupId, true)
+				const events = calendarEventsRepository.getDaysToEvents()
+				o.check(events().get(january.getTime())?.length).equals(1)
+
+				update.operation = OperationType.UPDATE
+				when(entityClientMock.load(CalendarEventTypeRef, event._id)).thenResolve(shortened)
+				await entityUpdatesListener!.onEntityUpdatesReceived([update], initialCalendarGroupId, true)
+				o.check(events().get(new Date(2026, 11, 31).getTime())?.[0].event).equals(shortened)
+				o.check(events().get(january.getTime())?.length ?? 0).equals(0)
+			})
+
 			o.test("new event happens on a loaded month", async function () {
 				// Arrange
 				o.check(entityUpdatesListener != null).equals(true)
