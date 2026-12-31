@@ -224,6 +224,8 @@ export class CalendarEventsRepository {
 			return
 		}
 
+		this.removeExistingEvent(eventWrapper.event)
+
 		// to prevent unnecessary churn, we only add the event if we have the months it covers loaded.
 		const eventStartMonth = getMonthRange(getEventStart(eventWrapper.event, this.zone), this.zone)
 		const eventEndMonth = getMonthRange(getEventEnd(eventWrapper.event, this.zone), this.zone)
