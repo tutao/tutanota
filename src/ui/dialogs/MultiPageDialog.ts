@@ -100,7 +100,6 @@ export class MultiPageDialog<PageKey extends string> {
 	private readonly _headerBarAttrs: DialogHeaderBarAttrs = {
 		left: [],
 		right: [],
-		middle: "emptyString_msg",
 	}
 
 	/**
@@ -165,7 +164,6 @@ export class MultiPageDialog<PageKey extends string> {
 		const updated: DialogHeaderBarAttrs = {
 			left: [leftAction].filter((item): item is ButtonAttrs => !!item),
 			right: [rightAction].filter((item): item is ButtonAttrs => !!item),
-			middle: title == null ? "emptyString_msg" : lang.makeTranslation("title", title),
 		}
 
 		Object.assign(this._headerBarAttrs, updated)
